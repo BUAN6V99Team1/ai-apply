@@ -1,0 +1,3 @@
+# Store and check out text as LF on every OS, so the profile reads identically
+# on Windows (core.autocrlf=true) and Linux. The loader also normalizes CRLF.
+* text=auto eol=lf

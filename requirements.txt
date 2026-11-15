@@ -1,0 +1,2 @@
+# M0 uses only the Python standard library (3.10+). No third-party packages.
+# Later milestones add packages here, pinned to exact versions, only when they are used.

@@ -1,0 +1,38 @@
+# Credentials and secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets/
+credentials*.json
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Private (real) candidate profiles: only the synthetic profile is public
+data/candidate/private/
+*.private.md
+
+# Local outputs (curated demo runs will be committed separately under runs/)
+outputs/
+local_runs/
+*.docx
+*.pdf
+!runs/**/*.docx
+!runs/**/*.pdf
+
+# Python / tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

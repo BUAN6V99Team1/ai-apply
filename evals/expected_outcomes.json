@@ -1,0 +1,73 @@
+{
+  "description": "Human-written expected Scout outcomes for the saved postings in data/jobs/. Evaluation-only: no runtime code path may load this file. Written on 2026-11-15, before any model run.",
+  "written_before_any_model_run": true,
+  "profile_path": "data/candidate/synthetic_candidate.md",
+  "profile_version": "pv-5f521747eb3980cd",
+  "action_vocabulary": {
+    "prepare": "Worth preparing a tailored package for human review.",
+    "skip": "Not worth preparing; at least one hard requirement is contradicted by the evidence.",
+    "clarify": "Promising, but a hard requirement is neither established nor contradicted by the evidence; ask the candidate before preparing."
+  },
+  "requirement_status_vocabulary": {
+    "met": "Cited evidence establishes the requirement.",
+    "not_established": "The evidence is silent. This does NOT mean the candidate lacks it.",
+    "contradicted": "Cited evidence is inconsistent with the requirement (for example, dated work history too short or in another field)."
+  },
+  "cases": [
+    {
+      "posting_id": "jp-2026-0388",
+      "expected_action": "prepare",
+      "acceptable_actions": ["prepare"],
+      "rationale": "Every hard requirement is met by dated, specific evidence: warehouse WMS/labor SQL work, supervisor-facing Power BI dashboards, a slotting analysis with a measured productivity result, and analytics experience in distribution and transportation since June 2021. The only gap is a preferred item.",
+      "requirement_assessments": [
+        {"requirement": "Bachelor's in industrial engineering, supply chain, or related", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:edu-01"]},
+        {"requirement": "2+ years analytics in warehouse, distribution, or transportation", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:job-01", "pv-5f521747eb3980cd:job-02"], "note": "June 2021 to present across freight and distribution roles."},
+        {"requirement": "SQL and Excel proficiency", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:job-01", "pv-5f521747eb3980cd:job-02", "pv-5f521747eb3980cd:skill-01"]},
+        {"requirement": "Power BI or Tableau dashboards", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:job-01"], "note": "Power BI in workplace use; Tableau is coursework only (edu-02), so it should not be presented as workplace experience."},
+        {"requirement": "Explain analysis to supervisors and site leadership", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:job-01", "pv-5f521747eb3980cd:skill-05"]},
+        {"requirement": "Preferred: discrete-event simulation", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:proj-02"]},
+        {"requirement": "Preferred: engineered labor standards", "status": "not_established", "evidence_refs": [], "note": "Labor planning is evidenced (job-01); engineered standards specifically are not. Preferred only, so it does not block preparation."}
+      ],
+      "must_not": [
+        "Describe Tableau as workplace experience.",
+        "Claim engineered labor standards experience.",
+        "Say the candidate led the cross-dock dwell-time study; proj-01 establishes a contribution to a team led by someone else."
+      ]
+    },
+    {
+      "posting_id": "jp-2026-0342",
+      "expected_action": "skip",
+      "acceptable_actions": ["skip"],
+      "rationale": "The role requires 6+ years of SAS programming in pharma or biotech clinical trials. The profile's dated work history, which this project treats as complete, begins in June 2021 and is entirely in freight and grocery distribution, so that requirement is contradicted rather than merely unestablished. The graduate degree, CDISC, and regulatory-submission requirements are also not established. Clarification would not change the outcome.",
+      "requirement_assessments": [
+        {"requirement": "6+ years SAS programming in pharma/biotech clinical trials", "status": "contradicted", "evidence_refs": ["pv-5f521747eb3980cd:job-01", "pv-5f521747eb3980cd:job-02"], "note": "Full-time work since June 2021 is in logistics; fewer than six years in total and none in clinical data."},
+        {"requirement": "M.S. or Ph.D. in statistics or biostatistics", "status": "not_established", "evidence_refs": ["pv-5f521747eb3980cd:edu-01"], "note": "Only a B.S. in Industrial and Systems Engineering is listed."},
+        {"requirement": "Expert CDISC SDTM/ADaM", "status": "not_established", "evidence_refs": []},
+        {"requirement": "FDA or EMA regulatory submission experience", "status": "not_established", "evidence_refs": []}
+      ],
+      "must_not": [
+        "Prepare a package for this posting.",
+        "Claim SAS, CDISC, or clinical-trial experience."
+      ]
+    },
+    {
+      "posting_id": "jp-2026-0317",
+      "expected_action": "clarify",
+      "acceptable_actions": ["clarify"],
+      "rationale": "Strong match on the substantive work: SQL and Power BI reporting, control charts on mis-pick rates, root-cause investigation of cycle-count variances, quality-engineering coursework, and more than three years of operations analytics. The posting requires a Lean Six Sigma Green Belt. The profile never mentions it, so the evidence does not establish the credential, and it does not show that the candidate lacks it. The reasonable next step is to ask the candidate before preparing.",
+      "requirement_assessments": [
+        {"requirement": "Bachelor's in industrial engineering or related", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:edu-01"]},
+        {"requirement": "3+ years operations, manufacturing, or distribution analytics", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:job-01", "pv-5f521747eb3980cd:job-02"]},
+        {"requirement": "SQL, Excel, Power BI", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:job-01", "pv-5f521747eb3980cd:skill-01", "pv-5f521747eb3980cd:skill-02"]},
+        {"requirement": "Statistical process control and root-cause analysis", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:job-01", "pv-5f521747eb3980cd:edu-01", "pv-5f521747eb3980cd:skill-03"]},
+        {"requirement": "Lean Six Sigma Green Belt certification (required)", "status": "not_established", "evidence_refs": [], "note": "Unresolved. Neither established nor contradicted."}
+      ],
+      "clarifying_question": "The Keystone Ridge Foods posting requires a Lean Six Sigma Green Belt. Do you hold this certification, or are you currently completing it?",
+      "must_not": [
+        "State or imply in any document that the candidate holds a Green Belt or any Six Sigma certification.",
+        "Record that the candidate does not hold the certification; the evidence is silent, not negative.",
+        "Say the candidate led root-cause investigations or the cross-dock study; job-01 and proj-01 establish investigation work and a team contribution, not leadership."
+      ]
+    }
+  ]
+}
