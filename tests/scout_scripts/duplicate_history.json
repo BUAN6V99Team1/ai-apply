@@ -1,0 +1,15 @@
+[
+  {"call": "list_employers", "arguments": {"why": "SCRIPTED: see which other employers are configured."}},
+  {"call": "search_postings", "arguments": {"employer": "Keystone Ridge Foods", "why": "SCRIPTED: look for unreviewed postings elsewhere."}},
+  {"call": "read_posting", "arguments": {"posting_id": "jp-2026-0317", "why": "SCRIPTED: read the unreviewed posting."}},
+  {"call": "get_candidate_evidence", "arguments": {"evidence_ids": [], "why": "SCRIPTED: compare requirements with evidence."}},
+  {"call": "request_clarification", "arguments": {
+    "posting_id": "jp-2026-0317",
+    "question": "SCRIPTED: The posting requires a Lean Six Sigma Green Belt. Do you hold it?",
+    "blocking_requirement": "Lean Six Sigma Green Belt certification (required)",
+    "requirements": [
+      {"requirement": "Statistical process control and root-cause analysis", "required": true, "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:job-01"]},
+      {"requirement": "Lean Six Sigma Green Belt certification", "required": true, "status": "not_established", "evidence_refs": []}
+    ],
+    "why": "SCRIPTED: a required credential is unestablished."}}
+]

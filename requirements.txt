@@ -1,2 +1,4 @@
-# M0 uses only the Python standard library (3.10+). No third-party packages.
-# Later milestones add packages here, pinned to exact versions, only when they are used.
+# Python 3.10+. M0 loaders use only the standard library.
+# M1a: the Scout calls the OpenAI Responses API. The offline tests also use the SDK's
+# response types to build scripted responses, so the SDK is required even for offline tests.
+openai==3.51.0

@@ -1,0 +1,8 @@
+{
+  "scenario_id": "fresh",
+  "description": "No earlier history and no seeded observations. All three configured employers have unreviewed postings.",
+  "as_of": "2026-11-15",
+  "configured_employers": ["Brightwater Home Goods", "Keystone Ridge Foods", "Arden Lake Therapeutics"],
+  "history": {},
+  "seeded_observations": []
+}

@@ -1,0 +1,126 @@
+"""Cost accounting for live model calls. The budget is enforced here in code, not by the prompt.
+
+Before every request, ``Budget.authorize`` computes a conservative upper bound on
+its cost and refuses the request if that bound exceeds the remaining allowance.
+The bound covers instructions, the whole accumulated input, tool definitions, and
+``max_output_tokens``. After the response, the actual cost is recorded from
+``response.usage``. If usage is missing, or the request failed after it may have
+reached the API, the full upper bound is recorded as *uncertain* spend and the
+run must stop. A failed request is never assumed to cost zero.
+
+Input token upper bound: every token in OpenAI's byte-level BPE vocabularies
+covers at least one UTF-8 byte, so a text's token count is at most its byte
+length. The request is serialized as JSON, inflated by 10%, and given a fixed
+1,024-token margin for message and tool-schema framing. This is a heuristic
+ceiling, typically about 3 times the real count for English, not a tokenizer.
+Every input token is priced at the uncached rate.
+Output: ``max_output_tokens`` (which the SDK documents as including reasoning
+tokens) priced at the output rate.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import dataclass, field
+
+# Hard ceiling for any single live run across agents, judge, and retries (project rule).
+RUN_CEILING_USD = 0.50
+
+# USD per 1M tokens, Standard tier. Verified 2026-11-15 from
+# https://developers.openai.com/api/docs/pricing and
+# https://developers.openai.com/api/docs/models/gpt-5.4-mini
+# Row: "| gpt-5.4-mini | $0.75 | $4.50 | $0.075 |" (input | output | cached input).
+PRICING_USD_PER_MTOK = {
+    "gpt-5.4-mini": {"input": 0.75, "cached_input": 0.075, "output": 4.50},
+}
+PRICING_SOURCE = {
+    "verified_on": "2026-11-15",
+    "urls": [
+        "https://developers.openai.com/api/docs/pricing",
+        "https://developers.openai.com/api/docs/models/gpt-5.4-mini",
+    ],
+    "tier": "Standard",
+}
+
+_BYTE_INFLATION = 1.10
+_FRAMING_MARGIN_TOKENS = 1024
+
+
+class BudgetError(RuntimeError):
+    pass
+
+
+def rates_for(model: str) -> dict[str, float]:
+    try:
+        return PRICING_USD_PER_MTOK[model]
+    except KeyError:
+        raise BudgetError(f"no verified pricing for model {model!r}; refusing to make a live call") from None
+
+
+@dataclass(frozen=True)
+class Estimate:
+    input_tokens_upper: int
+    output_tokens_upper: int
+    usd_upper: float
+
+
+def estimate_request(request: dict) -> Estimate:
+    rates = rates_for(request["model"])
+    payload = {k: request.get(k) for k in ("instructions", "input", "tools")}
+    n_bytes = len(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+    input_upper = math.ceil(n_bytes * _BYTE_INFLATION) + _FRAMING_MARGIN_TOKENS
+    output_upper = int(request["max_output_tokens"])
+    usd = (input_upper * rates["input"] + output_upper * rates["output"]) / 1_000_000
+    return Estimate(input_upper, output_upper, usd)
+
+
+def cost_from_usage(model: str, usage) -> float:
+    """Actual cost from an SDK ``ResponseUsage``. All output tokens, reasoning included, use the output rate."""
+    rates = rates_for(model)
+    cached = getattr(getattr(usage, "input_tokens_details", None), "cached_tokens", 0) or 0
+    uncached = max(usage.input_tokens - cached, 0)
+    return (uncached * rates["input"] + cached * rates["cached_input"] + usage.output_tokens * rates["output"]) / 1_000_000
+
+
+@dataclass
+class Budget:
+    limit_usd: float
+    known_usd: float = 0.0
+    uncertain_usd: float = 0.0  # upper bounds charged for requests whose real cost is unknown
+    requests_sent: int = 0
+    log: list[dict] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        if not 0 < self.limit_usd <= RUN_CEILING_USD:
+            raise BudgetError(f"run budget must be in (0, {RUN_CEILING_USD}] USD, got {self.limit_usd}")
+
+    @property
+    def remaining_usd(self) -> float:
+        return self.limit_usd - self.known_usd - self.uncertain_usd
+
+    def authorize(self, estimate: Estimate) -> bool:
+        return estimate.usd_upper <= self.remaining_usd
+
+    def record_usage(self, model: str, usage, estimate: Estimate) -> float:
+        self.requests_sent += 1
+        cost = cost_from_usage(model, usage)
+        self.known_usd += cost
+        self.log.append({"status": "known", "usd": round(cost, 6), "upper_bound_usd": round(estimate.usd_upper, 6)})
+        return cost
+
+    def record_uncertain(self, estimate: Estimate, reason: str) -> None:
+        self.requests_sent += 1
+        self.uncertain_usd += estimate.usd_upper
+        self.log.append({"status": "uncertain", "upper_bound_usd": round(estimate.usd_upper, 6), "reason": reason})
+
+    def summary(self) -> dict:
+        return {
+            "limit_usd": self.limit_usd,
+            "known_spend_usd": round(self.known_usd, 6),
+            "uncertain_spend_upper_bound_usd": round(self.uncertain_usd, 6),
+            "requests_sent": self.requests_sent,
+            "cost_is_certain": self.uncertain_usd == 0,
+            "pricing_source": PRICING_SOURCE,
+            "per_request": self.log,
+        }

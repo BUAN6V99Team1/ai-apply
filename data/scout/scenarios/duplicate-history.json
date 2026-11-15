@@ -1,0 +1,14 @@
+{
+  "scenario_id": "duplicate-history",
+  "description": "Professor's decision point. Brightwater Home Goods' only saved posting was handed off in an earlier session. The run starts from a SEEDED search observation for that employer; two other configured employers have unreviewed postings. The model chooses every action after the seeded observation.",
+  "as_of": "2026-11-15",
+  "configured_employers": ["Brightwater Home Goods", "Keystone Ridge Foods", "Arden Lake Therapeutics"],
+  "history": {
+    "jp-2026-0388": [
+      {"date": "2026-11-10", "action": "handoff", "note": "Seeded history: opportunity brief sent to the Preparer queue in an earlier session."}
+    ]
+  },
+  "seeded_observations": [
+    {"tool": "search_postings", "arguments": {"employer": "Brightwater Home Goods"}}
+  ]
+}

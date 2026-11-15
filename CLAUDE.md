@@ -1,13 +1,21 @@
 # CLAUDE.md: session handoff for AI Apply
 
 ## Current state
-- **Verified milestone: M0** (evidence, saved postings, expected outcomes, offline tests). It is the latest local commit and has not been pushed.
-- **Test command:** `python -m unittest discover -s tests -t . -v` (from the repo root; use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 33 tests, OK.
-- **Next task: M1, the Scout decision loop.** Do not start it until the user has reviewed M0.
+- **M0** is published as `6a8c90d` on `origin/main` (private repo `kzarkamanaya/ai-apply`).
+- **M1a, the Scout loop, is committed locally and not pushed. Its offline verification uses scripted responses only.** No live model run has happened, because `OPENAI_API_KEY` was not configured.
+- **Scout decision point:** `aiapply/scout/agent.py::run_scout`, at `# >>> MODEL DECISION`.
+- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 57 tests, OK.
+- **Pending (user-run):** one live smoke run, `python -m aiapply.scout --scenario duplicate-history --live --max-usd 0.10`. Commit the resulting `runs/scout/live/LIVE-*.json` exactly as produced, and explain any unexpected action. Never rerun it to get a preferred decision. The CLI refuses a rerun without `--allow-rerun`.
+- **Next milestone: M1b.** The Application Preparer consumes the Scout's opportunity brief, followed by the first full two-agent run. Do not start it until the user has reviewed M1a.
 
 ## Working rules
 - Each milestone ends in **one verified local Git commit and a report back to the user**, then stops for review. Do not push or deploy unless asked.
 - **Budget:** about $10 total; hard ceiling **$0.50 per live run** (both agents, judge, retries). Code must enforce it, not the prompt. Offline tests never call a model or need an API key.
+  - `aiapply/scout/budget.py` does a preflight upper-bound check, disables SDK retries, and stops on uncertain cost.
+  - Prices are verified per model, with the source URL and date recorded in the file. Re-verify them before adding a model.
+  - Single live Scout smoke runs are capped at $0.10.
+- Tools return facts. The model chooses actions. Never add a helper that decides qualification, and never prescribe a tool sequence in the prompt.
+- SCRIPTED traces (`runs/scout/scripted/`) are not evidence of a model decision. Only LIVE traces (`runs/scout/live/`) count.
 - The app never submits applications or creates employer accounts. A human decides.
 - Public data is synthetic only. Real profiles go in `data/candidate/private/` (gitignored) and are never committed.
 - Model input gets `CandidateProfile.evidence_for_model()`, never `contact`.
@@ -20,6 +28,9 @@
 - `aiapply/expectations.py`: evaluation-only loader for `evals/expected_outcomes.json`.
 - `data/candidate/synthetic_candidate.md`: profile version `pv-5f521747eb3980cd`. Editing it fails the pin test until the expectations are re-reviewed.
 - `data/jobs/jp-2026-{0317,0342,0388}.md`: saved postings.
+- `aiapply/scout/`: `agent.py` (the loop and instructions), `tools.py` (fact tools and terminal contracts), `budget.py`, `provider.py` (OpenAI provider and `ScriptedProvider`), `__main__.py` (CLI).
+- `data/scout/scenarios/`: `duplicate-history.json` (seeded observation) and `fresh.json`.
+- `tests/test_scout.py` and `tests/scout_scripts/*.json`: offline scripted runs.
 - `docs/incident_log.md`, `README.md` (reuse credit for the mini-project).
 
 ## Future acceptance cases (design requirements; not implemented in M0)
@@ -31,4 +42,5 @@
 
 ## Contributions (accurate record)
 - **User:** project concept, agent design, professor requirements, the M0 specification and acceptance cases, and the original mini-project (`kzarkamanaya/resume-agent-demo`). The user reviews each milestone.
-- **Claude Code (Opus 5.5), M0 session 2026-11-15:** reviewed the mini-project, wrote the synthetic candidate, postings, and expected outcomes, adapted the loader from the mini-project's `retrieval.py`, and wrote the tests, README, incident log, and this file. All of this awaits user review.
+- **Claude Code (Opus 5.5), M0 session 2026-11-15:** reviewed the mini-project, wrote the synthetic candidate, postings, and expected outcomes, adapted the loader from the mini-project's `retrieval.py`, and wrote the tests, README, incident log, and this file. The user reviewed M0 and had it published.
+- **Claude Code (Opus 5.5), M1a session 2026-11-15:** following the user's M1a specification, wrote the Scout loop, tools, budget guard, provider interface, scenarios, scripted tests, and doc updates. Revised the mismatch label before any model run (INC-002). Verified OpenAI pricing from developers.openai.com. All of this awaits user review.

@@ -1,0 +1,16 @@
+[
+  {"call": "search_postings", "arguments": {"employer": "Brightwater Home Goods", "why": "SCRIPTED"}},
+  {"call": "read_posting", "arguments": {"posting_id": "jp-2026-0388", "why": "SCRIPTED"}},
+  {"call": "get_candidate_evidence", "arguments": {"evidence_ids": [], "why": "SCRIPTED"}},
+  {"call": "handoff_to_preparer", "arguments": {
+    "posting_id": "jp-2026-0388",
+    "requirements": [
+      {"requirement": "2+ years analytics in warehouse, distribution, or transportation", "required": true, "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:job-01", "pv-5f521747eb3980cd:job-02"]},
+      {"requirement": "SQL and Excel", "required": true, "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:skill-01"]},
+      {"requirement": "Power BI or Tableau dashboards", "required": true, "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:job-01"]},
+      {"requirement": "Engineered labor standards", "required": false, "status": "not_established", "evidence_refs": []}
+    ],
+    "unresolved_gaps": ["Engineered labor standards (preferred) not established"],
+    "recommendation_reason": "SCRIPTED: hard requirements met by cited evidence.",
+    "why": "SCRIPTED"}}
+]

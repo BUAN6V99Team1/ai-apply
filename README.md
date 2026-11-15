@@ -4,26 +4,26 @@ A university final project with two agents. The **Opportunity Scout** investigat
 
 The public demo uses a synthetic candidate and saved runs. Live model calls are limited to authorized users. Budget: about $10 total, with a hard ceiling of **$0.50 per live run** covering both agents, the judge, and retries.
 
-## Status: milestone M0 (no agents yet)
+## Status: milestone M1a (Scout loop, offline-verified)
 
-What actually works at M0:
+M1a adds the Opportunity Scout's model-driven loop over saved postings (see [Opportunity Scout](#opportunity-scout-m1a)). It is verified offline with scripted model responses. **No live model run has happened yet**, and the repo contains no LIVE trace. Not yet built: the Preparer, the judge, rendering, the UI, and live job-board connectors.
+
+What was built in M0 and still works:
 
 - **Synthetic candidate**: `data/candidate/synthetic_candidate.md`. A fictional operations analyst with separate Contact, Education, Work experience, Projects, and Skills sections.
 - **Evidence loader**: `aiapply/evidence.py`. Produces 12 evidence records with unique IDs, a reproducible profile version, and contact fields kept out of model input.
 - **Saved postings**: `data/jobs/*.md` (3 fictional postings) and a loader, `aiapply/postings.py`.
 - **Expected outcomes**: `evals/expected_outcomes.json`. Written by hand before any model run and stored separately from runtime inputs.
-- **33 offline tests**. They need no API key and make no network calls.
-
-Not yet built: either agent, the judge, rendering and page measurement, the UI, and any model call. M0 has no run traces.
+- **Offline tests**: 57 in total (M0 and M1a). They need no API key and make no network calls.
 
 ## Setup and tests (Linux)
 
-Requires Python 3.10 or newer. M0 uses only the standard library, so `requirements.txt` is intentionally empty.
+Requires Python 3.10 or newer. `requirements.txt` pins `openai==3.51.0`. The offline tests build scripted responses from the SDK's own `Response` types, so the SDK is needed even offline.
 
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
-pip install -r requirements.txt          # no-op at M0
+pip install -r requirements.txt
 python -m unittest discover -s tests -t . -v
 python -m aiapply.evidence               # prints evidence IDs + profile version (no contact values)
 ```
@@ -50,9 +50,48 @@ On Windows, use `.venv\Scripts\python -m unittest discover -s tests -t . -v`.
 
 IDs and file names carry no label. Posting frontmatter is a closed set of runtime fields, so a label key fails to load. `aiapply/postings.py` never reads `evals/`, and a test spies on file reads to enforce this. Expected outcomes are read only through `aiapply/expectations.py`. They use the actions `prepare`, `skip`, and `clarify` and the requirement statuses `met`, `not_established`, and `contradicted`. The distinction between `not_established` ("the evidence is silent") and `contradicted` is what the unresolved-credential case tests. The expectations pin the profile version, so editing the profile fails a test until a person re-reviews them.
 
+**Label revision (M1a, before any model run):** the mismatch case `jp-2026-0342` had marked "6+ years SAS in clinical trials" as `contradicted`. That relied on treating the profile as a complete work history, which the profile never claims. The status is now `not_established`, and the expected action is still `skip`. See `revisions` in the JSON and INC-002.
+
+## Opportunity Scout (M1a)
+
+**Where the model chooses what to do next:** `aiapply/scout/agent.py::run_scout`, at the comment `# >>> MODEL DECISION`. Each iteration sends the model the instructions, the tool definitions, and every observation so far. This uses the OpenAI Responses API with `tool_choice="required"`, `parallel_tool_calls=False`, and `store=False`. The model replies with one function call, and Python executes exactly that tool. Python then appends the call and its `function_call_output` to the input and asks again. Python never picks the next tool.
+
+- **Observation tools** (`aiapply/scout/tools.py`) return facts only: `list_employers`, `search_postings` (includes `previously_reviewed`), `read_posting`, `get_candidate_evidence` (versioned `ref`s, no contact data), and `check_history`. No tool judges qualification or suggests a next step.
+- **Terminal actions**, enforced in code:
+  - `handoff_to_preparer` produces an opportunity brief.
+  - `record_rejection` ends the run.
+  - `request_clarification` pauses the run and records the question.
+
+  A terminal action is refused, as an error observation, if the posting wasn't read in this run, a reference doesn't resolve, a `met` or `contradicted` status cites nothing, or the posting was already handed off. Whether cited text *supports* a claim is left to the future judge.
+- **Stops:** `max_steps` (12), `budget_exhausted`, `provider_error`, `usage_unknown`, `no_valid_action`, and `invalid_action` (3 consecutive).
+- **Budget** (`aiapply/scout/budget.py`): before every request, the code computes a conservative upper bound on cost. It covers the full input, the tool schemas, and `max_output_tokens`, at the verified `gpt-5.4-mini` Standard rates: $0.75 per 1M input tokens and $4.50 per 1M output tokens, checked 2026-11-15. The request is sent only if that bound fits in the remaining allowance. SDK retries are disabled (`max_retries=0`). Actual usage is recorded after each response. A provider error, or a response with no usage, is charged at its upper bound as *uncertain* spend, and the run stops. The per-run budget is capped at $0.50, and the CLI defaults to $0.10.
+- **Scenarios** (`data/scout/scenarios/`):
+  - `duplicate-history`: the professor's decision point. The run opens with a **SEEDED** `search_postings` result for Brightwater Home Goods whose only posting was handed off earlier. Two other configured employers remain.
+  - `fresh`: no history.
+
+```bash
+# Offline and free. Writes runs/scout/scripted/SCRIPTED-*.json. The actions are written by a script, not a model.
+python -m aiapply.scout --scenario duplicate-history --scripted tests/scout_scripts/duplicate_history.json
+
+# Live and paid. Needs OPENAI_API_KEY in your shell environment. Writes runs/scout/live/LIVE-*.json.
+# It refuses to rerun a scenario that already has a LIVE trace.
+python -m aiapply.scout --scenario duplicate-history --live --max-usd 0.10
+```
+
+Traces record:
+- the run mode (LIVE, or SCRIPTED with a disclaimer);
+- seeded observations, each with its label;
+- for each step, the model-selected tool, its arguments, the model's one-line `why`, and the observation;
+- the terminal status and stop reason;
+- the preflight upper bound and actual usage and cost (LIVE runs only).
+
+Hidden reasoning is never requested or stored.
+
+**Verified so far:** loop mechanics, tool contracts, stop reasons, budget refusal, uncertain-cost handling, the evidence and contact boundary, and the absence of evaluation labels from model inputs. All of this used scripted responses. **Not verified:** any real model decision. `runs/scout/scripted/` holds a SCRIPTED example only.
+
 ## Incident log
 
-`docs/incident_log.md`. It contains one genuine discovered M0 incident (INC-001). The four induced entries the course requires come in later milestones.
+`docs/incident_log.md`. It contains two genuine discovered incidents: INC-001 (M0) and INC-002 (the M1a label revision). The four induced entries the course requires come in later milestones.
 
 ## Reuse from the mini-project
 
@@ -68,4 +107,9 @@ Source: [kzarkamanaya/resume-agent-demo](https://github.com/kzarkamanaya/resume-
 
 ## Agent decision points (required for the final defense)
 
-To be filled in only once real code and real saved traces exist: for each agent, the file and function where the model chooses its next tool after an observation, plus a link to a real run trace. Nothing is claimed here at M0.
+For each agent: the file and function where the model chooses its next tool after an observation, plus a link to a real run trace.
+
+| Agent | Decision point | Real (LIVE) trace |
+|---|---|---|
+| Opportunity Scout | `aiapply/scout/agent.py::run_scout` (`# >>> MODEL DECISION`) | None yet. Pending the first live run. |
+| Application Preparer | Not built | None |

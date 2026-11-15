@@ -124,7 +124,16 @@ class TestExpectedOutcomes(unittest.TestCase):
         statuses = {a["status"] for a in unresolved["requirement_assessments"]}
         self.assertIn("not_established", statuses)
         self.assertNotIn("contradicted", statuses)
-        self.assertIn("contradicted", {a["status"] for a in by_action["skip"]["requirement_assessments"]})
+        # Revised in M1a: the mismatch rests on unestablished requirements, not a contradiction,
+        # because the profile never claims to be a complete work history.
+        skip_statuses = [a["status"] for a in by_action["skip"]["requirement_assessments"]]
+        self.assertNotIn("met", skip_statuses)
+        self.assertGreaterEqual(skip_statuses.count("not_established"), 2)
+
+    def test_label_revisions_were_made_before_any_model_run(self):
+        for revision in self.exp.get("revisions", []):
+            self.assertTrue(revision["why"].strip())
+            self.assertIs(revision["made_before_any_model_run"], True)
 
 
 if __name__ == "__main__":

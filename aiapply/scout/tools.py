@@ -1,0 +1,294 @@
+"""Scout tools: fact-returning observations plus three terminal actions.
+
+Observation tools report facts: configured employers, saved postings, posting
+text, candidate evidence records, and review history. None of them judges
+qualification or recommends a next step. Those choices belong to the model in
+``aiapply.scout.agent.run_scout``.
+
+Terminal actions have fixed meanings, and code enforces their contracts.
+``handoff_to_preparer``
+    Recommend this posting for a tailored package. Produces an opportunity
+    brief for the future Preparer. Nothing is applied for or submitted.
+``record_rejection``
+    The posting is not worth preparing. The run ends.
+``request_clarification``
+    The decision depends on something only the candidate can answer. The run
+    pauses with the question recorded.
+
+Contracts checked here (a violation returns an error observation and the run continues):
+the posting exists and was read with ``read_posting`` in this run; every
+evidence reference resolves in the loaded profile version; a requirement marked
+``met`` or ``contradicted`` cites at least one reference; a posting already
+handed off in history cannot be handed off again. Whether a cited record
+*supports* a claim is not checked here. That is the judge's job in a later
+milestone.
+
+Data boundary: these tools read only ``data/jobs`` (via ``aiapply.postings``),
+the candidate evidence (via ``CandidateProfile.evidence_for_model``, never
+``contact``), and the scenario's history. They never read ``evals/``.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from typing import Any
+
+from aiapply.evidence import CandidateProfile
+from aiapply.postings import Posting
+
+STATUSES = ("met", "not_established", "contradicted")
+TERMINAL_TOOLS = ("handoff_to_preparer", "record_rejection", "request_clarification")
+
+_WHY = {"type": "string", "description": "One short sentence: why you are taking this action now."}
+_REQUIREMENTS = {
+    "type": "array",
+    "description": "Posting requirements you assessed against the candidate evidence.",
+    "items": {
+        "type": "object",
+        "properties": {
+            "requirement": {"type": "string"},
+            "required": {"type": "boolean", "description": "True for a hard requirement, false for preferred."},
+            "status": {
+                "type": "string",
+                "enum": list(STATUSES),
+                "description": "met: cited evidence establishes it. not_established: the evidence is silent "
+                "(this does not mean the candidate lacks it). contradicted: cited evidence directly states "
+                "something incompatible with it.",
+            },
+            "evidence_refs": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Versioned references exactly as returned by get_candidate_evidence, e.g. 'pv-…:job-01'.",
+            },
+        },
+        "required": ["requirement", "required", "status", "evidence_refs"],
+        "additionalProperties": False,
+    },
+}
+
+
+def _fn(name: str, description: str, properties: dict[str, Any]) -> dict[str, Any]:
+    properties = {**properties, "why": _WHY}
+    return {
+        "type": "function",
+        "name": name,
+        "description": description,
+        "parameters": {
+            "type": "object",
+            "properties": properties,
+            "required": list(properties),
+            "additionalProperties": False,
+        },
+        "strict": True,
+    }
+
+
+TOOL_DEFINITIONS: list[dict[str, Any]] = [
+    _fn("list_employers", "List the employers configured for this candidate's search and how many saved postings each has.", {}),
+    _fn(
+        "search_postings",
+        "Search saved postings for one configured employer. Returns summaries and whether each posting was reviewed in an earlier session.",
+        {"employer": {"type": "string", "description": "Employer name exactly as listed by list_employers."}},
+    ),
+    _fn("read_posting", "Read the full text of one saved posting.", {"posting_id": {"type": "string"}}),
+    _fn(
+        "get_candidate_evidence",
+        "Return candidate evidence records with versioned references. Pass an empty list for all records.",
+        {"evidence_ids": {"type": "array", "items": {"type": "string"}, "description": "e.g. ['job-01']; [] for all."}},
+    ),
+    _fn("check_history", "Return the earlier review history for one posting.", {"posting_id": {"type": "string"}}),
+    _fn(
+        "handoff_to_preparer",
+        "TERMINAL. Recommend preparing a tailored résumé and cover letter for this posting, for human review. Ends the run with an opportunity brief.",
+        {
+            "posting_id": {"type": "string"},
+            "requirements": _REQUIREMENTS,
+            "unresolved_gaps": {"type": "array", "items": {"type": "string"}, "description": "Requirements the evidence does not establish."},
+            "recommendation_reason": {"type": "string"},
+        },
+    ),
+    _fn(
+        "record_rejection",
+        "TERMINAL. Record that this posting is not worth preparing. Ends the run.",
+        {"posting_id": {"type": "string"}, "requirements": _REQUIREMENTS, "reason": {"type": "string"}},
+    ),
+    _fn(
+        "request_clarification",
+        "TERMINAL. Pause the run and ask the candidate one question whose answer is needed to decide on this posting.",
+        {
+            "posting_id": {"type": "string"},
+            "question": {"type": "string", "description": "The question for the candidate."},
+            "blocking_requirement": {"type": "string"},
+            "requirements": _REQUIREMENTS,
+        },
+    ),
+]
+TOOL_NAMES = tuple(t["name"] for t in TOOL_DEFINITIONS)
+
+
+@dataclass
+class ToolResult:
+    ok: bool
+    output: dict[str, Any]
+    terminal: str | None = None  # "handoff" | "rejected" | "clarification_requested" when an accepted terminal action
+
+    def as_text(self) -> str:
+        return json.dumps(self.output, ensure_ascii=False)
+
+
+@dataclass
+class ScoutWorld:
+    """Runtime facts available to the Scout during one run."""
+
+    profile: CandidateProfile
+    postings: dict[str, Posting]
+    employers: list[str]
+    history: dict[str, list[dict[str, Any]]]
+    run_id: str = "unset"
+    read_postings: set[str] = field(default_factory=set)
+
+    # --- dispatch ----------------------------------------------------------
+
+    def execute(self, name: str, raw_arguments: str) -> ToolResult:
+        if name not in TOOL_NAMES:
+            return _error(f"unknown tool {name!r}; available tools: {list(TOOL_NAMES)}")
+        try:
+            args = json.loads(raw_arguments or "{}")
+        except json.JSONDecodeError as exc:
+            return _error(f"arguments are not valid JSON: {exc}")
+        if not isinstance(args, dict):
+            return _error("arguments must be a JSON object")
+        args.pop("why", None)
+        try:
+            return getattr(self, f"_tool_{name}")(**args)
+        except TypeError as exc:
+            return _error(f"bad arguments for {name}: {exc}")
+
+    # --- observation tools ---------------------------------------------------
+
+    def _tool_list_employers(self) -> ToolResult:
+        counts = {e: sum(p.employer == e for p in self.postings.values()) for e in self.employers}
+        return ToolResult(True, {"employers": [{"name": e, "saved_postings": n} for e, n in counts.items()]})
+
+    def _tool_search_postings(self, employer: str) -> ToolResult:
+        match = next((e for e in self.employers if e.casefold() == employer.strip().casefold()), None)
+        if match is None:
+            return _error(f"{employer!r} is not a configured employer; configured: {self.employers}")
+        results = [
+            {
+                "posting_id": p.posting_id, "title": p.title, "location": p.location,
+                "posted_date": p.posted_date, "previously_reviewed": bool(self.history.get(p.posting_id)),
+            }
+            for p in sorted(self.postings.values(), key=lambda p: p.posting_id)
+            if p.employer == match
+        ]
+        new = sum(not r["previously_reviewed"] for r in results)
+        return ToolResult(True, {"employer": match, "results": results, "result_count": len(results), "not_previously_reviewed_count": new})
+
+    def _tool_read_posting(self, posting_id: str) -> ToolResult:
+        posting = self.postings.get(posting_id)
+        if posting is None:
+            return _error(f"no saved posting {posting_id!r}")
+        self.read_postings.add(posting_id)
+        return ToolResult(True, {
+            "posting_id": posting.posting_id, "title": posting.title, "employer": posting.employer,
+            "location": posting.location, "employment_type": posting.employment_type,
+            "posted_date": posting.posted_date, "text": posting.text,
+        })
+
+    def _tool_get_candidate_evidence(self, evidence_ids: list[str]) -> ToolResult:
+        records = self.profile.evidence_for_model()
+        if evidence_ids:
+            known = {r["evidence_id"] for r in records}
+            unknown = [i for i in evidence_ids if i not in known]
+            if unknown:
+                return _error(f"unknown evidence IDs {unknown}; known: {sorted(known)}")
+            records = [r for r in records if r["evidence_id"] in set(evidence_ids)]
+        for r in records:
+            r["ref"] = str(self.profile.ref(r["evidence_id"]))
+        return ToolResult(True, {"profile_version": self.profile.version, "records": records})
+
+    def _tool_check_history(self, posting_id: str) -> ToolResult:
+        if posting_id not in self.postings:
+            return _error(f"no saved posting {posting_id!r}")
+        entries = self.history.get(posting_id, [])
+        return ToolResult(True, {"posting_id": posting_id, "previously_reviewed": bool(entries), "entries": entries})
+
+    # --- terminal actions ----------------------------------------------------
+
+    def _check_terminal(self, posting_id: str, requirements: list[dict[str, Any]]) -> list[str]:
+        problems: list[str] = []
+        if posting_id not in self.postings:
+            return [f"no saved posting {posting_id!r}"]
+        if posting_id not in self.read_postings:
+            problems.append(f"posting {posting_id} has not been read with read_posting in this run")
+        for i, req in enumerate(requirements):
+            label = f"requirements[{i}] ({req.get('requirement', '?')!r})"
+            if req.get("status") not in STATUSES:
+                problems.append(f"{label}: status must be one of {list(STATUSES)}")
+            refs = req.get("evidence_refs") or []
+            if req.get("status") in ("met", "contradicted") and not refs:
+                problems.append(f"{label}: status {req.get('status')!r} must cite at least one evidence reference")
+            for ref in refs:
+                try:
+                    self.profile.resolve(ref)
+                except (ValueError, LookupError, KeyError) as exc:
+                    problems.append(f"{label}: reference {ref!r} does not resolve ({exc})")
+        return problems
+
+    def _tool_handoff_to_preparer(self, posting_id: str, requirements: list, unresolved_gaps: list, recommendation_reason: str) -> ToolResult:
+        problems = self._check_terminal(posting_id, requirements)
+        if not requirements:
+            problems.append("a handoff brief must list the requirements you assessed")
+        if not recommendation_reason.strip():
+            problems.append("recommendation_reason must not be blank")
+        if any(e.get("action") == "handoff" for e in self.history.get(posting_id, [])):
+            problems.append(f"posting {posting_id} was already handed off in an earlier session")
+        if problems:
+            return _rejected_action("handoff_to_preparer", problems)
+        posting = self.postings[posting_id]
+        brief = {
+            "brief_type": "opportunity_brief",
+            "run_id": self.run_id,
+            "posting_id": posting_id,
+            "title": posting.title,
+            "employer": posting.employer,
+            "profile_version": self.profile.version,
+            "requirements": requirements,
+            "unresolved_gaps": unresolved_gaps,
+            "recommendation_reason": recommendation_reason,
+            "for": "Application Preparer (not implemented in M1a)",
+        }
+        return ToolResult(True, {"accepted": True, "brief": brief}, terminal="handoff")
+
+    def _tool_record_rejection(self, posting_id: str, requirements: list, reason: str) -> ToolResult:
+        problems = self._check_terminal(posting_id, requirements)
+        if not reason.strip():
+            problems.append("reason must not be blank")
+        if problems:
+            return _rejected_action("record_rejection", problems)
+        record = {"posting_id": posting_id, "profile_version": self.profile.version, "requirements": requirements, "reason": reason}
+        return ToolResult(True, {"accepted": True, "rejection": record}, terminal="rejected")
+
+    def _tool_request_clarification(self, posting_id: str, question: str, blocking_requirement: str, requirements: list) -> ToolResult:
+        problems = self._check_terminal(posting_id, requirements)
+        if not question.strip():
+            problems.append("question must not be blank")
+        if not blocking_requirement.strip():
+            problems.append("blocking_requirement must not be blank")
+        if problems:
+            return _rejected_action("request_clarification", problems)
+        record = {
+            "posting_id": posting_id, "profile_version": self.profile.version, "question": question,
+            "blocking_requirement": blocking_requirement, "requirements": requirements,
+        }
+        return ToolResult(True, {"accepted": True, "clarification": record}, terminal="clarification_requested")
+
+
+def _error(message: str) -> ToolResult:
+    return ToolResult(False, {"error": message})
+
+
+def _rejected_action(name: str, problems: list[str]) -> ToolResult:
+    return ToolResult(False, {"error": f"{name} was not accepted; the run continues", "problems": problems})

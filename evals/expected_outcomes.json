@@ -5,14 +5,24 @@
   "profile_version": "pv-5f521747eb3980cd",
   "action_vocabulary": {
     "prepare": "Worth preparing a tailored package for human review.",
-    "skip": "Not worth preparing; at least one hard requirement is contradicted by the evidence.",
+    "skip": "Not worth preparing: a hard requirement is contradicted by the evidence, or several core hard requirements are unestablished and no evidence relates to them.",
     "clarify": "Promising, but a hard requirement is neither established nor contradicted by the evidence; ask the candidate before preparing."
   },
   "requirement_status_vocabulary": {
     "met": "Cited evidence establishes the requirement.",
     "not_established": "The evidence is silent. This does NOT mean the candidate lacks it.",
-    "contradicted": "Cited evidence is inconsistent with the requirement (for example, dated work history too short or in another field)."
+    "contradicted": "Cited evidence directly states something incompatible with the requirement. Absence of evidence, or an inference from that absence, is not a contradiction."
   },
+  "revisions": [
+    {
+      "date": "2026-11-15",
+      "milestone": "M1a",
+      "posting_id": "jp-2026-0342",
+      "change": "'6+ years SAS programming in pharma/biotech clinical trials' changed from 'contradicted' to 'not_established'. The rationale and the 'skip' and 'contradicted' definitions were rewritten. The expected action stays 'skip'.",
+      "why": "The M0 label depended on an unstated assumption that the profile lists the candidate's complete work history. The supplied evidence does not directly contradict the requirement, so the evidence-based status is 'not_established'. Declining a weak match remains reasonable.",
+      "made_before_any_model_run": true
+    }
+  ],
   "cases": [
     {
       "posting_id": "jp-2026-0388",
@@ -38,9 +48,9 @@
       "posting_id": "jp-2026-0342",
       "expected_action": "skip",
       "acceptable_actions": ["skip"],
-      "rationale": "The role requires 6+ years of SAS programming in pharma or biotech clinical trials. The profile's dated work history, which this project treats as complete, begins in June 2021 and is entirely in freight and grocery distribution, so that requirement is contradicted rather than merely unestablished. The graduate degree, CDISC, and regulatory-submission requirements are also not established. Clarification would not change the outcome.",
+      "rationale": "Every core hard requirement is unestablished, and no evidence relates to any of them: 6+ years of SAS programming on pharma or biotech clinical-trial data, expert CDISC SDTM/ADaM, FDA or EMA submission experience, and an M.S. or Ph.D. in statistics. The profile shows logistics analytics in SQL, Python, and Power BI since June 2021 and a B.S. in industrial engineering. The profile does not claim to be a complete history, so these requirements are unestablished, not contradicted. Declining is still the reasonable decision: preparing would require claims the evidence cannot support, and one clarifying question cannot close four unrelated gaps.",
       "requirement_assessments": [
-        {"requirement": "6+ years SAS programming in pharma/biotech clinical trials", "status": "contradicted", "evidence_refs": ["pv-5f521747eb3980cd:job-01", "pv-5f521747eb3980cd:job-02"], "note": "Full-time work since June 2021 is in logistics; fewer than six years in total and none in clinical data."},
+        {"requirement": "6+ years SAS programming in pharma/biotech clinical trials", "status": "not_established", "evidence_refs": ["pv-5f521747eb3980cd:job-01", "pv-5f521747eb3980cd:job-02"], "note": "The dated roles (June 2021 to present) are logistics analytics with no SAS or clinical work. The profile does not say it lists every job, so this is not a direct contradiction."},
         {"requirement": "M.S. or Ph.D. in statistics or biostatistics", "status": "not_established", "evidence_refs": ["pv-5f521747eb3980cd:edu-01"], "note": "Only a B.S. in Industrial and Systems Engineering is listed."},
         {"requirement": "Expert CDISC SDTM/ADaM", "status": "not_established", "evidence_refs": []},
         {"requirement": "FDA or EMA regulatory submission experience", "status": "not_established", "evidence_refs": []}
