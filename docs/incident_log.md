@@ -40,3 +40,15 @@ Course requirement: the final project needs at least four genuine **induced** en
 - What the system showed: The M0 rationale text: "The profile's dated work history, which this project treats as complete, begins in June 2021 … so that requirement is contradicted rather than merely unestablished."
 - What changed: The status became `not_established`. The rationale and the `skip` and `contradicted` definitions were rewritten, and a `revisions` entry records the change. The expected action stays `skip`. The M0 test that required a `contradicted` status in the skip case now requires no `met` status and at least two `not_established` statuses.
 - How the change was verified: `python -m unittest discover -s tests -t .` passes, including `test_label_revisions_were_made_before_any_model_run`. No live model call had been made when the label changed. `OPENAI_API_KEY` was absent from the process, user, and machine environments.
+
+### INC-003: Test harness attributed Scout requests to the Preparer
+- Date: 2026-11-16
+- Milestone: M1b
+- Discovered or induced: Discovered on the first run of the new workflow tests.
+- Action taken: Ran `python -m unittest tests.test_workflow`. The tests split the recorded model requests by agent, checking whether `"Application Preparer"` appeared anywhere in the request instructions.
+- Expected result: 4 Scout requests and 7 Preparer requests for the strong-fit script; the first Preparer request opens with the handoff brief.
+- Actual result: 4 failures. Every request, Scout and Preparer alike, was counted as a Preparer request.
+- What the system showed: `AssertionError: Tuples differ: (11, 11) != (4, 7)` and `'HANDOFF FROM SCOUT' not found in 'Scout session. Date: 2026-11-16. …'`.
+- Diagnosis: The M1b Scout instructions now explain that "the Application Preparer may return the posting", so a substring check cannot tell the agents apart. The runtime separation was correct. The workflow trace's `actor` fields and `ScriptedProvider`'s per-step `agent` check (which uses the first 80 characters) were unaffected. The same session also found that the Scout's brief still said `"for": "Application Preparer (not implemented in M1a)"`.
+- What changed: The tests now classify requests by the instructions' opening line (`startswith("You are the Application Preparer")`). The stale `for` text in `aiapply/scout/tools.py` was corrected.
+- How the change was verified: `python -m unittest discover -s tests -t .` gave `Ran 87 tests … OK`. In a later mutation check, disabling delivery of the return observation to the Scout made `test_return_reaches_scout_which_chooses_next` fail, which shows the corrected test checks the Scout's actual input.

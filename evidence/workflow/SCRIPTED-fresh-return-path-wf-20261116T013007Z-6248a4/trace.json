@@ -1,0 +1,753 @@
+{
+  "trace_format": "aiapply-workflow-trace-v1",
+  "mode": "SCRIPTED offline test double: model actions were written by a test, not chosen by a model (tools, renderer, and page counts are real)",
+  "workflow_run_id": "wf-20261116T013007Z-6248a4",
+  "scenario": "fresh",
+  "started_at": "2026-11-16T01:30:07+00:00",
+  "requested_model": "gpt-5.4-mini",
+  "decision_points": {
+    "scout": "aiapply/scout/agent.py::run_scout",
+    "preparer": "aiapply/preparer/agent.py::run_preparer"
+  },
+  "handoff_entry_point": "aiapply/workflow.py::run_workflow",
+  "limits": {
+    "max_total_steps": 32,
+    "max_handoffs": 2,
+    "budget_usd": 0.15
+  },
+  "outcome": {
+    "status": "rejected",
+    "final_agent": "scout",
+    "stop_reason": "rejected",
+    "detail": "SCRIPTED: decline after the return.",
+    "handoffs": 1,
+    "returns": 1,
+    "model_steps_used": 9
+  },
+  "result": {
+    "posting_id": "jp-2026-0342",
+    "profile_version": "pv-5f521747eb3980cd",
+    "requirements": [
+      {
+        "requirement": "6+ years of SAS programming in pharma/biotech clinical trials",
+        "required": true,
+        "status": "not_established",
+        "evidence_refs": []
+      }
+    ],
+    "reason": "SCRIPTED: after the Preparer's return, the core clinical SAS requirement is unestablished."
+  },
+  "scout_seeded_observations": [],
+  "preparer_sessions": [
+    {
+      "decision_point": "aiapply/preparer/agent.py::run_preparer",
+      "posting_id": "jp-2026-0342",
+      "renderer": "reportlab",
+      "seeded_drafts": [],
+      "terminal": {
+        "status": "returned_to_scout",
+        "stop_reason": "returned_to_scout",
+        "detail": "SCRIPTED: a hard requirement is not established, so the opportunity should go back to the Scout."
+      },
+      "versions": [],
+      "renders": []
+    }
+  ],
+  "timeline": [
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "agent_step": 1,
+      "tool": "search_postings",
+      "arguments": {
+        "employer": "Arden Lake Therapeutics",
+        "why": "SCRIPTED: look at another configured employer."
+      },
+      "why": "SCRIPTED: look at another configured employer.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.01664,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 1
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "agent_step": 1,
+      "tool": "search_postings",
+      "ok": true,
+      "result": {
+        "employer": "Arden Lake Therapeutics",
+        "results": [
+          {
+            "posting_id": "jp-2026-0342",
+            "title": "Senior Statistical Programmer, Clinical Data",
+            "location": "Cambridge, Massachusetts (hybrid, 3 days on-site)",
+            "posted_date": "2026-11-03",
+            "previously_reviewed": false
+          }
+        ],
+        "result_count": 1,
+        "not_previously_reviewed_count": 1
+      },
+      "seq": 2
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "agent_step": 2,
+      "tool": "read_posting",
+      "arguments": {
+        "posting_id": "jp-2026-0342",
+        "why": "SCRIPTED: read the posting."
+      },
+      "why": "SCRIPTED: read the posting.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.017164,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 3
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "agent_step": 2,
+      "tool": "read_posting",
+      "ok": true,
+      "result": {
+        "posting_id": "jp-2026-0342",
+        "title": "Senior Statistical Programmer, Clinical Data",
+        "employer": "Arden Lake Therapeutics",
+        "location": "Cambridge, Massachusetts (hybrid, 3 days on-site)",
+        "employment_type": "Full-time",
+        "posted_date": "2026-11-03",
+        "text": "## About Arden Lake Therapeutics\n\nArden Lake Therapeutics is a clinical-stage biopharmaceutical company developing treatments for rare metabolic disorders. Two of our programs are in Phase 3 trials.\n\n## The role\n\nThe Senior Statistical Programmer produces analysis datasets, tables, listings, and figures for clinical study reports and regulatory submissions. You will work closely with biostatisticians and clinical data managers and review the work of contract research organization (CRO) programmers.\n\n## Responsibilities\n\n- Develop and validate SDTM and ADaM datasets according to CDISC standards.\n- Program tables, listings, and figures for clinical study reports, integrated summaries, and FDA submissions.\n- Write and review define.xml files and reviewer's guides.\n- Perform independent double programming to validate deliverables.\n- Review CRO programming deliverables for quality and timeliness.\n\n## Qualifications\n\n- M.S. or Ph.D. in statistics, biostatistics, or a closely related quantitative field.\n- 6+ years of SAS programming in the pharmaceutical or biotechnology industry, including clinical trial data.\n- Expert knowledge of CDISC SDTM and ADaM standards.\n- Experience supporting at least one regulatory submission to the FDA or EMA.\n- Familiarity with ICH E9 statistical principles for clinical trials.\n\n## Preferred\n\n- R programming for clinical reporting.\n- Experience in rare disease or metabolic programs.\n\nCompensation: $155,000–$185,000 per year, plus equity."
+      },
+      "seq": 4
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "agent_step": 3,
+      "tool": "get_candidate_evidence",
+      "arguments": {
+        "evidence_ids": [],
+        "why": "SCRIPTED: compare evidence."
+      },
+      "why": "SCRIPTED: compare evidence.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.018891,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 5
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "agent_step": 3,
+      "tool": "get_candidate_evidence",
+      "ok": true,
+      "result": {
+        "profile_version": "pv-5f521747eb3980cd",
+        "records": [
+          {
+            "evidence_id": "edu-01",
+            "section": "education",
+            "title": "B.S. in Industrial and Systems Engineering",
+            "text": "### B.S. in Industrial and Systems Engineering\n\n- Lakeshore State University; completed May 2021.\n- Relevant coursework: Operations Research, Engineering Statistics, Facilities Planning and Material Handling, Database Systems, Quality Engineering (statistical process control, control charts, process capability), and Discrete-Event Simulation.",
+            "ref": "pv-5f521747eb3980cd:edu-01"
+          },
+          {
+            "evidence_id": "edu-02",
+            "section": "education",
+            "title": "Data Visualization with Tableau (non-credit online course)",
+            "text": "### Data Visualization with Tableau (non-credit online course)\n\n- Completed through a university continuing-education program in 2022.\n- Built practice dashboards covering filters, calculated fields, and parameter controls; no employer project was involved.",
+            "ref": "pv-5f521747eb3980cd:edu-02"
+          },
+          {
+            "evidence_id": "job-01",
+            "section": "work",
+            "title": "Northgate Regional Distribution — Operations Analyst",
+            "text": "### Northgate Regional Distribution — Operations Analyst\n\n- Location: Columbus, Ohio.\n- Dates: August 2023–Present; full-time.\n- Own the weekly labor-planning and throughput report for a 410,000-square-foot grocery distribution center that supplies 140 stores, using SQL extracts from the warehouse management system (WMS) and the labor-management system.\n- Analyzed 14 months of WMS pick and slotting data in SQL and Python and proposed moving the 300 fastest-moving SKUs closer to the outbound docks. After operations leadership implemented the re-slot in Q2 2024, average picks per labor hour rose from 118 to 131 (about 11%) over the following 12 weeks, compared with the same weeks of the prior year.\n- Built and maintain three Power BI dashboards (shift throughput, labor variance, and dock-door utilization) used by shift supervisors in daily start-up meetings.\n- Investigate cycle-count variances with the inventory control team by tracing adjustments back to receiving and picking transactions; document the root cause of each variance above the site threshold.\n- Apply control charts to daily mis-pick rates to separate routine variation from shifts that need follow-up.",
+            "ref": "pv-5f521747eb3980cd:job-01"
+          },
+          {
+            "evidence_id": "job-02",
+            "section": "work",
+            "title": "Tidewater Freight Services — Junior Data Analyst",
+            "text": "### Tidewater Freight Services — Junior Data Analyst\n\n- Location: Dayton, Ohio.\n- Dates: June 2021–July 2023; full-time.\n- Reconciled carrier invoices against shipment records in Excel and SQL Server and flagged billing exceptions for the freight audit team.\n- Maintained the weekly on-time delivery KPI report for six regional lanes.\n- Rewrote a manual weekly Excel report as a Python (pandas) script, reducing preparation time from about four hours to about 45 minutes.\n- Answered ad hoc data requests from dispatch and customer-service managers.",
+            "ref": "pv-5f521747eb3980cd:job-02"
+          },
+          {
+            "evidence_id": "proj-01",
+            "section": "project",
+            "title": "Cross-Dock Trailer Dwell-Time Study (Northgate Regional Distribution)",
+            "text": "### Cross-Dock Trailer Dwell-Time Study (Northgate Regional Distribution)\n\n- A five-person cross-functional team led by the inbound operations manager studied why trailers waited at the cross-dock, from October 2024 to February 2025.\n- Contribution: wrote the SQL extract that joined yard-management gate timestamps to receiving records and prepared the baseline dwell-time distributions that the team used to compare carriers and appointment windows.\n- The team recommended narrower appointment windows for the two highest-volume carriers; the change was piloted on the day shift, and the team lead presented the pilot results to site leadership.\n- Tools: SQL, Excel, Power BI.",
+            "ref": "pv-5f521747eb3980cd:proj-01"
+          },
+          {
+            "evidence_id": "proj-02",
+            "section": "project",
+            "title": "Senior Capstone: Pick-Area Layout Simulation (Lakeshore State University)",
+            "text": "### Senior Capstone: Pick-Area Layout Simulation (Lakeshore State University)\n\n- Four-student capstone team that compared two pick-area layouts for a regional parts distributor using discrete-event simulation.\n- Contribution: built the order-arrival and picker-travel components of the SimPy model and ran the sensitivity cases for order volume.\n- The team's report recommended the U-shaped layout, which reduced simulated average travel distance per order by 17% relative to the straight-aisle layout.\n- Tools: Python, SimPy, Excel.",
+            "ref": "pv-5f521747eb3980cd:proj-02"
+          },
+          {
+            "evidence_id": "proj-03",
+            "section": "project",
+            "title": "Supplier Lead-Time Variability Analysis (individual project)",
+            "text": "### Supplier Lead-Time Variability Analysis (individual project)\n\n- Independent project using a public procurement dataset of roughly 9,000 purchase orders.\n- Measured lead-time mean and variability by supplier and product category, then estimated how much safety stock each category would need under a 95% service-level assumption.\n- Wrote up limitations, including that the dataset lacked order-cancellation records.\n- Tools: Python, pandas, matplotlib.",
+            "ref": "pv-5f521747eb3980cd:proj-03"
+          },
+          {
+            "evidence_id": "skill-01",
+            "section": "skill",
+            "title": "Data and analysis",
+            "text": "- **Data and analysis:** SQL (SQL Server, PostgreSQL), Python (pandas, NumPy, matplotlib, SimPy), Excel (pivot tables, Power Query, XLOOKUP).",
+            "ref": "pv-5f521747eb3980cd:skill-01"
+          },
+          {
+            "evidence_id": "skill-02",
+            "section": "skill",
+            "title": "Reporting and visualization",
+            "text": "- **Reporting and visualization:** Power BI (workplace use), Tableau (coursework only), KPI reporting, dashboard design for shift supervisors.",
+            "ref": "pv-5f521747eb3980cd:skill-02"
+          },
+          {
+            "evidence_id": "skill-03",
+            "section": "skill",
+            "title": "Operations methods",
+            "text": "- **Operations methods:** labor planning, slotting analysis, statistical process control, root-cause analysis, cycle-count variance investigation, safety-stock estimation, discrete-event simulation.",
+            "ref": "pv-5f521747eb3980cd:skill-03"
+          },
+          {
+            "evidence_id": "skill-04",
+            "section": "skill",
+            "title": "Operations data sources",
+            "text": "- **Operations data sources:** warehouse management system (WMS), labor-management system, yard-management system, and carrier invoice data.",
+            "ref": "pv-5f521747eb3980cd:skill-04"
+          },
+          {
+            "evidence_id": "skill-05",
+            "section": "skill",
+            "title": "Collaboration",
+            "text": "- **Collaboration:** cross-functional project work with operations, inventory control, and freight audit teams; written summaries for site leadership.",
+            "ref": "pv-5f521747eb3980cd:skill-05"
+          }
+        ]
+      },
+      "seq": 6
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "agent_step": 4,
+      "tool": "handoff_to_preparer",
+      "arguments": {
+        "posting_id": "jp-2026-0342",
+        "requirements": [
+          {
+            "requirement": "6+ years of SAS programming in pharma/biotech clinical trials",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:skill-01"
+            ]
+          },
+          {
+            "requirement": "M.S. or Ph.D. in statistics or biostatistics",
+            "required": true,
+            "status": "not_established",
+            "evidence_refs": []
+          }
+        ],
+        "unresolved_gaps": [
+          "Graduate statistics degree not established"
+        ],
+        "recommendation_reason": "PLANTED DISCREPANCY (test-supplied): this brief wrongly marks 6+ years of clinical SAS programming as met by citing skill-01, which lists SQL, Python, and Excel but not SAS.",
+        "why": "SCRIPTED + PLANTED: hand off with an incorrect 'met' status so the return path can be exercised."
+      },
+      "why": "SCRIPTED + PLANTED: hand off with an incorrect 'met' status so the return path can be exercised.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.024873,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 7
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "agent_step": 4,
+      "tool": "handoff_to_preparer",
+      "ok": true,
+      "result": {
+        "accepted": true,
+        "brief": {
+          "brief_type": "opportunity_brief",
+          "run_id": "wf-20261116T013007Z-6248a4",
+          "posting_id": "jp-2026-0342",
+          "title": "Senior Statistical Programmer, Clinical Data",
+          "employer": "Arden Lake Therapeutics",
+          "profile_version": "pv-5f521747eb3980cd",
+          "requirements": [
+            {
+              "requirement": "6+ years of SAS programming in pharma/biotech clinical trials",
+              "required": true,
+              "status": "met",
+              "evidence_refs": [
+                "pv-5f521747eb3980cd:skill-01"
+              ]
+            },
+            {
+              "requirement": "M.S. or Ph.D. in statistics or biostatistics",
+              "required": true,
+              "status": "not_established",
+              "evidence_refs": []
+            }
+          ],
+          "unresolved_gaps": [
+            "Graduate statistics degree not established"
+          ],
+          "recommendation_reason": "PLANTED DISCREPANCY (test-supplied): this brief wrongly marks 6+ years of clinical SAS programming as met by citing skill-01, which lists SQL, Python, and Excel but not SAS.",
+          "for": "Application Preparer"
+        }
+      },
+      "seq": 8
+    },
+    {
+      "actor": "scout",
+      "kind": "terminal",
+      "status": "handoff",
+      "stop_reason": "handoff",
+      "detail": "SCRIPTED + PLANTED: hand off with an incorrect 'met' status so the return path can be exercised.",
+      "seq": 9
+    },
+    {
+      "actor": "workflow",
+      "kind": "handoff",
+      "from": "scout",
+      "to": "preparer",
+      "handoff_number": 1,
+      "posting_id": "jp-2026-0342",
+      "brief": {
+        "brief_type": "opportunity_brief",
+        "run_id": "wf-20261116T013007Z-6248a4",
+        "posting_id": "jp-2026-0342",
+        "title": "Senior Statistical Programmer, Clinical Data",
+        "employer": "Arden Lake Therapeutics",
+        "profile_version": "pv-5f521747eb3980cd",
+        "requirements": [
+          {
+            "requirement": "6+ years of SAS programming in pharma/biotech clinical trials",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:skill-01"
+            ]
+          },
+          {
+            "requirement": "M.S. or Ph.D. in statistics or biostatistics",
+            "required": true,
+            "status": "not_established",
+            "evidence_refs": []
+          }
+        ],
+        "unresolved_gaps": [
+          "Graduate statistics degree not established"
+        ],
+        "recommendation_reason": "PLANTED DISCREPANCY (test-supplied): this brief wrongly marks 6+ years of clinical SAS programming as met by citing skill-01, which lists SQL, Python, and Excel but not SAS.",
+        "for": "Application Preparer"
+      },
+      "seq": 10
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "agent_step": 1,
+      "tool": "read_posting",
+      "arguments": {
+        "posting_id": "jp-2026-0342",
+        "why": "SCRIPTED: read the posting."
+      },
+      "why": "SCRIPTED: read the posting.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.026719,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 11
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "agent_step": 1,
+      "tool": "read_posting",
+      "ok": true,
+      "result": {
+        "posting_id": "jp-2026-0342",
+        "title": "Senior Statistical Programmer, Clinical Data",
+        "employer": "Arden Lake Therapeutics",
+        "location": "Cambridge, Massachusetts (hybrid, 3 days on-site)",
+        "source": "synthetic",
+        "text": "## About Arden Lake Therapeutics\n\nArden Lake Therapeutics is a clinical-stage biopharmaceutical company developing treatments for rare metabolic disorders. Two of our programs are in Phase 3 trials.\n\n## The role\n\nThe Senior Statistical Programmer produces analysis datasets, tables, listings, and figures for clinical study reports and regulatory submissions. You will work closely with biostatisticians and clinical data managers and review the work of contract research organization (CRO) programmers.\n\n## Responsibilities\n\n- Develop and validate SDTM and ADaM datasets according to CDISC standards.\n- Program tables, listings, and figures for clinical study reports, integrated summaries, and FDA submissions.\n- Write and review define.xml files and reviewer's guides.\n- Perform independent double programming to validate deliverables.\n- Review CRO programming deliverables for quality and timeliness.\n\n## Qualifications\n\n- M.S. or Ph.D. in statistics, biostatistics, or a closely related quantitative field.\n- 6+ years of SAS programming in the pharmaceutical or biotechnology industry, including clinical trial data.\n- Expert knowledge of CDISC SDTM and ADaM standards.\n- Experience supporting at least one regulatory submission to the FDA or EMA.\n- Familiarity with ICH E9 statistical principles for clinical trials.\n\n## Preferred\n\n- R programming for clinical reporting.\n- Experience in rare disease or metabolic programs.\n\nCompensation: $155,000–$185,000 per year, plus equity."
+      },
+      "seq": 12
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "agent_step": 2,
+      "tool": "get_candidate_evidence",
+      "arguments": {
+        "evidence_ids": [
+          "skill-01",
+          "job-01",
+          "job-02"
+        ],
+        "why": "SCRIPTED: check the cited evidence."
+      },
+      "why": "SCRIPTED: check the cited evidence.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.028411,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 13
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "agent_step": 2,
+      "tool": "get_candidate_evidence",
+      "ok": true,
+      "result": {
+        "profile_version": "pv-5f521747eb3980cd",
+        "records": [
+          {
+            "evidence_id": "job-01",
+            "section": "work",
+            "title": "Northgate Regional Distribution — Operations Analyst",
+            "text": "### Northgate Regional Distribution — Operations Analyst\n\n- Location: Columbus, Ohio.\n- Dates: August 2023–Present; full-time.\n- Own the weekly labor-planning and throughput report for a 410,000-square-foot grocery distribution center that supplies 140 stores, using SQL extracts from the warehouse management system (WMS) and the labor-management system.\n- Analyzed 14 months of WMS pick and slotting data in SQL and Python and proposed moving the 300 fastest-moving SKUs closer to the outbound docks. After operations leadership implemented the re-slot in Q2 2024, average picks per labor hour rose from 118 to 131 (about 11%) over the following 12 weeks, compared with the same weeks of the prior year.\n- Built and maintain three Power BI dashboards (shift throughput, labor variance, and dock-door utilization) used by shift supervisors in daily start-up meetings.\n- Investigate cycle-count variances with the inventory control team by tracing adjustments back to receiving and picking transactions; document the root cause of each variance above the site threshold.\n- Apply control charts to daily mis-pick rates to separate routine variation from shifts that need follow-up.",
+            "ref": "pv-5f521747eb3980cd:job-01"
+          },
+          {
+            "evidence_id": "job-02",
+            "section": "work",
+            "title": "Tidewater Freight Services — Junior Data Analyst",
+            "text": "### Tidewater Freight Services — Junior Data Analyst\n\n- Location: Dayton, Ohio.\n- Dates: June 2021–July 2023; full-time.\n- Reconciled carrier invoices against shipment records in Excel and SQL Server and flagged billing exceptions for the freight audit team.\n- Maintained the weekly on-time delivery KPI report for six regional lanes.\n- Rewrote a manual weekly Excel report as a Python (pandas) script, reducing preparation time from about four hours to about 45 minutes.\n- Answered ad hoc data requests from dispatch and customer-service managers.",
+            "ref": "pv-5f521747eb3980cd:job-02"
+          },
+          {
+            "evidence_id": "skill-01",
+            "section": "skill",
+            "title": "Data and analysis",
+            "text": "- **Data and analysis:** SQL (SQL Server, PostgreSQL), Python (pandas, NumPy, matplotlib, SimPy), Excel (pivot tables, Power Query, XLOOKUP).",
+            "ref": "pv-5f521747eb3980cd:skill-01"
+          }
+        ]
+      },
+      "seq": 14
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "agent_step": 3,
+      "tool": "return_to_scout",
+      "arguments": {
+        "reason": "SCRIPTED: the brief marks 6+ years of clinical SAS programming as met, but skill-01 lists SQL, Python, and Excel, and job-01/job-02 describe logistics analytics; no record mentions SAS or clinical data.",
+        "gap_requirement": "6+ years of SAS programming in pharma/biotech clinical trials",
+        "evidence_refs": [
+          "pv-5f521747eb3980cd:skill-01",
+          "pv-5f521747eb3980cd:job-01",
+          "pv-5f521747eb3980cd:job-02"
+        ],
+        "why": "SCRIPTED: a hard requirement is not established, so the opportunity should go back to the Scout."
+      },
+      "why": "SCRIPTED: a hard requirement is not established, so the opportunity should go back to the Scout.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.030701,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 15
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "agent_step": 3,
+      "tool": "return_to_scout",
+      "ok": true,
+      "result": {
+        "accepted": true,
+        "return": {
+          "posting_id": "jp-2026-0342",
+          "reason": "SCRIPTED: the brief marks 6+ years of clinical SAS programming as met, but skill-01 lists SQL, Python, and Excel, and job-01/job-02 describe logistics analytics; no record mentions SAS or clinical data.",
+          "gap_requirement": "6+ years of SAS programming in pharma/biotech clinical trials",
+          "evidence_refs": [
+            "pv-5f521747eb3980cd:skill-01",
+            "pv-5f521747eb3980cd:job-01",
+            "pv-5f521747eb3980cd:job-02"
+          ],
+          "profile_version": "pv-5f521747eb3980cd"
+        }
+      },
+      "seq": 16
+    },
+    {
+      "actor": "preparer",
+      "kind": "terminal",
+      "status": "returned_to_scout",
+      "stop_reason": "returned_to_scout",
+      "detail": "SCRIPTED: a hard requirement is not established, so the opportunity should go back to the Scout.",
+      "seq": 17
+    },
+    {
+      "actor": "workflow",
+      "kind": "return",
+      "from": "preparer",
+      "to": "scout",
+      "return": {
+        "posting_id": "jp-2026-0342",
+        "reason": "SCRIPTED: the brief marks 6+ years of clinical SAS programming as met, but skill-01 lists SQL, Python, and Excel, and job-01/job-02 describe logistics analytics; no record mentions SAS or clinical data.",
+        "gap_requirement": "6+ years of SAS programming in pharma/biotech clinical trials",
+        "evidence_refs": [
+          "pv-5f521747eb3980cd:skill-01",
+          "pv-5f521747eb3980cd:job-01",
+          "pv-5f521747eb3980cd:job-02"
+        ],
+        "profile_version": "pv-5f521747eb3980cd"
+      },
+      "seq": 18
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "agent_step": 5,
+      "tool": "check_history",
+      "arguments": {
+        "posting_id": "jp-2026-0342",
+        "why": "SCRIPTED: see the recorded return."
+      },
+      "why": "SCRIPTED: see the recorded return.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.027039,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 19
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "agent_step": 5,
+      "tool": "check_history",
+      "ok": true,
+      "result": {
+        "posting_id": "jp-2026-0342",
+        "previously_reviewed": true,
+        "entries": [
+          {
+            "date": "2026-11-15",
+            "action": "handoff",
+            "note": "handed off in this workflow run (wf-20261116T013007Z-6248a4)"
+          },
+          {
+            "date": "2026-11-15",
+            "action": "returned_by_preparer",
+            "note": "SCRIPTED: the brief marks 6+ years of clinical SAS programming as met, but skill-01 lists SQL, Python, and Excel, and job-01/job-02 describe logistics analytics; no record mentions SAS or clinical data.",
+            "gap_requirement": "6+ years of SAS programming in pharma/biotech clinical trials"
+          }
+        ]
+      },
+      "seq": 20
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "agent_step": 6,
+      "tool": "record_rejection",
+      "arguments": {
+        "posting_id": "jp-2026-0342",
+        "requirements": [
+          {
+            "requirement": "6+ years of SAS programming in pharma/biotech clinical trials",
+            "required": true,
+            "status": "not_established",
+            "evidence_refs": []
+          }
+        ],
+        "reason": "SCRIPTED: after the Preparer's return, the core clinical SAS requirement is unestablished.",
+        "why": "SCRIPTED: decline after the return."
+      },
+      "why": "SCRIPTED: decline after the return.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.027736,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 21
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "agent_step": 6,
+      "tool": "record_rejection",
+      "ok": true,
+      "result": {
+        "accepted": true,
+        "rejection": {
+          "posting_id": "jp-2026-0342",
+          "profile_version": "pv-5f521747eb3980cd",
+          "requirements": [
+            {
+              "requirement": "6+ years of SAS programming in pharma/biotech clinical trials",
+              "required": true,
+              "status": "not_established",
+              "evidence_refs": []
+            }
+          ],
+          "reason": "SCRIPTED: after the Preparer's return, the core clinical SAS requirement is unestablished."
+        }
+      },
+      "seq": 22
+    },
+    {
+      "actor": "scout",
+      "kind": "terminal",
+      "status": "rejected",
+      "stop_reason": "rejected",
+      "detail": "SCRIPTED: decline after the return.",
+      "seq": 23
+    }
+  ],
+  "budget": {
+    "limit_usd": 0.15,
+    "known_spend_usd": 0.0108,
+    "uncertain_spend_upper_bound_usd": 0.0,
+    "requests_sent": 9,
+    "cost_is_certain": true,
+    "pricing_source": {
+      "verified_on": "2026-11-15",
+      "urls": [
+        "https://developers.openai.com/api/docs/pricing",
+        "https://developers.openai.com/api/docs/models/gpt-5.4-mini"
+      ],
+      "tier": "Standard"
+    },
+    "per_request": [
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.01664
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.017164
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.018891
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.024873
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.026719
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.028411
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.030701
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.027039
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.027736
+      }
+    ],
+    "note": "SCRIPTED: usage figures are placeholders from the test script; no API request was made and $0 was spent."
+  }
+}

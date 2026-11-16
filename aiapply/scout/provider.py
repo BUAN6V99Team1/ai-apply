@@ -122,6 +122,10 @@ class ScriptedProvider:
         if index > len(self._steps):
             raise ProviderError("script exhausted", possibly_billed=False)
         step = self._steps[index - 1]
+        expected = {"scout": "Opportunity Scout", "preparer": "Application Preparer"}.get(step.get("agent", ""))
+        if expected and expected not in request.get("instructions", "")[:80]:
+            raise ProviderError(f"script step {index} is for the {step['agent']} but the request came from another agent",
+                                possibly_billed=False)
         if "raise" in step:
             raise ProviderError(step["raise"], possibly_billed=step.get("possibly_billed", True))
         return scripted_response(step, index)

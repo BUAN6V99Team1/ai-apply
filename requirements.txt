@@ -2,3 +2,7 @@
 # M1a: the Scout calls the OpenAI Responses API. The offline tests also use the SDK's
 # response types to build scripted responses, so the SDK is required even for offline tests.
 openai==3.51.0
+# M1b: the Preparer renders drafts to PDF (reportlab, pure Python, no system packages)
+# and measures page counts from the PDF bytes (pypdf).
+reportlab==5.1.0
+pypdf==7.1.0

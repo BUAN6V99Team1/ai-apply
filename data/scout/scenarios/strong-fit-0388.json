@@ -1,0 +1,8 @@
+{
+  "scenario_id": "strong-fit-0388",
+  "description": "End-to-end Scout -> Preparer scenario. The candidate's search is configured for Brightwater Home Goods only, and its saved posting jp-2026-0388 has not been reviewed before. No seeded observations; every action is chosen by the agents.",
+  "as_of": "2026-11-16",
+  "configured_employers": ["Brightwater Home Goods"],
+  "history": {},
+  "seeded_observations": []
+}

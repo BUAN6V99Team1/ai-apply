@@ -2,24 +2,30 @@
 
 ## Current state
 - **M0** is published as `6a8c90d` on `origin/main` (private repo `kzarkamanaya/ai-apply`).
-- **M1a, the Scout loop, is complete and pushed.** It has the implementation commit `eb9bd5c` and an evidence/docs commit on top of it.
+- **M1a, the Scout loop, is complete and pushed.** It has the implementation commit `eb9bd5c` and the evidence/docs commit `3fc1751` (on `origin/main`).
 - **Scout decision point:** `aiapply/scout/agent.py::run_scout`, at `# >>> MODEL DECISION`.
 - **Live evidence:** `evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json` (provenance is in `evidence/scout/README.md`). It is a single user-run live smoke test with `gpt-5.4-mini`: 5 requests, $0.009108 known spend, $0 uncertain.
   - After a SEEDED observation showing that Brightwater's only posting was already reviewed, the model chose `list_employers`, then `search_postings("Keystone Ridge Foods")`, `read_posting("jp-2026-0317")`, and `get_candidate_evidence([])`.
   - It then chose `request_clarification` with "Do you hold a Lean Six Sigma Green Belt certification?" and marked the credential `not_established` with no refs. This matches the expected `clarify`, and it is a success, not an incident.
-  - **Do not rerun this scenario live.** The CLI guard only checks the local, gitignored `runs/scout/live/`.
-- **Still scripted only:** the strong-fit handoff brief, rejection, refusal of an unsupported credential claim, and every non-clarification stop path.
-- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 57 tests, OK.
-- **Traces:** `runs/` holds routine output and is gitignored. Curated traces are copied into `evidence/`, byte-identical, with provenance and redaction notes.
-- **Small follow-ups for later:** store `response.model` and `cached_tokens` in the trace (format v1 lacks both), and make the rerun guard also check `evidence/scout/`.
-- **Next milestone: M1b.** The Application Preparer consumes the Scout's opportunity brief, followed by the first full two-agent run. Do not start it until the user has reviewed M1a.
+  - **Do not rerun this scenario live.** The guard (`aiapply/liveguard.py`) now checks both `runs/` and `evidence/`.
+- **M1b, the Preparer and the Scout → Preparer workflow, is committed locally and not pushed. It is verified offline only (SCRIPTED model actions, real renderer).**
+  - Preparer decision point: `aiapply/preparer/agent.py::run_preparer`, at `# >>> MODEL DECISION`.
+  - Handoff entry point: `aiapply/workflow.py::run_workflow`. It has one run ID, a shared `Budget`, and a shared `StepCounter` (`aiapply/agentcore.py`), with at most 2 handoffs and 32 steps. A return is appended to the Scout's own session.
+  - Renderer: `aiapply/preparer/render.py` (ReportLab with pypdf measurement; fixed layout; no auto-fit).
+  - Limits are enforced at `queue_for_review`: résumé 1–2 pages, letter 1, on the exact rendered version and hash.
+- **Pending (user-run, at most once):** the LIVE strong-fit workflow. From the repo root in PowerShell, with `OPENAI_API_KEY` already set in the session, run `.venv\Scripts\python -m aiapply.workflow --scenario strong-fit-0388 --live --max-usd 0.15`. Copy the resulting `runs/workflow/live/LIVE-strong-fit-0388-*/` into `evidence/workflow/` unchanged, after a sensitive-data scan. Never rerun it for a preferred outcome. The guard checks both `runs/` and `evidence/`.
+- **Still scripted only:** every Preparer decision, the return path, the strong-fit handoff brief, rejection, refusal of an unsupported credential claim, and every non-clarification stop path.
+- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 87 tests, OK.
+- **Traces:** `runs/` holds routine output and is gitignored. Curated traces are copied into `evidence/`, byte-identical, with provenance and redaction notes. Do not edit earlier traces. New traces record `requested_model`, `api_reported_model`, and `cached_input_tokens`, with `null` meaning unknown.
+- **Next milestone: M2,** the independent LLM judge, which checks draft claims against cited evidence text (e.g. "led" vs `proj-01` "contributed"). The Preparer receives the findings and chooses how to proceed. Do not start it until the user has reviewed M1b.
 
 ## Working rules
 - Each milestone ends in **one verified local Git commit and a report back to the user**, then stops for review. Do not push or deploy unless asked.
 - **Budget:** about $10 total; hard ceiling **$0.50 per live run** (both agents, judge, retries). Code must enforce it, not the prompt. Offline tests never call a model or need an API key.
   - `aiapply/scout/budget.py` does a preflight upper-bound check, disables SDK retries, and stops on uncertain cost.
   - Prices are verified per model, with the source URL and date recorded in the file. Re-verify them before adding a model.
-  - Single live Scout smoke runs are capped at $0.10.
+  - Single live Scout smoke runs are capped at $0.10. The M1b live workflow (both agents) is capped at $0.15 by the CLI.
+  - `aiapply/agentcore.py::call_model` is the single place where a request is authorized, sent, and charged.
 - Tools return facts. The model chooses actions. Never add a helper that decides qualification, and never prescribe a tool sequence in the prompt.
 - SCRIPTED traces are not evidence of a model decision. Only LIVE traces count. Tracked evidence lives in `evidence/scout/`.
 - The app never submits applications or creates employer accounts. A human decides.
@@ -37,6 +43,11 @@
 - `aiapply/scout/`: `agent.py` (the loop and instructions), `tools.py` (fact tools and terminal contracts), `budget.py`, `provider.py` (OpenAI provider and `ScriptedProvider`), `__main__.py` (CLI).
 - `data/scout/scenarios/`: `duplicate-history.json` (seeded observation) and `fresh.json`.
 - `tests/test_scout.py` and `tests/scout_scripts/*.json`: offline scripted runs.
+- `aiapply/preparer/`: `agent.py` (the loop), `tools.py` (draft versions, renders, the queue and package writer), `render.py`.
+- `aiapply/workflow.py` (handoff and CLI), `aiapply/agentcore.py` (`call_model`, `StepCounter`), `aiapply/liveguard.py`.
+- `data/scout/scenarios/strong-fit-0388.json`: Brightwater only, no history.
+- `tests/test_preparer.py`, `tests/test_workflow.py`, `tests/preparer_fixtures.py`, `tests/workflow_scripts/*.json`, `tests/demo_overlong.py`.
+- `evidence/workflow/` and `evidence/preparer/`: curated SCRIPTED examples with READMEs.
 - `docs/incident_log.md`, `README.md` (reuse credit for the mini-project).
 
 ## Future acceptance cases (design requirements; not implemented in M0)
@@ -52,3 +63,4 @@
 - **Claude Code (Opus 5.5), M1a session 2026-11-15:** following the user's M1a specification, wrote the Scout loop, tools, budget guard, provider interface, scenarios, scripted tests, and doc updates. Revised the mismatch label before any model run (INC-002). Verified OpenAI pricing from developers.openai.com.
 - **User, 2026-11-16:** ran the single live Scout smoke test in PowerShell.
 - **Claude Code, M1a close-out:** verified that trace against the terminal output, scanned it, tracked a byte-identical copy in `evidence/scout/`, and updated the docs. No API call was made.
+- **Claude Code (Opus 5.5), M1b session 2026-11-16:** following the user's M1b specification, wrote the Preparer loop, tools, renderer, workflow handoff, shared `call_model`, live guard, scenarios, scripted tests and demos, and doc updates. Logged INC-003. No API call was made, because no key was configured. All of this awaits user review.

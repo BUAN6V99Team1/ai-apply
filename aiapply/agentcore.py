@@ -1,0 +1,87 @@
+"""Shared plumbing for the agent loops: one budgeted model call and a shared step counter.
+
+This module never decides which tool an agent uses. The decision stays visible
+in each agent's own loop (``run_scout`` and ``run_preparer``). ``call_model``
+only does the following:
+
+* preflight: estimate the worst-case cost and refuse if it would exceed the shared budget;
+* send exactly one request (SDK retries are disabled in the provider);
+* record the cost from usage, or charge the upper bound as *uncertain* when
+  the request may have been billed but usage is unknown.
+
+The cost entry records the requested model separately from the API-reported
+``response.model``, plus cached input tokens when the API supplies them. A
+value that is missing stays ``None`` (unknown) rather than being set to zero.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from aiapply.scout.budget import Budget, BudgetError, estimate_request
+from aiapply.scout.provider import ModelProvider, ProviderError
+
+
+@dataclass
+class StepCounter:
+    """Model steps shared by every agent in one workflow run."""
+
+    max_total: int
+    used: int = 0
+
+    def take(self) -> bool:
+        if self.used >= self.max_total:
+            return False
+        self.used += 1
+        return True
+
+
+@dataclass
+class ModelTurn:
+    response: Any | None  # openai.types.responses.Response when the turn may continue
+    stop_reason: str | None  # set when the agent must stop
+    detail: str
+    cost: dict[str, Any]
+
+
+def call_model(provider: ModelProvider, budget: Budget, request: dict[str, Any]) -> ModelTurn:
+    requested_model = request["model"]
+    try:
+        estimate = estimate_request(request)
+    except BudgetError as exc:
+        return ModelTurn(None, "budget_config_error", str(exc), {})
+    if not budget.authorize(estimate):
+        return ModelTurn(None, "budget_exhausted",
+                         f"request needs up to ${estimate.usd_upper:.4f}; ${budget.remaining_usd:.4f} remains", {})
+
+    try:
+        response = provider.create(request)
+    except ProviderError as exc:
+        if exc.possibly_billed:
+            budget.record_uncertain(estimate, str(exc))
+        cost = {"status": "uncertain" if exc.possibly_billed else "not_sent",
+                "preflight_upper_bound_usd": round(estimate.usd_upper, 6), "requested_model": requested_model}
+        return ModelTurn(None, "provider_error", str(exc), cost)
+
+    cost: dict[str, Any] = {
+        "requested_model": requested_model,
+        "api_reported_model": getattr(response, "model", None),
+        "preflight_upper_bound_usd": round(estimate.usd_upper, 6),
+    }
+    usage = response.usage
+    if usage is None:
+        budget.record_uncertain(estimate, "response carried no usage")
+        cost.update(status="uncertain", usd=None, input_tokens=None, cached_input_tokens=None, output_tokens=None)
+        return ModelTurn(response, "usage_unknown", "response had no usage; cost uncertain, stopping", cost)
+
+    details = getattr(usage, "input_tokens_details", None)
+    out_details = getattr(usage, "output_tokens_details", None)
+    usd = budget.record_usage(requested_model, usage, estimate)
+    cost.update(
+        status="known", usd=round(usd, 6), input_tokens=usage.input_tokens,
+        cached_input_tokens=getattr(details, "cached_tokens", None) if details is not None else None,
+        output_tokens=usage.output_tokens,
+        reasoning_tokens=getattr(out_details, "reasoning_tokens", None) if out_details is not None else None,
+    )
+    return ModelTurn(response, None, "", cost)

@@ -244,7 +244,7 @@ class ScoutWorld:
         if not recommendation_reason.strip():
             problems.append("recommendation_reason must not be blank")
         if any(e.get("action") == "handoff" for e in self.history.get(posting_id, [])):
-            problems.append(f"posting {posting_id} was already handed off in an earlier session")
+            problems.append(f"posting {posting_id} was already handed off (see check_history for when and what happened)")
         if problems:
             return _rejected_action("handoff_to_preparer", problems)
         posting = self.postings[posting_id]
@@ -258,7 +258,7 @@ class ScoutWorld:
             "requirements": requirements,
             "unresolved_gaps": unresolved_gaps,
             "recommendation_reason": recommendation_reason,
-            "for": "Application Preparer (not implemented in M1a)",
+            "for": "Application Preparer",
         }
         return ToolResult(True, {"accepted": True, "brief": brief}, terminal="handoff")
 

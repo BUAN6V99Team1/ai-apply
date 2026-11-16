@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 from aiapply.evidence import REPO_ROOT
+from aiapply.liveguard import existing_live_traces
 from aiapply.scout.agent import DEFAULT_MAX_STEPS, DEFAULT_MODEL, load_scenario, run_scout, write_trace
 from aiapply.scout.budget import Budget, BudgetError, rates_for
 from aiapply.scout.provider import OpenAIResponsesProvider, ProviderError, ScriptedProvider
@@ -43,8 +44,7 @@ def main(argv: list[str] | None = None) -> int:
             rates_for(args.model)
         except BudgetError as exc:
             parser.error(str(exc))
-        live_dir = args.out or REPO_ROOT / "runs" / "scout" / "live"
-        earlier = sorted(live_dir.glob(f"LIVE-{args.scenario}-*.json")) if live_dir.exists() else []
+        earlier = existing_live_traces(args.scenario, [args.out] if args.out else None)
         if earlier and not args.allow_rerun:
             print(f"refusing: a live trace for this scenario already exists ({earlier[0].name}). "
                   "Do not rerun a paid scenario to get a preferred decision. Use --allow-rerun only for a documented reason.",

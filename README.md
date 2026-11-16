@@ -4,9 +4,13 @@ A university final project with two agents. The **Opportunity Scout** investigat
 
 The public demo uses a synthetic candidate and saved runs. Live model calls are limited to authorized users. Budget: about $10 total, with a hard ceiling of **$0.50 per live run** covering both agents, the judge, and retries.
 
-## Status: milestone M1a complete (Scout loop, one live run)
+## Status: milestone M1b (Scout → Preparer workflow, offline-verified)
 
-M1a adds the Opportunity Scout's model-driven loop over saved postings (see [Opportunity Scout](#opportunity-scout-m1a)). It is verified offline with scripted responses and by **one successful live run** (`gpt-5.4-mini`, 5 requests, $0.009108). That run is tracked at `evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json`. Not yet built: the Preparer, the judge, rendering, the UI, and live job-board connectors.
+- **M1a:** the Opportunity Scout loop, verified by one live run (`gpt-5.4-mini`, 5 requests, $0.009108) tracked at `evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json`.
+- **M1b:** adds the Application Preparer's model-driven loop and the Scout → Preparer workflow, including the Preparer → Scout return path. See [Application Preparer and workflow](#application-preparer-and-workflow-m1b).
+  - Verified offline with SCRIPTED model actions, a real PDF renderer, and real page counts.
+  - **No LIVE workflow run has happened yet**, because no API key was configured.
+- **Not yet built:** the independent judge (M2), live job boards, the UI, hosting, and scheduling.
 
 What was built in M0 and still works:
 
@@ -14,11 +18,14 @@ What was built in M0 and still works:
 - **Evidence loader**: `aiapply/evidence.py`. Produces 12 evidence records with unique IDs, a reproducible profile version, and contact fields kept out of model input.
 - **Saved postings**: `data/jobs/*.md` (3 fictional postings) and a loader, `aiapply/postings.py`.
 - **Expected outcomes**: `evals/expected_outcomes.json`. Written by hand before any model run and stored separately from runtime inputs.
-- **Offline tests**: 57 in total (M0 and M1a). They need no API key and make no network calls.
+- **Offline tests**: 87 in total (M0, M1a, and M1b). They need no API key and make no network calls.
 
 ## Setup and tests (Linux)
 
-Requires Python 3.10 or newer. `requirements.txt` pins `openai==3.51.0`. The offline tests build scripted responses from the SDK's own `Response` types, so the SDK is needed even offline.
+Requires Python 3.10 or newer. `requirements.txt` pins three packages:
+- `openai==3.51.0`. The offline tests build scripted responses from the SDK's own `Response` types, so the SDK is needed even offline.
+- `reportlab==5.1.0`, a pure-Python PDF renderer that needs no system packages.
+- `pypdf==7.1.0`, which measures page counts.
 
 ```bash
 python3 -m venv .venv
@@ -127,14 +134,70 @@ This matches the human-written expectation for `jp-2026-0317` (`clarify`). It wa
 - code refusal of an unsupported credential claim;
 - every stop path other than clarification: steps, budget, provider error, missing usage, no tool call, invalid actions.
 
-**Recording limits of trace v1:**
+**Recording limits of trace v1** (that trace is preserved unchanged):
 - `model` stores the requested model name, not the API's echoed `response.model`.
 - Cached input tokens are not stored. The costs of steps 3–5 imply roughly 1,152, 1,152, and 1,664 cached tokens.
-- The live-rerun guard only checks the local `runs/scout/live/`, so a fresh clone does not see this trace.
+
+M1b fixes both limits for new traces: each step's cost records `requested_model`, `api_reported_model`, and `cached_input_tokens`, and leaves a value `null` when the API does not supply it. The rerun guard (`aiapply/liveguard.py`) now checks both `runs/` and `evidence/`.
+
+## Application Preparer and workflow (M1b)
+
+**Where the Preparer model chooses what to do next:** `aiapply/preparer/agent.py::run_preparer`, at `# >>> MODEL DECISION`. The model sees the Scout's brief and every tool result, including measured page counts, and names one tool. Python executes it and returns the observation.
+
+Python never shortens, reformats, or re-renders a draft by itself. Python *enforces* the rules in `aiapply/preparer/tools.py`:
+- Drafts are immutable versions, and every résumé bullet must cite versioned evidence that resolves.
+- `render_draft` qualifies only that exact version and content hash.
+- `queue_for_review` accepts only rendered, in-limit versions: résumé 1–2 pages, cover letter 1 page.
+- Steps and dollars come from the shared limits.
+
+**Handoff entry point:** `aiapply/workflow.py::run_workflow`. It works with one workflow run ID, one shared budget ledger (`aiapply/scout/budget.py`), and one shared step counter (`aiapply/agentcore.py`), and each agent keeps its own conversation.
+- The Preparer starts only if the Scout's terminal result is a valid `handoff`.
+- A Preparer `return_to_scout` is appended to the *Scout's* session as a new observation, and the Scout's model chooses its next action. The Scout cannot hand the same posting off again. At most 2 handoffs and 32 total model steps are allowed.
+- A clarification, rejection, queue, or stop ends the workflow with that actual outcome.
+
+**Renderer:** `aiapply/preparer/render.py::ReportLabRenderer` uses one fixed layout (US Letter, 0.75-inch margins, 10.5 pt Helvetica). It never changes fonts or spacing to fit and never truncates. Page counts are measured with pypdf from the PDF bytes. The contact header comes from the profile at render time and is scrubbed from any page text the model sees.
+
+```bash
+# SCRIPTED end-to-end example (free): Scout hands off jp-2026-0388; Preparer saves, renders, and queues.
+python -m aiapply.workflow --scenario strong-fit-0388 --scripted tests/workflow_scripts/strong_fit_e2e.json
+# SCRIPTED return path (free): PLANTED wrong status in the Scout's brief; Preparer returns; Scout rejects.
+python -m aiapply.workflow --scenario fresh --scripted tests/workflow_scripts/return_path.json
+# SCRIPTED page-length revision (free): TEST-SUPPLIED 3-page résumé; real render; revise; re-render; queue.
+python -m tests.demo_overlong runs/preparer/scripted/SCRIPTED-overlong-revision
+# LIVE (paid, at most once): needs OPENAI_API_KEY; capped at $0.15 for the whole workflow.
+python -m aiapply.workflow --scenario strong-fit-0388 --live --max-usd 0.15
+```
+
+**Output locations:**
+- Routine runs go to `runs/workflow/<mode>/<LABEL>-<scenario>-<run_id>/`, which is gitignored. Each run holds `trace.json` plus `preparer-N/drafts/`, `preparer-N/renders/`, and `preparer-N/package/`.
+- A package holds `resume.pdf`, `cover_letter.pdf`, the draft JSONs, `evidence_brief.md`, `posting.md`, and `manifest.json`. Its status is *unapproved draft*, the judge is *PENDING (M2)*, and the posting is a fictional saved fixture.
+- Curated SCRIPTED examples are in `evidence/workflow/` and `evidence/preparer/`, each with a README.
+
+**Page counts measured by the real renderer:**
+
+| Document | Pages | Limit result |
+|---|---|---|
+| TEST-SUPPLIED overlong `resume-v1` | 3 | refused at queue |
+| Scripted revision `resume-v2` | 1 | queued |
+| Strong-fit `resume-v1` | 1 | — |
+| Cover letter | 1 | — |
+| TEST-SUPPLIED overlong letter (test only) | 2 | refused |
+
+**Verified offline (SCRIPTED model actions):**
+- **Real renderer:** the full handoff → package path; the 3-page → revise → 1-page path, including refusal of the overlong version; one-page résumé acceptance; overlong-letter refusal; stale render after an edit; and contact scrubbing.
+- **Renderer not involved:** the Preparer → Scout return and the Scout's next choice; unknown or wrong-version evidence; shared step and budget exhaustion across the handoff; a Preparer provider error; and the absence of evaluation labels and contact data in traces and requests.
+- **Renderer test double:** the render-failure test only.
+
+**Not verified:** any LIVE Preparer decision or LIVE two-agent run. Valid evidence references do not establish factual accuracy; the independent judge is M2.
 
 ## Incident log
 
-`docs/incident_log.md`. It contains two genuine discovered incidents: INC-001 (M0) and INC-002 (the M1a label revision). The four induced entries the course requires come in later milestones.
+`docs/incident_log.md` contains three genuine discovered incidents:
+- INC-001 (M0)
+- INC-002 (the M1a label revision)
+- INC-003 (M1b test attribution)
+
+The four induced entries the course requires come in later milestones.
 
 ## Reuse from the mini-project
 
@@ -145,7 +208,7 @@ Source: [kzarkamanaya/resume-agent-demo](https://github.com/kzarkamanaya/resume-
 | `retrieval.py`: `split_frontmatter`, `split_top_level_sections`, `parse_contact_header`, `split_record_chunks`, `split_skill_chunks` | **Adapted** into `aiapply/evidence.py`. Kept: heading-based splitting, a separate contact section, and per-section positional ID prefixes. Changed: unknown, duplicate, or stray sections now raise (the old `dict` silently overwrote a repeated section and dropped unknown ones). Added a content-hash profile version, version-scoped references, and a contact-leak guard. Dropped TF-IDF (scikit-learn) for M0. |
 | `resume_profile.md` | Used **as a format reference only**. Its frontmatter repeated contact data (`candidate_name`, `address`); the new profile keeps contact only under `## Contact`. All content is new and fictional. |
 | `decision.py`: `validate_decision` | **Not reused yet.** Its useful idea, that every cited ID must be one actually offered and selected, is an *existence* check. Its docstring states that it cannot confirm that a record's text supports a claim. That gap is why the judge exists. |
-| `document.py`: LibreOffice → PDF → `pypdf` page count | **Planned reuse in the Preparer milestone** as a render-and-measure *tool*. Not installed at M0. |
+| `document.py`: LibreOffice → PDF → `pypdf` page count | **Partly reused in M1b.** Kept: measuring page counts with `pypdf` from the produced PDF (`count_pdf_pages`) and a fixed readable layout. Changed: ReportLab replaces python-docx + LibreOffice, so rendering needs no system install and is fast enough for tests. The exact-two-page target became limits checked at queue time (résumé 1–2, letter 1). Rendering is a *tool* the model calls, not a loop. |
 | `pipeline.py`: Python loops over `FORMATTING_PRESETS` until the page count fits | **Deliberately not reused.** This is the behavior the professor flagged. In AI Apply the model sees the measured page count and chooses how to revise and when to measure again. |
 
 ## Agent decision points (required for the final defense)
@@ -155,4 +218,5 @@ For each agent: the file and function where the model chooses its next tool afte
 | Agent | Decision point | Real (LIVE) trace |
 |---|---|---|
 | Opportunity Scout | `aiapply/scout/agent.py::run_scout` (`# >>> MODEL DECISION`) | [`evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json`](evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json): steps 1–5 |
-| Application Preparer | Not built | None |
+| Application Preparer | `aiapply/preparer/agent.py::run_preparer` (`# >>> MODEL DECISION`) | None yet. A SCRIPTED example is in `evidence/preparer/SCRIPTED-overlong-revision/trace.json`. |
+| Handoff (Scout ↔ Preparer) | `aiapply/workflow.py::run_workflow` | None yet. A SCRIPTED example is in `evidence/workflow/`. |

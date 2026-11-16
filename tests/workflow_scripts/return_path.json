@@ -1,0 +1,113 @@
+[
+ {
+  "agent": "scout",
+  "call": "search_postings",
+  "arguments": {
+   "employer": "Arden Lake Therapeutics",
+   "why": "SCRIPTED: look at another configured employer."
+  }
+ },
+ {
+  "agent": "scout",
+  "call": "read_posting",
+  "arguments": {
+   "posting_id": "jp-2026-0342",
+   "why": "SCRIPTED: read the posting."
+  }
+ },
+ {
+  "agent": "scout",
+  "call": "get_candidate_evidence",
+  "arguments": {
+   "evidence_ids": [],
+   "why": "SCRIPTED: compare evidence."
+  }
+ },
+ {
+  "agent": "scout",
+  "call": "handoff_to_preparer",
+  "arguments": {
+   "posting_id": "jp-2026-0342",
+   "requirements": [
+    {
+     "requirement": "6+ years of SAS programming in pharma/biotech clinical trials",
+     "required": true,
+     "status": "met",
+     "evidence_refs": [
+      "pv-5f521747eb3980cd:skill-01"
+     ]
+    },
+    {
+     "requirement": "M.S. or Ph.D. in statistics or biostatistics",
+     "required": true,
+     "status": "not_established",
+     "evidence_refs": []
+    }
+   ],
+   "unresolved_gaps": [
+    "Graduate statistics degree not established"
+   ],
+   "recommendation_reason": "PLANTED DISCREPANCY (test-supplied): this brief wrongly marks 6+ years of clinical SAS programming as met by citing skill-01, which lists SQL, Python, and Excel but not SAS.",
+   "why": "SCRIPTED + PLANTED: hand off with an incorrect 'met' status so the return path can be exercised."
+  }
+ },
+ {
+  "agent": "preparer",
+  "call": "read_posting",
+  "arguments": {
+   "posting_id": "jp-2026-0342",
+   "why": "SCRIPTED: read the posting."
+  }
+ },
+ {
+  "agent": "preparer",
+  "call": "get_candidate_evidence",
+  "arguments": {
+   "evidence_ids": [
+    "skill-01",
+    "job-01",
+    "job-02"
+   ],
+   "why": "SCRIPTED: check the cited evidence."
+  }
+ },
+ {
+  "agent": "preparer",
+  "call": "return_to_scout",
+  "arguments": {
+   "reason": "SCRIPTED: the brief marks 6+ years of clinical SAS programming as met, but skill-01 lists SQL, Python, and Excel, and job-01/job-02 describe logistics analytics; no record mentions SAS or clinical data.",
+   "gap_requirement": "6+ years of SAS programming in pharma/biotech clinical trials",
+   "evidence_refs": [
+    "pv-5f521747eb3980cd:skill-01",
+    "pv-5f521747eb3980cd:job-01",
+    "pv-5f521747eb3980cd:job-02"
+   ],
+   "why": "SCRIPTED: a hard requirement is not established, so the opportunity should go back to the Scout."
+  }
+ },
+ {
+  "agent": "scout",
+  "call": "check_history",
+  "arguments": {
+   "posting_id": "jp-2026-0342",
+   "why": "SCRIPTED: see the recorded return."
+  }
+ },
+ {
+  "agent": "scout",
+  "call": "record_rejection",
+  "arguments": {
+   "posting_id": "jp-2026-0342",
+   "requirements": [
+    {
+     "requirement": "6+ years of SAS programming in pharma/biotech clinical trials",
+     "required": true,
+     "status": "not_established",
+     "evidence_refs": []
+    }
+   ],
+   "reason": "SCRIPTED: after the Preparer's return, the core clinical SAS requirement is unestablished.",
+   "why": "SCRIPTED: decline after the return."
+  }
+ }
+]

@@ -11,6 +11,10 @@ Python does enforce:
 * terminal-action contracts (``ScoutWorld`` in ``tools.py``);
 * a step limit, a dollar budget (``budget.py``), and stopping on provider errors;
 * stopping after repeated invalid actions.
+
+M1b: a ``ScoutSession`` keeps the Scout's own conversation, so the workflow can
+resume the Scout when the Preparer returns a posting. The return arrives as a new
+observation, and the Scout's model chooses what to do next.
 """
 
 from __future__ import annotations
@@ -22,10 +26,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from aiapply.agentcore import StepCounter, call_model
 from aiapply.evidence import REPO_ROOT, load_profile
 from aiapply.postings import load_all_postings
-from aiapply.scout.budget import Budget, BudgetError, estimate_request
-from aiapply.scout.provider import ModelProvider, ProviderError
+from aiapply.scout.budget import Budget
+from aiapply.scout.provider import ModelProvider
 from aiapply.scout.tools import TOOL_DEFINITIONS, ScoutWorld
 
 DEFAULT_MODEL = "gpt-5.4-mini"
@@ -49,7 +54,21 @@ Evidence rules:
 - Requirement status: "met" = cited evidence establishes it; "not_established" = the evidence is silent, which does not mean the candidate lacks it; "contradicted" = cited evidence directly states something incompatible with it.
 - Never state or imply that the candidate has a credential, title, or experience the evidence does not establish.
 
+After a handoff, the Application Preparer may return the posting to you with a reason. That return arrives as a new observation in this session, and you then choose your next action.
+
 Each tool call takes a short "why". The session has a limited number of steps and a limited budget."""
+
+SCRIPTED_MODE = "SCRIPTED offline test double: these actions were written by a test, not chosen by a model"
+
+
+@dataclass
+class ScoutSession:
+    """The Scout's own role state and decision history, kept across a Preparer return."""
+
+    world: ScoutWorld
+    input_items: list[dict[str, Any]]
+    trace: dict[str, Any]
+    pending_terminal: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -62,10 +81,15 @@ class ScoutRun:
     result: dict[str, Any] | None
     trace: dict[str, Any]
     budget: dict[str, Any] = field(default_factory=dict)
+    session: ScoutSession | None = None
 
 
 def load_scenario(scenario_id: str) -> dict[str, Any]:
     return json.loads((SCENARIO_DIR / f"{scenario_id}.json").read_text(encoding="utf-8"))
+
+
+def new_run_id(prefix: str) -> str:
+    return f"{prefix}-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:6]}"
 
 
 def build_world(scenario: dict[str, Any], run_id: str) -> ScoutWorld:
@@ -75,7 +99,7 @@ def build_world(scenario: dict[str, Any], run_id: str) -> ScoutWorld:
         profile=load_profile(),
         postings=postings,
         employers=list(scenario["configured_employers"]),
-        history=dict(scenario.get("history", {})),
+        history={k: list(v) for k, v in scenario.get("history", {}).items()},
         run_id=run_id,
     )
 
@@ -94,6 +118,31 @@ def _opening_message(world: ScoutWorld, scenario: dict[str, Any], seeded: list[d
     return "\n".join(lines)
 
 
+def _new_session(scenario: dict[str, Any], provider: ModelProvider, model: str, run_id: str,
+                 max_steps: int, max_output_tokens: int, budget: Budget) -> ScoutSession:
+    world = build_world(scenario, run_id)
+    seeded = []
+    for obs in scenario.get("seeded_observations", []):
+        result = world.execute(obs["tool"], json.dumps(obs["arguments"]))
+        seeded.append({"label": "SEEDED (scenario-supplied, not model-selected)", "tool": obs["tool"],
+                       "arguments": obs["arguments"], "result": result.output})
+    trace: dict[str, Any] = {
+        "trace_format": "aiapply-scout-trace-v2",
+        "mode": "LIVE model run" if provider.mode == "live" else SCRIPTED_MODE,
+        "run_id": run_id,
+        "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "requested_model": model,
+        "scenario": scenario["scenario_id"],
+        "profile_version": world.profile.version,
+        "decision_point": DECISION_POINT,
+        "limits": {"max_steps": max_steps, "max_output_tokens": max_output_tokens, "budget_usd": budget.limit_usd},
+        "seeded_observations": seeded,
+        "steps": [],
+    }
+    items = [{"role": "user", "content": _opening_message(world, scenario, seeded)}]
+    return ScoutSession(world, items, trace)
+
+
 def run_scout(
     scenario: dict[str, Any],
     provider: ModelProvider,
@@ -102,33 +151,30 @@ def run_scout(
     model: str = DEFAULT_MODEL,
     max_steps: int = DEFAULT_MAX_STEPS,
     max_output_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS,
+    session: ScoutSession | None = None,
+    incoming_observation: str | None = None,
+    steps: StepCounter | None = None,
+    events: list[dict[str, Any]] | None = None,
+    run_id: str | None = None,
 ) -> ScoutRun:
-    run_id = f"scout-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:6]}"
-    world = build_world(scenario, run_id)
+    """Run (or resume) the Scout until a terminal action or a stop.
 
-    seeded = []
-    for obs in scenario.get("seeded_observations", []):
-        result = world.execute(obs["tool"], json.dumps(obs["arguments"]))
-        seeded.append({"label": "SEEDED (scenario-supplied, not model-selected)", "tool": obs["tool"],
-                       "arguments": obs["arguments"], "result": result.output})
-
-    input_items: list[dict[str, Any]] = [
-        {"role": "user", "content": _opening_message(world, scenario, seeded)}
-    ]
-    trace: dict[str, Any] = {
-        "trace_format": "aiapply-scout-trace-v1",
-        "mode": "LIVE model run" if provider.mode == "live"
-        else "SCRIPTED offline test double: these actions were written by a test, not chosen by a model",
-        "run_id": run_id,
-        "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "model": model if provider.mode == "live" else f"scripted (request named {model})",
-        "scenario": scenario["scenario_id"],
-        "profile_version": world.profile.version,
-        "decision_point": DECISION_POINT,
-        "limits": {"max_steps": max_steps, "max_output_tokens": max_output_tokens, "budget_usd": budget.limit_usd},
-        "seeded_observations": seeded,
-        "steps": [],
-    }
+    ``session`` + ``incoming_observation`` resume an earlier session: the Scout's
+    last terminal call is placed in its history, then the incoming observation
+    (for example, a Preparer return) is appended, and the model chooses again.
+    ``steps`` and ``budget`` may be shared with other agents in one workflow.
+    """
+    if session is None:
+        session = _new_session(scenario, provider, model, run_id or new_run_id("scout"), max_steps, max_output_tokens, budget)
+    else:
+        session.input_items.extend(session.pending_terminal)
+        session.pending_terminal = []
+        if incoming_observation:
+            session.input_items.append({"role": "user", "content": incoming_observation})
+            session.trace["steps"].append({"incoming_observation": incoming_observation})
+    world, input_items, trace = session.world, session.input_items, session.trace
+    steps = steps or StepCounter(max_steps)
+    events = events if events is not None else []
 
     def finish(status: str, stop_reason: str, detail: str, result: dict[str, Any] | None = None) -> ScoutRun:
         trace["terminal"] = {"status": status, "stop_reason": stop_reason, "detail": detail}
@@ -136,10 +182,15 @@ def run_scout(
         trace["budget"] = budget.summary()
         if provider.mode != "live":
             trace["budget"]["note"] = "SCRIPTED: usage figures are placeholders from the test script; no API request was made and $0 was spent."
-        return ScoutRun(run_id, provider.mode, status, stop_reason, detail, result, trace, trace["budget"])
+        events.append({"actor": "scout", "kind": "stop" if status == "stopped" else "terminal",
+                       "status": status, "stop_reason": stop_reason, "detail": detail})
+        return ScoutRun(world.run_id, provider.mode, status, stop_reason, detail, result, trace, trace["budget"], session)
 
     consecutive_invalid = 0
-    for step in range(1, max_steps + 1):
+    for _ in range(max_steps):
+        if not steps.take():
+            return finish("stopped", "max_total_steps", f"shared step limit of {steps.max_total} reached")
+        step = sum(1 for s in trace["steps"] if "step" in s) + 1
         request = {
             "model": model,
             "instructions": INSTRUCTIONS,
@@ -151,44 +202,25 @@ def run_scout(
             "reasoning": {"effort": "low"},
             "store": False,
         }
-        try:
-            estimate = estimate_request(request)
-        except BudgetError as exc:
-            return finish("stopped", "budget_config_error", str(exc))
-        if not budget.authorize(estimate):
-            return finish("stopped", "budget_exhausted",
-                          f"step {step} needs up to ${estimate.usd_upper:.4f}; ${budget.remaining_usd:.4f} remains")
-
-        try:
-            response = provider.create(request)
-        except ProviderError as exc:
-            if exc.possibly_billed:
-                budget.record_uncertain(estimate, str(exc))
-            trace["steps"].append({"step": step, "provider_error": str(exc), "possibly_billed": exc.possibly_billed})
-            return finish("stopped", "provider_error", str(exc))
-
-        if response.usage is None:
-            budget.record_uncertain(estimate, "response carried no usage")
-            cost_entry = {"status": "uncertain", "upper_bound_usd": round(estimate.usd_upper, 6)}
-        else:
-            cost = budget.record_usage(model, response.usage, estimate)
-            cost_entry = {"status": "known", "usd": round(cost, 6), "input_tokens": response.usage.input_tokens,
-                          "output_tokens": response.usage.output_tokens,
-                          "reasoning_tokens": response.usage.output_tokens_details.reasoning_tokens}
+        turn = call_model(provider, budget, request)
+        if turn.response is None:
+            if turn.stop_reason == "provider_error":
+                trace["steps"].append({"step": step, "provider_error": turn.detail, "cost": turn.cost})
+            return finish("stopped", turn.stop_reason, turn.detail)
+        response = turn.response
 
         # >>> MODEL DECISION: the model has seen every observation in `input_items`;
         # the tool it names here is the next action. Python only executes it.
         calls = [item for item in response.output if item.type == "function_call"]
         model_text = response.output_text or None
-        cost_entry["preflight_upper_bound_usd"] = round(estimate.usd_upper, 6)
-        record: dict[str, Any] = {"step": step, "response_status": response.status, "cost": cost_entry}
+        record: dict[str, Any] = {"step": step, "response_status": response.status, "cost": turn.cost}
         if model_text:
             record["model_text"] = model_text
 
-        if response.usage is None:
+        if turn.stop_reason == "usage_unknown":
             record["model_action_not_executed"] = [{"tool": c.name, "arguments": _safe_json(c.arguments)} for c in calls]
             trace["steps"].append(record)
-            return finish("stopped", "usage_unknown", "response had no usage; cost uncertain, stopping")
+            return finish("stopped", "usage_unknown", turn.detail)
         if not calls:
             trace["steps"].append(record)
             incomplete = getattr(response.incomplete_details, "reason", None)
@@ -200,14 +232,21 @@ def run_scout(
             why = json.loads(call.arguments).get("why")
         except (json.JSONDecodeError, AttributeError):
             why = None
+        events.append({"actor": "scout model", "kind": "tool_call", "agent_step": step, "tool": call.name,
+                       "arguments": _safe_json(call.arguments), "why": why, "cost": turn.cost})
         result = world.execute(call.name, call.arguments)
+        events.append({"actor": "deterministic tool", "kind": "observation", "agent": "scout", "agent_step": step,
+                       "tool": call.name, "ok": result.ok, "result": result.output})
         record["model_action"] = {"tool": call.name, "arguments": _safe_json(call.arguments), "why": why}
         record["observation"] = result.output
         if extra:
             record["ignored_extra_calls"] = [c.name for c in extra]
         trace["steps"].append(record)
 
+        call_item = {"type": "function_call", "call_id": call.call_id, "name": call.name, "arguments": call.arguments}
+        output_item = {"type": "function_call_output", "call_id": call.call_id, "output": result.as_text()}
         if result.terminal:
+            session.pending_terminal = [call_item, output_item]
             payload = result.output.get("brief") or result.output.get("rejection") or result.output.get("clarification")
             return finish(result.terminal, result.terminal, why or "", payload)
 
@@ -215,8 +254,7 @@ def run_scout(
         if consecutive_invalid >= MAX_CONSECUTIVE_INVALID:
             return finish("stopped", "invalid_action", f"{consecutive_invalid} consecutive invalid actions")
 
-        input_items.append({"type": "function_call", "call_id": call.call_id, "name": call.name, "arguments": call.arguments})
-        input_items.append({"type": "function_call_output", "call_id": call.call_id, "output": result.as_text()})
+        input_items.extend([call_item, output_item])
         for c in extra:  # every call_id needs an output for the next request to be valid
             input_items.append({"type": "function_call", "call_id": c.call_id, "name": c.name, "arguments": c.arguments})
             input_items.append({"type": "function_call_output", "call_id": c.call_id,

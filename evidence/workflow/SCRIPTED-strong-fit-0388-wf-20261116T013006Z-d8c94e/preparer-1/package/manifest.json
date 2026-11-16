@@ -1,0 +1,55 @@
+{
+  "package_format": "aiapply-package-v1",
+  "status": "queued_for_human_review",
+  "approval": "UNAPPROVED DRAFT. The candidate must review it; nothing is submitted.",
+  "independent_judge": "PENDING (M2). Evidence references were checked for existence only.",
+  "mode": "SCRIPTED",
+  "workflow_run_id": "wf-20261116T013006Z-d8c94e",
+  "queued_at": "2026-11-16T01:30:06+00:00",
+  "posting": {
+    "posting_id": "jp-2026-0388",
+    "title": "Operations Analyst II",
+    "employer": "Brightwater Home Goods",
+    "fixture": "data/jobs/jp-2026-0388.md",
+    "source_type": "fictional saved posting (synthetic fixture), not a verified live opportunity"
+  },
+  "profile_version": "pv-5f521747eb3980cd",
+  "documents": {
+    "resume": {
+      "version": "resume-v1",
+      "content_hash": "2848dd74540e7890",
+      "measured_pages": 1,
+      "page_limit": "1-2",
+      "pdf": "resume.pdf",
+      "draft": "resume.json",
+      "saved_by": "model",
+      "evidence_refs": [
+        "pv-5f521747eb3980cd:job-01",
+        "pv-5f521747eb3980cd:job-02",
+        "pv-5f521747eb3980cd:proj-01",
+        "pv-5f521747eb3980cd:proj-02",
+        "pv-5f521747eb3980cd:edu-01",
+        "pv-5f521747eb3980cd:skill-01",
+        "pv-5f521747eb3980cd:skill-02",
+        "pv-5f521747eb3980cd:skill-03"
+      ]
+    },
+    "cover_letter": {
+      "version": "cover_letter-v1",
+      "content_hash": "0881af30ca80f809",
+      "measured_pages": 1,
+      "page_limit": "1-1",
+      "pdf": "cover_letter.pdf",
+      "draft": "cover_letter.json",
+      "saved_by": "model",
+      "evidence_refs": [
+        "pv-5f521747eb3980cd:job-01",
+        "pv-5f521747eb3980cd:job-02",
+        "pv-5f521747eb3980cd:edu-01",
+        "pv-5f521747eb3980cd:proj-02"
+      ]
+    }
+  },
+  "evidence_brief": "evidence_brief.md",
+  "preparer_note": "SCRIPTED example package for format review; not a model's work."
+}
