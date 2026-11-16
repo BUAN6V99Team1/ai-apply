@@ -1,0 +1,8 @@
+{
+  "scenario_id": "policy-ambiguous-training",
+  "description": "Screening-policy case (M2). The only configured employer has one saved posting with a required certification (Tableau Desktop Specialist) where the profile documents relevant Tableau training but not certification status. Description is for humans; it is never sent to a model.",
+  "as_of": "2026-11-16",
+  "configured_employers": ["Riverside Market Logistics"],
+  "history": {},
+  "seeded_observations": []
+}

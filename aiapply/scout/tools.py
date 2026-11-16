@@ -34,6 +34,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
+from aiapply.agentcore import ClarificationLedger
 from aiapply.evidence import CandidateProfile
 from aiapply.postings import Posting
 
@@ -147,6 +148,7 @@ class ScoutWorld:
     history: dict[str, list[dict[str, Any]]]
     run_id: str = "unset"
     read_postings: set[str] = field(default_factory=set)
+    clarifications: ClarificationLedger = field(default_factory=ClarificationLedger)
 
     # --- dispatch ----------------------------------------------------------
 
@@ -279,6 +281,8 @@ class ScoutWorld:
             problems.append("blocking_requirement must not be blank")
         if problems:
             return _rejected_action("request_clarification", problems)
+        if not self.clarifications.take():
+            return _rejected_action("request_clarification", ["the one optional clarification allowed in this workflow run has already been used; decide with the available evidence"])
         record = {
             "posting_id": posting_id, "profile_version": self.profile.version, "question": question,
             "blocking_requirement": blocking_requirement, "requirements": requirements,

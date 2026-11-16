@@ -1,0 +1,8 @@
+{
+  "scenario_id": "policy-required-undocumented",
+  "description": "Screening-policy case (M2). The only configured employer has one saved posting with a required credential (Lean Six Sigma Green Belt) that the profile does not document. Description is for humans; it is never sent to a model.",
+  "as_of": "2026-11-16",
+  "configured_employers": ["Keystone Ridge Foods"],
+  "history": {},
+  "seeded_observations": []
+}

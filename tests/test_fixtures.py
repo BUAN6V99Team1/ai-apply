@@ -28,7 +28,7 @@ LABEL_WORDS = ("prepare", "skip", "clarify", "strong", "fit", "mismatch", "unres
 class TestPostingFixtures(unittest.TestCase):
     def test_three_postings_load_with_matching_ids(self):
         postings = load_all_postings()
-        self.assertEqual(len(postings), 3)
+        self.assertEqual(len(postings), 5)
         for posting in postings:
             self.assertRegex(posting.posting_id, r"^jp-\d{4}-\d{4}$")
             self.assertEqual(posting.source, "synthetic")
@@ -68,7 +68,7 @@ class TestPostingFixtures(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             jobs = Path(tmp) / "jobs"
             shutil.copytree(DEFAULT_JOBS_DIR, jobs)
-            self.assertEqual(len(load_all_postings(jobs)), 3)
+            self.assertEqual(len(load_all_postings(jobs)), 5)
 
     def test_label_key_in_frontmatter_is_rejected(self):
         raw = load_posting("jp-2026-0388")  # sanity: real file loads
@@ -115,26 +115,40 @@ class TestExpectedOutcomes(unittest.TestCase):
                 if item["status"] in ("met", "contradicted"):
                     self.assertTrue(item["evidence_refs"], item["requirement"])
 
-    def test_cases_cover_fit_mismatch_and_unresolved(self):
-        by_action = {c["expected_action"]: c for c in self.exp["cases"]}
-        self.assertEqual(set(by_action), {"prepare", "skip", "clarify"})
-        unresolved = by_action["clarify"]
-        self.assertIn("clarify", unresolved["acceptable_actions"])
-        self.assertTrue(unresolved["clarifying_question"].strip())
-        statuses = {a["status"] for a in unresolved["requirement_assessments"]}
-        self.assertIn("not_established", statuses)
-        self.assertNotIn("contradicted", statuses)
-        # Revised in M1a: the mismatch rests on unestablished requirements, not a contradiction,
-        # because the profile never claims to be a complete work history.
-        skip_statuses = [a["status"] for a in by_action["skip"]["requirement_assessments"]]
-        self.assertNotIn("met", skip_statuses)
-        self.assertGreaterEqual(skip_statuses.count("not_established"), 2)
+    def _case(self, posting_id):
+        return next(c for c in self.exp["cases"] if c["posting_id"] == posting_id)
 
-    def test_label_revisions_were_made_before_any_model_run(self):
+    def test_mismatch_rests_on_unestablished_requirements(self):
+        # Revised in M1a: the mismatch rests on unestablished requirements, not a contradiction.
+        statuses = [a["status"] for a in self._case("jp-2026-0342")["requirement_assessments"]]
+        self.assertNotIn("met", statuses)
+        self.assertGreaterEqual(statuses.count("not_established"), 2)
+
+    def test_screening_policy_cases(self):
+        """M2 policy: undocumented required credential -> skip; missing preferred -> keep assessing;
+        documented training with ambiguous certification -> one clarification (skip also acceptable)."""
+        required = self._case("jp-2026-0317")
+        self.assertEqual((required["expected_action"], required["acceptable_actions"]), ("skip", ["skip"]))
+        self.assertNotIn("clarifying_question", required)
+        preferred = self._case("jp-2026-0463")
+        self.assertEqual(preferred["expected_action"], "prepare")
+        self.assertTrue(any(a["requirement"].startswith("Preferred") and a["status"] == "not_established"
+                            for a in preferred["requirement_assessments"]))
+        ambiguous = self._case("jp-2026-0451")
+        self.assertEqual(ambiguous["expected_action"], "clarify")
+        self.assertIn("skip", ambiguous["acceptable_actions"])
+        self.assertTrue(ambiguous["clarifying_question"].strip())
+        cert = next(a for a in ambiguous["requirement_assessments"] if "certification" in a["requirement"])
+        self.assertEqual(cert["status"], "not_established")
+        self.assertTrue(cert["evidence_refs"], "the documented training must be cited")
+
+    def test_label_revisions_are_documented_and_honest(self):
         for revision in self.exp.get("revisions", []):
             self.assertTrue(revision["why"].strip())
-            self.assertIs(revision["made_before_any_model_run"], True)
-
+            if revision["made_before_any_model_run"] is not True:
+                # Only an agreed policy change may follow an earlier model run, and it must say so.
+                self.assertIs(revision.get("policy_change"), True)
+                self.assertIn("preserved unchanged", revision["prior_live_behavior"])
 
 if __name__ == "__main__":
     unittest.main()

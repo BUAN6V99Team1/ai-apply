@@ -28,6 +28,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from aiapply.agentcore import ClarificationLedger
 from aiapply.evidence import REPO_ROOT, CandidateProfile
 from aiapply.postings import Posting
 from aiapply.preparer.render import PAGE_LIMITS, Renderer, RenderError, scrub
@@ -180,6 +181,7 @@ class PreparerWorld:
     drafts: dict[str, DraftVersion] = field(default_factory=dict)
     renders: dict[str, RenderRecord] = field(default_factory=dict)
     posting_read: bool = False
+    clarifications: ClarificationLedger = field(default_factory=ClarificationLedger)
     package_dir: Path | None = None
 
     # --- dispatch -------------------------------------------------------------
@@ -369,6 +371,8 @@ class PreparerWorld:
     def _tool_request_clarification(self, question: str, blocking_requirement: str) -> ToolResult:
         if not question.strip() or not blocking_requirement.strip():
             return _error("question and blocking_requirement must not be blank")
+        if not self.clarifications.take():
+            return _error("the one optional clarification allowed in this workflow run has already been used; decide with the available evidence")
         payload = {"posting_id": self.posting.posting_id, "question": question,
                    "blocking_requirement": blocking_requirement}
         return ToolResult(True, {"accepted": True, "clarification": payload}, terminal="clarification_requested")

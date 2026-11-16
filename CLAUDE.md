@@ -18,15 +18,17 @@
   - The LIVE Preparer saved `resume-v1`, which rendered to 2 pages, and `cover_letter-v1`, which rendered to 1. It tried to queue (event 25) and was refused by Python because the posting had not been read (event 26). It then chose `read_posting` (event 27) and queued the same versions (events 29–30).
   - **Do not rerun this scenario live.**
 - **Still SCRIPTED only (with real tool execution):** the 3 → 1 page revision, the Preparer → Scout return, refusal of an unsupported credential claim, and every non-success stop path.
-- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 87 tests, OK.
+- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 94 tests, OK.
 - **Traces:** `runs/` holds routine output and is gitignored. Curated traces are copied into `evidence/`, byte-identical, with provenance and redaction notes. Do not edit earlier traces. New traces record `requested_model`, `api_reported_model`, and `cached_input_tokens`, with `null` meaning unknown.
 - **Next milestone: M2,** the independent LLM judge, which checks draft claims against cited evidence text (e.g. "led" vs `proj-01` "contributed", and the live run's dropped "Tableau (coursework only)" qualifier). The Preparer receives the findings and chooses how to proceed, and code enforces the budget and release conditions. Do not start it until the user has reviewed the M1b close-out.
-- **Agreed Scout policy, to implement in the next milestone that touches the Scout:**
-  - Generally skip a posting when a **mandatory** credential is undocumented in the evidence.
-  - Keep assessing when the credential is only **preferred**.
-  - Allow at most **one** optional clarification per run, only for genuinely ambiguous evidence that could change the outcome.
-  - When implementing it, first re-review the `jp-2026-0317` expectation (currently `clarify`) under the new policy, before any live run, and document the revision as was done for INC-002.
-  - The M1a LIVE clarification trace stays unchanged, as a historical example of the policy in effect at the time.
+- **Scout screening policy (implemented in M2, separate policy commit):**
+  - The candidate corpus is treated as generally comprehensive. An undocumented **mandatory** credential normally leads to `record_rejection` with the reason "required credential not established in the profile".
+  - A missing **preferred** credential alone does not disqualify a posting.
+  - `request_clarification` is only for genuinely ambiguous evidence that would materially change the outcome. **At most one per workflow run, enforced in code** by `ClarificationLedger` in `aiapply/agentcore.py`, shared by both agents.
+  - The policy is guidance in the Scout's instructions; fit judgment stays with the model.
+  - `jp-2026-0317` was re-labelled from `clarify` to `skip` as a documented policy revision in `evals/expected_outcomes.json`. The M1a LIVE trace is unchanged, as a historical example of the earlier policy.
+  - New fixtures: `jp-2026-0451` (Tableau certification required, Tableau training documented: ambiguous → `clarify`, `skip` also acceptable) and `jp-2026-0463` (Green Belt only preferred → `prepare`). Scenarios: `policy-required-undocumented`, `policy-preferred-undocumented`, `policy-ambiguous-training`.
+  - Tests: `tests/test_scout_policy.py` (SCRIPTED mechanics only). No live model has run under this policy yet.
 - **Future UI grading requirement:** a public, zero-paid-call replay of saved traces. Clicking a decision shows the agent, the preceding observation, the tools available, the selected tool and arguments, the result, and the next action or stop. It must distinguish model decisions, seeded inputs, scripted choices, renderer measurements, and workflow events, and link exact document versions. `docs/replay_ui_requirements.md` lists the supported fields and the fields future traces must add: per-turn input items, offered tools and schema hash, per-event mode, session, timestamp, response ID, and artifact paths.
 
 ## Working rules
@@ -49,7 +51,7 @@
 - `aiapply/postings.py`: runtime posting loader (closed frontmatter keys).
 - `aiapply/expectations.py`: evaluation-only loader for `evals/expected_outcomes.json`.
 - `data/candidate/synthetic_candidate.md`: profile version `pv-5f521747eb3980cd`. Editing it fails the pin test until the expectations are re-reviewed.
-- `data/jobs/jp-2026-{0317,0342,0388}.md`: saved postings.
+- `data/jobs/jp-2026-{0317,0342,0388,0451,0463}.md`: saved postings.
 - `aiapply/scout/`: `agent.py` (the loop and instructions), `tools.py` (fact tools and terminal contracts), `budget.py`, `provider.py` (OpenAI provider and `ScriptedProvider`), `__main__.py` (CLI).
 - `data/scout/scenarios/`: `duplicate-history.json` (seeded observation) and `fresh.json`.
 - `tests/test_scout.py` and `tests/scout_scripts/*.json`: offline scripted runs.

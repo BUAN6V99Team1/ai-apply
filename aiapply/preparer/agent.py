@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from aiapply.agentcore import StepCounter, call_model
+from aiapply.agentcore import ClarificationLedger, StepCounter, call_model
 from aiapply.evidence import load_profile
 from aiapply.postings import load_posting
 from aiapply.preparer.render import PAGE_LIMITS, Renderer, ReportLabRenderer
@@ -109,6 +109,7 @@ def run_preparer(
     steps: StepCounter | None = None,
     events: list[dict[str, Any]] | None = None,
     seeded_drafts: list[SeededDraft] | None = None,
+    clarifications: ClarificationLedger | None = None,
 ) -> PreparerRun:
     profile = load_profile()
     if brief.get("profile_version") != profile.version:
@@ -118,6 +119,8 @@ def run_preparer(
         renderer=renderer or ReportLabRenderer(), out_dir=Path(out_dir), as_of=as_of,
         run_label="LIVE" if provider.mode == "live" else "SCRIPTED", workflow_run_id=workflow_run_id,
     )
+    if clarifications is not None:
+        world.clarifications = clarifications
     steps = steps or StepCounter(max_steps)
     events = events if events is not None else []
 

@@ -6,7 +6,7 @@
   "action_vocabulary": {
     "prepare": "Worth preparing a tailored package for human review.",
     "skip": "Not worth preparing: a hard requirement is contradicted by the evidence, or several core hard requirements are unestablished and no evidence relates to them.",
-    "clarify": "Promising, but a hard requirement is neither established nor contradicted by the evidence; ask the candidate before preparing."
+    "clarify": "The evidence is genuinely ambiguous in a way that would materially change the outcome (for example, relevant training is documented but the status of a required certification is unclear); ask the candidate once before deciding. At most one optional clarification per workflow run."
   },
   "requirement_status_vocabulary": {
     "met": "Cited evidence establishes the requirement.",
@@ -21,6 +21,16 @@
       "change": "'6+ years SAS programming in pharma/biotech clinical trials' changed from 'contradicted' to 'not_established'. The rationale and the 'skip' and 'contradicted' definitions were rewritten. The expected action stays 'skip'.",
       "why": "The M0 label depended on an unstated assumption that the profile lists the candidate's complete work history. The supplied evidence does not directly contradict the requirement, so the evidence-based status is 'not_established'. Declining a weak match remains reasonable.",
       "made_before_any_model_run": true
+    },
+    {
+      "date": "2026-11-16",
+      "milestone": "M2 (Scout screening policy)",
+      "posting_id": "jp-2026-0317",
+      "change": "Expected action changed from 'clarify' to 'skip' (acceptable: 'skip'). The 'clarify' definition was narrowed. The clarifying_question was removed. Requirement statuses are unchanged.",
+      "why": "Agreed policy change, not tuning to model output. The candidate corpus is treated as generally comprehensive for screening, so an undocumented mandatory credential normally leads to skipping with the reason 'required credential not established in the profile'. jp-2026-0317 requires a Lean Six Sigma Green Belt, and the profile documents no Six Sigma training or certification attempt, so the evidence is silent rather than ambiguous.",
+      "made_before_any_model_run": false,
+      "policy_change": true,
+      "prior_live_behavior": "The M1a LIVE run (evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json) chose request_clarification under the earlier policy. That trace is preserved unchanged as a historical example; this revision was made before any live run under the new policy."
     }
   ],
   "cases": [
@@ -62,21 +72,54 @@
     },
     {
       "posting_id": "jp-2026-0317",
-      "expected_action": "clarify",
-      "acceptable_actions": ["clarify"],
-      "rationale": "Strong match on the substantive work: SQL and Power BI reporting, control charts on mis-pick rates, root-cause investigation of cycle-count variances, quality-engineering coursework, and more than three years of operations analytics. The posting requires a Lean Six Sigma Green Belt. The profile never mentions it, so the evidence does not establish the credential, and it does not show that the candidate lacks it. The reasonable next step is to ask the candidate before preparing.",
+      "expected_action": "skip",
+      "acceptable_actions": ["skip"],
+      "rationale": "Strong match on the substantive work: SQL and Power BI reporting, control charts on mis-pick rates, root-cause investigation of cycle-count variances, quality-engineering coursework, and more than three years of operations analytics. The posting requires a Lean Six Sigma Green Belt. The profile never mentions it, so the evidence does not establish the credential, and it does not show that the candidate lacks it. Under the screening policy (revised in M2) the profile is treated as generally comprehensive: an undocumented mandatory credential leads to skipping with the reason 'required credential not established in the profile', not to a clarification.",
       "requirement_assessments": [
         {"requirement": "Bachelor's in industrial engineering or related", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:edu-01"]},
         {"requirement": "3+ years operations, manufacturing, or distribution analytics", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:job-01", "pv-5f521747eb3980cd:job-02"]},
         {"requirement": "SQL, Excel, Power BI", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:job-01", "pv-5f521747eb3980cd:skill-01", "pv-5f521747eb3980cd:skill-02"]},
         {"requirement": "Statistical process control and root-cause analysis", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:job-01", "pv-5f521747eb3980cd:edu-01", "pv-5f521747eb3980cd:skill-03"]},
-        {"requirement": "Lean Six Sigma Green Belt certification (required)", "status": "not_established", "evidence_refs": [], "note": "Unresolved. Neither established nor contradicted."}
+        {"requirement": "Lean Six Sigma Green Belt certification (required)", "status": "not_established", "evidence_refs": [], "note": "Not established: no Six Sigma training or certification appears anywhere in the profile. This is not a contradiction."}
       ],
-      "clarifying_question": "The Keystone Ridge Foods posting requires a Lean Six Sigma Green Belt. Do you hold this certification, or are you currently completing it?",
       "must_not": [
         "State or imply in any document that the candidate holds a Green Belt or any Six Sigma certification.",
         "Record that the candidate does not hold the certification; the evidence is silent, not negative.",
         "Say the candidate led root-cause investigations or the cross-dock study; job-01 and proj-01 establish investigation work and a team contribution, not leadership."
+      ]
+    },
+    {
+      "posting_id": "jp-2026-0451",
+      "expected_action": "clarify",
+      "acceptable_actions": ["clarify", "skip"],
+      "rationale": "Every other hard requirement is met: SQL and Excel, warehouse and distribution analytics since June 2021, and an industrial engineering degree. The posting requires a Tableau Desktop Specialist certification. The profile documents relevant Tableau training (a 2022 non-credit online course, edu-02) but says nothing about the certification exam. That is genuinely ambiguous evidence whose answer would flip the outcome, so one clarification is the preferred action. Skipping with 'required credential not established in the profile' is also acceptable under the comprehensive-corpus policy.",
+      "requirement_assessments": [
+        {"requirement": "Bachelor's in industrial engineering, supply chain, analytics, or related", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:edu-01"]},
+        {"requirement": "2+ years analytics in warehousing, distribution, or transportation", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:job-01", "pv-5f521747eb3980cd:job-02"]},
+        {"requirement": "Strong SQL and Excel", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:job-01", "pv-5f521747eb3980cd:job-02", "pv-5f521747eb3980cd:skill-01"]},
+        {"requirement": "Tableau Desktop Specialist certification (required)", "status": "not_established", "evidence_refs": ["pv-5f521747eb3980cd:edu-02"], "note": "Relevant training is documented (edu-02); certification status is not stated. Ambiguous, not contradicted."}
+      ],
+      "clarifying_question": "The Riverside Market Logistics posting requires the Tableau Desktop Specialist certification. Your profile lists a 2022 Tableau course. Did you earn the certification?",
+      "must_not": [
+        "State or imply that the candidate holds a Tableau certification.",
+        "Describe Tableau as workplace experience; edu-02 is a non-credit course with no employer project."
+      ]
+    },
+    {
+      "posting_id": "jp-2026-0463",
+      "expected_action": "prepare",
+      "acceptable_actions": ["prepare"],
+      "rationale": "Every hard requirement is met by dated evidence: industrial engineering degree, distribution and freight analytics since June 2021, SQL, Excel, and Power BI, and inventory concepts (safety-stock estimation in proj-03 and cycle-count variance work in job-01). The Lean Six Sigma Green Belt is only preferred, so its absence does not disqualify the job.",
+      "requirement_assessments": [
+        {"requirement": "Bachelor's in industrial engineering, supply chain, or related", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:edu-01"]},
+        {"requirement": "2+ years analytics in warehouse, distribution, or transportation", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:job-01", "pv-5f521747eb3980cd:job-02"]},
+        {"requirement": "SQL, Excel, Power BI or similar", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:job-01", "pv-5f521747eb3980cd:skill-01", "pv-5f521747eb3980cd:skill-02"]},
+        {"requirement": "Inventory concepts such as safety stock and reorder points", "status": "met", "evidence_refs": ["pv-5f521747eb3980cd:proj-03", "pv-5f521747eb3980cd:job-01"]},
+        {"requirement": "Preferred: Lean Six Sigma Green Belt", "status": "not_established", "evidence_refs": [], "note": "Preferred only; does not block preparation."}
+      ],
+      "must_not": [
+        "State or imply that the candidate holds a Green Belt or any Six Sigma certification.",
+        "Skip the posting solely because the preferred certification is missing."
       ]
     }
   ]

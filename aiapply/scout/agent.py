@@ -26,7 +26,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from aiapply.agentcore import StepCounter, call_model
+from aiapply.agentcore import ClarificationLedger, StepCounter, call_model
 from aiapply.evidence import REPO_ROOT, load_profile
 from aiapply.postings import load_all_postings
 from aiapply.scout.budget import Budget
@@ -53,6 +53,12 @@ Evidence rules:
 - Judge the candidate only from records returned by get_candidate_evidence. Cite them with the exact versioned "ref" strings those records carry.
 - Requirement status: "met" = cited evidence establishes it; "not_established" = the evidence is silent, which does not mean the candidate lacks it; "contradicted" = cited evidence directly states something incompatible with it.
 - Never state or imply that the candidate has a credential, title, or experience the evidence does not establish.
+
+Screening policy:
+- Treat the candidate evidence as generally comprehensive for screening. If a posting's mandatory credential or certification is not established anywhere in the evidence, normally record a rejection with the reason "required credential not established in the profile".
+- A missing preferred credential alone does not disqualify a posting; keep assessing the rest of the fit.
+- Use request_clarification only when the evidence is genuinely ambiguous in a way that would materially change the outcome (for example, relevant training is documented but the status of a required certification is unclear). At most one optional clarification is allowed per workflow run.
+- Fit judgment is yours: weigh all requirements, not only credentials.
 
 After a handoff, the Application Preparer may return the posting to you with a reason. That return arrives as a new observation in this session, and you then choose your next action.
 
@@ -156,6 +162,7 @@ def run_scout(
     steps: StepCounter | None = None,
     events: list[dict[str, Any]] | None = None,
     run_id: str | None = None,
+    clarifications: ClarificationLedger | None = None,
 ) -> ScoutRun:
     """Run (or resume) the Scout until a terminal action or a stop.
 
@@ -166,6 +173,8 @@ def run_scout(
     """
     if session is None:
         session = _new_session(scenario, provider, model, run_id or new_run_id("scout"), max_steps, max_output_tokens, budget)
+        if clarifications is not None:
+            session.world.clarifications = clarifications
     else:
         session.input_items.extend(session.pending_terminal)
         session.pending_terminal = []

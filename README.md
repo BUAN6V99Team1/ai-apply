@@ -57,8 +57,15 @@ On Windows, use `.venv\Scripts\python -m unittest discover -s tests -t . -v`.
 | `data/jobs/jp-2026-0317.md` | Continuous Improvement Analyst | `evals/expected_outcomes.json` |
 | `data/jobs/jp-2026-0342.md` | Senior Statistical Programmer, Clinical Data | `evals/expected_outcomes.json` |
 | `data/jobs/jp-2026-0388.md` | Operations Analyst II | `evals/expected_outcomes.json` |
+| `data/jobs/jp-2026-0451.md` | Fulfillment Reporting Analyst | `evals/expected_outcomes.json` |
+| `data/jobs/jp-2026-0463.md` | Inventory and Operations Analyst | `evals/expected_outcomes.json` |
 
 IDs and file names carry no label. Posting frontmatter is a closed set of runtime fields, so a label key fails to load. `aiapply/postings.py` never reads `evals/`, and a test spies on file reads to enforce this. Expected outcomes are read only through `aiapply/expectations.py`. They use the actions `prepare`, `skip`, and `clarify` and the requirement statuses `met`, `not_established`, and `contradicted`. The distinction between `not_established` ("the evidence is silent") and `contradicted` is what the unresolved-credential case tests. The expectations pin the profile version, so editing the profile fails a test until a person re-reviews them.
+
+**Screening policy and label revision (M2):**
+- The Scout now treats the profile as generally comprehensive. An undocumented mandatory credential normally means skipping with "required credential not established in the profile". A missing preferred credential does not disqualify a posting. A clarification is only for genuinely ambiguous, outcome-changing evidence, and at most one is allowed per workflow run (enforced in code).
+- Under this policy `jp-2026-0317` changed from `clarify` to `skip`, documented in `revisions` as an agreed policy change. The M1a LIVE trace is kept as a historical example of the earlier policy.
+- Two postings were added: `jp-2026-0451` (required Tableau certification with documented Tableau training: `clarify`, `skip` also acceptable) and `jp-2026-0463` (Green Belt only preferred: `prepare`).
 
 **Label revision (M1a, before any model run):** the mismatch case `jp-2026-0342` had marked "6+ years SAS in clinical trials" as `contradicted`. That relied on treating the profile as a complete work history, which the profile never claims. The status is now `not_established`, and the expected action is still `skip`. See `revisions` in the JSON and INC-002.
 

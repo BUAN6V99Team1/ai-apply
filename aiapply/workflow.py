@@ -31,7 +31,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from aiapply.agentcore import StepCounter
+from aiapply.agentcore import ClarificationLedger, StepCounter
 from aiapply.evidence import REPO_ROOT
 from aiapply.liveguard import existing_live_traces
 from aiapply.preparer.agent import DECISION_POINT as PREPARER_DECISION_POINT
@@ -80,11 +80,13 @@ def run_workflow(
     out_dir = Path(out_dir) if out_dir else REPO_ROOT / "runs" / "workflow" / provider.mode / f"{label}-{scenario['scenario_id']}-{run_id}"
     out_dir.mkdir(parents=True, exist_ok=True)
     steps = StepCounter(max_total_steps)
+    clarifications = ClarificationLedger(max_total=1, used=int(scenario.get("clarifications_already_used", 0)))
     events: list[dict[str, Any]] = []
     preparer_traces: list[dict[str, Any]] = []
     handoffs = returns = 0
 
-    scout = run_scout(scenario, provider, budget, model=model, steps=steps, events=events, run_id=run_id)
+    scout = run_scout(scenario, provider, budget, model=model, steps=steps, events=events, run_id=run_id,
+                      clarifications=clarifications)
     final: tuple[str, str, str, str, dict | None]
     while True:
         if scout.status != "handoff":
@@ -104,7 +106,8 @@ def run_workflow(
 
         prep = run_preparer(brief, provider, budget, out_dir=out_dir / f"preparer-{handoffs}", workflow_run_id=run_id,
                             as_of=scenario["as_of"], renderer=renderer, model=model, steps=steps, events=events,
-                            seeded_drafts=preparer_seeded_drafts if handoffs == 1 else None)
+                            seeded_drafts=preparer_seeded_drafts if handoffs == 1 else None,
+                            clarifications=clarifications)
         preparer_traces.append(prep.trace)
         if prep.status != "returned_to_scout":
             final = (prep.status, "preparer", prep.stop_reason, prep.detail, prep.result)

@@ -38,6 +38,20 @@ class StepCounter:
 
 
 @dataclass
+class ClarificationLedger:
+    """Optional candidate clarifications shared by every agent in one workflow run (policy: at most one)."""
+
+    max_total: int = 1
+    used: int = 0
+
+    def take(self) -> bool:
+        if self.used >= self.max_total:
+            return False
+        self.used += 1
+        return True
+
+
+@dataclass
 class ModelTurn:
     response: Any | None  # openai.types.responses.Response when the turn may continue
     stop_reason: str | None  # set when the agent must stop
