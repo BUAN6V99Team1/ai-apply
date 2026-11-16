@@ -16,13 +16,15 @@ env/
 data/candidate/private/
 *.private.md
 
-# Local outputs (curated demo runs will be committed separately under runs/)
+# Local outputs. Routine run traces in runs/ stay local; curated demo evidence is
+# copied by hand into evidence/ and committed there.
 outputs/
 local_runs/
+runs/
 *.docx
 *.pdf
-!runs/**/*.docx
-!runs/**/*.pdf
+!evidence/**/*.docx
+!evidence/**/*.pdf
 
 # Python / tooling
 __pycache__/

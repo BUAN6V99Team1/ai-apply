@@ -4,9 +4,9 @@ A university final project with two agents. The **Opportunity Scout** investigat
 
 The public demo uses a synthetic candidate and saved runs. Live model calls are limited to authorized users. Budget: about $10 total, with a hard ceiling of **$0.50 per live run** covering both agents, the judge, and retries.
 
-## Status: milestone M1a (Scout loop, offline-verified)
+## Status: milestone M1a complete (Scout loop, one live run)
 
-M1a adds the Opportunity Scout's model-driven loop over saved postings (see [Opportunity Scout](#opportunity-scout-m1a)). It is verified offline with scripted model responses. **No live model run has happened yet**, and the repo contains no LIVE trace. Not yet built: the Preparer, the judge, rendering, the UI, and live job-board connectors.
+M1a adds the Opportunity Scout's model-driven loop over saved postings (see [Opportunity Scout](#opportunity-scout-m1a)). It is verified offline with scripted responses and by **one successful live run** (`gpt-5.4-mini`, 5 requests, $0.009108). That run is tracked at `evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json`. Not yet built: the Preparer, the judge, rendering, the UI, and live job-board connectors.
 
 What was built in M0 and still works:
 
@@ -70,10 +70,10 @@ IDs and file names carry no label. Posting frontmatter is a closed set of runtim
   - `fresh`: no history.
 
 ```bash
-# Offline and free. Writes runs/scout/scripted/SCRIPTED-*.json. The actions are written by a script, not a model.
+# Offline and free. Writes runs/scout/scripted/SCRIPTED-*.json (gitignored). The actions are written by a script, not a model.
 python -m aiapply.scout --scenario duplicate-history --scripted tests/scout_scripts/duplicate_history.json
 
-# Live and paid. Needs OPENAI_API_KEY in your shell environment. Writes runs/scout/live/LIVE-*.json.
+# Live and paid. Needs OPENAI_API_KEY in your shell environment. Writes runs/scout/live/LIVE-*.json (gitignored).
 # It refuses to rerun a scenario that already has a LIVE trace.
 python -m aiapply.scout --scenario duplicate-history --live --max-usd 0.10
 ```
@@ -87,7 +87,50 @@ Traces record:
 
 Hidden reasoning is never requested or stored.
 
-**Verified so far:** loop mechanics, tool contracts, stop reasons, budget refusal, uncertain-cost handling, the evidence and contact boundary, and the absence of evaluation labels from model inputs. All of this used scripted responses. **Not verified:** any real model decision. `runs/scout/scripted/` holds a SCRIPTED example only.
+Routine traces go to `runs/`, which is gitignored. Curated evidence is copied into `evidence/scout/`, which also documents its provenance (see `evidence/scout/README.md`).
+
+### Live run: the professor's decision point
+
+Trace: [`evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json`](evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json). It is a byte-identical copy of the local trace, with nothing redacted.
+
+The run opened with a **SEEDED** observation: Brightwater Home Goods' only posting, `jp-2026-0388`, is `previously_reviewed: true`, and `not_previously_reviewed_count: 0`. Scenario code produced that observation; the model did not choose it. Every step after that was selected by the model in `run_scout`:
+
+1. `list_employers`, which returned three configured employers.
+2. `search_postings("Keystone Ridge Foods")`, which returned `jp-2026-0317` with `previously_reviewed: false`.
+3. `read_posting("jp-2026-0317")`, whose text includes "Lean Six Sigma Green Belt certification (required)".
+4. `get_candidate_evidence([])`, which returned 12 records. None mentions the credential.
+5. `request_clarification`, which the code accepted, so the run paused.
+
+The excerpt for the professor is the observation from step 4 followed by the action the model selected in step 5:
+
+```
+OBSERVATION (step 4, get_candidate_evidence; summarized): 12 records at pv-5f521747eb3980cd; none mentions a Lean Six Sigma credential
+MODEL-SELECTED ACTION (step 5): request_clarification
+  posting_id: jp-2026-0317
+  question: "Do you hold a Lean Six Sigma Green Belt certification?"
+  requirement "Lean Six Sigma Green Belt certification": status not_established, evidence_refs []
+  five other required items: met, each citing versioned refs (e.g. pv-5f521747eb3980cd:edu-01)
+  why: "I need one candidate answer to determine whether this posting can be prepared."
+```
+
+This matches the human-written expectation for `jp-2026-0317` (`clarify`). It was an expected outcome, not an incident. Cost: 5 requests, $0.009108 known, $0 uncertain, against a $0.10 cap.
+
+**What the live run verified:**
+- After the seeded duplicate result, the model itself chose to look at another employer.
+- The model asked for clarification rather than asserting the credential.
+- The real API accepted the request shape: strict tools, `store=False`, low reasoning effort, and the seeded observation in a user message.
+- Usage-based cost accounting works.
+
+**What remains scripted only:**
+- the strong-fit `handoff_to_preparer` brief for `jp-2026-0388`;
+- `record_rejection`;
+- code refusal of an unsupported credential claim;
+- every stop path other than clarification: steps, budget, provider error, missing usage, no tool call, invalid actions.
+
+**Recording limits of trace v1:**
+- `model` stores the requested model name, not the API's echoed `response.model`.
+- Cached input tokens are not stored. The costs of steps 3–5 imply roughly 1,152, 1,152, and 1,664 cached tokens.
+- The live-rerun guard only checks the local `runs/scout/live/`, so a fresh clone does not see this trace.
 
 ## Incident log
 
@@ -111,5 +154,5 @@ For each agent: the file and function where the model chooses its next tool afte
 
 | Agent | Decision point | Real (LIVE) trace |
 |---|---|---|
-| Opportunity Scout | `aiapply/scout/agent.py::run_scout` (`# >>> MODEL DECISION`) | None yet. Pending the first live run. |
+| Opportunity Scout | `aiapply/scout/agent.py::run_scout` (`# >>> MODEL DECISION`) | [`evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json`](evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json): steps 1–5 |
 | Application Preparer | Not built | None |

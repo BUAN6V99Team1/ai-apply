@@ -2,10 +2,16 @@
 
 ## Current state
 - **M0** is published as `6a8c90d` on `origin/main` (private repo `kzarkamanaya/ai-apply`).
-- **M1a, the Scout loop, is committed locally and not pushed. Its offline verification uses scripted responses only.** No live model run has happened, because `OPENAI_API_KEY` was not configured.
+- **M1a, the Scout loop, is complete and pushed.** It has the implementation commit `eb9bd5c` and an evidence/docs commit on top of it.
 - **Scout decision point:** `aiapply/scout/agent.py::run_scout`, at `# >>> MODEL DECISION`.
+- **Live evidence:** `evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json` (provenance is in `evidence/scout/README.md`). It is a single user-run live smoke test with `gpt-5.4-mini`: 5 requests, $0.009108 known spend, $0 uncertain.
+  - After a SEEDED observation showing that Brightwater's only posting was already reviewed, the model chose `list_employers`, then `search_postings("Keystone Ridge Foods")`, `read_posting("jp-2026-0317")`, and `get_candidate_evidence([])`.
+  - It then chose `request_clarification` with "Do you hold a Lean Six Sigma Green Belt certification?" and marked the credential `not_established` with no refs. This matches the expected `clarify`, and it is a success, not an incident.
+  - **Do not rerun this scenario live.** The CLI guard only checks the local, gitignored `runs/scout/live/`.
+- **Still scripted only:** the strong-fit handoff brief, rejection, refusal of an unsupported credential claim, and every non-clarification stop path.
 - **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 57 tests, OK.
-- **Pending (user-run):** one live smoke run, `python -m aiapply.scout --scenario duplicate-history --live --max-usd 0.10`. Commit the resulting `runs/scout/live/LIVE-*.json` exactly as produced, and explain any unexpected action. Never rerun it to get a preferred decision. The CLI refuses a rerun without `--allow-rerun`.
+- **Traces:** `runs/` holds routine output and is gitignored. Curated traces are copied into `evidence/`, byte-identical, with provenance and redaction notes.
+- **Small follow-ups for later:** store `response.model` and `cached_tokens` in the trace (format v1 lacks both), and make the rerun guard also check `evidence/scout/`.
 - **Next milestone: M1b.** The Application Preparer consumes the Scout's opportunity brief, followed by the first full two-agent run. Do not start it until the user has reviewed M1a.
 
 ## Working rules
@@ -15,7 +21,7 @@
   - Prices are verified per model, with the source URL and date recorded in the file. Re-verify them before adding a model.
   - Single live Scout smoke runs are capped at $0.10.
 - Tools return facts. The model chooses actions. Never add a helper that decides qualification, and never prescribe a tool sequence in the prompt.
-- SCRIPTED traces (`runs/scout/scripted/`) are not evidence of a model decision. Only LIVE traces (`runs/scout/live/`) count.
+- SCRIPTED traces are not evidence of a model decision. Only LIVE traces count. Tracked evidence lives in `evidence/scout/`.
 - The app never submits applications or creates employer accounts. A human decides.
 - Public data is synthetic only. Real profiles go in `data/candidate/private/` (gitignored) and are never committed.
 - Model input gets `CandidateProfile.evidence_for_model()`, never `contact`.
@@ -43,4 +49,6 @@
 ## Contributions (accurate record)
 - **User:** project concept, agent design, professor requirements, the M0 specification and acceptance cases, and the original mini-project (`kzarkamanaya/resume-agent-demo`). The user reviews each milestone.
 - **Claude Code (Opus 5.5), M0 session 2026-11-15:** reviewed the mini-project, wrote the synthetic candidate, postings, and expected outcomes, adapted the loader from the mini-project's `retrieval.py`, and wrote the tests, README, incident log, and this file. The user reviewed M0 and had it published.
-- **Claude Code (Opus 5.5), M1a session 2026-11-15:** following the user's M1a specification, wrote the Scout loop, tools, budget guard, provider interface, scenarios, scripted tests, and doc updates. Revised the mismatch label before any model run (INC-002). Verified OpenAI pricing from developers.openai.com. All of this awaits user review.
+- **Claude Code (Opus 5.5), M1a session 2026-11-15:** following the user's M1a specification, wrote the Scout loop, tools, budget guard, provider interface, scenarios, scripted tests, and doc updates. Revised the mismatch label before any model run (INC-002). Verified OpenAI pricing from developers.openai.com.
+- **User, 2026-11-16:** ran the single live Scout smoke test in PowerShell.
+- **Claude Code, M1a close-out:** verified that trace against the terminal output, scanned it, tracked a byte-identical copy in `evidence/scout/`, and updated the docs. No API call was made.
