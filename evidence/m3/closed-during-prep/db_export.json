@@ -1,0 +1,131 @@
+{
+  "jobs": [
+    {
+      "identity": "greenhouse:northwind-logistics:4100001",
+      "provider": "greenhouse",
+      "board": "northwind-logistics",
+      "source_posting_id": "4100001",
+      "employer": "Northwind Logistics (fixture)",
+      "title": "Operations Analyst",
+      "location": "Columbus, OH",
+      "posting_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+      "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+      "first_seen_at": "2026-11-16T03:27:12+00:00",
+      "last_seen_at": "2026-11-16T03:27:12+00:00",
+      "state": "rejected",
+      "state_reason": "SCRIPTED: posting closed before the package was ready.",
+      "state_at": "2026-11-16T03:27:12+00:00",
+      "state_run_id": "wf-20261116T032712Z-8d7024"
+    },
+    {
+      "identity": "greenhouse:northwind-logistics:4100002",
+      "provider": "greenhouse",
+      "board": "northwind-logistics",
+      "source_posting_id": "4100002",
+      "employer": "Northwind Logistics (fixture)",
+      "title": "Operations Analyst",
+      "location": "Indianapolis, IN",
+      "posting_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100002",
+      "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100002",
+      "first_seen_at": "2026-11-16T03:27:12+00:00",
+      "last_seen_at": "2026-11-16T03:27:12+00:00",
+      "state": "discovered",
+      "state_reason": null,
+      "state_at": null,
+      "state_run_id": null
+    },
+    {
+      "identity": "greenhouse:northwind-logistics:4100003",
+      "provider": "greenhouse",
+      "board": "northwind-logistics",
+      "source_posting_id": "4100003",
+      "employer": "Northwind Logistics (fixture)",
+      "title": "Senior Data Engineer",
+      "location": "Remote (US)",
+      "posting_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100003",
+      "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100003",
+      "first_seen_at": "2026-11-16T03:27:12+00:00",
+      "last_seen_at": "2026-11-16T03:27:12+00:00",
+      "state": "discovered",
+      "state_reason": null,
+      "state_at": null,
+      "state_run_id": null
+    }
+  ],
+  "job_events": [
+    {
+      "id": 1,
+      "identity": "greenhouse:northwind-logistics:4100001",
+      "at": "2026-11-16T03:27:12+00:00",
+      "run_id": "wf-20261116T032712Z-8d7024",
+      "kind": "discovered",
+      "detail": {
+        "title": "Operations Analyst"
+      }
+    },
+    {
+      "id": 2,
+      "identity": "greenhouse:northwind-logistics:4100002",
+      "at": "2026-11-16T03:27:12+00:00",
+      "run_id": "wf-20261116T032712Z-8d7024",
+      "kind": "discovered",
+      "detail": {
+        "title": "Operations Analyst"
+      }
+    },
+    {
+      "id": 3,
+      "identity": "greenhouse:northwind-logistics:4100003",
+      "at": "2026-11-16T03:27:12+00:00",
+      "run_id": "wf-20261116T032712Z-8d7024",
+      "kind": "discovered",
+      "detail": {
+        "title": "Senior Data Engineer"
+      }
+    },
+    {
+      "id": 4,
+      "identity": "greenhouse:northwind-logistics:4100001",
+      "at": "2026-11-16T03:27:12+00:00",
+      "run_id": "wf-20261116T032712Z-8d7024",
+      "kind": "handed_off",
+      "detail": {
+        "reason": "SCRIPTED: hard requirements met by cited evidence; only a preferred credential is missing."
+      }
+    },
+    {
+      "id": 5,
+      "identity": "greenhouse:northwind-logistics:4100001",
+      "at": "2026-11-16T03:27:12+00:00",
+      "run_id": "wf-20261116T032712Z-8d7024",
+      "kind": "held_unavailable",
+      "detail": {
+        "reason": "The employer's official greenhouse board no longer lists posting 4100001 (HTTP 404 from https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs/4100001).",
+        "checked_at": "2026-11-16T03:27:12+00:00",
+        "result": "closed"
+      }
+    },
+    {
+      "id": 6,
+      "identity": "greenhouse:northwind-logistics:4100001",
+      "at": "2026-11-16T03:27:12+00:00",
+      "run_id": "wf-20261116T032712Z-8d7024",
+      "kind": "returned_by_preparer",
+      "detail": {
+        "reason": "SCRIPTED: the availability check reported the posting closed, so no package can be released.",
+        "gap_requirement": "posting must still be open"
+      }
+    },
+    {
+      "id": 7,
+      "identity": "greenhouse:northwind-logistics:4100001",
+      "at": "2026-11-16T03:27:12+00:00",
+      "run_id": "wf-20261116T032712Z-8d7024",
+      "kind": "rejected",
+      "detail": {
+        "reason": "SCRIPTED: posting closed before the package was ready."
+      }
+    }
+  ],
+  "queue": []
+}

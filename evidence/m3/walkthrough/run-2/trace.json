@@ -1,0 +1,606 @@
+{
+  "trace_format": "aiapply-workflow-trace-v2",
+  "mode": "SCRIPTED offline test double: model and judge outputs were written by a test, not chosen by a model (tools, code checks, renderer, and page counts are real)",
+  "workflow_run_id": "wf-20261116T032711Z-f14c78",
+  "scenario": "m3-fixture-boards",
+  "started_at": "2026-11-16T03:27:11+00:00",
+  "requested_model": "gpt-5.4-mini",
+  "decision_points": {
+    "scout": "aiapply/scout/agent.py::run_scout",
+    "preparer": "aiapply/preparer/agent.py::run_preparer"
+  },
+  "judge_entry_point": "aiapply/judge.py::review_pair",
+  "handoff_entry_point": "aiapply/workflow.py::run_workflow",
+  "limits": {
+    "max_total_steps": 32,
+    "max_handoffs": 2,
+    "budget_usd": 0.15
+  },
+  "outcome": {
+    "status": "rejected",
+    "final_agent": "scout",
+    "stop_reason": "rejected",
+    "detail": "SCRIPTED: record_rejection",
+    "handoffs": 0,
+    "returns": 0,
+    "model_steps_used": 5
+  },
+  "result": {
+    "posting_id": "greenhouse:northwind-logistics:4100002",
+    "profile_version": "pv-5f521747eb3980cd",
+    "requirements": [],
+    "reason": "SCRIPTED: same role in Indianapolis; the candidate's evidence is Columbus-based and the Columbus opening is already awaiting review."
+  },
+  "replay": {
+    "artifact_paths": "relative to the directory containing this trace.json (works under runs/ or evidence/)",
+    "tool_sets_file": "tool_sets.json",
+    "event_kinds": {
+      "model_input": "exact text a model received at session start or as an incoming workflow message",
+      "tool_call": "selection by a model (selected_by LIVE model) or a test script (SCRIPTED)",
+      "observation": "deterministic tool result returned to the selecting agent",
+      "review": "independent judge output plus code validation (code_validation)",
+      "seeded_brief/seeded_draft": "test-supplied inputs",
+      "handoff/return/stop/terminal": "workflow events"
+    },
+    "preceding_event": "seq of the latest model_input or observation the selecting agent had seen"
+  },
+  "tool_sets": {
+    "judge-415c63a49174": {
+      "agent": "judge",
+      "tool_names": [],
+      "sha256": "415c63a49174"
+    },
+    "scout-6145f8c14673": {
+      "agent": "scout",
+      "tool_names": [
+        "list_employers",
+        "search_postings",
+        "read_posting",
+        "get_candidate_evidence",
+        "check_history",
+        "handoff_to_preparer",
+        "record_rejection",
+        "request_clarification"
+      ],
+      "sha256": "6145f8c14673"
+    }
+  },
+  "input_snapshot": {
+    "profile": {
+      "path": "data/candidate/synthetic_candidate.md",
+      "version": "pv-5f521747eb3980cd"
+    },
+    "postings": {},
+    "scenario": {
+      "path": "data/scout/scenarios/m3-fixture-boards.json",
+      "sha256": "283f8b574a00a082"
+    },
+    "code_commit": "991b8188ca1a343d16a932603ed2cc71196d8a64",
+    "job_board_postings": {}
+  },
+  "scout_seeded_observations": [],
+  "preparer_sessions": [],
+  "judge_cycles": [],
+  "timeline": [
+    {
+      "actor": "workflow",
+      "kind": "model_input",
+      "agent": "scout",
+      "session": "scout-1",
+      "at": "2026-11-16T03:27:11+00:00",
+      "content": "Scout session. Date: 2026-11-16. Candidate profile version: pv-5f521747eb3980cd.\n\nChoose your next action.",
+      "seq": 1
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "selected_by": "SCRIPTED",
+      "session": "scout-1",
+      "agent_step": 1,
+      "at": "2026-11-16T03:27:11+00:00",
+      "tool_set": "scout-6145f8c14673",
+      "preceding_event": 1,
+      "tool": "search_postings",
+      "arguments": {
+        "employer": "Northwind Logistics (fixture)",
+        "keywords": "analyst",
+        "why": "SCRIPTED: search_postings"
+      },
+      "why": "SCRIPTED: search_postings",
+      "response_id": "resp_scripted_1",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.017544,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 2
+    },
+    {
+      "actor": "provider response",
+      "kind": "source_fetch",
+      "employer": "Northwind Logistics (fixture)",
+      "provider": "greenhouse",
+      "board": "northwind-logistics",
+      "ok": true,
+      "request": {
+        "url": "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs",
+        "status": 200,
+        "final_url": "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs",
+        "redirects": [],
+        "error": null,
+        "bytes": 772
+      },
+      "posting_count": 3,
+      "error": null,
+      "retrieval": "SIMULATED fixture",
+      "agent": "scout",
+      "session": "scout-1",
+      "at": "2026-11-16T03:27:11+00:00",
+      "seq": 3
+    },
+    {
+      "actor": "database lookup",
+      "kind": "history_lookup",
+      "employer": "Northwind Logistics (fixture)",
+      "postings_recorded_as_seen": 3,
+      "renamed_since_last_seen": {},
+      "dispositions": {
+        "greenhouse:northwind-logistics:4100001": "awaiting_review",
+        "greenhouse:northwind-logistics:4100002": "discovered",
+        "greenhouse:northwind-logistics:4100003": "discovered"
+      },
+      "agent": "scout",
+      "session": "scout-1",
+      "at": "2026-11-16T03:27:11+00:00",
+      "seq": 4
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "session": "scout-1",
+      "agent_step": 1,
+      "at": "2026-11-16T03:27:11+00:00",
+      "tool": "search_postings",
+      "ok": true,
+      "result": {
+        "employer": "Northwind Logistics (fixture)",
+        "source": "greenhouse",
+        "board": "northwind-logistics",
+        "board_posting_count": 3,
+        "keywords": "analyst",
+        "results": [
+          {
+            "posting_id": "greenhouse:northwind-logistics:4100001",
+            "title": "Operations Analyst",
+            "location": "Columbus, OH",
+            "posted_date": "2026-11-12T10:00:00-05:00",
+            "previously_reviewed": true,
+            "last_disposition": "awaiting_review"
+          },
+          {
+            "posting_id": "greenhouse:northwind-logistics:4100002",
+            "title": "Operations Analyst",
+            "location": "Indianapolis, IN",
+            "posted_date": "2026-11-12T10:05:00-05:00",
+            "previously_reviewed": false
+          }
+        ],
+        "result_count": 2,
+        "matching_count": 2,
+        "not_previously_reviewed_count": 1
+      },
+      "seq": 5
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "selected_by": "SCRIPTED",
+      "session": "scout-1",
+      "agent_step": 2,
+      "at": "2026-11-16T03:27:11+00:00",
+      "tool_set": "scout-6145f8c14673",
+      "preceding_event": 5,
+      "tool": "check_history",
+      "arguments": {
+        "posting_id": "greenhouse:northwind-logistics:4100001",
+        "why": "SCRIPTED: check_history"
+      },
+      "why": "SCRIPTED: check_history",
+      "response_id": "resp_scripted_2",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.018392,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 6
+    },
+    {
+      "actor": "database lookup",
+      "kind": "history_lookup",
+      "posting_id": "greenhouse:northwind-logistics:4100001",
+      "state": "awaiting_review",
+      "queue_entry": true,
+      "agent": "scout",
+      "session": "scout-1",
+      "at": "2026-11-16T03:27:11+00:00",
+      "seq": 7
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "session": "scout-1",
+      "agent_step": 2,
+      "at": "2026-11-16T03:27:11+00:00",
+      "tool": "check_history",
+      "ok": true,
+      "result": {
+        "posting_id": "greenhouse:northwind-logistics:4100001",
+        "previously_reviewed": true,
+        "entries": [
+          {
+            "date": "2026-11-16T03:27:11+00:00",
+            "action": "awaiting_review",
+            "note": "package queued for human review (resume-v1, cover_letter-v1)",
+            "recorded_in": "job history database"
+          }
+        ],
+        "database": {
+          "identity": "greenhouse:northwind-logistics:4100001",
+          "known": true,
+          "state": "awaiting_review",
+          "state_reason": "package queued for human review (resume-v1, cover_letter-v1)",
+          "suppresses_new_package": true,
+          "first_seen_at": "2026-11-16T03:27:11+00:00",
+          "events_newest_first": [
+            {
+              "at": "2026-11-16T03:27:11+00:00",
+              "run_id": "wf-20261116T032711Z-72004d",
+              "kind": "awaiting_review",
+              "package_dir": "runs/m3/walkthrough/run-1/preparer-1/package",
+              "manifest_sha256": "9def9f73bf91a81bef7ce74a2239063215c280999cdd22797d6c5b23c00db896"
+            },
+            {
+              "at": "2026-11-16T03:27:11+00:00",
+              "run_id": "wf-20261116T032711Z-72004d",
+              "kind": "handed_off",
+              "reason": "SCRIPTED: hard requirements met by cited evidence; only a preferred credential is missing."
+            },
+            {
+              "at": "2026-11-16T03:27:11+00:00",
+              "run_id": "wf-20261116T032711Z-72004d",
+              "kind": "discovered",
+              "title": "Operations Analyst"
+            }
+          ],
+          "queue_entry": {
+            "identity": "greenhouse:northwind-logistics:4100001",
+            "run_id": "wf-20261116T032711Z-72004d",
+            "package_dir": "runs/m3/walkthrough/run-1/preparer-1/package",
+            "manifest_sha256": "9def9f73bf91a81bef7ce74a2239063215c280999cdd22797d6c5b23c00db896",
+            "resume_version": "resume-v1",
+            "cover_letter_version": "cover_letter-v1",
+            "queued_at": "2026-11-16T03:27:11+00:00",
+            "availability": {
+              "identity": "greenhouse:northwind-logistics:4100001",
+              "provider": "greenhouse",
+              "board": "northwind-logistics",
+              "source_posting_id": "4100001",
+              "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+              "checked_at": "2026-11-16T03:27:11+00:00",
+              "mode": "SIMULATED (fixture responses)",
+              "checks": [
+                {
+                  "step": "official board: posting-specific endpoint",
+                  "url": "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs/4100001",
+                  "status": 200,
+                  "final_url": "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs/4100001",
+                  "redirects": [],
+                  "error": null,
+                  "bytes": 1139,
+                  "finding": "listed"
+                },
+                {
+                  "step": "application link (provider's own)",
+                  "url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+                  "status": 200,
+                  "final_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+                  "redirects": [],
+                  "error": null,
+                  "bytes": 31,
+                  "finding": "posting-specific page"
+                }
+              ],
+              "result": "open",
+              "reason": "Posting 4100001 is listed on the official greenhouse board, and its application link answers 200 at a URL that still identifies this posting.",
+              "corroboration": "Both checks rely on greenhouse: the application link is the provider-hosted page (job-boards.greenhouse.io). This is not independent corroboration."
+            },
+            "package_usable": true
+          }
+        }
+      },
+      "seq": 8
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "selected_by": "SCRIPTED",
+      "session": "scout-1",
+      "agent_step": 3,
+      "at": "2026-11-16T03:27:11+00:00",
+      "tool_set": "scout-6145f8c14673",
+      "preceding_event": 8,
+      "tool": "read_posting",
+      "arguments": {
+        "posting_id": "greenhouse:northwind-logistics:4100002",
+        "why": "SCRIPTED: read_posting"
+      },
+      "why": "SCRIPTED: read_posting",
+      "response_id": "resp_scripted_3",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.021214,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 9
+    },
+    {
+      "actor": "provider response",
+      "kind": "source_fetch_posting",
+      "posting_id": "greenhouse:northwind-logistics:4100002",
+      "ok": true,
+      "request": {
+        "url": "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs/4100002",
+        "status": 200,
+        "final_url": "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs/4100002",
+        "redirects": [],
+        "error": null,
+        "bytes": 1125
+      },
+      "error": null,
+      "agent": "scout",
+      "session": "scout-1",
+      "at": "2026-11-16T03:27:11+00:00",
+      "seq": 10
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "session": "scout-1",
+      "agent_step": 3,
+      "at": "2026-11-16T03:27:11+00:00",
+      "tool": "read_posting",
+      "ok": true,
+      "result": {
+        "posting_id": "greenhouse:northwind-logistics:4100002",
+        "title": "Operations Analyst",
+        "employer": "Northwind Logistics (fixture)",
+        "location": "Indianapolis, IN",
+        "employment_type": "",
+        "posted_date": "2026-11-12T10:05:00-05:00",
+        "text": "Northwind Logistics runs three regional distribution centers for grocery and household goods.\nWhat you will do\n- Own daily throughput and labor-hours reporting built in SQL.\n- Maintain Power BI dashboards for shift supervisors.\n- Analyze slotting and pick paths to improve units per labor hour.\nRequirements\n- Bachelor's degree in industrial engineering, supply chain, or a related field.\n- 2+ years of analytics experience in a warehouse or distribution environment.\n- Proficiency in SQL and Excel; Power BI or Tableau.\nPreferred\n- Python (pandas).\n- Lean Six Sigma Green Belt.",
+        "source": {
+          "identity": "greenhouse:northwind-logistics:4100002",
+          "provider": "greenhouse",
+          "board": "northwind-logistics",
+          "source_posting_id": "4100002",
+          "employer": "Northwind Logistics (fixture)",
+          "posting_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100002",
+          "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100002",
+          "retrieved_at": "2026-11-16T03:27:11+00:00",
+          "retrieval": "SIMULATED fixture response"
+        }
+      },
+      "seq": 11
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "selected_by": "SCRIPTED",
+      "session": "scout-1",
+      "agent_step": 4,
+      "at": "2026-11-16T03:27:11+00:00",
+      "tool_set": "scout-6145f8c14673",
+      "preceding_event": 11,
+      "tool": "check_history",
+      "arguments": {
+        "posting_id": "greenhouse:northwind-logistics:4100002",
+        "why": "SCRIPTED: check_history"
+      },
+      "why": "SCRIPTED: check_history",
+      "response_id": "resp_scripted_4",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.022572,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 12
+    },
+    {
+      "actor": "database lookup",
+      "kind": "history_lookup",
+      "posting_id": "greenhouse:northwind-logistics:4100002",
+      "state": "discovered",
+      "queue_entry": false,
+      "agent": "scout",
+      "session": "scout-1",
+      "at": "2026-11-16T03:27:11+00:00",
+      "seq": 13
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "session": "scout-1",
+      "agent_step": 4,
+      "at": "2026-11-16T03:27:11+00:00",
+      "tool": "check_history",
+      "ok": true,
+      "result": {
+        "posting_id": "greenhouse:northwind-logistics:4100002",
+        "previously_reviewed": false,
+        "entries": [],
+        "database": {
+          "identity": "greenhouse:northwind-logistics:4100002",
+          "known": true,
+          "state": "discovered",
+          "state_reason": null,
+          "suppresses_new_package": false,
+          "first_seen_at": "2026-11-16T03:27:11+00:00",
+          "events_newest_first": [
+            {
+              "at": "2026-11-16T03:27:11+00:00",
+              "run_id": "wf-20261116T032711Z-72004d",
+              "kind": "discovered",
+              "title": "Operations Analyst"
+            }
+          ],
+          "queue_entry": null
+        }
+      },
+      "seq": 14
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "selected_by": "SCRIPTED",
+      "session": "scout-1",
+      "agent_step": 5,
+      "at": "2026-11-16T03:27:11+00:00",
+      "tool_set": "scout-6145f8c14673",
+      "preceding_event": 14,
+      "tool": "record_rejection",
+      "arguments": {
+        "posting_id": "greenhouse:northwind-logistics:4100002",
+        "requirements": [],
+        "reason": "SCRIPTED: same role in Indianapolis; the candidate's evidence is Columbus-based and the Columbus opening is already awaiting review.",
+        "why": "SCRIPTED: record_rejection"
+      },
+      "why": "SCRIPTED: record_rejection",
+      "response_id": "resp_scripted_5",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.023242,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 15
+    },
+    {
+      "actor": "database write",
+      "kind": "history_write",
+      "posting_id": "greenhouse:northwind-logistics:4100002",
+      "state": "rejected",
+      "accepted": true,
+      "db": "runs\\m3\\walkthrough\\history.sqlite3",
+      "agent": "scout",
+      "session": "scout-1",
+      "at": "2026-11-16T03:27:11+00:00",
+      "seq": 16
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "session": "scout-1",
+      "agent_step": 5,
+      "at": "2026-11-16T03:27:11+00:00",
+      "tool": "record_rejection",
+      "ok": true,
+      "result": {
+        "accepted": true,
+        "rejection": {
+          "posting_id": "greenhouse:northwind-logistics:4100002",
+          "profile_version": "pv-5f521747eb3980cd",
+          "requirements": [],
+          "reason": "SCRIPTED: same role in Indianapolis; the candidate's evidence is Columbus-based and the Columbus opening is already awaiting review."
+        }
+      },
+      "seq": 17
+    },
+    {
+      "actor": "scout",
+      "kind": "terminal",
+      "session": "scout-1",
+      "at": "2026-11-16T03:27:11+00:00",
+      "status": "rejected",
+      "stop_reason": "rejected",
+      "detail": "SCRIPTED: record_rejection",
+      "seq": 18
+    }
+  ],
+  "budget": {
+    "limit_usd": 0.15,
+    "known_spend_usd": 0.006,
+    "uncertain_spend_upper_bound_usd": 0.0,
+    "requests_sent": 5,
+    "cost_is_certain": true,
+    "pricing_source": {
+      "verified_on": "2026-11-15",
+      "urls": [
+        "https://developers.openai.com/api/docs/pricing",
+        "https://developers.openai.com/api/docs/models/gpt-5.4-mini"
+      ],
+      "tier": "Standard"
+    },
+    "per_request": [
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.017544
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.018392
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.021214
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.022572
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.023242
+      }
+    ],
+    "note": "SCRIPTED: usage figures are placeholders from the test script; no API request was made and $0 was spent."
+  }
+}

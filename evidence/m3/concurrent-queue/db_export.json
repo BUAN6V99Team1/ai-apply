@@ -1,0 +1,173 @@
+{
+  "jobs": [
+    {
+      "identity": "greenhouse:northwind-logistics:4100001",
+      "provider": "greenhouse",
+      "board": "northwind-logistics",
+      "source_posting_id": "4100001",
+      "employer": "Northwind Logistics (fixture)",
+      "title": "Operations Analyst",
+      "location": "Columbus, OH",
+      "posting_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+      "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+      "first_seen_at": "2026-11-16T03:27:13+00:00",
+      "last_seen_at": "2026-11-16T03:27:13+00:00",
+      "state": "awaiting_review",
+      "state_reason": "package queued for human review (resume-v1, cover_letter-v1)",
+      "state_at": "2026-11-16T03:27:13+00:00",
+      "state_run_id": "wf-20261116T032713Z-8bedd8"
+    },
+    {
+      "identity": "greenhouse:northwind-logistics:4100002",
+      "provider": "greenhouse",
+      "board": "northwind-logistics",
+      "source_posting_id": "4100002",
+      "employer": "Northwind Logistics (fixture)",
+      "title": "Operations Analyst",
+      "location": "Indianapolis, IN",
+      "posting_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100002",
+      "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100002",
+      "first_seen_at": "2026-11-16T03:27:13+00:00",
+      "last_seen_at": "2026-11-16T03:27:13+00:00",
+      "state": "discovered",
+      "state_reason": null,
+      "state_at": null,
+      "state_run_id": null
+    },
+    {
+      "identity": "greenhouse:northwind-logistics:4100003",
+      "provider": "greenhouse",
+      "board": "northwind-logistics",
+      "source_posting_id": "4100003",
+      "employer": "Northwind Logistics (fixture)",
+      "title": "Senior Data Engineer",
+      "location": "Remote (US)",
+      "posting_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100003",
+      "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100003",
+      "first_seen_at": "2026-11-16T03:27:13+00:00",
+      "last_seen_at": "2026-11-16T03:27:13+00:00",
+      "state": "discovered",
+      "state_reason": null,
+      "state_at": null,
+      "state_run_id": null
+    }
+  ],
+  "job_events": [
+    {
+      "id": 1,
+      "identity": "greenhouse:northwind-logistics:4100001",
+      "at": "2026-11-16T03:27:13+00:00",
+      "run_id": "wf-20261116T032713Z-8bedd8",
+      "kind": "discovered",
+      "detail": {
+        "title": "Operations Analyst"
+      }
+    },
+    {
+      "id": 2,
+      "identity": "greenhouse:northwind-logistics:4100002",
+      "at": "2026-11-16T03:27:13+00:00",
+      "run_id": "wf-20261116T032713Z-8bedd8",
+      "kind": "discovered",
+      "detail": {
+        "title": "Operations Analyst"
+      }
+    },
+    {
+      "id": 3,
+      "identity": "greenhouse:northwind-logistics:4100003",
+      "at": "2026-11-16T03:27:13+00:00",
+      "run_id": "wf-20261116T032713Z-8bedd8",
+      "kind": "discovered",
+      "detail": {
+        "title": "Senior Data Engineer"
+      }
+    },
+    {
+      "id": 4,
+      "identity": "greenhouse:northwind-logistics:4100001",
+      "at": "2026-11-16T03:27:13+00:00",
+      "run_id": "wf-20261116T032713Z-8bedd8",
+      "kind": "handed_off",
+      "detail": {
+        "reason": "SCRIPTED: hard requirements met by cited evidence; only a preferred credential is missing."
+      }
+    },
+    {
+      "id": 5,
+      "identity": "greenhouse:northwind-logistics:4100001",
+      "at": "2026-11-16T03:27:13+00:00",
+      "run_id": "wf-20261116T032713Z-b5fae3",
+      "kind": "handed_off",
+      "detail": {
+        "reason": "SCRIPTED: hard requirements met by cited evidence; only a preferred credential is missing."
+      }
+    },
+    {
+      "id": 6,
+      "identity": "greenhouse:northwind-logistics:4100001",
+      "at": "2026-11-16T03:27:13+00:00",
+      "run_id": "wf-20261116T032713Z-8bedd8",
+      "kind": "awaiting_review",
+      "detail": {
+        "package_dir": "runs/m3/concurrent-queue/proc-a/preparer-1/package",
+        "manifest_sha256": "f5fabd172282a7292b6d025e77298df04911b1ea74dc7c01219cd10bdc7e12c5"
+      }
+    },
+    {
+      "id": 7,
+      "identity": "greenhouse:northwind-logistics:4100001",
+      "at": "2026-11-16T03:27:13+00:00",
+      "run_id": "wf-20261116T032713Z-b5fae3",
+      "kind": "duplicate_queue_refused",
+      "detail": {
+        "package_dir": "runs/m3/concurrent-queue/proc-b/preparer-1/package"
+      }
+    }
+  ],
+  "queue": [
+    {
+      "identity": "greenhouse:northwind-logistics:4100001",
+      "run_id": "wf-20261116T032713Z-8bedd8",
+      "package_dir": "runs/m3/concurrent-queue/proc-a/preparer-1/package",
+      "manifest_sha256": "f5fabd172282a7292b6d025e77298df04911b1ea74dc7c01219cd10bdc7e12c5",
+      "resume_version": "resume-v1",
+      "cover_letter_version": "cover_letter-v1",
+      "queued_at": "2026-11-16T03:27:13+00:00",
+      "availability": {
+        "identity": "greenhouse:northwind-logistics:4100001",
+        "provider": "greenhouse",
+        "board": "northwind-logistics",
+        "source_posting_id": "4100001",
+        "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+        "checked_at": "2026-11-16T03:27:13+00:00",
+        "mode": "SIMULATED (fixture responses)",
+        "checks": [
+          {
+            "step": "official board: posting-specific endpoint",
+            "url": "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs/4100001",
+            "status": 200,
+            "final_url": "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs/4100001",
+            "redirects": [],
+            "error": null,
+            "bytes": 1139,
+            "finding": "listed"
+          },
+          {
+            "step": "application link (provider's own)",
+            "url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+            "status": 200,
+            "final_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+            "redirects": [],
+            "error": null,
+            "bytes": 31,
+            "finding": "posting-specific page"
+          }
+        ],
+        "result": "open",
+        "reason": "Posting 4100001 is listed on the official greenhouse board, and its application link answers 200 at a URL that still identifies this posting.",
+        "corroboration": "Both checks rely on greenhouse: the application link is the provider-hosted page (job-boards.greenhouse.io). This is not independent corroboration."
+      }
+    }
+  ]
+}

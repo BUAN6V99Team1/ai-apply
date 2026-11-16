@@ -1,0 +1,53 @@
+{
+  "kind": "LIVE negative control: deliberately nonexistent posting IDs on real boards (read-only, no model call)",
+  "results": [
+    {
+      "identity": "greenhouse:samsara:1",
+      "provider": "greenhouse",
+      "board": "samsara",
+      "source_posting_id": "1",
+      "application_url": "https://www.samsara.com/company/careers/roles/1?gh_jid=1",
+      "checked_at": "2026-11-16T03:25:25+00:00",
+      "mode": "LIVE (read-only HTTP)",
+      "checks": [
+        {
+          "step": "official board: posting-specific endpoint",
+          "url": "https://boards-api.greenhouse.io/v1/boards/samsara/jobs/1",
+          "status": 404,
+          "final_url": "https://boards-api.greenhouse.io/v1/boards/samsara/jobs/1",
+          "redirects": [],
+          "error": "HTTP 404",
+          "bytes": 0,
+          "finding": "not listed"
+        }
+      ],
+      "result": "closed",
+      "reason": "The employer's official greenhouse board no longer lists posting 1 (HTTP 404 from https://boards-api.greenhouse.io/v1/boards/samsara/jobs/1).",
+      "corroboration": "The application link is employer-hosted (www.samsara.com) but carries the same greenhouse posting ID, so it delegates to the same ATS. This is not independent corroboration."
+    },
+    {
+      "identity": "lever:loadsmart:00000000-0000-0000-0000-000000000000",
+      "provider": "lever",
+      "board": "loadsmart",
+      "source_posting_id": "00000000-0000-0000-0000-000000000000",
+      "application_url": "https://jobs.lever.co/loadsmart/00000000-0000-0000-0000-000000000000/apply",
+      "checked_at": "2026-11-16T03:25:25+00:00",
+      "mode": "LIVE (read-only HTTP)",
+      "checks": [
+        {
+          "step": "official board: posting-specific endpoint",
+          "url": "https://api.lever.co/v0/postings/loadsmart/00000000-0000-0000-0000-000000000000",
+          "status": 404,
+          "final_url": "https://api.lever.co/v0/postings/loadsmart/00000000-0000-0000-0000-000000000000",
+          "redirects": [],
+          "error": "HTTP 404",
+          "bytes": 0,
+          "finding": "not listed"
+        }
+      ],
+      "result": "closed",
+      "reason": "The employer's official lever board no longer lists posting 00000000-0000-0000-0000-000000000000 (HTTP 404 from https://api.lever.co/v0/postings/loadsmart/00000000-0000-0000-0000-000000000000).",
+      "corroboration": "Both checks rely on lever: the application link is the provider-hosted page (jobs.lever.co). This is not independent corroboration."
+    }
+  ]
+}

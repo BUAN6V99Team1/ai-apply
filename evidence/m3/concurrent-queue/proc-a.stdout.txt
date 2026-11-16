@@ -1,0 +1,24 @@
+mode: SCRIPTED offline test double: model and judge outputs were written by a test, not chosen by a model (tools, code checks, renderer, and page counts are real)
+outcome: queued by preparer (stop_reason=queued); handoffs=1, returns=0
+    2 scout model    list_employers
+    4 scout model    search_postings
+    8 scout model    read_posting
+   11 scout model    get_candidate_evidence
+   13 scout model    handoff_to_preparer
+   17 workflow       handoff
+   19 preparer model read_posting
+   21 preparer model get_candidate_evidence
+   23 preparer model save_resume_draft
+   25 preparer model save_cover_letter_draft
+   27 preparer model render_draft
+   28 renderer       resume-v1: 1 page(s), within_limit=True
+   29 preparer model render_draft
+   30 renderer       cover_letter-v1: 1 page(s), within_limit=True
+   31 preparer model request_review
+   32 judge          preparer-1-review-1: clear (0 finding(s))
+   34 preparer model queue_for_review
+   35 availability   greenhouse:northwind-logistics:4100001: OPEN at 2026-11-16T03:27:13+00:00 (SIMULATED (fixture responses))
+      reason: Posting 4100001 is listed on the official greenhouse board, and its application link answers 200 at a URL that still identifies this posting.
+spend: $0 (scripted; no API request made)
+job history: runs/m3/concurrent-queue/history.sqlite3
+output: runs\m3\concurrent-queue\proc-a (trace.json, package/)

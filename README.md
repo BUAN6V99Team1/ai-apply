@@ -4,17 +4,20 @@ A university final project with two agents. The **Opportunity Scout** investigat
 
 The public demo uses a synthetic candidate and saved runs. Live model calls are limited to authorized users. Budget: about $10 total, with a hard ceiling of **$0.50 per live run** covering both agents, the judge, and retries.
 
-## Status: milestone M2 complete (independent judge and revision cycle, one LIVE run)
+## Status: milestone M3 (real job boards, job history, release-time verification)
 
 - **M1a:** the Opportunity Scout loop, verified by one live run (`gpt-5.4-mini`, 5 requests, $0.009108) tracked at `evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json`.
 - **M1b:** adds the Application Preparer's model-driven loop and the Scout → Preparer workflow, including the Preparer → Scout return path. See [Application Preparer and workflow](#application-preparer-and-workflow-m1b).
   - **One LIVE workflow run** is tracked at `evidence/workflow/LIVE-strong-fit-0388-wf-20261116T014129Z-ec0e1c/`. A LIVE Scout selected a handoff, and a LIVE Preparer selected its tools and queued an in-limit package: résumé 2 pages on its first render, letter 1 page. 14 requests, $0.034695 known, $0 uncertain, against a $0.15 cap.
   - The 3 → 1 page revision and the Preparer → Scout return remain **SCRIPTED** demonstrations with real tool execution.
-- **M2 (this milestone):** the independent claim-review judge and the Preparer → judge → revision → recheck cycle, plus the Scout screening policy. See [Independent judge](#independent-judge-and-revision-cycle-m2).
+- **M2:** the independent claim-review judge and the Preparer → judge → revision → recheck cycle, plus the Scout screening policy. See [Independent judge](#independent-judge-and-revision-cycle-m2).
   - **One LIVE example** of the judge → Preparer revision → recheck cycle over a SEEDED draft: [`evidence/workflow/LIVE-m2-planted-claim-0388-wf-20261116T025741Z-eb465c/`](evidence/workflow/LIVE-m2-planted-claim-0388-wf-20261116T025741Z-eb465c/). See the [walkthrough](#live-run-m2-judge--revision--recheck). It took 12 requests and cost $0.032466, with $0 uncertain. The evaluate-and-release controls worked on this example.
   - **Unmeasured:** judge accuracy on the 8 development cases (`evals/judge_cases.json`) and on fresh held-out cases.
-- **Next (M3, not started):** the public zero-paid-call replay UI (`docs/replay_ui_requirements.md`).
-- **Not yet built:** live job boards, hosting, and scheduling.
+- **M3 (this milestone):** the Scout searches real Greenhouse and Lever employer boards. The workflow remembers each job across runs in SQLite, and a package for a job-board posting is released only after a release-time check confirms that *this* opening is still listed. See [Job boards, history, and availability](#job-boards-history-and-availability-m3).
+  - **LIVE read-only HTTP** reached Flexport and Samsara (Greenhouse) and Loadsmart (Lever).
+  - **SCRIPTED** agent choices over real adapter code and SIMULATED fixture boards exercised the workflow.
+  - **No paid model call was made in M3.**
+- **Not yet built:** the public replay UI, hosting, scheduling, and the formal judge evaluation.
 
 What was built in M0 and still works:
 
@@ -22,7 +25,7 @@ What was built in M0 and still works:
 - **Evidence loader**: `aiapply/evidence.py`. Produces 12 evidence records with unique IDs, a reproducible profile version, and contact fields kept out of model input.
 - **Saved postings**: `data/jobs/*.md` (3 fictional postings) and a loader, `aiapply/postings.py`.
 - **Expected outcomes**: `evals/expected_outcomes.json`. Written by hand before any model run and stored separately from runtime inputs.
-- **Offline tests**: 122 in total (M0–M2). They need no API key and make no network calls.
+- **Offline tests**: 164 in total (M0–M3). They need no API key and make no network calls.
 
 ## Setup and tests (Linux)
 
@@ -302,16 +305,95 @@ Labels: **SEEDED** is test-supplied, **LIVE** is chosen by `gpt-5.4-mini` (API-r
 
 **Historical traces:** M1 traces and packages under `evidence/` are unchanged. They predate the judge gate, and their manifests say `"independent_judge": "PENDING (M2)"`. They use trace format v1, and `docs/replay_ui_requirements.md` lists the fields they lack.
 
+## Job boards, history, and availability (M3)
+
+**Connected to the normal entry points.** M3 runs through `aiapply/scout/agent.py::run_scout` (the Scout tools `list_employers`, `search_postings`, `read_posting`, `check_history`, and the handoff), `aiapply/workflow.py::run_workflow`, and the Preparer's `queue_for_review`. There is no separate demo path. The model still chooses which employer to search, which posting to read, and whether to hand off, skip, or ask; the screening policy is unchanged.
+
+**Sources** (`aiapply/sources/`). Only documented public, read-only GET endpoints are used: the Greenhouse Job Board API (`boards-api.greenhouse.io/v1/boards/{board}/jobs`, `.../jobs/{id}`) and the Lever Postings API (`api.lever.co/v0/postings/{site}?mode=json`, `.../{site}/{id}`).
+- Requests are bounded: a 10 s timeout, a 3 MB cap (an oversized body is refused, not parsed), no retries, and a generic User-Agent.
+- Each posting is normalized to provider, board, posting ID, title, location, description, posting URL, **the provider's own application URL**, and retrieval time.
+- **Identity** is `provider:board:posting_id`. A renamed title or a tracking parameter keeps the same opening; two same-title openings stay distinct.
+- Greenhouse descriptions are fetched per posting when the Scout reads one (INC-006).
+
+**Configured boards** (`data/sources/employers.json`, with ownership evidence):
+
+| Employer | Provider : board | How ownership was established |
+|---|---|---|
+| Flexport | greenhouse : `flexport` | flexport.com/careers links to `job-boards.greenhouse.io/flexport/jobs/<id>`; the board API name is "Flexport" |
+| Samsara | greenhouse : `samsara` | The board API name is "Samsara"; every `absolute_url` is a samsara.com page carrying `gh_jid=<id>` |
+| Loadsmart | lever : `loadsmart` | loadsmart.com/careers links to `jobs.lever.co/loadsmart/` |
+| 4 fictional fixture boards | greenhouse / lever | Same-title openings, a tracking parameter, an empty board, and a timing-out board |
+
+**Release-time availability check** (`aiapply/sources/availability.py::check_availability`). It runs inside `queue_for_review` for every job-board posting and makes at most two bounded GETs:
+1. **The official board's posting-specific endpoint.** A 404 or 410 means **closed**. A timeout, 429, 5xx, or a different ID means **unverified**.
+2. **The provider's own application link.** It must answer 200 at a URL that still identifies this posting. A redirect to a generic page means **unverified**: a generic careers page answering 200 is not evidence. Observed live, a nonexistent Samsara role redirected to `/company/careers/roles` and returned 200, while the board endpoint returned 404.
+
+Only **open** results are queued. Closed or unverified results keep the drafts, record `held_unavailable` or `held_unverified` with the reason, and tell the Preparer. The CLI also prints the result. Employer-hosted pages that delegate to the same ATS are described as such, not as independent corroboration. Fixture checks are labelled SIMULATED. The manifest and evidence brief carry the application link, retrieval time, and check result.
+
+**Job history** (`aiapply/history.py::HistoryStore`, SQLite). The path is `--db`, then `$AIAPPLY_DB`, then `runs/history.sqlite3` (gitignored); `:memory:` gives a throwaway run. The lifecycle rules are:
+- `discovered` (seen in a listing) **suppresses nothing**.
+- `rejected`, `awaiting_review`, `approved`, and `applied_confirmed` block another package.
+- Return and clarification reasons are kept and shown to the Scout.
+- `approved` and `applied_confirmed` are **human-only** (agents get `PermissionError`). Opening a link or reading a package never changes state.
+- One queue row per job (PRIMARY KEY with `BEGIN IMMEDIATE`). The package is written to a temp directory and renamed into place *before* the row is inserted, so the database never claims a missing package. A duplicate or a failed write sets the package aside as `NOT_QUEUED`.
+- Each lookup and write appears in the trace with its origin: `provider response`, `database lookup`, `database write`, or `deterministic check`.
+
+**Reproduce:**
+```bash
+# Offline, SIMULATED boards, SCRIPTED choices: discover → hand off → prepare → availability check → queue
+python -m aiapply.workflow --scenario m3-fixture-boards --scripted tests/workflow_scripts/m3_fixture_e2e.json --db runs/m3-demo.sqlite3
+# Second run on the same database: the job shows awaiting_review with its existing package
+python -m aiapply.workflow --scenario m3-fixture-boards --scripted tests/workflow_scripts/m3_second_run.json --db runs/m3-demo.sqlite3
+# Walkthrough and the two induced experiments (each exports its database)
+python -m tests.demo_m3 walkthrough runs/m3/walkthrough
+python -m tests.demo_m3 closed runs/m3/closed-during-prep
+python -m tests.demo_m3 concurrent runs/m3/concurrent-queue
+# LIVE read-only smoke test of real boards (no model call)
+python -m aiapply.sources smoke --employer Flexport --employer Samsara --employer Loadsmart --keywords "operations analyst"
+# LIVE boards inside the workflow need explicit network permission (any live model run is paid; none was made in M3)
+python -m aiapply.workflow --scenario m3-live-boards --live --allow-network --max-usd 0.15
+```
+
+**Walkthrough** (`evidence/m3/walkthrough/`, SCRIPTED choices over SIMULATED boards):
+1. **Run 1:** the Scout searches the Northwind board (event 5, `provider response`, 3 postings), reads `greenhouse:northwind-logistics:4100001`, and hands it off. The brief carries the application link `https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter`. At queue time the availability check returns **OPEN (SIMULATED)** at 2026-11-16T03:27:11Z (event 35), and the package is queued (event 36).
+2. **Following the link.** The candidate opens `manifest.json → posting.job_board.application_url`. This is the provider's own application page, and AI Apply never opens it or submits anything.
+3. **Run 2** (same database): the search shows `4100001` as `awaiting_review` (event 4). `check_history` returns the existing queue entry and `package_usable: true` (events 6–8). The same-title Indianapolis opening `4100002` is still a separate, unassessed job. No second package is created.
+
+**Live source results** (`evidence/sources/`, read-only HTTP, no model call, 2026-11-16):
+
+| Board | Postings | Posting checked | Result |
+|---|---|---|---|
+| Flexport | 204 | `7961631`: https://job-boards.greenhouse.io/flexport/jobs/7961631 | **OPEN** at 03:25:11Z |
+| Samsara | 317 | `8337673`: https://www.samsara.com/company/careers/roles/8337673?gh_jid=8337673 | **OPEN** at 03:25:12Z |
+| Loadsmart | 14 | `21d68289-…`: https://jobs.lever.co/loadsmart/21d68289-4991-4a2b-b6f6-462b175c389f/apply | **OPEN** at 03:25:14Z |
+
+Samsara's first attempt failed (INC-006, fixed). A negative control with nonexistent IDs on Samsara and Loadsmart returned **CLOSED** both times.
+
+**What each kind of evidence proves:**
+- A real HTTP response proves **source connectivity** and how the check behaves.
+- A SCRIPTED model choice tests the **workflow mechanics**.
+- A LIVE model choice demonstrates **agency**; M1a, M1b, and M2 have those. M3 made no paid call, so no live agent has yet chosen a real job-board posting.
+
+**Limitations:**
+- Concurrent runs can both *prepare* the same job; only one package is released (INC-008).
+- Postings and board layouts change, so live results are not reproducible.
+- The check cannot see an employer closing applications without unpublishing the posting.
+- The live boards were chosen for the synthetic candidate's field; their postings are not tailored to it.
+- Linux is not yet verified (Docker was not running); verified on Windows.
+
 ## Incident log
 
-`docs/incident_log.md` contains five genuine incidents:
+`docs/incident_log.md` contains eight genuine incidents:
 - INC-001 (M0, discovered)
 - INC-002 (the M1a label revision, discovered)
 - INC-003 (M1b test attribution, discovered)
 - INC-004 (M2, **induced**: a mutation experiment found that no test caught an ignored judge stop signal)
 - INC-005 (M2, **induced**: a planted leadership claim in a LIVE judge run was caught and repaired; the revision added an unflagged plural)
+- INC-006 (M3, discovered: a large real Greenhouse board exceeded the response cap; fixed)
+- INC-007 (M3, **induced**: a posting closes between discovery and queueing; held correctly)
+- INC-008 (M3, **induced**: two processes queue the same posting; exactly one released)
 
-The course requires at least four induced entries; **two** exist so far (INC-004, INC-005).
+Induced entries: **four** (INC-004, INC-005, INC-007, INC-008), meeting the course minimum.
 
 ## Reuse from the mini-project
 

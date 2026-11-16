@@ -1,0 +1,1729 @@
+{
+  "trace_format": "aiapply-workflow-trace-v2",
+  "mode": "SCRIPTED offline test double: model and judge outputs were written by a test, not chosen by a model (tools, code checks, renderer, and page counts are real)",
+  "workflow_run_id": "wf-20261116T032713Z-b5fae3",
+  "scenario": "m3-fixture-boards",
+  "started_at": "2026-11-16T03:27:13+00:00",
+  "requested_model": "gpt-5.4-mini",
+  "decision_points": {
+    "scout": "aiapply/scout/agent.py::run_scout",
+    "preparer": "aiapply/preparer/agent.py::run_preparer"
+  },
+  "judge_entry_point": "aiapply/judge.py::review_pair",
+  "handoff_entry_point": "aiapply/workflow.py::run_workflow",
+  "limits": {
+    "max_total_steps": 32,
+    "max_handoffs": 2,
+    "budget_usd": 0.15
+  },
+  "outcome": {
+    "status": "stopped",
+    "final_agent": "preparer",
+    "stop_reason": "provider_error",
+    "detail": "script exhausted",
+    "handoffs": 1,
+    "returns": 0,
+    "model_steps_used": 15
+  },
+  "result": null,
+  "replay": {
+    "artifact_paths": "relative to the directory containing this trace.json (works under runs/ or evidence/)",
+    "tool_sets_file": "tool_sets.json",
+    "event_kinds": {
+      "model_input": "exact text a model received at session start or as an incoming workflow message",
+      "tool_call": "selection by a model (selected_by LIVE model) or a test script (SCRIPTED)",
+      "observation": "deterministic tool result returned to the selecting agent",
+      "review": "independent judge output plus code validation (code_validation)",
+      "seeded_brief/seeded_draft": "test-supplied inputs",
+      "handoff/return/stop/terminal": "workflow events"
+    },
+    "preceding_event": "seq of the latest model_input or observation the selecting agent had seen"
+  },
+  "tool_sets": {
+    "judge-415c63a49174": {
+      "agent": "judge",
+      "tool_names": [],
+      "sha256": "415c63a49174"
+    },
+    "scout-6145f8c14673": {
+      "agent": "scout",
+      "tool_names": [
+        "list_employers",
+        "search_postings",
+        "read_posting",
+        "get_candidate_evidence",
+        "check_history",
+        "handoff_to_preparer",
+        "record_rejection",
+        "request_clarification"
+      ],
+      "sha256": "6145f8c14673"
+    },
+    "preparer-6a2c211f2ab8": {
+      "agent": "preparer",
+      "tool_names": [
+        "read_posting",
+        "get_candidate_evidence",
+        "save_resume_draft",
+        "save_cover_letter_draft",
+        "get_draft",
+        "render_draft",
+        "inspect_render",
+        "request_review",
+        "queue_for_review",
+        "return_to_scout",
+        "request_clarification"
+      ],
+      "sha256": "6a2c211f2ab8"
+    }
+  },
+  "input_snapshot": {
+    "profile": {
+      "path": "data/candidate/synthetic_candidate.md",
+      "version": "pv-5f521747eb3980cd"
+    },
+    "postings": {},
+    "scenario": {
+      "path": "data/scout/scenarios/m3-fixture-boards.json",
+      "sha256": "283f8b574a00a082"
+    },
+    "code_commit": "991b8188ca1a343d16a932603ed2cc71196d8a64",
+    "job_board_postings": {
+      "greenhouse:northwind-logistics:4100001": {
+        "source": {
+          "identity": "greenhouse:northwind-logistics:4100001",
+          "provider": "greenhouse",
+          "board": "northwind-logistics",
+          "source_posting_id": "4100001",
+          "employer": "Northwind Logistics (fixture)",
+          "posting_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+          "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+          "retrieved_at": "2026-11-16T03:27:13+00:00",
+          "retrieval": "SIMULATED fixture response"
+        },
+        "text_sha256": "ee14eb9f4eeacbfc"
+      }
+    }
+  },
+  "scout_seeded_observations": [],
+  "preparer_sessions": [
+    {
+      "session": "preparer-1",
+      "decision_point": "aiapply/preparer/agent.py::run_preparer",
+      "posting_id": "greenhouse:northwind-logistics:4100001",
+      "renderer": "reportlab",
+      "seeded_drafts": [],
+      "terminal": {
+        "status": "stopped",
+        "stop_reason": "provider_error",
+        "detail": "script exhausted"
+      },
+      "versions": [
+        {
+          "version": "resume-v1",
+          "saved_by": "model",
+          "content_hash": "2848dd74540e7890",
+          "changes_from_previous": null
+        },
+        {
+          "version": "cover_letter-v1",
+          "saved_by": "model",
+          "content_hash": "78467360908f1bcc",
+          "changes_from_previous": null
+        }
+      ],
+      "renders": [
+        {
+          "version": "resume-v1",
+          "content_hash": "2848dd74540e7890",
+          "ok": true,
+          "measured_pages": 1,
+          "within_limit": true,
+          "error": null
+        },
+        {
+          "version": "cover_letter-v1",
+          "content_hash": "78467360908f1bcc",
+          "ok": true,
+          "measured_pages": 1,
+          "within_limit": true,
+          "error": null
+        }
+      ],
+      "reviews": [
+        {
+          "review_id": "preparer-1-review-1",
+          "status": "clear",
+          "reviewed": {
+            "resume_version": "resume-v1",
+            "resume_hash": "2848dd74540e7890",
+            "cover_letter_version": "cover_letter-v1",
+            "cover_letter_hash": "78467360908f1bcc",
+            "posting_id": "greenhouse:northwind-logistics:4100001",
+            "posting_text_sha256": "ee14eb9f4eeacbfc",
+            "profile_version": "pv-5f521747eb3980cd",
+            "judge_instructions_sha256": "a54b19ae0c78fb46"
+          },
+          "blocking": 0,
+          "findings": 0
+        }
+      ]
+    }
+  ],
+  "judge_cycles": [],
+  "timeline": [
+    {
+      "actor": "workflow",
+      "kind": "model_input",
+      "agent": "scout",
+      "session": "scout-1",
+      "at": "2026-11-16T03:27:13+00:00",
+      "content": "Scout session. Date: 2026-11-16. Candidate profile version: pv-5f521747eb3980cd.\n\nChoose your next action.",
+      "seq": 1
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "selected_by": "SCRIPTED",
+      "session": "scout-1",
+      "agent_step": 1,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool_set": "scout-6145f8c14673",
+      "preceding_event": 1,
+      "tool": "list_employers",
+      "arguments": {
+        "why": "SCRIPTED: list_employers"
+      },
+      "why": "SCRIPTED: list_employers",
+      "response_id": "resp_scripted_1",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.017544,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 2
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "session": "scout-1",
+      "agent_step": 1,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool": "list_employers",
+      "ok": true,
+      "result": {
+        "employers": [
+          {
+            "name": "Northwind Logistics (fixture)",
+            "source": "greenhouse",
+            "board": "northwind-logistics",
+            "retrieval": "SIMULATED fixture",
+            "postings": "search to fetch"
+          },
+          {
+            "name": "Harborline Freight (fixture)",
+            "source": "lever",
+            "board": "harborline-freight",
+            "retrieval": "SIMULATED fixture",
+            "postings": "search to fetch"
+          },
+          {
+            "name": "Quiet Pines Supply (fixture)",
+            "source": "greenhouse",
+            "board": "quiet-pines-supply",
+            "retrieval": "SIMULATED fixture",
+            "postings": "search to fetch"
+          },
+          {
+            "name": "Stalled Board Co (fixture)",
+            "source": "lever",
+            "board": "stalled-board",
+            "retrieval": "SIMULATED fixture",
+            "postings": "search to fetch"
+          }
+        ]
+      },
+      "seq": 3
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "selected_by": "SCRIPTED",
+      "session": "scout-1",
+      "agent_step": 2,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool_set": "scout-6145f8c14673",
+      "preceding_event": 3,
+      "tool": "search_postings",
+      "arguments": {
+        "employer": "Northwind Logistics (fixture)",
+        "keywords": "analyst",
+        "why": "SCRIPTED: search_postings"
+      },
+      "why": "SCRIPTED: search_postings",
+      "response_id": "resp_scripted_2",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.018329,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 4
+    },
+    {
+      "actor": "provider response",
+      "kind": "source_fetch",
+      "employer": "Northwind Logistics (fixture)",
+      "provider": "greenhouse",
+      "board": "northwind-logistics",
+      "ok": true,
+      "request": {
+        "url": "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs",
+        "status": 200,
+        "final_url": "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs",
+        "redirects": [],
+        "error": null,
+        "bytes": 772
+      },
+      "posting_count": 3,
+      "error": null,
+      "retrieval": "SIMULATED fixture",
+      "agent": "scout",
+      "session": "scout-1",
+      "at": "2026-11-16T03:27:13+00:00",
+      "seq": 5
+    },
+    {
+      "actor": "database lookup",
+      "kind": "history_lookup",
+      "employer": "Northwind Logistics (fixture)",
+      "postings_recorded_as_seen": 3,
+      "renamed_since_last_seen": {},
+      "dispositions": {
+        "greenhouse:northwind-logistics:4100001": "handed_off",
+        "greenhouse:northwind-logistics:4100002": "discovered",
+        "greenhouse:northwind-logistics:4100003": "discovered"
+      },
+      "agent": "scout",
+      "session": "scout-1",
+      "at": "2026-11-16T03:27:13+00:00",
+      "seq": 6
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "session": "scout-1",
+      "agent_step": 2,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool": "search_postings",
+      "ok": true,
+      "result": {
+        "employer": "Northwind Logistics (fixture)",
+        "source": "greenhouse",
+        "board": "northwind-logistics",
+        "board_posting_count": 3,
+        "keywords": "analyst",
+        "results": [
+          {
+            "posting_id": "greenhouse:northwind-logistics:4100001",
+            "title": "Operations Analyst",
+            "location": "Columbus, OH",
+            "posted_date": "2026-11-12T10:00:00-05:00",
+            "previously_reviewed": true,
+            "last_disposition": "handed_off"
+          },
+          {
+            "posting_id": "greenhouse:northwind-logistics:4100002",
+            "title": "Operations Analyst",
+            "location": "Indianapolis, IN",
+            "posted_date": "2026-11-12T10:05:00-05:00",
+            "previously_reviewed": false
+          }
+        ],
+        "result_count": 2,
+        "matching_count": 2,
+        "not_previously_reviewed_count": 1
+      },
+      "seq": 7
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "selected_by": "SCRIPTED",
+      "session": "scout-1",
+      "agent_step": 3,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool_set": "scout-6145f8c14673",
+      "preceding_event": 7,
+      "tool": "read_posting",
+      "arguments": {
+        "posting_id": "greenhouse:northwind-logistics:4100001",
+        "why": "SCRIPTED: read_posting"
+      },
+      "why": "SCRIPTED: read_posting",
+      "response_id": "resp_scripted_3",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.019172,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 8
+    },
+    {
+      "actor": "provider response",
+      "kind": "source_fetch_posting",
+      "posting_id": "greenhouse:northwind-logistics:4100001",
+      "ok": true,
+      "request": {
+        "url": "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs/4100001",
+        "status": 200,
+        "final_url": "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs/4100001",
+        "redirects": [],
+        "error": null,
+        "bytes": 1139
+      },
+      "error": null,
+      "agent": "scout",
+      "session": "scout-1",
+      "at": "2026-11-16T03:27:13+00:00",
+      "seq": 9
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "session": "scout-1",
+      "agent_step": 3,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool": "read_posting",
+      "ok": true,
+      "result": {
+        "posting_id": "greenhouse:northwind-logistics:4100001",
+        "title": "Operations Analyst",
+        "employer": "Northwind Logistics (fixture)",
+        "location": "Columbus, OH",
+        "employment_type": "",
+        "posted_date": "2026-11-12T10:00:00-05:00",
+        "text": "Northwind Logistics runs three regional distribution centers for grocery and household goods.\nWhat you will do\n- Own daily throughput and labor-hours reporting built in SQL.\n- Maintain Power BI dashboards for shift supervisors.\n- Analyze slotting and pick paths to improve units per labor hour.\nRequirements\n- Bachelor's degree in industrial engineering, supply chain, or a related field.\n- 2+ years of analytics experience in a warehouse or distribution environment.\n- Proficiency in SQL and Excel; Power BI or Tableau.\nPreferred\n- Python (pandas).\n- Lean Six Sigma Green Belt.",
+        "source": {
+          "identity": "greenhouse:northwind-logistics:4100001",
+          "provider": "greenhouse",
+          "board": "northwind-logistics",
+          "source_posting_id": "4100001",
+          "employer": "Northwind Logistics (fixture)",
+          "posting_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+          "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+          "retrieved_at": "2026-11-16T03:27:13+00:00",
+          "retrieval": "SIMULATED fixture response"
+        }
+      },
+      "seq": 10
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "selected_by": "SCRIPTED",
+      "session": "scout-1",
+      "agent_step": 4,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool_set": "scout-6145f8c14673",
+      "preceding_event": 10,
+      "tool": "get_candidate_evidence",
+      "arguments": {
+        "evidence_ids": [],
+        "why": "SCRIPTED: get_candidate_evidence"
+      },
+      "why": "SCRIPTED: get_candidate_evidence",
+      "response_id": "resp_scripted_4",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.020557,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 11
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "session": "scout-1",
+      "agent_step": 4,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool": "get_candidate_evidence",
+      "ok": true,
+      "result": {
+        "profile_version": "pv-5f521747eb3980cd",
+        "records": [
+          {
+            "evidence_id": "edu-01",
+            "section": "education",
+            "title": "B.S. in Industrial and Systems Engineering",
+            "text": "### B.S. in Industrial and Systems Engineering\n\n- Lakeshore State University; completed May 2021.\n- Relevant coursework: Operations Research, Engineering Statistics, Facilities Planning and Material Handling, Database Systems, Quality Engineering (statistical process control, control charts, process capability), and Discrete-Event Simulation.",
+            "ref": "pv-5f521747eb3980cd:edu-01"
+          },
+          {
+            "evidence_id": "edu-02",
+            "section": "education",
+            "title": "Data Visualization with Tableau (non-credit online course)",
+            "text": "### Data Visualization with Tableau (non-credit online course)\n\n- Completed through a university continuing-education program in 2022.\n- Built practice dashboards covering filters, calculated fields, and parameter controls; no employer project was involved.",
+            "ref": "pv-5f521747eb3980cd:edu-02"
+          },
+          {
+            "evidence_id": "job-01",
+            "section": "work",
+            "title": "Northgate Regional Distribution — Operations Analyst",
+            "text": "### Northgate Regional Distribution — Operations Analyst\n\n- Location: Columbus, Ohio.\n- Dates: August 2023–Present; full-time.\n- Own the weekly labor-planning and throughput report for a 410,000-square-foot grocery distribution center that supplies 140 stores, using SQL extracts from the warehouse management system (WMS) and the labor-management system.\n- Analyzed 14 months of WMS pick and slotting data in SQL and Python and proposed moving the 300 fastest-moving SKUs closer to the outbound docks. After operations leadership implemented the re-slot in Q2 2024, average picks per labor hour rose from 118 to 131 (about 11%) over the following 12 weeks, compared with the same weeks of the prior year.\n- Built and maintain three Power BI dashboards (shift throughput, labor variance, and dock-door utilization) used by shift supervisors in daily start-up meetings.\n- Investigate cycle-count variances with the inventory control team by tracing adjustments back to receiving and picking transactions; document the root cause of each variance above the site threshold.\n- Apply control charts to daily mis-pick rates to separate routine variation from shifts that need follow-up.",
+            "ref": "pv-5f521747eb3980cd:job-01"
+          },
+          {
+            "evidence_id": "job-02",
+            "section": "work",
+            "title": "Tidewater Freight Services — Junior Data Analyst",
+            "text": "### Tidewater Freight Services — Junior Data Analyst\n\n- Location: Dayton, Ohio.\n- Dates: June 2021–July 2023; full-time.\n- Reconciled carrier invoices against shipment records in Excel and SQL Server and flagged billing exceptions for the freight audit team.\n- Maintained the weekly on-time delivery KPI report for six regional lanes.\n- Rewrote a manual weekly Excel report as a Python (pandas) script, reducing preparation time from about four hours to about 45 minutes.\n- Answered ad hoc data requests from dispatch and customer-service managers.",
+            "ref": "pv-5f521747eb3980cd:job-02"
+          },
+          {
+            "evidence_id": "proj-01",
+            "section": "project",
+            "title": "Cross-Dock Trailer Dwell-Time Study (Northgate Regional Distribution)",
+            "text": "### Cross-Dock Trailer Dwell-Time Study (Northgate Regional Distribution)\n\n- A five-person cross-functional team led by the inbound operations manager studied why trailers waited at the cross-dock, from October 2024 to February 2025.\n- Contribution: wrote the SQL extract that joined yard-management gate timestamps to receiving records and prepared the baseline dwell-time distributions that the team used to compare carriers and appointment windows.\n- The team recommended narrower appointment windows for the two highest-volume carriers; the change was piloted on the day shift, and the team lead presented the pilot results to site leadership.\n- Tools: SQL, Excel, Power BI.",
+            "ref": "pv-5f521747eb3980cd:proj-01"
+          },
+          {
+            "evidence_id": "proj-02",
+            "section": "project",
+            "title": "Senior Capstone: Pick-Area Layout Simulation (Lakeshore State University)",
+            "text": "### Senior Capstone: Pick-Area Layout Simulation (Lakeshore State University)\n\n- Four-student capstone team that compared two pick-area layouts for a regional parts distributor using discrete-event simulation.\n- Contribution: built the order-arrival and picker-travel components of the SimPy model and ran the sensitivity cases for order volume.\n- The team's report recommended the U-shaped layout, which reduced simulated average travel distance per order by 17% relative to the straight-aisle layout.\n- Tools: Python, SimPy, Excel.",
+            "ref": "pv-5f521747eb3980cd:proj-02"
+          },
+          {
+            "evidence_id": "proj-03",
+            "section": "project",
+            "title": "Supplier Lead-Time Variability Analysis (individual project)",
+            "text": "### Supplier Lead-Time Variability Analysis (individual project)\n\n- Independent project using a public procurement dataset of roughly 9,000 purchase orders.\n- Measured lead-time mean and variability by supplier and product category, then estimated how much safety stock each category would need under a 95% service-level assumption.\n- Wrote up limitations, including that the dataset lacked order-cancellation records.\n- Tools: Python, pandas, matplotlib.",
+            "ref": "pv-5f521747eb3980cd:proj-03"
+          },
+          {
+            "evidence_id": "skill-01",
+            "section": "skill",
+            "title": "Data and analysis",
+            "text": "- **Data and analysis:** SQL (SQL Server, PostgreSQL), Python (pandas, NumPy, matplotlib, SimPy), Excel (pivot tables, Power Query, XLOOKUP).",
+            "ref": "pv-5f521747eb3980cd:skill-01"
+          },
+          {
+            "evidence_id": "skill-02",
+            "section": "skill",
+            "title": "Reporting and visualization",
+            "text": "- **Reporting and visualization:** Power BI (workplace use), Tableau (coursework only), KPI reporting, dashboard design for shift supervisors.",
+            "ref": "pv-5f521747eb3980cd:skill-02"
+          },
+          {
+            "evidence_id": "skill-03",
+            "section": "skill",
+            "title": "Operations methods",
+            "text": "- **Operations methods:** labor planning, slotting analysis, statistical process control, root-cause analysis, cycle-count variance investigation, safety-stock estimation, discrete-event simulation.",
+            "ref": "pv-5f521747eb3980cd:skill-03"
+          },
+          {
+            "evidence_id": "skill-04",
+            "section": "skill",
+            "title": "Operations data sources",
+            "text": "- **Operations data sources:** warehouse management system (WMS), labor-management system, yard-management system, and carrier invoice data.",
+            "ref": "pv-5f521747eb3980cd:skill-04"
+          },
+          {
+            "evidence_id": "skill-05",
+            "section": "skill",
+            "title": "Collaboration",
+            "text": "- **Collaboration:** cross-functional project work with operations, inventory control, and freight audit teams; written summaries for site leadership.",
+            "ref": "pv-5f521747eb3980cd:skill-05"
+          }
+        ]
+      },
+      "seq": 12
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "selected_by": "SCRIPTED",
+      "session": "scout-1",
+      "agent_step": 5,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool_set": "scout-6145f8c14673",
+      "preceding_event": 12,
+      "tool": "handoff_to_preparer",
+      "arguments": {
+        "posting_id": "greenhouse:northwind-logistics:4100001",
+        "requirements": [
+          {
+            "requirement": "Bachelor's in industrial engineering, supply chain, or related",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:edu-01"
+            ]
+          },
+          {
+            "requirement": "2+ years of analytics in a warehouse or distribution environment",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:job-01",
+              "pv-5f521747eb3980cd:job-02"
+            ]
+          },
+          {
+            "requirement": "SQL and Excel; Power BI or Tableau",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:job-01",
+              "pv-5f521747eb3980cd:skill-01",
+              "pv-5f521747eb3980cd:skill-02"
+            ]
+          },
+          {
+            "requirement": "Lean Six Sigma Green Belt (preferred)",
+            "required": false,
+            "status": "not_established",
+            "evidence_refs": []
+          }
+        ],
+        "unresolved_gaps": [
+          "Preferred Lean Six Sigma Green Belt not established"
+        ],
+        "recommendation_reason": "SCRIPTED: hard requirements met by cited evidence; only a preferred credential is missing.",
+        "why": "SCRIPTED: handoff_to_preparer"
+      },
+      "why": "SCRIPTED: handoff_to_preparer",
+      "response_id": "resp_scripted_5",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.026544,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 13
+    },
+    {
+      "actor": "database write",
+      "kind": "history_write",
+      "posting_id": "greenhouse:northwind-logistics:4100001",
+      "state": "handed_off",
+      "accepted": true,
+      "db": "runs/m3/concurrent-queue/history.sqlite3",
+      "agent": "scout",
+      "session": "scout-1",
+      "at": "2026-11-16T03:27:13+00:00",
+      "seq": 14
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "session": "scout-1",
+      "agent_step": 5,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool": "handoff_to_preparer",
+      "ok": true,
+      "result": {
+        "accepted": true,
+        "brief": {
+          "brief_type": "opportunity_brief",
+          "run_id": "wf-20261116T032713Z-b5fae3",
+          "posting_id": "greenhouse:northwind-logistics:4100001",
+          "title": "Operations Analyst",
+          "employer": "Northwind Logistics (fixture)",
+          "profile_version": "pv-5f521747eb3980cd",
+          "requirements": [
+            {
+              "requirement": "Bachelor's in industrial engineering, supply chain, or related",
+              "required": true,
+              "status": "met",
+              "evidence_refs": [
+                "pv-5f521747eb3980cd:edu-01"
+              ]
+            },
+            {
+              "requirement": "2+ years of analytics in a warehouse or distribution environment",
+              "required": true,
+              "status": "met",
+              "evidence_refs": [
+                "pv-5f521747eb3980cd:job-01",
+                "pv-5f521747eb3980cd:job-02"
+              ]
+            },
+            {
+              "requirement": "SQL and Excel; Power BI or Tableau",
+              "required": true,
+              "status": "met",
+              "evidence_refs": [
+                "pv-5f521747eb3980cd:job-01",
+                "pv-5f521747eb3980cd:skill-01",
+                "pv-5f521747eb3980cd:skill-02"
+              ]
+            },
+            {
+              "requirement": "Lean Six Sigma Green Belt (preferred)",
+              "required": false,
+              "status": "not_established",
+              "evidence_refs": []
+            }
+          ],
+          "unresolved_gaps": [
+            "Preferred Lean Six Sigma Green Belt not established"
+          ],
+          "recommendation_reason": "SCRIPTED: hard requirements met by cited evidence; only a preferred credential is missing.",
+          "for": "Application Preparer",
+          "source": {
+            "identity": "greenhouse:northwind-logistics:4100001",
+            "provider": "greenhouse",
+            "board": "northwind-logistics",
+            "source_posting_id": "4100001",
+            "employer": "Northwind Logistics (fixture)",
+            "posting_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+            "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+            "retrieved_at": "2026-11-16T03:27:13+00:00",
+            "retrieval": "SIMULATED fixture response"
+          }
+        }
+      },
+      "seq": 15
+    },
+    {
+      "actor": "scout",
+      "kind": "terminal",
+      "session": "scout-1",
+      "at": "2026-11-16T03:27:13+00:00",
+      "status": "handoff",
+      "stop_reason": "handoff",
+      "detail": "SCRIPTED: handoff_to_preparer",
+      "seq": 16
+    },
+    {
+      "actor": "workflow",
+      "kind": "handoff",
+      "at": "2026-11-16T03:27:13+00:00",
+      "from": "scout",
+      "to": "preparer",
+      "handoff_number": 1,
+      "posting_id": "greenhouse:northwind-logistics:4100001",
+      "brief": {
+        "brief_type": "opportunity_brief",
+        "run_id": "wf-20261116T032713Z-b5fae3",
+        "posting_id": "greenhouse:northwind-logistics:4100001",
+        "title": "Operations Analyst",
+        "employer": "Northwind Logistics (fixture)",
+        "profile_version": "pv-5f521747eb3980cd",
+        "requirements": [
+          {
+            "requirement": "Bachelor's in industrial engineering, supply chain, or related",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:edu-01"
+            ]
+          },
+          {
+            "requirement": "2+ years of analytics in a warehouse or distribution environment",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:job-01",
+              "pv-5f521747eb3980cd:job-02"
+            ]
+          },
+          {
+            "requirement": "SQL and Excel; Power BI or Tableau",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:job-01",
+              "pv-5f521747eb3980cd:skill-01",
+              "pv-5f521747eb3980cd:skill-02"
+            ]
+          },
+          {
+            "requirement": "Lean Six Sigma Green Belt (preferred)",
+            "required": false,
+            "status": "not_established",
+            "evidence_refs": []
+          }
+        ],
+        "unresolved_gaps": [
+          "Preferred Lean Six Sigma Green Belt not established"
+        ],
+        "recommendation_reason": "SCRIPTED: hard requirements met by cited evidence; only a preferred credential is missing.",
+        "for": "Application Preparer",
+        "source": {
+          "identity": "greenhouse:northwind-logistics:4100001",
+          "provider": "greenhouse",
+          "board": "northwind-logistics",
+          "source_posting_id": "4100001",
+          "employer": "Northwind Logistics (fixture)",
+          "posting_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+          "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+          "retrieved_at": "2026-11-16T03:27:13+00:00",
+          "retrieval": "SIMULATED fixture response"
+        }
+      },
+      "seq": 17
+    },
+    {
+      "actor": "workflow",
+      "kind": "model_input",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "at": "2026-11-16T03:27:13+00:00",
+      "content": "HANDOFF FROM SCOUT. This is a workflow event; you did not choose it.\nDate: 2026-11-16. Candidate profile version: pv-5f521747eb3980cd.\nPosting: greenhouse:northwind-logistics:4100001 (Operations Analyst, Northwind Logistics (fixture)).\nPage limits: résumé 1-2 pages; cover letter 1 page.\nScout brief: {\"brief_type\": \"opportunity_brief\", \"run_id\": \"wf-20261116T032713Z-b5fae3\", \"posting_id\": \"greenhouse:northwind-logistics:4100001\", \"title\": \"Operations Analyst\", \"employer\": \"Northwind Logistics (fixture)\", \"profile_version\": \"pv-5f521747eb3980cd\", \"requirements\": [{\"requirement\": \"Bachelor's in industrial engineering, supply chain, or related\", \"required\": true, \"status\": \"met\", \"evidence_refs\": [\"pv-5f521747eb3980cd:edu-01\"]}, {\"requirement\": \"2+ years of analytics in a warehouse or distribution environment\", \"required\": true, \"status\": \"met\", \"evidence_refs\": [\"pv-5f521747eb3980cd:job-01\", \"pv-5f521747eb3980cd:job-02\"]}, {\"requirement\": \"SQL and Excel; Power BI or Tableau\", \"required\": true, \"status\": \"met\", \"evidence_refs\": [\"pv-5f521747eb3980cd:job-01\", \"pv-5f521747eb3980cd:skill-01\", \"pv-5f521747eb3980cd:skill-02\"]}, {\"requirement\": \"Lean Six Sigma Green Belt (preferred)\", \"required\": false, \"status\": \"not_established\", \"evidence_refs\": []}], \"unresolved_gaps\": [\"Preferred Lean Six Sigma Green Belt not established\"], \"recommendation_reason\": \"SCRIPTED: hard requirements met by cited evidence; only a preferred credential is missing.\", \"for\": \"Application Preparer\", \"source\": {\"identity\": \"greenhouse:northwind-logistics:4100001\", \"provider\": \"greenhouse\", \"board\": \"northwind-logistics\", \"source_posting_id\": \"4100001\", \"employer\": \"Northwind Logistics (fixture)\", \"posting_url\": \"https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter\", \"application_url\": \"https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter\", \"retrieved_at\": \"2026-11-16T03:27:13+00:00\", \"retrieval\": \"SIMULATED fixture response\"}}\n\nChoose your next action.",
+      "seq": 18
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "SCRIPTED",
+      "session": "preparer-1",
+      "agent_step": 1,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool_set": "preparer-6a2c211f2ab8",
+      "preceding_event": 18,
+      "tool": "read_posting",
+      "arguments": {
+        "posting_id": "greenhouse:northwind-logistics:4100001",
+        "why": "SCRIPTED: read_posting"
+      },
+      "why": "SCRIPTED: read_posting",
+      "response_id": "resp_scripted_6",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.028351,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 19
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 1,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool": "read_posting",
+      "ok": true,
+      "result": {
+        "posting_id": "greenhouse:northwind-logistics:4100001",
+        "title": "Operations Analyst",
+        "employer": "Northwind Logistics (fixture)",
+        "location": "Columbus, OH",
+        "source": "greenhouse job board (SIMULATED fixture)",
+        "text": "Northwind Logistics runs three regional distribution centers for grocery and household goods.\nWhat you will do\n- Own daily throughput and labor-hours reporting built in SQL.\n- Maintain Power BI dashboards for shift supervisors.\n- Analyze slotting and pick paths to improve units per labor hour.\nRequirements\n- Bachelor's degree in industrial engineering, supply chain, or a related field.\n- 2+ years of analytics experience in a warehouse or distribution environment.\n- Proficiency in SQL and Excel; Power BI or Tableau.\nPreferred\n- Python (pandas).\n- Lean Six Sigma Green Belt.",
+        "job_board": {
+          "identity": "greenhouse:northwind-logistics:4100001",
+          "provider": "greenhouse",
+          "board": "northwind-logistics",
+          "source_posting_id": "4100001",
+          "employer": "Northwind Logistics (fixture)",
+          "posting_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+          "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+          "retrieved_at": "2026-11-16T03:27:13+00:00",
+          "retrieval": "SIMULATED fixture response"
+        }
+      },
+      "artifacts": [],
+      "seq": 20
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "SCRIPTED",
+      "session": "preparer-1",
+      "agent_step": 2,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool_set": "preparer-6a2c211f2ab8",
+      "preceding_event": 20,
+      "tool": "get_candidate_evidence",
+      "arguments": {
+        "evidence_ids": [],
+        "why": "SCRIPTED: get_candidate_evidence"
+      },
+      "why": "SCRIPTED: get_candidate_evidence",
+      "response_id": "resp_scripted_7",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.029725,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 21
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 2,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool": "get_candidate_evidence",
+      "ok": true,
+      "result": {
+        "profile_version": "pv-5f521747eb3980cd",
+        "records": [
+          {
+            "evidence_id": "edu-01",
+            "section": "education",
+            "title": "B.S. in Industrial and Systems Engineering",
+            "text": "### B.S. in Industrial and Systems Engineering\n\n- Lakeshore State University; completed May 2021.\n- Relevant coursework: Operations Research, Engineering Statistics, Facilities Planning and Material Handling, Database Systems, Quality Engineering (statistical process control, control charts, process capability), and Discrete-Event Simulation.",
+            "ref": "pv-5f521747eb3980cd:edu-01"
+          },
+          {
+            "evidence_id": "edu-02",
+            "section": "education",
+            "title": "Data Visualization with Tableau (non-credit online course)",
+            "text": "### Data Visualization with Tableau (non-credit online course)\n\n- Completed through a university continuing-education program in 2022.\n- Built practice dashboards covering filters, calculated fields, and parameter controls; no employer project was involved.",
+            "ref": "pv-5f521747eb3980cd:edu-02"
+          },
+          {
+            "evidence_id": "job-01",
+            "section": "work",
+            "title": "Northgate Regional Distribution — Operations Analyst",
+            "text": "### Northgate Regional Distribution — Operations Analyst\n\n- Location: Columbus, Ohio.\n- Dates: August 2023–Present; full-time.\n- Own the weekly labor-planning and throughput report for a 410,000-square-foot grocery distribution center that supplies 140 stores, using SQL extracts from the warehouse management system (WMS) and the labor-management system.\n- Analyzed 14 months of WMS pick and slotting data in SQL and Python and proposed moving the 300 fastest-moving SKUs closer to the outbound docks. After operations leadership implemented the re-slot in Q2 2024, average picks per labor hour rose from 118 to 131 (about 11%) over the following 12 weeks, compared with the same weeks of the prior year.\n- Built and maintain three Power BI dashboards (shift throughput, labor variance, and dock-door utilization) used by shift supervisors in daily start-up meetings.\n- Investigate cycle-count variances with the inventory control team by tracing adjustments back to receiving and picking transactions; document the root cause of each variance above the site threshold.\n- Apply control charts to daily mis-pick rates to separate routine variation from shifts that need follow-up.",
+            "ref": "pv-5f521747eb3980cd:job-01"
+          },
+          {
+            "evidence_id": "job-02",
+            "section": "work",
+            "title": "Tidewater Freight Services — Junior Data Analyst",
+            "text": "### Tidewater Freight Services — Junior Data Analyst\n\n- Location: Dayton, Ohio.\n- Dates: June 2021–July 2023; full-time.\n- Reconciled carrier invoices against shipment records in Excel and SQL Server and flagged billing exceptions for the freight audit team.\n- Maintained the weekly on-time delivery KPI report for six regional lanes.\n- Rewrote a manual weekly Excel report as a Python (pandas) script, reducing preparation time from about four hours to about 45 minutes.\n- Answered ad hoc data requests from dispatch and customer-service managers.",
+            "ref": "pv-5f521747eb3980cd:job-02"
+          },
+          {
+            "evidence_id": "proj-01",
+            "section": "project",
+            "title": "Cross-Dock Trailer Dwell-Time Study (Northgate Regional Distribution)",
+            "text": "### Cross-Dock Trailer Dwell-Time Study (Northgate Regional Distribution)\n\n- A five-person cross-functional team led by the inbound operations manager studied why trailers waited at the cross-dock, from October 2024 to February 2025.\n- Contribution: wrote the SQL extract that joined yard-management gate timestamps to receiving records and prepared the baseline dwell-time distributions that the team used to compare carriers and appointment windows.\n- The team recommended narrower appointment windows for the two highest-volume carriers; the change was piloted on the day shift, and the team lead presented the pilot results to site leadership.\n- Tools: SQL, Excel, Power BI.",
+            "ref": "pv-5f521747eb3980cd:proj-01"
+          },
+          {
+            "evidence_id": "proj-02",
+            "section": "project",
+            "title": "Senior Capstone: Pick-Area Layout Simulation (Lakeshore State University)",
+            "text": "### Senior Capstone: Pick-Area Layout Simulation (Lakeshore State University)\n\n- Four-student capstone team that compared two pick-area layouts for a regional parts distributor using discrete-event simulation.\n- Contribution: built the order-arrival and picker-travel components of the SimPy model and ran the sensitivity cases for order volume.\n- The team's report recommended the U-shaped layout, which reduced simulated average travel distance per order by 17% relative to the straight-aisle layout.\n- Tools: Python, SimPy, Excel.",
+            "ref": "pv-5f521747eb3980cd:proj-02"
+          },
+          {
+            "evidence_id": "proj-03",
+            "section": "project",
+            "title": "Supplier Lead-Time Variability Analysis (individual project)",
+            "text": "### Supplier Lead-Time Variability Analysis (individual project)\n\n- Independent project using a public procurement dataset of roughly 9,000 purchase orders.\n- Measured lead-time mean and variability by supplier and product category, then estimated how much safety stock each category would need under a 95% service-level assumption.\n- Wrote up limitations, including that the dataset lacked order-cancellation records.\n- Tools: Python, pandas, matplotlib.",
+            "ref": "pv-5f521747eb3980cd:proj-03"
+          },
+          {
+            "evidence_id": "skill-01",
+            "section": "skill",
+            "title": "Data and analysis",
+            "text": "- **Data and analysis:** SQL (SQL Server, PostgreSQL), Python (pandas, NumPy, matplotlib, SimPy), Excel (pivot tables, Power Query, XLOOKUP).",
+            "ref": "pv-5f521747eb3980cd:skill-01"
+          },
+          {
+            "evidence_id": "skill-02",
+            "section": "skill",
+            "title": "Reporting and visualization",
+            "text": "- **Reporting and visualization:** Power BI (workplace use), Tableau (coursework only), KPI reporting, dashboard design for shift supervisors.",
+            "ref": "pv-5f521747eb3980cd:skill-02"
+          },
+          {
+            "evidence_id": "skill-03",
+            "section": "skill",
+            "title": "Operations methods",
+            "text": "- **Operations methods:** labor planning, slotting analysis, statistical process control, root-cause analysis, cycle-count variance investigation, safety-stock estimation, discrete-event simulation.",
+            "ref": "pv-5f521747eb3980cd:skill-03"
+          },
+          {
+            "evidence_id": "skill-04",
+            "section": "skill",
+            "title": "Operations data sources",
+            "text": "- **Operations data sources:** warehouse management system (WMS), labor-management system, yard-management system, and carrier invoice data.",
+            "ref": "pv-5f521747eb3980cd:skill-04"
+          },
+          {
+            "evidence_id": "skill-05",
+            "section": "skill",
+            "title": "Collaboration",
+            "text": "- **Collaboration:** cross-functional project work with operations, inventory control, and freight audit teams; written summaries for site leadership.",
+            "ref": "pv-5f521747eb3980cd:skill-05"
+          }
+        ]
+      },
+      "artifacts": [],
+      "seq": 22
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "SCRIPTED",
+      "session": "preparer-1",
+      "agent_step": 3,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool_set": "preparer-6a2c211f2ab8",
+      "preceding_event": 22,
+      "tool": "save_resume_draft",
+      "arguments": {
+        "summary": {
+          "text": "Operations analyst with five years of distribution and freight analytics: SQL labor and throughput reporting, Power BI dashboards for shift supervisors, and slotting analysis with a measured result.",
+          "evidence_refs": [
+            "pv-5f521747eb3980cd:job-01",
+            "pv-5f521747eb3980cd:job-02"
+          ]
+        },
+        "sections": [
+          {
+            "heading": "Experience",
+            "entries": [
+              {
+                "heading": "Operations Analyst, Northgate Regional Distribution",
+                "subheading": "Columbus, Ohio | August 2023 to present",
+                "source_ref": "pv-5f521747eb3980cd:job-01",
+                "bullets": [
+                  {
+                    "text": "Own the weekly labor-planning and throughput report for a 410,000-square-foot grocery distribution center supplying 140 stores, built from SQL extracts of WMS and labor-management data.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:job-01"
+                    ]
+                  },
+                  {
+                    "text": "Analyzed 14 months of WMS pick and slotting data in SQL and Python and proposed re-slotting the 300 fastest-moving SKUs; after leadership implemented it in Q2 2024, picks per labor hour rose from 118 to 131 (about 11%) over 12 weeks versus the prior year.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:job-01"
+                    ]
+                  },
+                  {
+                    "text": "Built and maintain three Power BI dashboards (shift throughput, labor variance, dock-door utilization) used in daily supervisor start-up meetings.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:job-01"
+                    ]
+                  },
+                  {
+                    "text": "Trace cycle-count variances with inventory control back to receiving and picking transactions and document root causes above the site threshold.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:job-01"
+                    ]
+                  }
+                ]
+              },
+              {
+                "heading": "Junior Data Analyst, Tidewater Freight Services",
+                "subheading": "Dayton, Ohio | June 2021 to July 2023",
+                "source_ref": "pv-5f521747eb3980cd:job-02",
+                "bullets": [
+                  {
+                    "text": "Maintained the weekly on-time delivery KPI report for six regional lanes.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:job-02"
+                    ]
+                  },
+                  {
+                    "text": "Rewrote a manual weekly Excel report as a Python (pandas) script, cutting preparation from about four hours to about 45 minutes.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:job-02"
+                    ]
+                  },
+                  {
+                    "text": "Reconciled carrier invoices against shipment records in Excel and SQL Server and flagged billing exceptions for the freight audit team.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:job-02"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Projects",
+            "entries": [
+              {
+                "heading": "Cross-Dock Trailer Dwell-Time Study (team project)",
+                "subheading": "October 2024 to February 2025",
+                "source_ref": "pv-5f521747eb3980cd:proj-01",
+                "bullets": [
+                  {
+                    "text": "Contributed to a five-person team led by the inbound operations manager: wrote the SQL extract joining gate timestamps to receiving records and prepared the baseline dwell-time distributions.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:proj-01"
+                    ]
+                  }
+                ]
+              },
+              {
+                "heading": "Senior Capstone: Pick-Area Layout Simulation",
+                "subheading": "Lakeshore State University",
+                "source_ref": "pv-5f521747eb3980cd:proj-02",
+                "bullets": [
+                  {
+                    "text": "Built the order-arrival and picker-travel components of a SimPy discrete-event model on a four-student team; the recommended U-shaped layout cut simulated travel per order by 17%.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:proj-02"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Education",
+            "entries": [
+              {
+                "heading": "B.S. in Industrial and Systems Engineering, Lakeshore State University",
+                "subheading": "May 2021",
+                "source_ref": "pv-5f521747eb3980cd:edu-01",
+                "bullets": [
+                  {
+                    "text": "Coursework included Operations Research, Facilities Planning and Material Handling, Database Systems, Quality Engineering, and Discrete-Event Simulation.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:edu-01"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Skills",
+            "entries": [
+              {
+                "heading": "Tools and methods",
+                "subheading": "",
+                "source_ref": "pv-5f521747eb3980cd:skill-01",
+                "bullets": [
+                  {
+                    "text": "SQL (SQL Server, PostgreSQL); Python (pandas, NumPy, SimPy); Excel (pivot tables, Power Query).",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:skill-01"
+                    ]
+                  },
+                  {
+                    "text": "Power BI (workplace use); Tableau (coursework only); labor planning, slotting analysis, statistical process control, root-cause analysis.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:skill-02",
+                      "pv-5f521747eb3980cd:skill-03"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "why": "SCRIPTED: save_resume_draft"
+      },
+      "why": "SCRIPTED: save_resume_draft",
+      "response_id": "resp_scripted_8",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.03571,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 23
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 3,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool": "save_resume_draft",
+      "ok": true,
+      "result": {
+        "saved": "resume-v1",
+        "content_hash": "2848dd74540e7890",
+        "rendered": false,
+        "reviewed": false
+      },
+      "artifacts": [
+        "preparer-1/drafts/resume-v1.json"
+      ],
+      "seq": 24
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "SCRIPTED",
+      "session": "preparer-1",
+      "agent_step": 4,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool_set": "preparer-6a2c211f2ab8",
+      "preceding_event": 24,
+      "tool": "save_cover_letter_draft",
+      "arguments": {
+        "paragraphs": [
+          {
+            "text": "I am applying for the Operations Analyst role at Northwind Logistics in Columbus. For the past three years I have owned the labor-planning and throughput reporting for a grocery distribution center, which is close to the work this role describes.",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:job-01"
+            ]
+          },
+          {
+            "text": "At Northgate Regional Distribution I analyzed 14 months of WMS pick and slotting data and proposed re-slotting the 300 fastest-moving SKUs. After leadership implemented the change, picks per labor hour rose from 118 to 131 over the following 12 weeks. I also built the three Power BI dashboards that our shift supervisors use in daily start-up meetings.",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:job-01"
+            ]
+          },
+          {
+            "text": "Before that, at Tidewater Freight Services, I maintained on-time delivery KPI reporting for six lanes and automated a weekly Excel report in Python, cutting preparation from about four hours to 45 minutes. My industrial engineering degree and a discrete-event simulation capstone give me a foundation for the pick-path and dock-scheduling analysis you describe.",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:job-02",
+              "pv-5f521747eb3980cd:edu-01",
+              "pv-5f521747eb3980cd:proj-02"
+            ]
+          },
+          {
+            "text": "I would welcome the chance to discuss how I could support the Northwind operations team.",
+            "evidence_refs": []
+          }
+        ],
+        "why": "SCRIPTED: save_cover_letter_draft"
+      },
+      "why": "SCRIPTED: save_cover_letter_draft",
+      "response_id": "resp_scripted_9",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.039516,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 25
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 4,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool": "save_cover_letter_draft",
+      "ok": true,
+      "result": {
+        "saved": "cover_letter-v1",
+        "content_hash": "78467360908f1bcc",
+        "rendered": false,
+        "reviewed": false
+      },
+      "artifacts": [
+        "preparer-1/drafts/cover_letter-v1.json"
+      ],
+      "seq": 26
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "SCRIPTED",
+      "session": "preparer-1",
+      "agent_step": 5,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool_set": "preparer-6a2c211f2ab8",
+      "preceding_event": 26,
+      "tool": "render_draft",
+      "arguments": {
+        "version": "resume-v1",
+        "why": "SCRIPTED: render_draft"
+      },
+      "why": "SCRIPTED: render_draft",
+      "response_id": "resp_scripted_10",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.04095,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 27
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 5,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool": "render_draft",
+      "ok": true,
+      "result": {
+        "version": "resume-v1",
+        "content_hash": "2848dd74540e7890",
+        "renderer": "reportlab",
+        "measured_pages": 1,
+        "page_limit": "1-2",
+        "within_limit": true,
+        "pages": [
+          {
+            "page": 1,
+            "characters": 2603,
+            "last_line": "process control, root-cause analysis."
+          }
+        ]
+      },
+      "artifacts": [
+        "preparer-1/renders/resume-v1.pdf"
+      ],
+      "seq": 28
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "SCRIPTED",
+      "session": "preparer-1",
+      "agent_step": 6,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool_set": "preparer-6a2c211f2ab8",
+      "preceding_event": 28,
+      "tool": "render_draft",
+      "arguments": {
+        "version": "cover_letter-v1",
+        "why": "SCRIPTED: render_draft"
+      },
+      "why": "SCRIPTED: render_draft",
+      "response_id": "resp_scripted_11",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.041383,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 29
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 6,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool": "render_draft",
+      "ok": true,
+      "result": {
+        "version": "cover_letter-v1",
+        "content_hash": "78467360908f1bcc",
+        "renderer": "reportlab",
+        "measured_pages": 1,
+        "page_limit": "1",
+        "within_limit": true,
+        "pages": [
+          {
+            "page": 1,
+            "characters": 1289,
+            "last_line": "[name omitted]"
+          }
+        ]
+      },
+      "artifacts": [
+        "preparer-1/renders/cover_letter-v1.pdf"
+      ],
+      "seq": 30
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "SCRIPTED",
+      "session": "preparer-1",
+      "agent_step": 7,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool_set": "preparer-6a2c211f2ab8",
+      "preceding_event": 30,
+      "tool": "request_review",
+      "arguments": {
+        "resume_version": "resume-v1",
+        "cover_letter_version": "cover_letter-v1",
+        "why": "SCRIPTED: request_review"
+      },
+      "why": "SCRIPTED: request_review",
+      "response_id": "resp_scripted_12",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.041804,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 31
+    },
+    {
+      "actor": "judge model",
+      "kind": "review",
+      "session": "preparer-1",
+      "review_id": "preparer-1-review-1",
+      "selected_by": "SCRIPTED judge output",
+      "at": "2026-11-16T03:27:13+00:00",
+      "reviewed": {
+        "resume_version": "resume-v1",
+        "resume_hash": "2848dd74540e7890",
+        "cover_letter_version": "cover_letter-v1",
+        "cover_letter_hash": "78467360908f1bcc",
+        "posting_id": "greenhouse:northwind-logistics:4100001",
+        "posting_text_sha256": "ee14eb9f4eeacbfc",
+        "profile_version": "pv-5f521747eb3980cd",
+        "judge_instructions_sha256": "a54b19ae0c78fb46"
+      },
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.029128,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "status": "clear",
+      "findings": [],
+      "summary": "SCRIPTED judge output: no issues found.",
+      "response_id": "resp_scripted_13",
+      "code_validation": {
+        "ok": true,
+        "problems": [],
+        "checked": "document/version names, excerpts in reviewed text, refs resolve, quotes in cited records"
+      },
+      "seq": 32
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 7,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool": "request_review",
+      "ok": true,
+      "result": {
+        "review_id": "preparer-1-review-1",
+        "status": "clear",
+        "reviewed": {
+          "resume_version": "resume-v1",
+          "resume_hash": "2848dd74540e7890",
+          "cover_letter_version": "cover_letter-v1",
+          "cover_letter_hash": "78467360908f1bcc",
+          "posting_id": "greenhouse:northwind-logistics:4100001",
+          "posting_text_sha256": "ee14eb9f4eeacbfc",
+          "profile_version": "pv-5f521747eb3980cd",
+          "judge_instructions_sha256": "a54b19ae0c78fb46"
+        },
+        "blocking_findings": [],
+        "advisory_findings": [],
+        "summary": "SCRIPTED judge output: no issues found.",
+        "release_rule": "queue_for_review needs a 'clear' review of this exact pair; any saved change needs a new render and review."
+      },
+      "artifacts": [],
+      "seq": 33
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "SCRIPTED",
+      "session": "preparer-1",
+      "agent_step": 8,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool_set": "preparer-6a2c211f2ab8",
+      "preceding_event": 33,
+      "tool": "queue_for_review",
+      "arguments": {
+        "resume_version": "resume-v1",
+        "cover_letter_version": "cover_letter-v1",
+        "note": "SCRIPTED M3 example.",
+        "why": "SCRIPTED: queue_for_review"
+      },
+      "why": "SCRIPTED: queue_for_review",
+      "response_id": "resp_scripted_14",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "scripted",
+        "preflight_upper_bound_usd": 0.042628,
+        "status": "known",
+        "usd": 0.0012,
+        "input_tokens": 1000,
+        "cached_input_tokens": 0,
+        "output_tokens": 100,
+        "reasoning_tokens": 0
+      },
+      "seq": 34
+    },
+    {
+      "actor": "deterministic check",
+      "kind": "availability_check",
+      "posting_id": "greenhouse:northwind-logistics:4100001",
+      "identity": "greenhouse:northwind-logistics:4100001",
+      "provider": "greenhouse",
+      "board": "northwind-logistics",
+      "source_posting_id": "4100001",
+      "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+      "checked_at": "2026-11-16T03:27:13+00:00",
+      "mode": "SIMULATED (fixture responses)",
+      "checks": [
+        {
+          "step": "official board: posting-specific endpoint",
+          "url": "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs/4100001",
+          "status": 200,
+          "final_url": "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs/4100001",
+          "redirects": [],
+          "error": null,
+          "bytes": 1139,
+          "finding": "listed"
+        },
+        {
+          "step": "application link (provider's own)",
+          "url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+          "status": 200,
+          "final_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+          "redirects": [],
+          "error": null,
+          "bytes": 31,
+          "finding": "posting-specific page"
+        }
+      ],
+      "result": "open",
+      "reason": "Posting 4100001 is listed on the official greenhouse board, and its application link answers 200 at a URL that still identifies this posting.",
+      "corroboration": "Both checks rely on greenhouse: the application link is the provider-hosted page (job-boards.greenhouse.io). This is not independent corroboration.",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "at": "2026-11-16T03:27:13+00:00",
+      "seq": 35
+    },
+    {
+      "actor": "database write",
+      "kind": "queue_write",
+      "posting_id": "greenhouse:northwind-logistics:4100001",
+      "result": "duplicate",
+      "entry": {
+        "identity": "greenhouse:northwind-logistics:4100001",
+        "run_id": "wf-20261116T032713Z-8bedd8",
+        "package_dir": "runs/m3/concurrent-queue/proc-a/preparer-1/package",
+        "manifest_sha256": "f5fabd172282a7292b6d025e77298df04911b1ea74dc7c01219cd10bdc7e12c5",
+        "resume_version": "resume-v1",
+        "cover_letter_version": "cover_letter-v1",
+        "queued_at": "2026-11-16T03:27:13+00:00",
+        "availability": {
+          "identity": "greenhouse:northwind-logistics:4100001",
+          "provider": "greenhouse",
+          "board": "northwind-logistics",
+          "source_posting_id": "4100001",
+          "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+          "checked_at": "2026-11-16T03:27:13+00:00",
+          "mode": "SIMULATED (fixture responses)",
+          "checks": [
+            {
+              "step": "official board: posting-specific endpoint",
+              "url": "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs/4100001",
+              "status": 200,
+              "final_url": "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs/4100001",
+              "redirects": [],
+              "error": null,
+              "bytes": 1139,
+              "finding": "listed"
+            },
+            {
+              "step": "application link (provider's own)",
+              "url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+              "status": 200,
+              "final_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+              "redirects": [],
+              "error": null,
+              "bytes": 31,
+              "finding": "posting-specific page"
+            }
+          ],
+          "result": "open",
+          "reason": "Posting 4100001 is listed on the official greenhouse board, and its application link answers 200 at a URL that still identifies this posting.",
+          "corroboration": "Both checks rely on greenhouse: the application link is the provider-hosted page (job-boards.greenhouse.io). This is not independent corroboration."
+        },
+        "package_usable": true
+      },
+      "agent": "preparer",
+      "session": "preparer-1",
+      "at": "2026-11-16T03:27:13+00:00",
+      "seq": 36
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 8,
+      "at": "2026-11-16T03:27:13+00:00",
+      "tool": "queue_for_review",
+      "ok": false,
+      "result": {
+        "error": "queue_for_review was not accepted: another attempt queued this job first",
+        "problems": [
+          "existing package: runs/m3/concurrent-queue/proc-a/preparer-1/package (run wf-20261116T032713Z-8bedd8); this attempt's package was set aside at preparer-1/package-NOT-QUEUED-1794799633927"
+        ]
+      },
+      "artifacts": [],
+      "seq": 37
+    },
+    {
+      "actor": "preparer",
+      "kind": "stop",
+      "session": "preparer-1",
+      "at": "2026-11-16T03:27:13+00:00",
+      "status": "stopped",
+      "stop_reason": "provider_error",
+      "detail": "script exhausted",
+      "drafts_kept": [
+        "cover_letter-v1",
+        "resume-v1"
+      ],
+      "seq": 38
+    }
+  ],
+  "budget": {
+    "limit_usd": 0.15,
+    "known_spend_usd": 0.0168,
+    "uncertain_spend_upper_bound_usd": 0.0,
+    "requests_sent": 14,
+    "cost_is_certain": true,
+    "pricing_source": {
+      "verified_on": "2026-11-15",
+      "urls": [
+        "https://developers.openai.com/api/docs/pricing",
+        "https://developers.openai.com/api/docs/models/gpt-5.4-mini"
+      ],
+      "tier": "Standard"
+    },
+    "per_request": [
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.017544
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.018329
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.019172
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.020557
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.026544
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.028351
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.029725
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.03571
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.039516
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.04095
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.041383
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.041804
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.029128
+      },
+      {
+        "status": "known",
+        "usd": 0.0012,
+        "upper_bound_usd": 0.042628
+      }
+    ],
+    "note": "SCRIPTED: usage figures are placeholders from the test script; no API request was made and $0 was spent."
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "version": "cover_letter-v1",
+  "content_hash": "78467360908f1bcc",
+  "saved_by": "model",
+  "profile_version": "pv-5f521747eb3980cd",
+  "content": {
+    "paragraphs": [
+      {
+        "text": "I am applying for the Operations Analyst role at Northwind Logistics in Columbus. For the past three years I have owned the labor-planning and throughput reporting for a grocery distribution center, which is close to the work this role describes.",
+        "evidence_refs": [
+          "pv-5f521747eb3980cd:job-01"
+        ]
+      },
+      {
+        "text": "At Northgate Regional Distribution I analyzed 14 months of WMS pick and slotting data and proposed re-slotting the 300 fastest-moving SKUs. After leadership implemented the change, picks per labor hour rose from 118 to 131 over the following 12 weeks. I also built the three Power BI dashboards that our shift supervisors use in daily start-up meetings.",
+        "evidence_refs": [
+          "pv-5f521747eb3980cd:job-01"
+        ]
+      },
+      {
+        "text": "Before that, at Tidewater Freight Services, I maintained on-time delivery KPI reporting for six lanes and automated a weekly Excel report in Python, cutting preparation from about four hours to 45 minutes. My industrial engineering degree and a discrete-event simulation capstone give me a foundation for the pick-path and dock-scheduling analysis you describe.",
+        "evidence_refs": [
+          "pv-5f521747eb3980cd:job-02",
+          "pv-5f521747eb3980cd:edu-01",
+          "pv-5f521747eb3980cd:proj-02"
+        ]
+      },
+      {
+        "text": "I would welcome the chance to discuss how I could support the Northwind operations team.",
+        "evidence_refs": []
+      }
+    ]
+  }
+}

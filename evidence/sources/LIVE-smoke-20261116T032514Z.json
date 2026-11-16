@@ -1,0 +1,196 @@
+{
+  "kind": "LIVE read-only source smoke test (no model call)",
+  "run_at": "2026-11-16T03:25:11+00:00",
+  "keywords": "operations analyst analytics",
+  "boards": [
+    {
+      "employer": "Flexport",
+      "provider": "greenhouse",
+      "board": "flexport",
+      "listing_request": {
+        "url": "https://boards-api.greenhouse.io/v1/boards/flexport/jobs",
+        "status": 200,
+        "final_url": "https://boards-api.greenhouse.io/v1/boards/flexport/jobs",
+        "redirects": [],
+        "error": null,
+        "bytes": 164496
+      },
+      "ok": true,
+      "error": null,
+      "postings_observed": 204,
+      "checked_posting": {
+        "identity": "greenhouse:flexport:7961631",
+        "provider": "greenhouse",
+        "board": "flexport",
+        "source_posting_id": "7961631",
+        "employer": "Flexport",
+        "posting_url": "https://job-boards.greenhouse.io/flexport/jobs/7961631",
+        "application_url": "https://job-boards.greenhouse.io/flexport/jobs/7961631",
+        "retrieved_at": "2026-11-16T03:25:11+00:00",
+        "retrieval": "LIVE provider response",
+        "title": "Accounting Analyst",
+        "location": "Guadalajara, Mexico"
+      },
+      "availability": {
+        "identity": "greenhouse:flexport:7961631",
+        "provider": "greenhouse",
+        "board": "flexport",
+        "source_posting_id": "7961631",
+        "application_url": "https://job-boards.greenhouse.io/flexport/jobs/7961631",
+        "checked_at": "2026-11-16T03:25:11+00:00",
+        "mode": "LIVE (read-only HTTP)",
+        "checks": [
+          {
+            "step": "official board: posting-specific endpoint",
+            "url": "https://boards-api.greenhouse.io/v1/boards/flexport/jobs/7961631",
+            "status": 200,
+            "final_url": "https://boards-api.greenhouse.io/v1/boards/flexport/jobs/7961631",
+            "redirects": [],
+            "error": null,
+            "bytes": 9286,
+            "finding": "listed"
+          },
+          {
+            "step": "application link (provider's own)",
+            "url": "https://job-boards.greenhouse.io/flexport/jobs/7961631",
+            "status": 200,
+            "final_url": "https://job-boards.greenhouse.io/flexport/jobs/7961631",
+            "redirects": [],
+            "error": null,
+            "bytes": 68511,
+            "finding": "posting-specific page"
+          }
+        ],
+        "result": "open",
+        "reason": "Posting 7961631 is listed on the official greenhouse board, and its application link answers 200 at a URL that still identifies this posting.",
+        "corroboration": "Both checks rely on greenhouse: the application link is the provider-hosted page (job-boards.greenhouse.io). This is not independent corroboration."
+      }
+    },
+    {
+      "employer": "Samsara",
+      "provider": "greenhouse",
+      "board": "samsara",
+      "listing_request": {
+        "url": "https://boards-api.greenhouse.io/v1/boards/samsara/jobs",
+        "status": 200,
+        "final_url": "https://boards-api.greenhouse.io/v1/boards/samsara/jobs",
+        "redirects": [],
+        "error": null,
+        "bytes": 249876
+      },
+      "ok": true,
+      "error": null,
+      "postings_observed": 317,
+      "checked_posting": {
+        "identity": "greenhouse:samsara:8337673",
+        "provider": "greenhouse",
+        "board": "samsara",
+        "source_posting_id": "8337673",
+        "employer": "Samsara",
+        "posting_url": "https://www.samsara.com/company/careers/roles/8337673?gh_jid=8337673",
+        "application_url": "https://www.samsara.com/company/careers/roles/8337673?gh_jid=8337673",
+        "retrieved_at": "2026-11-16T03:25:12+00:00",
+        "retrieval": "LIVE provider response",
+        "title": "Business Technology Operations Support Specialist",
+        "location": "San Francisco, CA, United States"
+      },
+      "availability": {
+        "identity": "greenhouse:samsara:8337673",
+        "provider": "greenhouse",
+        "board": "samsara",
+        "source_posting_id": "8337673",
+        "application_url": "https://www.samsara.com/company/careers/roles/8337673?gh_jid=8337673",
+        "checked_at": "2026-11-16T03:25:12+00:00",
+        "mode": "LIVE (read-only HTTP)",
+        "checks": [
+          {
+            "step": "official board: posting-specific endpoint",
+            "url": "https://boards-api.greenhouse.io/v1/boards/samsara/jobs/8337673",
+            "status": 200,
+            "final_url": "https://boards-api.greenhouse.io/v1/boards/samsara/jobs/8337673",
+            "redirects": [],
+            "error": null,
+            "bytes": 14954,
+            "finding": "listed"
+          },
+          {
+            "step": "application link (provider's own)",
+            "url": "https://www.samsara.com/company/careers/roles/8337673?gh_jid=8337673",
+            "status": 200,
+            "final_url": "https://www.samsara.com/company/careers/roles/8337673?gh_jid=8337673",
+            "redirects": [],
+            "error": null,
+            "bytes": 206240,
+            "finding": "posting-specific page"
+          }
+        ],
+        "result": "open",
+        "reason": "Posting 8337673 is listed on the official greenhouse board, and its application link answers 200 at a URL that still identifies this posting.",
+        "corroboration": "The application link is employer-hosted (www.samsara.com) but carries the same greenhouse posting ID, so it delegates to the same ATS. This is not independent corroboration."
+      }
+    },
+    {
+      "employer": "Loadsmart",
+      "provider": "lever",
+      "board": "loadsmart",
+      "listing_request": {
+        "url": "https://api.lever.co/v0/postings/loadsmart?mode=json",
+        "status": 200,
+        "final_url": "https://api.lever.co/v0/postings/loadsmart?mode=json",
+        "redirects": [],
+        "error": null,
+        "bytes": 201322
+      },
+      "ok": true,
+      "error": null,
+      "postings_observed": 14,
+      "checked_posting": {
+        "identity": "lever:loadsmart:21d68289-4991-4a2b-b6f6-462b175c389f",
+        "provider": "lever",
+        "board": "loadsmart",
+        "source_posting_id": "21d68289-4991-4a2b-b6f6-462b175c389f",
+        "employer": "Loadsmart",
+        "posting_url": "https://jobs.lever.co/loadsmart/21d68289-4991-4a2b-b6f6-462b175c389f",
+        "application_url": "https://jobs.lever.co/loadsmart/21d68289-4991-4a2b-b6f6-462b175c389f/apply",
+        "retrieved_at": "2026-11-16T03:25:14+00:00",
+        "retrieval": "LIVE provider response",
+        "title": "Load Operations Representative (Remote - Philippines)",
+        "location": "Philippines / Remote"
+      },
+      "availability": {
+        "identity": "lever:loadsmart:21d68289-4991-4a2b-b6f6-462b175c389f",
+        "provider": "lever",
+        "board": "loadsmart",
+        "source_posting_id": "21d68289-4991-4a2b-b6f6-462b175c389f",
+        "application_url": "https://jobs.lever.co/loadsmart/21d68289-4991-4a2b-b6f6-462b175c389f/apply",
+        "checked_at": "2026-11-16T03:25:14+00:00",
+        "mode": "LIVE (read-only HTTP)",
+        "checks": [
+          {
+            "step": "official board: posting-specific endpoint",
+            "url": "https://api.lever.co/v0/postings/loadsmart/21d68289-4991-4a2b-b6f6-462b175c389f",
+            "status": 200,
+            "final_url": "https://api.lever.co/v0/postings/loadsmart/21d68289-4991-4a2b-b6f6-462b175c389f",
+            "redirects": [],
+            "error": null,
+            "bytes": 8340,
+            "finding": "listed"
+          },
+          {
+            "step": "application link (provider's own)",
+            "url": "https://jobs.lever.co/loadsmart/21d68289-4991-4a2b-b6f6-462b175c389f/apply",
+            "status": 200,
+            "final_url": "https://jobs.lever.co/loadsmart/21d68289-4991-4a2b-b6f6-462b175c389f/apply",
+            "redirects": [],
+            "error": null,
+            "bytes": 772458,
+            "finding": "posting-specific page"
+          }
+        ],
+        "result": "open",
+        "reason": "Posting 21d68289-4991-4a2b-b6f6-462b175c389f is listed on the official lever board, and its application link answers 200 at a URL that still identifies this posting.",
+        "corroboration": "Both checks rely on lever: the application link is the provider-hosted page (jobs.lever.co). This is not independent corroboration."
+      }
+    }
+  ]
+}

@@ -86,3 +86,44 @@ Course requirement: the final project needs at least four genuine **induced** en
 - How it was verified: re-read the tracked trace and drafts, compared every passage of `resume-v1` and `resume-v2` (only the two passages above differ), checked the summary against all 12 evidence records, and checked that the package PDFs are byte-identical to the renders of the cleared versions.
 - Remaining limitation: one live example shows that the evaluate-and-release controls work; it does not show judge accuracy. Accuracy on `evals/judge_cases.json` (8 development cases) and on fresh held-out cases is unmeasured. A recheck may also miss small changes the Preparer introduces while fixing something else.
 - Count after this entry: **2 distinct induced incidents** (INC-004, INC-005) out of 5 entries in total. The course requires at least 4 induced.
+
+### INC-006: A large real Greenhouse board was reported as malformed (response-size cap)
+- Date: 2026-11-16
+- Milestone: M3
+- Discovered or induced: **Discovered.** Found by the first live, read-only source smoke test; nothing was injected.
+- Action taken: `python -m aiapply.sources smoke --employer Flexport --employer Samsara --employer Loadsmart --keywords "operations analyst analytics"` (no model call).
+- Expected result: every configured board lists its postings, and one posting per board gets an availability check.
+- Actual result: Flexport (204 postings) and Loadsmart (14) worked. **Samsara failed**: its listing with `content=true` was larger than the client's 3,000,000-byte cap, the body was cut off, and the JSON parser reported a malformed response. The failure was isolated, as designed: the other boards were unaffected and no posting was invented. But the root cause was misreported.
+- What the system showed: `Samsara [greenhouse:samsara] ok=False postings=0 error=unexpected response shape: Unterminated string starting at: line 1 column 2989944 (char 2989943)`. The report is `evidence/sources/LIVE-smoke-20261116T032342Z.json`.
+- What changed (commit `991b818`):
+  - `UrllibClient` refuses to parse a body over the cap and returns "response larger than the 3,000,000-byte cap; not parsed".
+  - Greenhouse listings are fetched without `content=true`. A posting's description comes from the posting-specific endpoint when the Scout reads that posting (`SourceRegistry.detail`): one bounded GET, triggered by the model's choice.
+- How the change was verified: the same smoke command, rerun, gives `Samsara [greenhouse:samsara] ok=True postings=317`, with posting 8337673 OPEN (`evidence/sources/LIVE-smoke-20261116T032514Z.json`). New offline tests cover `test_oversized_response_is_reported_not_parsed` and `test_greenhouse_description_is_fetched_from_the_posting_endpoint`.
+
+### INC-007: A posting closes between discovery and queueing
+- Date: 2026-11-16
+- Milestone: M3
+- Discovered or induced: **Induced** (controlled experiment). The fixture Greenhouse posting `greenhouse:northwind-logistics:4100001` answers normally when the Scout lists and reads it. At queue time its posting endpoint returns 404, and its application page redirects (302) to the generic `…/northwind-logistics?error=true` page with HTTP 200, the same pattern observed live for a nonexistent ID. Provider responses are SIMULATED and model choices are SCRIPTED; the check, queue gate, and SQLite history are real. Reproduce with `python -m tests.demo_m3 closed runs/m3/closed-during-prep`.
+- Expected result: the final check catches the closure, nothing is queued, the drafts are kept, and the user can see why.
+- Actual result: as expected.
+  - The availability check returned **CLOSED** from one request: "The employer's official greenhouse board no longer lists posting 4100001 (HTTP 404 …)". A naive check of the application link alone would have seen HTTP 200.
+  - The Preparer received "package held: the availability check returned CLOSED", with `drafts_kept: ["cover_letter-v1", "resume-v1"]` and "on hold; nothing was queued".
+  - No `package/` directory was written and there is no queue row. The job history recorded `held_unavailable` with the reason, then the scripted `returned_by_preparer` and `rejected`.
+- What the system showed: the `availability_check` event (actor `deterministic check`) in `evidence/m3/closed-during-prep/run/trace.json`, and the events in `evidence/m3/closed-during-prep/db_export.json`.
+- What changed: no product fix was needed. The experiment showed one visibility gap: the workflow's terminal summary didn't print the availability result, so the reason was only in the trace and the database. Commit `991b818` added that line (`availability … CLOSED at … reason: …`).
+- How the change was verified: ran the CLI on the open and closed fixtures; both print the result and reason. `tests/test_availability.py::test_posting_closed_between_discovery_and_queue_is_held` and `test_unverified_is_held_too` pass. What this proves: the release gate depends on the posting-specific board answer, not on a 200 from a page.
+
+### INC-008: Two processes try to queue the same posting against one database
+- Date: 2026-11-16
+- Milestone: M3
+- Discovered or induced: **Induced** (controlled experiment). Two separate OS processes run the same scripted workflow for `greenhouse:northwind-logistics:4100001` at the same time against one SQLite file. Reproduce with `python -m tests.demo_m3 concurrent runs/m3/concurrent-queue`.
+- Expected result: exactly one queue row and one released package. The other attempt is refused with a pointer to the existing package, and the database never claims a package that doesn't exist.
+- Actual result: as expected, in two runs that exercised different paths.
+  - **First run:** both processes passed the Scout's handoff check within the same second. Proc-b queued first. Proc-a's queue attempt found the existing entry *before writing anything*: "this job already has a queued package … proc-b/preparer-1/package". Result: 1 queue row, 1 package.
+  - **Rerun, at commit `991b818` (tracked):** proc-b had already written a complete package when the `BEGIN IMMEDIATE` insert hit the unique key. The store returned `duplicate`, and the package was moved to `package-NOT-QUEUED-1794799633927/` with `NOT_QUEUED.txt` ("Another attempt queued this job first: …proc-a/preparer-1/package"). Result: 1 queue row, 1 released package, and a `duplicate_queue_refused` event.
+- What the system showed: `evidence/m3/concurrent-queue/proc-a.stdout.txt` and `proc-b.stdout.txt`, both traces, and `db_export.json`.
+- What changed: no product fix was needed; the unique key and the fast-path lookup worked.
+- What it proved, and the limitation it exposed: duplicate *release* prevention holds across processes. But both processes passed the handoff check and **both ran a full preparation**. In live runs that would double the model spend for one released package, because a `handed_off` job isn't reserved while it is being prepared. This is recorded as a limitation, not fixed in M3.
+- How it was verified: inspected both output trees and the database export after each run. `tests/test_history.py::test_overlapping_attempts_queue_exactly_once` and `tests/test_availability.py::test_overlapping_workflows_queue_one_package` pass.
+
+**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006.
