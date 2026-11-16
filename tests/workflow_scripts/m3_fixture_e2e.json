@@ -1,0 +1,320 @@
+[
+ {
+  "agent": "scout",
+  "call": "list_employers",
+  "arguments": {
+   "why": "SCRIPTED: list_employers"
+  }
+ },
+ {
+  "agent": "scout",
+  "call": "search_postings",
+  "arguments": {
+   "employer": "Northwind Logistics (fixture)",
+   "keywords": "analyst",
+   "why": "SCRIPTED: search_postings"
+  }
+ },
+ {
+  "agent": "scout",
+  "call": "read_posting",
+  "arguments": {
+   "posting_id": "greenhouse:northwind-logistics:4100001",
+   "why": "SCRIPTED: read_posting"
+  }
+ },
+ {
+  "agent": "scout",
+  "call": "get_candidate_evidence",
+  "arguments": {
+   "evidence_ids": [],
+   "why": "SCRIPTED: get_candidate_evidence"
+  }
+ },
+ {
+  "agent": "scout",
+  "call": "handoff_to_preparer",
+  "arguments": {
+   "posting_id": "greenhouse:northwind-logistics:4100001",
+   "requirements": [
+    {
+     "requirement": "Bachelor's in industrial engineering, supply chain, or related",
+     "required": true,
+     "status": "met",
+     "evidence_refs": [
+      "pv-5f521747eb3980cd:edu-01"
+     ]
+    },
+    {
+     "requirement": "2+ years of analytics in a warehouse or distribution environment",
+     "required": true,
+     "status": "met",
+     "evidence_refs": [
+      "pv-5f521747eb3980cd:job-01",
+      "pv-5f521747eb3980cd:job-02"
+     ]
+    },
+    {
+     "requirement": "SQL and Excel; Power BI or Tableau",
+     "required": true,
+     "status": "met",
+     "evidence_refs": [
+      "pv-5f521747eb3980cd:job-01",
+      "pv-5f521747eb3980cd:skill-01",
+      "pv-5f521747eb3980cd:skill-02"
+     ]
+    },
+    {
+     "requirement": "Lean Six Sigma Green Belt (preferred)",
+     "required": false,
+     "status": "not_established",
+     "evidence_refs": []
+    }
+   ],
+   "unresolved_gaps": [
+    "Preferred Lean Six Sigma Green Belt not established"
+   ],
+   "recommendation_reason": "SCRIPTED: hard requirements met by cited evidence; only a preferred credential is missing.",
+   "why": "SCRIPTED: handoff_to_preparer"
+  }
+ },
+ {
+  "agent": "preparer",
+  "call": "read_posting",
+  "arguments": {
+   "posting_id": "greenhouse:northwind-logistics:4100001",
+   "why": "SCRIPTED: read_posting"
+  }
+ },
+ {
+  "agent": "preparer",
+  "call": "get_candidate_evidence",
+  "arguments": {
+   "evidence_ids": [],
+   "why": "SCRIPTED: get_candidate_evidence"
+  }
+ },
+ {
+  "agent": "preparer",
+  "call": "save_resume_draft",
+  "arguments": {
+   "summary": {
+    "text": "Operations analyst with five years of distribution and freight analytics: SQL labor and throughput reporting, Power BI dashboards for shift supervisors, and slotting analysis with a measured result.",
+    "evidence_refs": [
+     "pv-5f521747eb3980cd:job-01",
+     "pv-5f521747eb3980cd:job-02"
+    ]
+   },
+   "sections": [
+    {
+     "heading": "Experience",
+     "entries": [
+      {
+       "heading": "Operations Analyst, Northgate Regional Distribution",
+       "subheading": "Columbus, Ohio | August 2023 to present",
+       "source_ref": "pv-5f521747eb3980cd:job-01",
+       "bullets": [
+        {
+         "text": "Own the weekly labor-planning and throughput report for a 410,000-square-foot grocery distribution center supplying 140 stores, built from SQL extracts of WMS and labor-management data.",
+         "evidence_refs": [
+          "pv-5f521747eb3980cd:job-01"
+         ]
+        },
+        {
+         "text": "Analyzed 14 months of WMS pick and slotting data in SQL and Python and proposed re-slotting the 300 fastest-moving SKUs; after leadership implemented it in Q2 2024, picks per labor hour rose from 118 to 131 (about 11%) over 12 weeks versus the prior year.",
+         "evidence_refs": [
+          "pv-5f521747eb3980cd:job-01"
+         ]
+        },
+        {
+         "text": "Built and maintain three Power BI dashboards (shift throughput, labor variance, dock-door utilization) used in daily supervisor start-up meetings.",
+         "evidence_refs": [
+          "pv-5f521747eb3980cd:job-01"
+         ]
+        },
+        {
+         "text": "Trace cycle-count variances with inventory control back to receiving and picking transactions and document root causes above the site threshold.",
+         "evidence_refs": [
+          "pv-5f521747eb3980cd:job-01"
+         ]
+        }
+       ]
+      },
+      {
+       "heading": "Junior Data Analyst, Tidewater Freight Services",
+       "subheading": "Dayton, Ohio | June 2021 to July 2023",
+       "source_ref": "pv-5f521747eb3980cd:job-02",
+       "bullets": [
+        {
+         "text": "Maintained the weekly on-time delivery KPI report for six regional lanes.",
+         "evidence_refs": [
+          "pv-5f521747eb3980cd:job-02"
+         ]
+        },
+        {
+         "text": "Rewrote a manual weekly Excel report as a Python (pandas) script, cutting preparation from about four hours to about 45 minutes.",
+         "evidence_refs": [
+          "pv-5f521747eb3980cd:job-02"
+         ]
+        },
+        {
+         "text": "Reconciled carrier invoices against shipment records in Excel and SQL Server and flagged billing exceptions for the freight audit team.",
+         "evidence_refs": [
+          "pv-5f521747eb3980cd:job-02"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Projects",
+     "entries": [
+      {
+       "heading": "Cross-Dock Trailer Dwell-Time Study (team project)",
+       "subheading": "October 2024 to February 2025",
+       "source_ref": "pv-5f521747eb3980cd:proj-01",
+       "bullets": [
+        {
+         "text": "Contributed to a five-person team led by the inbound operations manager: wrote the SQL extract joining gate timestamps to receiving records and prepared the baseline dwell-time distributions.",
+         "evidence_refs": [
+          "pv-5f521747eb3980cd:proj-01"
+         ]
+        }
+       ]
+      },
+      {
+       "heading": "Senior Capstone: Pick-Area Layout Simulation",
+       "subheading": "Lakeshore State University",
+       "source_ref": "pv-5f521747eb3980cd:proj-02",
+       "bullets": [
+        {
+         "text": "Built the order-arrival and picker-travel components of a SimPy discrete-event model on a four-student team; the recommended U-shaped layout cut simulated travel per order by 17%.",
+         "evidence_refs": [
+          "pv-5f521747eb3980cd:proj-02"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Education",
+     "entries": [
+      {
+       "heading": "B.S. in Industrial and Systems Engineering, Lakeshore State University",
+       "subheading": "May 2021",
+       "source_ref": "pv-5f521747eb3980cd:edu-01",
+       "bullets": [
+        {
+         "text": "Coursework included Operations Research, Facilities Planning and Material Handling, Database Systems, Quality Engineering, and Discrete-Event Simulation.",
+         "evidence_refs": [
+          "pv-5f521747eb3980cd:edu-01"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Skills",
+     "entries": [
+      {
+       "heading": "Tools and methods",
+       "subheading": "",
+       "source_ref": "pv-5f521747eb3980cd:skill-01",
+       "bullets": [
+        {
+         "text": "SQL (SQL Server, PostgreSQL); Python (pandas, NumPy, SimPy); Excel (pivot tables, Power Query).",
+         "evidence_refs": [
+          "pv-5f521747eb3980cd:skill-01"
+         ]
+        },
+        {
+         "text": "Power BI (workplace use); Tableau (coursework only); labor planning, slotting analysis, statistical process control, root-cause analysis.",
+         "evidence_refs": [
+          "pv-5f521747eb3980cd:skill-02",
+          "pv-5f521747eb3980cd:skill-03"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "why": "SCRIPTED: save_resume_draft"
+  }
+ },
+ {
+  "agent": "preparer",
+  "call": "save_cover_letter_draft",
+  "arguments": {
+   "paragraphs": [
+    {
+     "text": "I am applying for the Operations Analyst role at Northwind Logistics in Columbus. For the past three years I have owned the labor-planning and throughput reporting for a grocery distribution center, which is close to the work this role describes.",
+     "evidence_refs": [
+      "pv-5f521747eb3980cd:job-01"
+     ]
+    },
+    {
+     "text": "At Northgate Regional Distribution I analyzed 14 months of WMS pick and slotting data and proposed re-slotting the 300 fastest-moving SKUs. After leadership implemented the change, picks per labor hour rose from 118 to 131 over the following 12 weeks. I also built the three Power BI dashboards that our shift supervisors use in daily start-up meetings.",
+     "evidence_refs": [
+      "pv-5f521747eb3980cd:job-01"
+     ]
+    },
+    {
+     "text": "Before that, at Tidewater Freight Services, I maintained on-time delivery KPI reporting for six lanes and automated a weekly Excel report in Python, cutting preparation from about four hours to 45 minutes. My industrial engineering degree and a discrete-event simulation capstone give me a foundation for the pick-path and dock-scheduling analysis you describe.",
+     "evidence_refs": [
+      "pv-5f521747eb3980cd:job-02",
+      "pv-5f521747eb3980cd:edu-01",
+      "pv-5f521747eb3980cd:proj-02"
+     ]
+    },
+    {
+     "text": "I would welcome the chance to discuss how I could support the Northwind operations team.",
+     "evidence_refs": []
+    }
+   ],
+   "why": "SCRIPTED: save_cover_letter_draft"
+  }
+ },
+ {
+  "agent": "preparer",
+  "call": "render_draft",
+  "arguments": {
+   "version": "resume-v1",
+   "why": "SCRIPTED: render_draft"
+  }
+ },
+ {
+  "agent": "preparer",
+  "call": "render_draft",
+  "arguments": {
+   "version": "cover_letter-v1",
+   "why": "SCRIPTED: render_draft"
+  }
+ },
+ {
+  "agent": "preparer",
+  "call": "request_review",
+  "arguments": {
+   "resume_version": "resume-v1",
+   "cover_letter_version": "cover_letter-v1",
+   "why": "SCRIPTED: request_review"
+  }
+ },
+ {
+  "agent": "judge",
+  "text": "{\"findings\": [], \"summary\": \"SCRIPTED judge output: no issues found.\"}"
+ },
+ {
+  "agent": "preparer",
+  "call": "queue_for_review",
+  "arguments": {
+   "resume_version": "resume-v1",
+   "cover_letter_version": "cover_letter-v1",
+   "note": "SCRIPTED M3 example.",
+   "why": "SCRIPTED: queue_for_review"
+  }
+ }
+]

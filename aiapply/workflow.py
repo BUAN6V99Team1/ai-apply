@@ -101,10 +101,7 @@ def _availability_for(brief: dict[str, Any], sources: Any):
     """Release-time availability check for a job-board posting (None for saved synthetic postings)."""
     if not brief.get("source") or sources is None:
         return None
-    try:
-        from aiapply.sources.availability import check_availability
-    except ImportError:  # release-time verification not installed: job-board postings cannot be queued
-        return None
+    from aiapply.sources.availability import check_availability
     sp = sources.postings[brief["posting_id"]]
     client = sources.client_for(sp.employer)
     return lambda: check_availability(client, sp)

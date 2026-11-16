@@ -433,7 +433,20 @@ class PreparerWorld:
                 self._emit({"actor": "database lookup", "kind": "queue_lookup", "posting_id": identity, "existing": existing})
                 return _error("queue_for_review was not accepted: this job already has a queued package",
                               [f"queued by run {existing['run_id']} at {existing['queued_at']}: {existing['package_dir']}"])
-        availability = None  # release-time availability check for job-board postings (added with aiapply/sources/availability.py)
+        availability = None
+        if self.source:
+            availability = self.availability()  # deterministic release-time check (aiapply/sources/availability.py)
+            self._emit({"actor": "deterministic check", "kind": "availability_check", "posting_id": identity, **availability})
+            if availability["result"] != "open":
+                held = "held_unavailable" if availability["result"] == "closed" else "held_unverified"
+                if self.store is not None:
+                    self.store.set_state(identity, held, availability["reason"], self.workflow_run_id,
+                                         {"checked_at": availability["checked_at"], "result": availability["result"]})
+                return ToolResult(False, {
+                    "error": f"package held: the availability check returned {availability['result'].upper()}",
+                    "reason": availability["reason"], "checked_at": availability["checked_at"],
+                    "checks": availability["checks"], "drafts_kept": sorted(self.drafts),
+                    "package_status": "on hold; nothing was queued"})
         manifest = write_package(self, resume_version, cover_letter_version, note, clearing, availability)
         if self.store is not None:
             refusal = self._register(identity, resume_version, cover_letter_version, availability)
@@ -581,6 +594,12 @@ def write_package(world: PreparerWorld, resume_version: str, letter_version: str
             for f in rv.findings:
                 lines.append(f"  - {f['finding_id']} [{f['severity']}] {f['issue_type']}: \"{f['excerpt']}\" "
                              f"({f['evidence_ref'] or 'no supporting record'}) {f['explanation']}")
+    if availability is not None:
+        lines += ["", "## Availability check at queue time", "",
+                  f"- Result: **{availability['result'].upper()}** ({availability['mode']}), checked at {availability['checked_at']}",
+                  f"- Reason: {availability['reason']}",
+                  f"- Application link (provider's own): {availability['application_url']}",
+                  f"- {availability['corroboration']}"]
     lines += ["", f"Scout's reason: {world.brief.get('recommendation_reason', '')}", "", f"Preparer note: {note}", ""]
     (pkg / "evidence_brief.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
 

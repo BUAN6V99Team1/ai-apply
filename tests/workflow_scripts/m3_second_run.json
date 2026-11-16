@@ -1,0 +1,45 @@
+[
+ {
+  "agent": "scout",
+  "call": "search_postings",
+  "arguments": {
+   "employer": "Northwind Logistics (fixture)",
+   "keywords": "analyst",
+   "why": "SCRIPTED: search_postings"
+  }
+ },
+ {
+  "agent": "scout",
+  "call": "check_history",
+  "arguments": {
+   "posting_id": "greenhouse:northwind-logistics:4100001",
+   "why": "SCRIPTED: check_history"
+  }
+ },
+ {
+  "agent": "scout",
+  "call": "read_posting",
+  "arguments": {
+   "posting_id": "greenhouse:northwind-logistics:4100002",
+   "why": "SCRIPTED: read_posting"
+  }
+ },
+ {
+  "agent": "scout",
+  "call": "check_history",
+  "arguments": {
+   "posting_id": "greenhouse:northwind-logistics:4100002",
+   "why": "SCRIPTED: check_history"
+  }
+ },
+ {
+  "agent": "scout",
+  "call": "record_rejection",
+  "arguments": {
+   "posting_id": "greenhouse:northwind-logistics:4100002",
+   "requirements": [],
+   "reason": "SCRIPTED: same role in Indianapolis; the candidate's evidence is Columbus-based and the Columbus opening is already awaiting review.",
+   "why": "SCRIPTED: record_rejection"
+  }
+ }
+]
