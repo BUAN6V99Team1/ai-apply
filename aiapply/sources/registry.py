@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from aiapply.evidence import REPO_ROOT
-from aiapply.sources.adapters import FETCHERS, BoardFetch, SourcePosting
+from aiapply.sources.adapters import FETCHERS, BoardFetch, SourcePosting, fetch_greenhouse_detail
 from aiapply.sources.http import FixtureHttpClient, HttpClient, UrllibClient
 
 EMPLOYERS_PATH = REPO_ROOT / "data" / "sources" / "employers.json"
@@ -62,6 +62,19 @@ class SourceRegistry:
         for p in fetch.postings:
             self.postings[p.identity] = p
         return fetch
+
+    def detail(self, identity: str) -> tuple[SourcePosting | None, dict[str, Any] | None, str | None]:
+        """Return the posting with its description, fetching it once if the listing omitted it."""
+        sp = self.postings[identity]
+        if sp.extra.get("description_loaded", True):
+            return sp, None, None
+        client = self.client_for(sp.employer)
+        if client is None:
+            return None, None, "network access is disabled for this run"
+        full, request, error = fetch_greenhouse_detail(client, sp)
+        if full is not None:
+            self.postings[identity] = full
+        return full, request, error
 
 
 def build_registry(employer_names: list[str], *, allow_network: bool, config_path: Path | str = EMPLOYERS_PATH,

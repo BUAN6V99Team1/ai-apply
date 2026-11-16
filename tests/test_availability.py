@@ -91,8 +91,17 @@ class TestAvailabilityCheck(unittest.TestCase):
         self.assertEqual(check({api: {"status": 404}}, lv())[0]["result"], "closed")
 
 
+def fixture_routes():
+    return json.loads(Path(wf.REPO_ROOT / "data/sources/fixtures/responses.json").read_text(encoding="utf-8"))["routes"]
+
+
+def then(later):
+    """The posting endpoint answers normally when the Scout reads the posting, then `later` at queue time."""
+    return [fixture_routes()[NW_API], later]
+
+
 def registry_with(overrides):
-    routes = json.loads(Path(wf.REPO_ROOT / "data/sources/fixtures/responses.json").read_text(encoding="utf-8"))["routes"]
+    routes = fixture_routes()
     routes.update(overrides)
     names = ["Northwind Logistics (fixture)"]
     return SourceRegistry([e for e in load_employer_config() if e["employer"] in names], fixture=FixtureHttpClient(routes))
@@ -122,7 +131,7 @@ class TestReleaseGate(unittest.TestCase):
 
     def test_posting_closed_between_discovery_and_queue_is_held(self):
         run = self.run_wf(load_script("m3_closed_during_prep.json"),
-                          {NW_API: {"status": 404},
+                          {NW_API: then({"status": 404}),
                            NW_PAGE: {"status": 200, "redirect_to": "https://job-boards.greenhouse.io/northwind-logistics?error=true"}})
         held = next(e for e in run.trace["timeline"] if e["kind"] == "observation" and e["tool"] == "queue_for_review")
         self.assertFalse(held["ok"])
@@ -136,7 +145,7 @@ class TestReleaseGate(unittest.TestCase):
         self.assertIn("held_unavailable", kinds)
 
     def test_unverified_is_held_too(self):
-        run = self.run_wf(load_script("m3_closed_during_prep.json"), {NW_API: {"error": "TimeoutError: timed out"}})
+        run = self.run_wf(load_script("m3_closed_during_prep.json"), {NW_API: then({"error": "TimeoutError: timed out"})})
         held = next(e for e in run.trace["timeline"] if e["kind"] == "observation" and e["tool"] == "queue_for_review")
         self.assertIn("UNVERIFIED", held["result"]["error"])
         self.assertIn("held_unverified", [e["kind"] for e in self.store.history(NW)["events_newest_first"]])

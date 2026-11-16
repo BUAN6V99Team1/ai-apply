@@ -84,7 +84,9 @@ def _truncate(text: str) -> str:
 
 
 def greenhouse_list_url(board: str) -> str:
-    return f"{GREENHOUSE_API}/{board}/jobs?content=true"
+    # Without content=true: descriptions are fetched per posting when the Scout reads one (INC-006:
+    # a large board's listing with content exceeded the response-size cap).
+    return f"{GREENHOUSE_API}/{board}/jobs"
 
 
 def greenhouse_job_url(board: str, posting_id: str) -> str:
@@ -105,7 +107,7 @@ def _fail(provider: str, board: str, employer: str, resp: HttpResponse, why: str
 
 def fetch_greenhouse(client: HttpClient, board: str, employer: str) -> BoardFetch:
     resp = client.get(greenhouse_list_url(board))
-    if resp.status != 200:
+    if resp.status != 200 or resp.error:
         return _fail("greenhouse", board, employer, resp, resp.error or f"HTTP {resp.status}")
     try:
         jobs = resp.json()["jobs"]
@@ -118,14 +120,15 @@ def fetch_greenhouse(client: HttpClient, board: str, employer: str) -> BoardFetc
         description=_truncate(html_to_text(j.get("content", ""))),
         posting_url=j.get("absolute_url", ""), application_url=j.get("absolute_url", ""),
         retrieved_at=at, simulated=client.simulated,
-        extra={"updated_at": j.get("updated_at"), "internal_job_id": j.get("internal_job_id")},
+        extra={"updated_at": j.get("updated_at"), "internal_job_id": j.get("internal_job_id"),
+               "description_loaded": "content" in j},
     ) for j in jobs if j.get("id") is not None]
     return BoardFetch(True, "greenhouse", board, employer, resp.summary(), postings)
 
 
 def fetch_lever(client: HttpClient, board: str, employer: str) -> BoardFetch:
     resp = client.get(lever_list_url(board))
-    if resp.status != 200:
+    if resp.status != 200 or resp.error:
         return _fail("lever", board, employer, resp, resp.error or f"HTTP {resp.status}")
     try:
         items = resp.json()
@@ -148,12 +151,30 @@ def fetch_lever(client: HttpClient, board: str, employer: str) -> BoardFetch:
             description=_truncate("\n\n".join(x.strip() for x in parts if x and x.strip())),
             posting_url=p.get("hostedUrl", ""), application_url=p.get("applyUrl", "") or p.get("hostedUrl", ""),
             retrieved_at=at, simulated=client.simulated,
-            extra={"workplaceType": p.get("workplaceType"), "commitment": (p.get("categories") or {}).get("commitment")},
+            extra={"workplaceType": p.get("workplaceType"), "commitment": (p.get("categories") or {}).get("commitment"),
+                   "description_loaded": True},
         ))
     return BoardFetch(True, "lever", board, employer, resp.summary(), postings)
 
 
 FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever}
+
+
+def fetch_greenhouse_detail(client: HttpClient, sp: SourcePosting) -> tuple[SourcePosting | None, dict[str, Any], str | None]:
+    """Fetch one Greenhouse posting's description from the posting-specific endpoint."""
+    import dataclasses
+
+    resp = client.get(greenhouse_job_url(sp.board, sp.source_posting_id))
+    if resp.status != 200 or resp.error:
+        return None, resp.summary(), resp.error or f"HTTP {resp.status}"
+    try:
+        j = resp.json()
+    except ValueError as exc:
+        return None, resp.summary(), f"unexpected response shape: {exc}"
+    if str(j.get("id")) != sp.source_posting_id:
+        return None, resp.summary(), "posting endpoint returned a different posting"
+    return dataclasses.replace(sp, description=_truncate(html_to_text(j.get("content", ""))),
+                               extra={**sp.extra, "description_loaded": True}), resp.summary(), None
 
 
 def to_posting(sp: SourcePosting):

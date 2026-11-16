@@ -29,9 +29,35 @@ class TestAdapters(unittest.TestCase):
         p = fetch.postings[0]
         self.assertEqual((p.identity, p.title, p.location), (NW, "Operations Analyst", "Columbus, OH"))
         self.assertEqual(p.application_url, "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter")
-        self.assertIn("2+ years of analytics experience", p.description)
-        self.assertNotIn("&lt;", p.description)
+        self.assertEqual(p.description, "")  # listings omit content (INC-006); fetched per posting on read
+        self.assertFalse(p.extra["description_loaded"])
         self.assertTrue(p.simulated)
+
+    def test_greenhouse_description_is_fetched_from_the_posting_endpoint(self):
+        reg = build_registry(["Northwind Logistics (fixture)"], allow_network=False)
+        reg.search("Northwind Logistics (fixture)")
+        full, request, error = reg.detail(NW)
+        self.assertIsNone(error)
+        self.assertEqual(request["url"], "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs/4100001")
+        self.assertIn("2+ years of analytics experience", full.description)
+        self.assertNotIn("&lt;", full.description)
+        self.assertEqual(reg.detail(NW)[1], None)  # fetched once
+
+    def test_oversized_response_is_reported_not_parsed(self):
+        from unittest import mock
+        from aiapply.sources import http as h
+
+        class Big:
+            status = 200
+            def read(self, n): return b"x" * n
+            def geturl(self): return "https://example.test/big"
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        with mock.patch.object(h.urllib.request, "build_opener", return_value=mock.Mock(open=lambda *a, **k: Big())):
+            resp = UrllibClient().get("https://example.test/big")
+        self.assertIn("larger than", resp.error)
+        self.assertEqual(resp.body, b"")
 
     def test_lever_normalization(self):
         fetch = fetch_lever(fixture_client(), "harborline-freight", "Harborline Freight (fixture)")

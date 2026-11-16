@@ -345,6 +345,9 @@ def main(argv: list[str] | None = None) -> int:
         elif e["kind"] == "observation" and e["tool"] == "render_draft" and e["ok"]:
             r = e["result"]
             print(f"  {e['seq']:>3} {'renderer':<14} {r['version']}: {r['measured_pages']} page(s), within_limit={r['within_limit']}")
+        elif e["kind"] == "availability_check":
+            print(f"  {e['seq']:>3} {'availability':<14} {e['posting_id']}: {e['result'].upper()} at {e['checked_at']} ({e['mode']})")
+            print(f"      reason: {e['reason']}")
         elif e["kind"] == "review":
             print(f"  {e['seq']:>3} judge          {e['review_id']}: {e['status']} ({len(e.get('findings', []))} finding(s))")
         elif e["actor"] == "workflow" and e["kind"] != "model_input":

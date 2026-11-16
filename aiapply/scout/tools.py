@@ -268,6 +268,15 @@ class ScoutWorld:
         posting = self.postings.get(posting_id)
         if posting is None:
             return _error(f"no saved posting {posting_id!r}")
+        if self.sources is not None and posting_id in self.sources.postings:
+            from aiapply.sources.adapters import to_posting
+            sp, request, error = self.sources.detail(posting_id)
+            if request is not None:
+                self._emit({"actor": "provider response", "kind": "source_fetch_posting", "posting_id": posting_id,
+                            "ok": error is None, "request": request, "error": error})
+            if error:
+                return _error(f"the posting's description could not be fetched: {error}")
+            posting = self.postings[posting_id] = to_posting(sp)
         self.read_postings.add(posting_id)
         out = {"posting_id": posting.posting_id, "title": posting.title, "employer": posting.employer,
                "location": posting.location, "employment_type": posting.employment_type,

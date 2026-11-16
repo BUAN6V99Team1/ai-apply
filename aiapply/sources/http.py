@@ -72,7 +72,11 @@ class UrllibClient:
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
         try:
             with opener.open(req, timeout=self.timeout) as r:
-                return HttpResponse(url, r.status, r.geturl(), rec.chain, r.read(MAX_BYTES))
+                body = r.read(MAX_BYTES + 1)
+                if len(body) > MAX_BYTES:  # never hand a truncated body to a parser (INC-006)
+                    return HttpResponse(url, r.status, r.geturl(), rec.chain, b"",
+                                        f"response larger than the {MAX_BYTES:,}-byte cap; not parsed")
+                return HttpResponse(url, r.status, r.geturl(), rec.chain, body)
         except urllib.error.HTTPError as e:
             return HttpResponse(url, e.code, e.geturl() or url, rec.chain, b"", f"HTTP {e.code}")
         except Exception as e:  # timeout, DNS, TLS, too many redirects
