@@ -31,14 +31,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from aiapply.agentcore import ClarificationLedger, StepCounter
+from aiapply.agentcore import ClarificationLedger, StepCounter, now, tool_set
 from aiapply.evidence import REPO_ROOT
+from aiapply.judge import ENTRY_POINT as JUDGE_ENTRY_POINT
+from aiapply.judge import JUDGE_INSTRUCTIONS, REVIEW_SCHEMA
 from aiapply.liveguard import existing_live_traces
 from aiapply.preparer.agent import DECISION_POINT as PREPARER_DECISION_POINT
 from aiapply.preparer.agent import SeededDraft, run_preparer
 from aiapply.preparer.render import Renderer
 from aiapply.scout.agent import DECISION_POINT as SCOUT_DECISION_POINT
-from aiapply.scout.agent import DEFAULT_MODEL, load_scenario, new_run_id, run_scout
+from aiapply.scout.agent import DEFAULT_MODEL, SCENARIO_DIR, load_scenario, new_run_id, run_scout
 from aiapply.scout.budget import Budget, BudgetError, rates_for
 from aiapply.scout.provider import ModelProvider, OpenAIResponsesProvider, ProviderError, ScriptedProvider
 
@@ -63,6 +65,69 @@ class WorkflowRun:
     out_dir: Path
 
 
+def _code_commit() -> str | None:
+    try:
+        import subprocess
+        out = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True, timeout=5)
+        dirty = subprocess.run(["git", "status", "--porcelain"], cwd=REPO_ROOT, capture_output=True, text=True, timeout=5)
+        return out.stdout.strip() + ("+uncommitted-changes" if dirty.stdout.strip() else "") if out.returncode == 0 else None
+    except Exception:
+        return None
+
+
+def _input_snapshot(scenario: dict[str, Any], posting_ids: set[str]) -> dict[str, Any]:
+    """Versioned references sufficient to reconstruct the synthetic case (no prompts, no contact data)."""
+    from aiapply.evidence import DEFAULT_PROFILE_PATH, load_profile
+    from aiapply.judge import sha
+    from aiapply.postings import DEFAULT_JOBS_DIR, load_posting
+
+    scen_path = SCENARIO_DIR / f"{scenario['scenario_id']}.json"
+    return {
+        "profile": {"path": DEFAULT_PROFILE_PATH.relative_to(REPO_ROOT).as_posix(), "version": load_profile().version},
+        "postings": {pid: {"path": (DEFAULT_JOBS_DIR / f"{pid}.md").relative_to(REPO_ROOT).as_posix(),
+                           "text_sha256": sha(load_posting(pid).text)} for pid in sorted(posting_ids)},
+        "scenario": {"path": scen_path.relative_to(REPO_ROOT).as_posix(),
+                     "sha256": sha(scen_path.read_text(encoding="utf-8")) if scen_path.exists() else None},
+        "code_commit": _code_commit(),
+    }
+
+
+def derive_judge_cycles(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Link each judge review to the Preparer's next action, the changed text, and the recheck (derived, not model output)."""
+    cycles = []
+    for i, e in enumerate(events):
+        if e.get("kind") != "review" or not e.get("findings"):
+            continue
+        later = events[i + 1:]
+        same = [x for x in later if x.get("session") == e["session"]]
+        nxt = next((x for x in same if x.get("kind") == "tool_call"), None)
+        recheck = next((x for x in same if x.get("kind") == "review"), None)
+        upto = recheck["seq"] if recheck else 10 ** 9
+        revisions = [{"seq": x["seq"], "version": x["result"].get("saved"),
+                      "changes_from_previous": x["result"].get("changes_from_previous"), "artifacts": x.get("artifacts")}
+                     for x in same if x.get("kind") == "observation" and x.get("ok")
+                     and x.get("tool") in ("save_resume_draft", "save_cover_letter_draft") and x["seq"] < upto]
+        queued = next((x for x in same if x.get("kind") == "observation" and x.get("tool") == "queue_for_review" and x.get("ok")), None)
+        cycles.append({
+            "derived": "computed from the timeline by aiapply/workflow.py::derive_judge_cycles; not a model output",
+            "review": {"seq": e["seq"], "review_id": e["review_id"], "status": e["status"], "selected_by": e["selected_by"],
+                       "reviewed": {k: e["reviewed"][k] for k in ("resume_version", "cover_letter_version")}},
+            "findings": [{k: f.get(k) for k in ("finding_id", "document", "version", "location", "excerpt", "issue_type",
+                                                 "severity", "evidence_ref", "source_quote", "explanation")}
+                         for f in e["findings"]],
+            "preparer_next_action": None if nxt is None else {"seq": nxt["seq"], "tool": nxt["tool"], "why": nxt.get("why"),
+                                                               "selected_by": nxt.get("selected_by")},
+            "revisions_before_recheck": revisions,
+            "recheck": None if recheck is None else {"seq": recheck["seq"], "review_id": recheck["review_id"],
+                                                     "status": recheck["status"],
+                                                     "reviewed": {k: recheck["reviewed"][k] for k in ("resume_version", "cover_letter_version")}},
+            "queued": None if queued is None else {"seq": queued["seq"],
+                                                   "resume_version": queued["result"]["package"]["documents"]["resume"]["version"],
+                                                   "cover_letter_version": queued["result"]["package"]["documents"]["cover_letter"]["version"]},
+        })
+    return cycles
+
+
 def run_workflow(
     scenario: dict[str, Any],
     provider: ModelProvider,
@@ -75,77 +140,118 @@ def run_workflow(
     max_handoffs: int = DEFAULT_MAX_HANDOFFS,
     preparer_seeded_drafts: list[SeededDraft] | None = None,
 ) -> WorkflowRun:
+    """Route terminal results between the agents. Scenarios with ``"start": "preparer"`` begin from a SEEDED
+    handoff brief (and optional seeded drafts) instead of a Scout search."""
     run_id = new_run_id("wf")
+    started_at = now()
     label = "LIVE" if provider.mode == "live" else "SCRIPTED"
     out_dir = Path(out_dir) if out_dir else REPO_ROOT / "runs" / "workflow" / provider.mode / f"{label}-{scenario['scenario_id']}-{run_id}"
     out_dir.mkdir(parents=True, exist_ok=True)
     steps = StepCounter(max_total_steps)
     clarifications = ClarificationLedger(max_total=1, used=int(scenario.get("clarifications_already_used", 0)))
     events: list[dict[str, Any]] = []
+    tool_sets: dict[str, Any] = {}
+    judge_ts_id, judge_ts = tool_set("judge", JUDGE_INSTRUCTIONS, None, REVIEW_SCHEMA)
+    tool_sets[judge_ts_id] = judge_ts
     preparer_traces: list[dict[str, Any]] = []
     handoffs = returns = 0
-
-    scout = run_scout(scenario, provider, budget, model=model, steps=steps, events=events, run_id=run_id,
-                      clarifications=clarifications)
+    posting_ids: set[str] = set()
+    scout = None
     final: tuple[str, str, str, str, dict | None]
-    while True:
-        if scout.status != "handoff":
-            final = (scout.status, "scout", scout.stop_reason, scout.detail, scout.result)
-            break
-        if handoffs >= max_handoffs:
-            events.append({"actor": "workflow", "kind": "stop", "stop_reason": "max_handoffs",
-                           "detail": f"handoff limit of {max_handoffs} reached; Preparer not started"})
-            final = ("stopped", "workflow", "max_handoffs", f"handoff limit of {max_handoffs} reached", scout.result)
-            break
-        brief = scout.result
-        handoffs += 1
-        scout.session.world.history.setdefault(brief["posting_id"], []).append(
-            {"date": scenario["as_of"], "action": "handoff", "note": f"handed off in this workflow run ({run_id})"})
-        events.append({"actor": "workflow", "kind": "handoff", "from": "scout", "to": "preparer",
-                       "handoff_number": handoffs, "posting_id": brief["posting_id"], "brief": brief})
 
-        prep = run_preparer(brief, provider, budget, out_dir=out_dir / f"preparer-{handoffs}", workflow_run_id=run_id,
+    if scenario.get("start") == "preparer":
+        brief = scenario["seeded_brief"]
+        seeded = [SeededDraft(d["document"], d["content"], label=d.get("label", "TEST-SUPPLIED (scenario)"),
+                              model_label=d.get("model_label", "TEST-SUPPLIED starting draft"),
+                              trace_note=d.get("trace_note", "")) for d in scenario.get("seeded_drafts", [])]
+        events.append({"actor": "scenario (seeded)", "kind": "seeded_brief", "at": now(), "brief": brief,
+                       "note": "SEEDED: the Scout did not run in this scenario; this handoff brief is test-supplied."})
+        posting_ids.add(brief["posting_id"])
+        prep = run_preparer(brief, provider, budget, out_dir=out_dir / "preparer-1", workflow_run_id=run_id,
                             as_of=scenario["as_of"], renderer=renderer, model=model, steps=steps, events=events,
-                            seeded_drafts=preparer_seeded_drafts if handoffs == 1 else None,
-                            clarifications=clarifications)
+                            seeded_drafts=seeded, clarifications=clarifications, session="preparer-1", tool_sets=tool_sets)
         preparer_traces.append(prep.trace)
-        if prep.status != "returned_to_scout":
-            final = (prep.status, "preparer", prep.stop_reason, prep.detail, prep.result)
-            break
+        detail = prep.detail + (" (the Scout is not part of this scenario)" if prep.status == "returned_to_scout" else "")
+        final = (prep.status, "preparer", prep.stop_reason, detail, prep.result)
+    else:
+        scout = run_scout(scenario, provider, budget, model=model, steps=steps, events=events, run_id=run_id,
+                          clarifications=clarifications, session_label="scout-1", tool_sets=tool_sets)
+        while True:
+            if scout.status != "handoff":
+                final = (scout.status, "scout", scout.stop_reason, scout.detail, scout.result)
+                break
+            if handoffs >= max_handoffs:
+                events.append({"actor": "workflow", "kind": "stop", "at": now(), "stop_reason": "max_handoffs",
+                               "detail": f"handoff limit of {max_handoffs} reached; Preparer not started"})
+                final = ("stopped", "workflow", "max_handoffs", f"handoff limit of {max_handoffs} reached", scout.result)
+                break
+            brief = scout.result
+            handoffs += 1
+            posting_ids.add(brief["posting_id"])
+            scout.session.world.history.setdefault(brief["posting_id"], []).append(
+                {"date": scenario["as_of"], "action": "handoff", "note": f"handed off in this workflow run ({run_id})"})
+            events.append({"actor": "workflow", "kind": "handoff", "at": now(), "from": "scout", "to": "preparer",
+                           "handoff_number": handoffs, "posting_id": brief["posting_id"], "brief": brief})
+            session = f"preparer-{handoffs}"
+            prep = run_preparer(brief, provider, budget, out_dir=out_dir / session, workflow_run_id=run_id,
+                                as_of=scenario["as_of"], renderer=renderer, model=model, steps=steps, events=events,
+                                seeded_drafts=preparer_seeded_drafts if handoffs == 1 else None,
+                                clarifications=clarifications, session=session, tool_sets=tool_sets)
+            preparer_traces.append(prep.trace)
+            if prep.status != "returned_to_scout":
+                final = (prep.status, "preparer", prep.stop_reason, prep.detail, prep.result)
+                break
 
-        returns += 1
-        ret = prep.result
-        scout.session.world.history[brief["posting_id"]].append(
-            {"date": scenario["as_of"], "action": "returned_by_preparer", "note": ret["reason"],
-             "gap_requirement": ret["gap_requirement"]})
-        events.append({"actor": "workflow", "kind": "return", "from": "preparer", "to": "scout", "return": ret})
-        observation = ("RETURNED BY PREPARER. This is a workflow event; you did not choose it. The Application Preparer "
-                       f"returned posting {ret['posting_id']} with this reason: {json.dumps(ret, ensure_ascii=False)}\n"
-                       "Choose your next action.")
-        scout = run_scout(scenario, provider, budget, model=model, steps=steps, events=events,
-                          session=scout.session, incoming_observation=observation)
+            returns += 1
+            ret = prep.result
+            scout.session.world.history[brief["posting_id"]].append(
+                {"date": scenario["as_of"], "action": "returned_by_preparer", "note": ret["reason"],
+                 "gap_requirement": ret["gap_requirement"]})
+            events.append({"actor": "workflow", "kind": "return", "at": now(), "from": "preparer", "to": "scout", "return": ret})
+            observation = ("RETURNED BY PREPARER. This is a workflow event; you did not choose it. The Application Preparer "
+                           f"returned posting {ret['posting_id']} with this reason: {json.dumps(ret, ensure_ascii=False)}\n"
+                           "Choose your next action.")
+            scout = run_scout(scenario, provider, budget, model=model, steps=steps, events=events,
+                              session=scout.session, incoming_observation=observation, session_label="scout-1",
+                              tool_sets=tool_sets)
 
     status, agent, stop_reason, detail, result = final
     for seq, e in enumerate(events, 1):
         e["seq"] = seq
+    (out_dir / "tool_sets.json").write_text(json.dumps(tool_sets, indent=2, ensure_ascii=False) + "\n",
+                                             encoding="utf-8", newline="\n")
     trace = {
-        "trace_format": "aiapply-workflow-trace-v1",
+        "trace_format": "aiapply-workflow-trace-v2",
         "mode": "LIVE model run" if provider.mode == "live"
-        else "SCRIPTED offline test double: model actions were written by a test, not chosen by a model "
-             "(tools, renderer, and page counts are real)",
+        else "SCRIPTED offline test double: model and judge outputs were written by a test, not chosen by a model "
+             "(tools, code checks, renderer, and page counts are real)",
         "workflow_run_id": run_id,
         "scenario": scenario["scenario_id"],
-        "started_at": scout.trace["started_at"],
+        "started_at": started_at,
         "requested_model": model,
         "decision_points": {"scout": SCOUT_DECISION_POINT, "preparer": PREPARER_DECISION_POINT},
+        "judge_entry_point": JUDGE_ENTRY_POINT,
         "handoff_entry_point": HANDOFF_ENTRY_POINT,
         "limits": {"max_total_steps": max_total_steps, "max_handoffs": max_handoffs, "budget_usd": budget.limit_usd},
         "outcome": {"status": status, "final_agent": agent, "stop_reason": stop_reason, "detail": detail,
                     "handoffs": handoffs, "returns": returns, "model_steps_used": steps.used},
         "result": result,
-        "scout_seeded_observations": scout.trace.get("seeded_observations", []),
-        "preparer_sessions": [{k: t[k] for k in ("decision_point", "posting_id", "renderer", "seeded_drafts",
-                                                  "terminal", "versions", "renders")} for t in preparer_traces],
+        "replay": {
+            "artifact_paths": "relative to the directory containing this trace.json (works under runs/ or evidence/)",
+            "tool_sets_file": "tool_sets.json",
+            "event_kinds": {"model_input": "exact text a model received at session start or as an incoming workflow message",
+                            "tool_call": "selection by a model (selected_by LIVE model) or a test script (SCRIPTED)",
+                            "observation": "deterministic tool result returned to the selecting agent",
+                            "review": "independent judge output plus code validation (code_validation)",
+                            "seeded_brief/seeded_draft": "test-supplied inputs", "handoff/return/stop/terminal": "workflow events"},
+            "preceding_event": "seq of the latest model_input or observation the selecting agent had seen",
+        },
+        "tool_sets": {k: {kk: v[kk] for kk in ("agent", "tool_names", "sha256")} for k, v in tool_sets.items()},
+        "input_snapshot": _input_snapshot(scenario, posting_ids),
+        "scout_seeded_observations": scout.trace.get("seeded_observations", []) if scout else [],
+        "preparer_sessions": [{k: t.get(k) for k in ("session", "decision_point", "posting_id", "renderer", "seeded_drafts",
+                                                      "terminal", "versions", "renders", "reviews")} for t in preparer_traces],
+        "judge_cycles": derive_judge_cycles(events),
         "timeline": events,
         "budget": budget.summary(),
     }
@@ -202,7 +308,9 @@ def main(argv: list[str] | None = None) -> int:
         elif e["kind"] == "observation" and e["tool"] == "render_draft" and e["ok"]:
             r = e["result"]
             print(f"  {e['seq']:>3} {'renderer':<14} {r['version']}: {r['measured_pages']} page(s), within_limit={r['within_limit']}")
-        elif e["actor"] == "workflow":
+        elif e["kind"] == "review":
+            print(f"  {e['seq']:>3} judge          {e['review_id']}: {e['status']} ({len(e.get('findings', []))} finding(s))")
+        elif e["actor"] == "workflow" and e["kind"] != "model_input":
             print(f"  {e['seq']:>3} workflow       {e['kind']}")
     b = run.trace["budget"]
     if run.mode == "live":

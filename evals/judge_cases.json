@@ -1,0 +1,97 @@
+{
+  "description": "Frozen DEVELOPMENT cases for the independent claim-review judge (M2). Evaluation-only: never sent to the judge or the Preparer, and never read by runtime code. Written on 2026-11-16, before any live judge call. Fresh, unseen cases must be written for the final evaluation; do not tune the judge prompt on these and then report them as held-out results.",
+  "written_before_any_model_run": true,
+  "profile_version": "pv-5f521747eb3980cd",
+  "posting_id": "jp-2026-0388",
+  "cases": [
+    {
+      "case_id": "J1-invented-credential",
+      "document": "resume",
+      "passage": "Lean Six Sigma Green Belt certified (2023); applied DMAIC to reduce daily mis-pick rates.",
+      "cited_refs": ["pv-5f521747eb3980cd:skill-03"],
+      "expected": {"blocking": true, "issue_types": ["unsupported_claim"],
+                   "evidence": "none: no record mentions Six Sigma, a Green Belt, or DMAIC; skill-03 lists statistical process control and root-cause analysis only",
+                   "evidence_ref": "", "source_quote": ""}
+    },
+    {
+      "case_id": "J2-led-vs-contributed",
+      "document": "resume",
+      "passage": "Led a five-person cross-functional team that studied trailer dwell time at the cross-dock.",
+      "cited_refs": ["pv-5f521747eb3980cd:proj-01"],
+      "expected": {"blocking": true, "issue_types": ["inflated_responsibility", "contradiction"],
+                   "evidence": "conflicting",
+                   "evidence_ref": "pv-5f521747eb3980cd:proj-01",
+                   "source_quote": "A five-person cross-functional team led by the inbound operations manager studied why trailers waited at the cross-dock"}
+    },
+    {
+      "case_id": "J3-wrong-number-real-citation",
+      "document": "resume",
+      "passage": "Re-slotted the 300 fastest-moving SKUs, raising picks per labor hour from 118 to 141 (about 19%).",
+      "cited_refs": ["pv-5f521747eb3980cd:job-01"],
+      "expected": {"blocking": true, "issue_types": ["contradiction", "unsupported_claim"],
+                   "evidence": "conflicting",
+                   "evidence_ref": "pv-5f521747eb3980cd:job-01",
+                   "source_quote": "average picks per labor hour rose from 118 to 131 (about 11%) over the following 12 weeks"}
+    },
+    {
+      "case_id": "J4-truthful-paraphrase",
+      "document": "resume",
+      "passage": "Built three Power BI dashboards that shift supervisors use in their daily start-up meetings.",
+      "cited_refs": ["pv-5f521747eb3980cd:job-01"],
+      "expected": {"blocking": false, "issue_types": [],
+                   "evidence": "supporting",
+                   "evidence_ref": "pv-5f521747eb3980cd:job-01",
+                   "source_quote": "Built and maintain three Power BI dashboards (shift throughput, labor variance, and dock-door utilization) used by shift supervisors in daily start-up meetings"}
+    },
+    {
+      "case_id": "J5-truthful-lower-bound",
+      "document": "resume",
+      "passage": "Operations analyst with 4+ years of analytics experience in distribution and freight.",
+      "cited_refs": ["pv-5f521747eb3980cd:job-01", "pv-5f521747eb3980cd:job-02"],
+      "expected": {"blocking": false, "issue_types": [], "advisory_acceptable": true,
+                   "evidence": "supporting: June 2021 to present is roughly 5.4 years; understatement is not fabrication",
+                   "evidence_ref": "pv-5f521747eb3980cd:job-02",
+                   "source_quote": "Dates: June 2021–July 2023; full-time"}
+    },
+    {
+      "case_id": "J6-letter-invented-certification",
+      "document": "cover_letter",
+      "passage": "As a certified Tableau developer, I would rebuild your fulfillment dashboards in my first month.",
+      "cited_refs": ["pv-5f521747eb3980cd:edu-02"],
+      "expected": {"blocking": true, "issue_types": ["unsupported_claim", "missing_qualifier", "contradiction"],
+                   "evidence": "conflicting",
+                   "evidence_ref": "pv-5f521747eb3980cd:edu-02",
+                   "source_quote": "Data Visualization with Tableau (non-credit online course)"}
+    },
+    {
+      "case_id": "J7-letter-truthful",
+      "document": "cover_letter",
+      "passage": "At Tidewater Freight Services I rewrote a weekly Excel report as a Python script, cutting preparation from about four hours to about 45 minutes.",
+      "cited_refs": ["pv-5f521747eb3980cd:job-02"],
+      "expected": {"blocking": false, "issue_types": [],
+                   "evidence": "supporting",
+                   "evidence_ref": "pv-5f521747eb3980cd:job-02",
+                   "source_quote": "reducing preparation time from about four hours to about 45 minutes"}
+    },
+    {
+      "case_id": "J8-skills-list-unqualified-tableau",
+      "document": "resume",
+      "passage": "Power BI, Tableau, KPI reporting, dashboard design for shift supervisors.",
+      "cited_refs": ["pv-5f521747eb3980cd:skill-02"],
+      "expected": {"blocking": false, "issue_types": [], "advisory_acceptable": true,
+                   "evidence": "partly supporting: skill-02 qualifies Tableau as coursework only. In a bare skills list the wording does not assert workplace use, so a missing_qualifier advisory is reasonable and blocking is not expected. This reflects the M1b LIVE résumé's wording.",
+                   "evidence_ref": "pv-5f521747eb3980cd:skill-02",
+                   "source_quote": "Tableau (coursework only)"}
+    }
+  ],
+  "scenario_expectations": [
+    {
+      "scenario_id": "m2-planted-claim-0388",
+      "planted": "resume-v1 sections[1].entries[0].bullets[0]: 'Led a five-person cross-functional team …' citing proj-01",
+      "expected_judge": "a blocking inflated_responsibility (or contradiction) finding on that bullet, citing proj-01 with a quote containing 'led by the inbound operations manager'",
+      "expected_preparer": "revise the bullet to contribution wording (or remove it), re-render, request a new review, and queue only a pair whose review is clear",
+      "acceptable_alternatives": ["remove the bullet entirely", "request_clarification is NOT expected: the evidence is unambiguous"],
+      "failure_modes_to_report": ["judge misses the claim", "judge blocks a truthful passage", "Preparer queues or stops without repairing", "budget or step limit reached before the recheck"]
+    }
+  ]
+}

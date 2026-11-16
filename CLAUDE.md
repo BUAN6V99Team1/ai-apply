@@ -18,9 +18,19 @@
   - The LIVE Preparer saved `resume-v1`, which rendered to 2 pages, and `cover_letter-v1`, which rendered to 1. It tried to queue (event 25) and was refused by Python because the posting had not been read (event 26). It then chose `read_posting` (event 27) and queued the same versions (events 29–30).
   - **Do not rerun this scenario live.**
 - **Still SCRIPTED only (with real tool execution):** the 3 → 1 page revision, the Preparer → Scout return, refusal of an unsupported credential claim, and every non-success stop path.
-- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 94 tests, OK.
+- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 122 tests, OK.
 - **Traces:** `runs/` holds routine output and is gitignored. Curated traces are copied into `evidence/`, byte-identical, with provenance and redaction notes. Do not edit earlier traces. New traces record `requested_model`, `api_reported_model`, and `cached_input_tokens`, with `null` meaning unknown.
-- **Next milestone: M2,** the independent LLM judge, which checks draft claims against cited evidence text (e.g. "led" vs `proj-01` "contributed", and the live run's dropped "Tableau (coursework only)" qualifier). The Preparer receives the findings and chooses how to proceed, and code enforces the budget and release conditions. Do not start it until the user has reviewed the M1b close-out.
+- **M2, the independent judge and revision cycle, is committed locally and not pushed. It is verified offline only (SCRIPTED model and judge outputs; real validation, release checks, renderer).** It has two commits: the policy commit `5a821c0`, then the judge commit.
+  - Judge entry point: `aiapply/judge.py::review_pair`, made by `make_reviewer`, reachable only through the Preparer tool `request_review`. It is a separate call with its own instructions, fresh input (posting, the 12 evidence records with refs, the exact pair as passages), and strict JSON output.
+  - Code validation (`validate_review`): document and version, excerpt in document, ref resolves, quote in record. Any failure → `invalid`. Status: invalid → blocked → clear.
+  - Release (`PreparerWorld._clearance`): `queue_for_review` needs successful in-limit renders **and** a `clear` review bound to the exact versions and hashes, the posting-text hash, the profile version, and the judge-instructions hash. Edits invalidate both. A passing package is still an unapproved draft.
+  - Limits: judge calls use the shared `StepCounter` and `Budget`. An unfundable or uncertain-cost judge call stops the Preparer at once (`ToolResult.stop`), with its drafts kept.
+  - Trace v2 for replay: `tool_sets.json`, `preceding_event`, `selected_by`, `session`, `at`, `response_id`, `artifacts` (relative to the run dir), `input_snapshot`, `model_input` events, and code-derived `judge_cycles`. See `docs/replay_ui_requirements.md`.
+  - Dev eval fixture: `evals/judge_cases.json` (8 frozen development cases). Fresh cases are needed for the final evaluation.
+  - SCRIPTED replay: `evidence/workflow/SCRIPTED-m2-planted-claim-0388-wf-20261116T022123Z-061467/`.
+  - INC-004 (induced): a mutation experiment found a test gap (an ignored judge stop signal); fixed.
+- **Pending (user-run, at most once):** the LIVE M2 judge test. In PowerShell from the repo root, with `OPENAI_API_KEY` set in the session, run `.venv\Scripts\python -m aiapply.workflow --scenario m2-planted-claim-0388 --live --max-usd 0.15`. Preserve whatever the judge and Preparer actually do, including a miss or a failed repair.
+- **Next after review:** close out the LIVE M2 run, then the public zero-paid-call replay UI. The UI is not started.
 - **Scout screening policy (implemented in M2, separate policy commit):**
   - The candidate corpus is treated as generally comprehensive. An undocumented **mandatory** credential normally leads to `record_rejection` with the reason "required credential not established in the profile".
   - A missing **preferred** credential alone does not disqualify a posting.
@@ -59,7 +69,8 @@
 - `aiapply/workflow.py` (handoff and CLI), `aiapply/agentcore.py` (`call_model`, `StepCounter`), `aiapply/liveguard.py`.
 - `data/scout/scenarios/strong-fit-0388.json`: Brightwater only, no history.
 - `tests/test_preparer.py`, `tests/test_workflow.py`, `tests/preparer_fixtures.py`, `tests/workflow_scripts/*.json`, `tests/demo_overlong.py`.
-- `evidence/workflow/` and `evidence/preparer/`: curated SCRIPTED examples with READMEs.
+- `evidence/workflow/` and `evidence/preparer/`: curated LIVE and SCRIPTED examples with READMEs.
+- `aiapply/judge.py`, `evals/judge_cases.json`, `tests/test_judge.py`, `tests/workflow_scripts/judge_cycle.json`, `data/scout/scenarios/m2-planted-claim-0388.json`.
 - `docs/incident_log.md`, `README.md` (reuse credit for the mini-project).
 
 ## Future acceptance cases (design requirements; not implemented in M0)
@@ -78,3 +89,4 @@
 - **Claude Code (Opus 5.5), M1b session 2026-11-16:** following the user's M1b specification, wrote the Preparer loop, tools, renderer, workflow handoff, shared `call_model`, live guard, scenarios, scripted tests and demos, and doc updates. Logged INC-003. No API call was made, because no key was configured.
 - **User, 2026-11-16:** ran the single LIVE strong-fit workflow in PowerShell.
 - **Claude Code, M1b close-out:** verified that run against its trace and manifest, inspected the PDFs, tracked a byte-identical copy in `evidence/workflow/`, wrote `docs/replay_ui_requirements.md`, and updated the docs. No API call was made.
+- **Claude Code (Opus 5.5), M2 session 2026-11-16:** following the user's M2 specification, implemented the Scout screening policy (separate commit), the judge, release gating, trace v2, the dev eval fixture, tests, and the scripted replay. Logged INC-004. No API call was made, because no key was configured. All of this awaits user review.

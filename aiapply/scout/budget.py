@@ -67,7 +67,8 @@ class Estimate:
 
 def estimate_request(request: dict) -> Estimate:
     rates = rates_for(request["model"])
-    payload = {k: request.get(k) for k in ("instructions", "input", "tools")}
+    # "text" carries a JSON output schema for judge requests; it costs input tokens too.
+    payload = {k: request.get(k) for k in ("instructions", "input", "tools", "text")}
     n_bytes = len(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
     input_upper = math.ceil(n_bytes * _BYTE_INFLATION) + _FRAMING_MARGIN_TOKENS
     output_upper = int(request["max_output_tokens"])

@@ -75,3 +75,14 @@ This is the Preparer → Scout return through the normal interfaces. Reproduce w
 **What was planted:** the scripted Scout hands off `jp-2026-0342` with an intentionally wrong requirement status. "6+ years of SAS programming in pharma/biotech clinical trials" is marked `met`, citing `skill-01`, which lists SQL, Python, and Excel but not SAS. The brief's `recommendation_reason` says it is PLANTED.
 
 The scripted Preparer then calls `return_to_scout` with that gap. The workflow appends `RETURNED BY PREPARER …` to the **Scout's own session** as a new observation and records `handoff` and `returned_by_preparer` in the Scout's in-run history. The scripted Scout then calls `check_history`, which shows both entries, and `record_rejection`. Outcome: `rejected` by the Scout, with 1 handoff and 1 return.
+
+## `SCRIPTED-m2-planted-claim-0388-wf-20261116T022123Z-061467/` (M2 judge cycle)
+
+Reproduce with `python -m aiapply.workflow --scenario m2-planted-claim-0388 --scripted tests/workflow_scripts/judge_cycle.json`.
+
+- **SEEDED:** the handoff brief (the Scout did not run) and two TEST-SUPPLIED starting drafts.
+- **PLANTED:** `resume-v1` `sections[1].entries[0].bullets[0]` says "Led a five-person cross-functional team …" and cites `proj-01`, whose record says the team was "led by the inbound operations manager". The plant is described only in the trace (`trace_note`); the model sees the neutral label "TEST-SUPPLIED starting draft".
+- **SCRIPTED:** every Preparer selection and both judge outputs.
+- **REAL:** code validation of the judge output (the excerpt is in `resume-v1`, the quote is in `proj-01`), the release refusal, version and hash binding, the renderer, and page counts. `resume-v1`, `resume-v2`, and `cover_letter-v1` each measured 1 page.
+- **Trace format v2:** `tool_sets.json`, `preceding_event`, `selected_by`, `artifacts`, `input_snapshot`, and a code-derived `judge_cycles`. `input_snapshot.code_commit` reads `5a821c0…+uncommitted-changes` because the run was made before the M2 judge commit existed.
+- **Package:** `preparer-1/package/` holds `resume-v2` and `cover_letter-v1`. The manifest shows the judge as CLEAR and the status as UNAPPROVED DRAFT.

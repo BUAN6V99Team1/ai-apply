@@ -14,8 +14,13 @@ Code-enforced rules:
 * ``queue_for_review`` accepts only versions that rendered successfully, whose
   content hash still matches, and that are within the page limits (résumé 1–2,
   cover letter 1). Their references are re-checked at that point.
-* Valid references show only that the cited records *exist*. Whether the text
-  is supported by them is the independent judge's job, which is pending (M2).
+* ``request_review`` (M2) sends the exact résumé/cover-letter pair to the
+  independent judge (``aiapply/judge.py``). ``queue_for_review`` additionally
+  requires a ``clear`` review bound to that exact pair (versions and content
+  hashes), the posting text, and the profile version. Any saved change creates
+  a new version, which has neither a render nor a review.
+* Valid references show only that the cited records *exist*. Whether the text is
+  supported by them is the judge's assessment, and a person still approves.
 """
 
 from __future__ import annotations
@@ -29,11 +34,12 @@ from pathlib import Path
 from typing import Any
 
 from aiapply.agentcore import ClarificationLedger
-from aiapply.evidence import REPO_ROOT, CandidateProfile
+from aiapply.evidence import CandidateProfile
 from aiapply.postings import Posting
 from aiapply.preparer.render import PAGE_LIMITS, Renderer, RenderError, scrub
 
 TERMINAL_TOOLS = ("queue_for_review", "return_to_scout", "request_clarification")
+TOOLS_VERSION = "preparer-tools-m2"
 _WHY = {"type": "string", "description": "One short sentence: why you are taking this action now."}
 _REFS = {"type": "array", "items": {"type": "string"},
          "description": "Versioned evidence references exactly as returned by get_candidate_evidence."}
@@ -95,8 +101,11 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     _fn("render_draft", "Render one exact draft version to PDF and report its measured page count.", {"version": _VERSION}),
     _fn("inspect_render", "Return the extracted text of one page of a rendered version.",
         {"version": _VERSION, "page": {"type": "integer"}}),
+    _fn("request_review",
+        "Send one exact résumé version and one exact cover-letter version to the independent claim reviewer, which checks every passage against the candidate evidence and returns findings.",
+        {"resume_version": _VERSION, "cover_letter_version": _VERSION}),
     _fn("queue_for_review",
-        "TERMINAL. Queue an exact résumé version and cover-letter version as an unapproved draft package for the candidate's review.",
+        "TERMINAL. Queue an exact résumé version and cover-letter version as an unapproved draft package for the candidate's review. Requires successful renders and a 'clear' review of this exact pair.",
         {"resume_version": _VERSION, "cover_letter_version": _VERSION, "note": {"type": "string"}}),
     _fn("return_to_scout",
         "TERMINAL. Return this posting to the Scout because preparation uncovered a material eligibility gap.",
@@ -112,6 +121,8 @@ class ToolResult:
     ok: bool
     output: dict[str, Any]
     terminal: str | None = None  # queued | returned_to_scout | clarification_requested
+    stop: str | None = None  # set when the run must stop (e.g. the judge call cannot be funded)
+    artifacts: list[str] = field(default_factory=list)  # paths relative to the workflow run directory
 
     def as_text(self) -> str:
         return json.dumps(self.output, ensure_ascii=False)
@@ -181,6 +192,9 @@ class PreparerWorld:
     drafts: dict[str, DraftVersion] = field(default_factory=dict)
     renders: dict[str, RenderRecord] = field(default_factory=dict)
     posting_read: bool = False
+    reviewer: Any = None  # aiapply.judge.Reviewer, bound by run_preparer to the shared limits
+    reviews: list[Any] = field(default_factory=list)
+    artifact_prefix: str = ""  # e.g. "preparer-1": makes artifact paths portable between runs/ and evidence/
     clarifications: ClarificationLedger = field(default_factory=ClarificationLedger)
     package_dir: Path | None = None
 
@@ -202,6 +216,9 @@ class PreparerWorld:
             return _error(f"bad arguments for {name}: {exc}")
 
     # --- helpers ----------------------------------------------------------------
+
+    def rel(self, path: str) -> str:
+        return f"{self.artifact_prefix}/{path}" if self.artifact_prefix else path
 
     def _ref_problems(self, refs: list[str], label: str) -> list[str]:
         problems = []
@@ -259,10 +276,10 @@ class PreparerWorld:
         path.write_text(json.dumps({"version": version, "saved_by": saved_by, "content_hash": draft.content_hash,
                                     "profile_version": self.profile.version, "content": content},
                                    indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-        out = {"saved": version, "content_hash": draft.content_hash, "rendered": False}
+        out = {"saved": version, "content_hash": draft.content_hash, "rendered": False, "reviewed": False}
         if changes:
             out["changes_from_previous"] = changes
-        return ToolResult(True, out)
+        return ToolResult(True, out, artifacts=[self.rel(f"drafts/{version}.json")])
 
     # --- observation tools ------------------------------------------------------
 
@@ -322,7 +339,7 @@ class PreparerWorld:
             "measured_pages": out.pages, "page_limit": f"{lo}-{hi}" if lo != hi else str(hi), "within_limit": within,
             "pages": [{"page": i + 1, "characters": len(t), "last_line": (t.strip().splitlines() or [""])[-1][:120]}
                       for i, t in enumerate(texts)],
-        })
+        }, artifacts=[self.rel(f"renders/{version}.pdf")])
 
     def _tool_inspect_render(self, version: str, page: int) -> ToolResult:
         r = self.renders.get(version)
@@ -350,14 +367,60 @@ class PreparerWorld:
             return [f"{version} measured {r.pages} pages; the {document} limit is {lo}-{hi} page(s)"]
         return self._validate(document, d.content)
 
+    def _tool_request_review(self, resume_version: str, cover_letter_version: str) -> ToolResult:
+        r, l = self.drafts.get(resume_version), self.drafts.get(cover_letter_version)
+        problems = []
+        if r is None or r.document != "resume":
+            problems.append(f"{resume_version!r} is not a saved resume version")
+        if l is None or l.document != "cover_letter":
+            problems.append(f"{cover_letter_version!r} is not a saved cover_letter version")
+        if problems:
+            return _error("review not requested", problems)
+        if self.reviewer is None:
+            return _error("no claim reviewer is configured for this run")
+        outcome = self.reviewer(r, l)
+        if outcome.review is None:
+            return ToolResult(False, {"error": f"review not completed: {outcome.detail}",
+                                      "drafts_kept": sorted(self.drafts), "package_status": "on hold"},
+                              stop=outcome.stop_reason)
+        self.reviews.append(outcome.review)
+        return ToolResult(True, outcome.review.observation())
+
+    def _clearance(self, resume_version: str, letter_version: str) -> tuple[Any, list[str]]:
+        r, l = self.drafts.get(resume_version), self.drafts.get(letter_version)
+        if r is None or l is None:
+            return None, []  # reported by _qualifies
+        from aiapply.judge import INSTRUCTIONS_SHA, sha
+        want = {"resume_version": r.version, "resume_hash": r.content_hash, "cover_letter_version": l.version,
+                "cover_letter_hash": l.content_hash, "posting_id": self.posting.posting_id,
+                "posting_text_sha256": sha(self.posting.text), "profile_version": self.profile.version,
+                "judge_instructions_sha256": INSTRUCTIONS_SHA}
+        same_pair = [rv for rv in self.reviews if rv.reviewed == want]
+        if not same_pair:
+            return None, [f"no judge review of this exact pair ({r.version}, {l.version}) with current content, posting, "
+                          "and profile version; request_review after any change"]
+        latest = same_pair[-1]
+        if latest.status == "clear":
+            return latest, []
+        if latest.status == "blocked":
+            return None, [f"{latest.review_id} has unresolved blocking findings: "
+                          + "; ".join(f"{f['finding_id']} {f['issue_type']} in {f['document']} ({f['excerpt'][:60]!r})"
+                                      for f in latest.blocking)]
+        return None, [f"{latest.review_id} is {latest.status} (judge output failed code validation); the package stays on hold"]
+
     def _tool_queue_for_review(self, resume_version: str, cover_letter_version: str, note: str) -> ToolResult:
         problems = self._qualifies(resume_version, "resume") + self._qualifies(cover_letter_version, "cover_letter")
+        clearing, judge_problems = self._clearance(resume_version, cover_letter_version)
+        problems += judge_problems
         if not self.posting_read:
             problems.append("read the posting with read_posting before queuing")
         if problems:
             return _error("queue_for_review was not accepted; the run continues", problems)
-        manifest = write_package(self, resume_version, cover_letter_version, note)
-        return ToolResult(True, {"accepted": True, "package": manifest}, terminal="queued")
+        manifest = write_package(self, resume_version, cover_letter_version, note, clearing)
+        files = ("manifest.json", "resume.pdf", "cover_letter.pdf", "resume.json", "cover_letter.json",
+                 "evidence_brief.md", "posting.md")
+        return ToolResult(True, {"accepted": True, "package": manifest}, terminal="queued",
+                          artifacts=[self.rel(f"package/{f}") for f in files])
 
     def _tool_return_to_scout(self, reason: str, gap_requirement: str, evidence_refs: list) -> ToolResult:
         problems = [] if reason.strip() and gap_requirement.strip() else ["reason and gap_requirement must not be blank"]
@@ -398,7 +461,8 @@ def _refs_in(document: str, content: dict[str, Any]) -> list[str]:
     return list(dict.fromkeys(refs))
 
 
-def write_package(world: PreparerWorld, resume_version: str, letter_version: str, note: str) -> dict[str, Any]:
+def write_package(world: PreparerWorld, resume_version: str, letter_version: str, note: str,
+                  clearing: Any = None) -> dict[str, Any]:
     """Write the human-review package for the exact qualifying versions. Returns the manifest."""
     pkg = world.out_dir / "package"
     pkg.mkdir(parents=True, exist_ok=True)
@@ -426,8 +490,10 @@ def write_package(world: PreparerWorld, resume_version: str, letter_version: str
              f"Run mode: **{world.run_label}**"
              + (" (model actions were scripted by a test; the renderer and page counts are real)" if world.run_label == "SCRIPTED" else "")
              + f". Workflow run `{world.workflow_run_id}`.", "",
-             f"Status: **unapproved draft, queued for human review**. Independent judge: **PENDING (M2)**. "
-             "Valid evidence IDs show that the cited records exist; they do not establish that each sentence is accurate.", "",
+             "Status: **unapproved draft, queued for human review**. "
+             + (f"Independent LLM judge: **CLEAR** ({clearing.review_id}) for exactly these versions; this is not human approval. "
+                if clearing is not None else "Independent judge: **not reviewed**. ")
+             + "Valid evidence IDs show that the cited records exist; the judge assesses support; a person decides.", "",
              f"Profile version: `{world.profile.version}`. Source: fictional saved posting `{fixture}`.", "",
              "## Scout assessment (from the handoff brief)", "", "| Requirement | Required | Status | Evidence |", "|---|---|---|---|"]
     for req in world.brief.get("requirements", []):
@@ -439,6 +505,13 @@ def write_package(world: PreparerWorld, resume_version: str, letter_version: str
     for ref in used:
         rec = world.profile.resolve(ref)
         lines.append(f"- `{ref}`: {rec.title}")
+    if clearing is not None:
+        lines += ["", "## Judge reviews in this session", ""]
+        for rv in world.reviews:
+            lines.append(f"- `{rv.review_id}` on ({rv.reviewed['resume_version']}, {rv.reviewed['cover_letter_version']}): **{rv.status}**")
+            for f in rv.findings:
+                lines.append(f"  - {f['finding_id']} [{f['severity']}] {f['issue_type']}: \"{f['excerpt']}\" "
+                             f"({f['evidence_ref'] or 'no supporting record'}) {f['explanation']}")
     lines += ["", f"Scout's reason: {world.brief.get('recommendation_reason', '')}", "", f"Preparer note: {note}", ""]
     (pkg / "evidence_brief.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
@@ -446,7 +519,12 @@ def write_package(world: PreparerWorld, resume_version: str, letter_version: str
         "package_format": "aiapply-package-v1",
         "status": "queued_for_human_review",
         "approval": "UNAPPROVED DRAFT. The candidate must review it; nothing is submitted.",
-        "independent_judge": "PENDING (M2). Evidence references were checked for existence only.",
+        "independent_judge": (
+            {"status": "CLEAR", "review_id": clearing.review_id, "reviewed": clearing.reviewed,
+             "advisory_findings": [f for f in clearing.findings if f["severity"] == "advisory"],
+             "judge_model": clearing.judge.get("api_reported_model"),
+             "note": "No blocking findings for exactly these versions. LLM review is not human approval."}
+            if clearing is not None else "NOT REVIEWED"),
         "mode": world.run_label,
         "workflow_run_id": world.workflow_run_id,
         "queued_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -459,6 +537,5 @@ def write_package(world: PreparerWorld, resume_version: str, letter_version: str
     }
     (pkg / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     world.package_dir = pkg
-    # Never put an absolute machine path into a trace.
-    rel = str(pkg.relative_to(REPO_ROOT)) if pkg.is_relative_to(REPO_ROOT) else "<output dir outside repo>/package"
-    return {**manifest, "package_dir": rel.replace("\\", "/")}
+    # Portable: relative to the workflow run directory, so it resolves under runs/ or evidence/.
+    return {**manifest, "package_dir": world.rel("package")}

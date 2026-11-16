@@ -4,15 +4,15 @@ A university final project with two agents. The **Opportunity Scout** investigat
 
 The public demo uses a synthetic candidate and saved runs. Live model calls are limited to authorized users. Budget: about $10 total, with a hard ceiling of **$0.50 per live run** covering both agents, the judge, and retries.
 
-## Status: milestone M1b complete (Scout → Preparer workflow, one LIVE run)
+## Status: milestone M2 (independent judge and revision cycle, offline-verified)
 
 - **M1a:** the Opportunity Scout loop, verified by one live run (`gpt-5.4-mini`, 5 requests, $0.009108) tracked at `evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json`.
 - **M1b:** adds the Application Preparer's model-driven loop and the Scout → Preparer workflow, including the Preparer → Scout return path. See [Application Preparer and workflow](#application-preparer-and-workflow-m1b).
   - **One LIVE workflow run** is tracked at `evidence/workflow/LIVE-strong-fit-0388-wf-20261116T014129Z-ec0e1c/`. A LIVE Scout selected a handoff, and a LIVE Preparer selected its tools and queued an in-limit package: résumé 2 pages on its first render, letter 1 page. 14 requests, $0.034695 known, $0 uncertain, against a $0.15 cap.
   - The 3 → 1 page revision and the Preparer → Scout return remain **SCRIPTED** demonstrations with real tool execution.
-- **Next:**
-  - **M2:** the independent judge → Preparer revision cycle.
-  - **Later:** the Scout credential policy (see CLAUDE.md), and the public replay UI (see `docs/replay_ui_requirements.md`).
+- **M2 (this milestone):** the independent claim-review judge and the Preparer → judge → revision → recheck cycle, plus the Scout screening policy. See [Independent judge](#independent-judge-and-revision-cycle-m2).
+  - Verified offline only: SCRIPTED model and judge outputs, with real validation, release checks, renderer, and page counts. **No LIVE judge run has happened yet.**
+- **Next:** one LIVE M2 judge test (command below), then the public replay UI (`docs/replay_ui_requirements.md`).
 - **Not yet built:** live job boards, hosting, and scheduling.
 
 What was built in M0 and still works:
@@ -21,7 +21,7 @@ What was built in M0 and still works:
 - **Evidence loader**: `aiapply/evidence.py`. Produces 12 evidence records with unique IDs, a reproducible profile version, and contact fields kept out of model input.
 - **Saved postings**: `data/jobs/*.md` (3 fictional postings) and a loader, `aiapply/postings.py`.
 - **Expected outcomes**: `evals/expected_outcomes.json`. Written by hand before any model run and stored separately from runtime inputs.
-- **Offline tests**: 87 in total (M0, M1a, and M1b). They need no API key and make no network calls.
+- **Offline tests**: 122 in total (M0–M2). They need no API key and make no network calls.
 
 ## Setup and tests (Linux)
 
@@ -224,14 +224,69 @@ LIVE Scout excerpt, from `aiapply/scout/agent.py::run_scout`: after the `get_can
 
 **What the live run did not exercise:** a page-length revision (the first render was already in limit), a Preparer → Scout return, and any judge. Valid evidence references do not establish factual accuracy. Two observations, the dropped "Tableau (coursework only)" qualifier and the understated "4+ years", are noted for M2 in `evidence/workflow/README.md`.
 
+## Independent judge and revision cycle (M2)
+
+**Acceptance question:** "Show me a sentence the judge challenged, the evidence it used, what the Preparer chose to do after seeing the finding, and which document version ultimately passed or remained on hold."
+
+**Judge entry point:** `aiapply/judge.py::review_pair`, created by `make_reviewer` and reachable only through the Preparer's `request_review` tool. The judge is an LLM-as-judge enrichment, not a third agent.
+
+- **Separate call.** The judge has its own instructions and gets one fresh input: the posting text, all 12 contact-free evidence records with versioned refs, and the exact résumé and letter split into addressable passages. It sees no drafting history, no scenario text, and nothing from `evals/`.
+- **Output.** Structured JSON (Responses `text.format` json_schema, strict). Each finding has document, version, location, exact excerpt, issue type (`unsupported_claim`, `inflated_responsibility`, `contradiction`, `missing_qualifier`, `omitted_relevant_evidence`), severity (`blocking` or `advisory`), evidence_ref, source_quote, and a short explanation. With no supporting record, ref and quote are left empty, never invented.
+- **Code validation** (`validate_review`) checks that:
+  - the named document and version were the ones reviewed;
+  - each excerpt occurs in that document;
+  - each ref resolves in the profile version;
+  - each quote occurs in the cited record.
+
+  Any failure marks the review `invalid`. These checks prove the passages *exist*; whether the evidence supports a claim is the judge's assessment.
+- **Status, decided by code:** `invalid`, else `blocked` (any blocking finding), else `clear`.
+
+**Release conditions** (`PreparerWorld._tool_queue_for_review` and `_clearance`). A package is queued only if:
+1. both exact versions rendered successfully, with matching content hashes, within the page limits;
+2. the latest judge review of **that exact pair** is `clear`. The review is bound to both versions and content hashes, the posting-text hash, the profile version, and the judge-instructions hash.
+
+Any saved change creates a new version with no render and no review. A missing, blocked, invalid, failed, or stale review keeps the package on hold. A queued package is still an **unapproved draft** awaiting the candidate. Its manifest records the clearing review and any advisory findings.
+
+**Limits.** Each judge call takes a step from the shared `StepCounter` and is charged to the shared `Budget`; usage is recorded in the timeline's `review` event and in the ledger. If the call can't be funded or fails with uncertain cost, the Preparer run stops at once with its drafts kept and the reason visible.
+
+**Scripted replay of the full cycle** (`evidence/workflow/SCRIPTED-m2-planted-claim-0388-wf-20261116T022123Z-061467/`). The SCRIPTED parts are the model and judge choices. The code checks, renderer, and page counts are REAL. The brief and starting drafts are SEEDED.
+
+```
+SEEDED  résumé-v1 sections[1].entries[0].bullets[0]: "Led a five-person cross-functional team that studied trailer dwell time …"  (PLANTED; cites proj-01)
+seq 14  JUDGE (SCRIPTED output; code-validated) preparer-1-review-1: BLOCKED
+        F1 inflated_responsibility, excerpt "Led a five-person cross-functional team"
+        evidence pv-5f521747eb3980cd:proj-01: "A five-person cross-functional team led by the inbound operations manager studied why trailers waited at the cross-dock"
+seq 16  PREPARER (SCRIPTED) queue_for_review(resume-v1, cover_letter-v1)
+seq 17  CODE: refused, "preparer-1-review-1 has unresolved blocking findings: …/F1 inflated_responsibility …"
+seq 18  PREPARER (SCRIPTED) get_candidate_evidence(["proj-01"])
+seq 20  PREPARER (SCRIPTED) save_resume_draft → resume-v2
+        changed: "Led a five-person cross-functional team …" → "Contributed to a five-person team led by the inbound operations manager: …"
+seq 22  render resume-v2 → 1 page (REAL)
+seq 25  JUDGE (SCRIPTED output; code-validated) preparer-1-review-2 on (resume-v2, cover_letter-v1): CLEAR
+seq 28  CODE: queued (resume-v2, cover_letter-v1). Unapproved draft awaiting the candidate.
+```
+`trace.json → judge_cycles` holds this linkage, derived by code. Reproduce it with `python -m aiapply.workflow --scenario m2-planted-claim-0388 --scripted tests/workflow_scripts/judge_cycle.json`.
+
+**Evaluation fixture (development only):** `evals/judge_cases.json`, frozen before any live judge call. It has 8 cases: an invented credential, "led" vs "contributed", a wrong number on a real citation, a truthful paraphrase, a truthful "4+ years", an invented certification in a cover letter, a truthful letter claim, and an unqualified "Tableau" in a skills list (advisory, not blocking). `aiapply/expectations.py::build_case_documents` and `score_cases` support a later evaluation. Fresh cases are needed for the final evaluation.
+
+**Live test (not yet run; no key was configured).** Scenario `m2-planted-claim-0388` starts the Preparer from a SEEDED brief and TEST-SUPPLIED drafts containing one planted claim. The model only sees "TEST-SUPPLIED starting draft"; the plant is described only in the trace. The live judge and Preparer choose their own results; a miss or a failed repair is preserved and reported. Run it at most once:
+```powershell
+.venv\Scripts\python -m aiapply.workflow --scenario m2-planted-claim-0388 --live --max-usd 0.15
+```
+
+**Scout screening policy:** see [Fixtures and expected outcomes](#fixtures-and-expected-outcomes) and the separate policy commit.
+
+**Historical traces:** M1 traces and packages under `evidence/` are unchanged. They predate the judge gate, and their manifests say `"independent_judge": "PENDING (M2)"`. They use trace format v1, and `docs/replay_ui_requirements.md` lists the fields they lack.
+
 ## Incident log
 
-`docs/incident_log.md` contains three genuine discovered incidents:
-- INC-001 (M0)
-- INC-002 (the M1a label revision)
-- INC-003 (M1b test attribution)
+`docs/incident_log.md` contains four genuine incidents:
+- INC-001 (M0, discovered)
+- INC-002 (the M1a label revision, discovered)
+- INC-003 (M1b test attribution, discovered)
+- INC-004 (M2, **induced**: a mutation experiment found that no test caught an ignored judge stop signal)
 
-The four induced entries the course requires come in later milestones.
+The course requires at least four induced entries; one exists so far.
 
 ## Reuse from the mini-project
 
@@ -254,5 +309,6 @@ For each agent: the file and function where the model chooses its next tool afte
 | Opportunity Scout | `aiapply/scout/agent.py::run_scout` (`# >>> MODEL DECISION`) | [`evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json`](evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json): steps 1–5 |
 | Application Preparer | `aiapply/preparer/agent.py::run_preparer` (`# >>> MODEL DECISION`) | [`evidence/workflow/LIVE-strong-fit-0388-wf-20261116T014129Z-ec0e1c/trace.json`](evidence/workflow/LIVE-strong-fit-0388-wf-20261116T014129Z-ec0e1c/trace.json): timeline events 13–30, with the refusal → `read_posting` → re-queue at events 25–30. The page revision is SCRIPTED only (`evidence/preparer/SCRIPTED-overlong-revision/`). |
 | Handoff (Scout → Preparer) | `aiapply/workflow.py::run_workflow` | Same LIVE trace, events 9–12. The return path is SCRIPTED only (`evidence/workflow/SCRIPTED-fresh-return-path-…`). |
+| Judge (enrichment, not an agent) | `aiapply/judge.py::review_pair` via the Preparer's `request_review` | None yet. SCRIPTED: `evidence/workflow/SCRIPTED-m2-planted-claim-0388-…/trace.json` (`judge_cycles`). |
 
 **Grading requirement for the future UI:** a public, zero-paid-call replay where the grader clicks any decision and sees the agent, the preceding observation, the tools available, the selected tool and arguments, the result, and the next action or stop. Model decisions, seeded inputs, scripted choices, renderer measurements, and workflow events must be distinguishable, and document versions must be linked. `docs/replay_ui_requirements.md` lists which fields the current trace supports and which future traces must add.

@@ -322,6 +322,19 @@
  },
  {
   "agent": "preparer",
+  "call": "request_review",
+  "arguments": {
+   "resume_version": "resume-v1",
+   "cover_letter_version": "cover_letter-v1",
+   "why": "SCRIPTED: get an independent claim review of the exact pair."
+  }
+ },
+ {
+  "agent": "judge",
+  "text": "{\"findings\": [], \"summary\": \"SCRIPTED judge output: no issues found.\"}"
+ },
+ {
+  "agent": "preparer",
   "call": "queue_for_review",
   "arguments": {
    "resume_version": "resume-v1",

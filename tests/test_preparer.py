@@ -31,6 +31,19 @@ class FailingRenderer:
         raise RenderError("simulated renderer failure (test double)")
 
 
+CLEAN_JUDGE = {"agent": "judge", "text": json.dumps({"findings": [], "summary": "SCRIPTED judge output: no issues."})}
+
+
+def attach_scripted_judge(w, *judge_steps):
+    """Bind the REAL judge code (request building, validation, binding) to SCRIPTED judge outputs."""
+    from aiapply.agentcore import StepCounter
+    from aiapply.judge import make_reviewer
+    provider = ScriptedProvider(list(judge_steps))
+    w.reviewer = make_reviewer(provider=provider, budget=Budget(0.10), steps=StepCounter(10), events=[],
+                               profile=w.profile, posting=w.posting, model="gpt-5.4-mini", session="test")
+    return provider
+
+
 def world(tmp, renderer=None):
     return PreparerWorld(profile=load_profile(), posting=load_posting("jp-2026-0388"), brief=brief_for(),
                          renderer=renderer or ReportLabRenderer(), out_dir=Path(tmp), as_of="2026-11-16",
@@ -53,6 +66,8 @@ def overlong_script():
         s("queue_for_review", resume_version="resume-v1", cover_letter_version="cover_letter-v1", note="SCRIPTED: premature"),
         s("save_resume_draft", **COMPACT_RESUME),
         s("render_draft", version="resume-v2"),
+        s("request_review", resume_version="resume-v2", cover_letter_version="cover_letter-v1"),
+        CLEAN_JUDGE,
         s("queue_for_review", resume_version="resume-v2", cover_letter_version="cover_letter-v1", note="SCRIPTED: within limits"),
     ]
 
@@ -109,7 +124,8 @@ class TestOverlongRevisionPath(unittest.TestCase):
         self.assertEqual(docs["resume"]["version"], "resume-v2")
         self.assertLessEqual(docs["resume"]["measured_pages"], 2)
         self.assertEqual(docs["cover_letter"]["measured_pages"], 1)
-        self.assertEqual(self.prun.result["independent_judge"][:7], "PENDING")
+        self.assertEqual(self.prun.result["independent_judge"]["status"], "CLEAR")
+        self.assertIn("UNAPPROVED", self.prun.result["approval"])
 
 
 class TestPreparerContracts(unittest.TestCase):
@@ -127,6 +143,8 @@ class TestPreparerContracts(unittest.TestCase):
         r1 = call(self.w, "render_draft", version="resume-v1").output
         r2 = call(self.w, "render_draft", version="cover_letter-v1").output
         self.assertEqual((r1["measured_pages"], r2["measured_pages"]), (1, 1))
+        attach_scripted_judge(self.w, CLEAN_JUDGE)
+        self.assertEqual(call(self.w, "request_review", resume_version="resume-v1", cover_letter_version="cover_letter-v1").output["status"], "clear")
         res = call(self.w, "queue_for_review", resume_version="resume-v1", cover_letter_version="cover_letter-v1", note="n")
         self.assertEqual(res.terminal, "queued")
         pkg = Path(self.tmp.name) / "package"

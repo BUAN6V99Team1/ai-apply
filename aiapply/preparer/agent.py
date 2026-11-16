@@ -6,6 +6,11 @@ instructions, its tools, and its own history of observations (the Scout's
 handoff brief, then every tool result, including measured page counts). The
 model names one tool. Python executes that tool and returns the result.
 
+M2: the Preparer can select ``request_review``, which calls the independent judge
+(``aiapply/judge.py::review_pair``). The findings come back as an ordinary tool
+observation, and the model decides what to do next. Python never rewrites a
+flagged sentence.
+
 Python never shortens, reformats, or re-renders a draft by itself. If a render
 reports three pages, the model sees that number and decides what to cut,
 whether to save a new version, and when to render again. Python enforces:
@@ -21,7 +26,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from aiapply.agentcore import ClarificationLedger, StepCounter, call_model
+from aiapply.agentcore import ClarificationLedger, StepCounter, call_model, now, tool_set
+from aiapply.judge import make_reviewer
 from aiapply.evidence import load_profile
 from aiapply.postings import load_posting
 from aiapply.preparer.render import PAGE_LIMITS, Renderer, ReportLabRenderer
@@ -40,7 +46,7 @@ INSTRUCTIONS = """You are the Application Preparer in AI Apply, a job-search ass
 The Opportunity Scout handed you one saved job posting with a structured brief. Your goal is a tailored résumé and cover letter for that posting, queued as an unapproved draft package for the candidate's own review. Nothing is ever submitted to an employer.
 
 End with exactly one terminal action:
-- queue_for_review: queue one exact résumé version and one exact cover-letter version. The code accepts only versions that rendered successfully within the page limits: résumé 1-2 pages, cover letter 1 page.
+- queue_for_review: queue one exact résumé version and one exact cover-letter version. The code accepts only versions that rendered successfully within the page limits (résumé 1-2 pages, cover letter 1 page) and whose exact pair has a "clear" review from the independent claim reviewer.
 - return_to_scout: preparation uncovered a material eligibility gap that the Scout's brief missed or misjudged. Give the specific requirement and reason.
 - request_clarification: you cannot continue without asking the candidate a question.
 
@@ -50,8 +56,8 @@ Content rules:
 - Use only facts in records returned by get_candidate_evidence. Every résumé bullet and entry cites the versioned "ref" strings it relies on.
 - Never state or imply a credential, title, responsibility, or result that the cited evidence does not establish. For example, "contributed to" a team effort is not "led" it.
 - Do not include the candidate's name or contact details; they are added at render time.
-- Saving creates a new immutable version. A render applies only to the exact version rendered.
-- An independent reviewer will check claims later; valid references alone do not make a claim accurate.
+- Saving creates a new immutable version. A render and a review apply only to the exact versions they covered.
+- request_review sends an exact pair to an independent claim reviewer that checks each passage against the evidence and reports findings (blocking or advisory). Its findings are observations; you decide what, if anything, to change. A passing package still needs the candidate's approval.
 
 Each tool call takes a short "why". The session has a limited number of steps and a limited budget."""
 
@@ -71,12 +77,18 @@ class PreparerRun:
 
 @dataclass
 class SeededDraft:
-    """A draft placed in the workspace by a test or scenario, labelled TEST-SUPPLIED."""
+    """A draft placed in the workspace by a test or scenario, labelled TEST-SUPPLIED.
+
+    ``label`` and ``trace_note`` go to the trace only. The model sees only
+    ``model_label``, which must not reveal what was planted.
+    """
 
     document: str
     content: dict[str, Any]
     label: str = "TEST-SUPPLIED (planted by the test, not written by the model)"
     extra: dict[str, Any] = field(default_factory=dict)
+    model_label: str = "TEST-SUPPLIED starting draft"
+    trace_note: str = ""
 
 
 def _opening_message(world: PreparerWorld, seeded: list[dict[str, Any]]) -> str:
@@ -88,7 +100,7 @@ def _opening_message(world: PreparerWorld, seeded: list[dict[str, Any]]) -> str:
         "Scout brief: " + json.dumps(world.brief, ensure_ascii=False),
     ]
     for s in seeded:
-        lines.append(f"\nSEEDED DRAFT, {s['label']}: saved as {s['version']} (content_hash {s['content_hash']}). "
+        lines.append(f"\nSEEDED DRAFT, {s['model_label']}: saved as {s['version']} (content_hash {s['content_hash']}). "
                      "Use get_draft to read it.")
     lines.append("\nChoose your next action.")
     return "\n".join(lines)
@@ -110,6 +122,8 @@ def run_preparer(
     events: list[dict[str, Any]] | None = None,
     seeded_drafts: list[SeededDraft] | None = None,
     clarifications: ClarificationLedger | None = None,
+    session: str = "preparer-1",
+    tool_sets: dict[str, Any] | None = None,
 ) -> PreparerRun:
     profile = load_profile()
     if brief.get("profile_version") != profile.version:
@@ -121,19 +135,32 @@ def run_preparer(
     )
     if clarifications is not None:
         world.clarifications = clarifications
+    world.artifact_prefix = session
     steps = steps or StepCounter(max_steps)
     events = events if events is not None else []
+    tool_sets = tool_sets if tool_sets is not None else {}
+    selected_by = "LIVE model" if provider.mode == "live" else "SCRIPTED"
+    ts_id, ts_record = tool_set("preparer", INSTRUCTIONS, TOOL_DEFINITIONS)
+    tool_sets.setdefault(ts_id, ts_record)
+    world.reviewer = make_reviewer(provider=provider, budget=budget, steps=steps, events=events, profile=profile,
+                                   posting=world.posting, model=model, session=session)
 
     seeded = []
     for s in seeded_drafts or []:
         res = world.save(s.document, s.content, saved_by="TEST-SUPPLIED")
         if not res.ok:
             raise ValueError(f"seeded draft is invalid: {res.output}")
-        seeded.append({"label": s.label, "document": s.document, "version": res.output["saved"],
+        seeded.append({"label": s.label, "model_label": s.model_label, "trace_note": s.trace_note,
+                       "document": s.document, "version": res.output["saved"],
                        "content_hash": res.output["content_hash"], **s.extra})
-        events.append({"actor": "test setup (seeded)", "kind": "seeded_draft", **seeded[-1]})
+        events.append({"actor": "test setup (seeded)", "kind": "seeded_draft", "session": session, "at": now(),
+                       "artifacts": res.artifacts, **seeded[-1]})
 
-    input_items: list[dict[str, Any]] = [{"role": "user", "content": _opening_message(world, seeded)}]
+    opening = _opening_message(world, seeded)
+    input_items: list[dict[str, Any]] = [{"role": "user", "content": opening}]
+    events.append({"actor": "workflow", "kind": "model_input", "agent": "preparer", "session": session, "at": now(),
+                   "content": opening})
+    last_seen = len(events)
     trace: dict[str, Any] = {
         "agent": "preparer", "decision_point": DECISION_POINT,
         "mode": "LIVE model run" if provider.mode == "live" else SCRIPTED_MODE,
@@ -148,8 +175,12 @@ def run_preparer(
                               "changes_from_previous": d.changes_from_previous} for d in world.drafts.values()]
         trace["renders"] = [{"version": r.version, "content_hash": r.content_hash, "ok": r.ok, "measured_pages": r.pages,
                              "within_limit": r.within_limit, "error": r.error} for r in world.renders.values()]
-        events.append({"actor": "preparer", "kind": "stop" if status == "stopped" else "terminal",
-                       "status": status, "stop_reason": stop_reason, "detail": detail})
+        trace["reviews"] = [{"review_id": rv.review_id, "status": rv.status, "reviewed": rv.reviewed,
+                             "blocking": len(rv.blocking), "findings": len(rv.findings)} for rv in world.reviews]
+        trace["session"] = session
+        events.append({"actor": "preparer", "kind": "stop" if status == "stopped" else "terminal", "session": session,
+                       "at": now(), "status": status, "stop_reason": stop_reason, "detail": detail,
+                       "drafts_kept": sorted(world.drafts)})
         return PreparerRun(status, stop_reason, detail, result, trace, world, taken)
 
     consecutive_invalid = 0
@@ -185,11 +216,15 @@ def run_preparer(
         call, extra = calls[0], calls[1:]
         args = _safe_json(call.arguments)
         why = args.get("why") if isinstance(args, dict) else None
-        events.append({"actor": "preparer model", "kind": "tool_call", "agent_step": step, "tool": call.name,
-                       "arguments": args, "why": why, "cost": turn.cost})
+        events.append({"actor": "preparer model", "kind": "tool_call", "selected_by": selected_by, "session": session,
+                       "agent_step": step, "at": now(), "tool_set": ts_id, "preceding_event": last_seen,
+                       "tool": call.name, "arguments": args, "why": why, "response_id": getattr(response, "id", None),
+                       "cost": turn.cost})
         result = world.execute(call.name, call.arguments)
-        events.append({"actor": "deterministic tool", "kind": "observation", "agent": "preparer", "agent_step": step,
-                       "tool": call.name, "ok": result.ok, "result": result.output})
+        events.append({"actor": "deterministic tool", "kind": "observation", "agent": "preparer", "session": session,
+                       "agent_step": step, "at": now(), "tool": call.name, "ok": result.ok, "result": result.output,
+                       "artifacts": result.artifacts})
+        last_seen = len(events)
         record["model_action"] = {"tool": call.name, "arguments": args, "why": why}
         record["observation"] = result.output
         if extra:
@@ -199,6 +234,8 @@ def run_preparer(
         if result.terminal:
             payload = result.output.get("package") or result.output.get("return") or result.output.get("clarification")
             return finish(result.terminal, result.terminal, why or "", payload)
+        if result.stop:
+            return finish("stopped", result.stop, result.output.get("error", ""))
 
         consecutive_invalid = 0 if result.ok else consecutive_invalid + 1
         if consecutive_invalid >= MAX_CONSECUTIVE_INVALID:

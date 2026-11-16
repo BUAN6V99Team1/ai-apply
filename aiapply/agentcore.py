@@ -16,7 +16,10 @@ value that is missing stays ``None`` (unknown) rather than being set to zero.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any
 
 from aiapply.scout.budget import Budget, BudgetError, estimate_request
@@ -99,3 +102,17 @@ def call_model(provider: ModelProvider, budget: Budget, request: dict[str, Any])
         reasoning_tokens=getattr(out_details, "reasoning_tokens", None) if out_details is not None else None,
     )
     return ModelTurn(response, None, "", cost)
+
+
+def tool_set(agent: str, instructions: str, tools: list[dict[str, Any]] | None,
+             output_schema: dict[str, Any] | None = None) -> tuple[str, dict[str, Any]]:
+    """A stable ID for exactly what a model was offered: instructions + tool definitions (+ output schema)."""
+    body = json.dumps({"instructions": instructions, "tools": tools, "output_schema": output_schema},
+                      sort_keys=True, ensure_ascii=False)
+    digest = hashlib.sha256(body.encode("utf-8")).hexdigest()[:12]
+    return f"{agent}-{digest}", {"agent": agent, "tool_names": [t["name"] for t in tools or []], "sha256": digest,
+                                 "instructions": instructions, "definitions": tools, "output_schema": output_schema}
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")

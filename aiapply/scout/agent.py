@@ -26,7 +26,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from aiapply.agentcore import ClarificationLedger, StepCounter, call_model
+from aiapply.agentcore import ClarificationLedger, StepCounter, call_model, now, tool_set
 from aiapply.evidence import REPO_ROOT, load_profile
 from aiapply.postings import load_all_postings
 from aiapply.scout.budget import Budget
@@ -75,6 +75,7 @@ class ScoutSession:
     input_items: list[dict[str, Any]]
     trace: dict[str, Any]
     pending_terminal: list[dict[str, Any]] = field(default_factory=list)
+    last_seen_event: int | None = None  # index (1-based) of the latest observation/input event this agent saw
 
 
 @dataclass
@@ -163,6 +164,8 @@ def run_scout(
     events: list[dict[str, Any]] | None = None,
     run_id: str | None = None,
     clarifications: ClarificationLedger | None = None,
+    session_label: str = "scout-1",
+    tool_sets: dict[str, Any] | None = None,
 ) -> ScoutRun:
     """Run (or resume) the Scout until a terminal action or a stop.
 
@@ -184,6 +187,16 @@ def run_scout(
     world, input_items, trace = session.world, session.input_items, session.trace
     steps = steps or StepCounter(max_steps)
     events = events if events is not None else []
+    tool_sets = tool_sets if tool_sets is not None else {}
+    selected_by = "LIVE model" if provider.mode == "live" else "SCRIPTED"
+    ts_id, ts_record = tool_set("scout", INSTRUCTIONS, TOOL_DEFINITIONS)
+    tool_sets.setdefault(ts_id, ts_record)
+    new_input = input_items[-1]["content"] if input_items and input_items[-1].get("role") == "user" else None
+    if new_input is not None and (session.last_seen_event is None or incoming_observation):
+        seeded_here = bool(trace.get("seeded_observations")) and session.last_seen_event is None
+        events.append({"actor": "scenario (seeded)" if seeded_here else "workflow", "kind": "model_input",
+                       "agent": "scout", "session": session_label, "at": now(), "content": new_input})
+        session.last_seen_event = len(events)
 
     def finish(status: str, stop_reason: str, detail: str, result: dict[str, Any] | None = None) -> ScoutRun:
         trace["terminal"] = {"status": status, "stop_reason": stop_reason, "detail": detail}
@@ -191,8 +204,8 @@ def run_scout(
         trace["budget"] = budget.summary()
         if provider.mode != "live":
             trace["budget"]["note"] = "SCRIPTED: usage figures are placeholders from the test script; no API request was made and $0 was spent."
-        events.append({"actor": "scout", "kind": "stop" if status == "stopped" else "terminal",
-                       "status": status, "stop_reason": stop_reason, "detail": detail})
+        events.append({"actor": "scout", "kind": "stop" if status == "stopped" else "terminal", "session": session_label,
+                       "at": now(), "status": status, "stop_reason": stop_reason, "detail": detail})
         return ScoutRun(world.run_id, provider.mode, status, stop_reason, detail, result, trace, trace["budget"], session)
 
     consecutive_invalid = 0
@@ -241,11 +254,14 @@ def run_scout(
             why = json.loads(call.arguments).get("why")
         except (json.JSONDecodeError, AttributeError):
             why = None
-        events.append({"actor": "scout model", "kind": "tool_call", "agent_step": step, "tool": call.name,
-                       "arguments": _safe_json(call.arguments), "why": why, "cost": turn.cost})
+        events.append({"actor": "scout model", "kind": "tool_call", "selected_by": selected_by, "session": session_label,
+                       "agent_step": step, "at": now(), "tool_set": ts_id, "preceding_event": session.last_seen_event,
+                       "tool": call.name, "arguments": _safe_json(call.arguments), "why": why,
+                       "response_id": getattr(response, "id", None), "cost": turn.cost})
         result = world.execute(call.name, call.arguments)
-        events.append({"actor": "deterministic tool", "kind": "observation", "agent": "scout", "agent_step": step,
-                       "tool": call.name, "ok": result.ok, "result": result.output})
+        events.append({"actor": "deterministic tool", "kind": "observation", "agent": "scout", "session": session_label,
+                       "agent_step": step, "at": now(), "tool": call.name, "ok": result.ok, "result": result.output})
+        session.last_seen_event = len(events)
         record["model_action"] = {"tool": call.name, "arguments": _safe_json(call.arguments), "why": why}
         record["observation"] = result.output
         if extra:

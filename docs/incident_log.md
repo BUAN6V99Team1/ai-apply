@@ -52,3 +52,15 @@ Course requirement: the final project needs at least four genuine **induced** en
 - Diagnosis: The M1b Scout instructions now explain that "the Application Preparer may return the posting", so a substring check cannot tell the agents apart. The runtime separation was correct. The workflow trace's `actor` fields and `ScriptedProvider`'s per-step `agent` check (which uses the first 80 characters) were unaffected. The same session also found that the Scout's brief still said `"for": "Application Preparer (not implemented in M1a)"`.
 - What changed: The tests now classify requests by the instructions' opening line (`startswith("You are the Application Preparer")`). The stale `for` text in `aiapply/scout/tools.py` was corrected.
 - How the change was verified: `python -m unittest discover -s tests -t .` gave `Ran 87 tests … OK`. In a later mutation check, disabling delivery of the return observation to the Scout made `test_return_reaches_scout_which_chooses_next` fail, which shows the corrected test checks the Scout's actual input.
+
+### INC-004: Mutation experiment showed no test caught an ignored judge stop signal
+- Date: 2026-11-16
+- Milestone: M2
+- Discovered or induced: **Induced.** This was a deliberate fault injection (mutation testing) to check whether the M2 tests can detect broken safeguards. It is recorded as an experiment that found a weakness, not as a confirmation of an existing safeguard.
+- Action taken: Six one-line mutations, each applied in isolation and then restored: the release gate ignores the judge, the quote check is off, the excerpt check is off, the Preparer loop ignores `ToolResult.stop`, the judge takes no step, and review binding ignores content hashes. Ran `tests.test_judge`, `tests.test_preparer`, and `tests.test_workflow` after each one.
+- Expected result: every mutation makes at least one test fail.
+- Actual result: five were caught. **"Preparer loop ignores `ToolResult.stop`" was not caught.**
+- What the system showed: `== stop flag ignored: NOT CAUGHT []`. In each existing test, the run still ended with the same `stop_reason`, because the *next* request was independently refused (budget or step limit) or the script ran out (`provider_error`).
+- Diagnosis: The tests checked the final stop reason, not that the loop stopped *immediately*. Real consequence: after a judge call fails with uncertain cost, an ignored stop would send another paid request, which breaks the "stop on uncertain spend" rule.
+- What changed: `tests/test_judge.py::test_judge_provider_error_is_uncertain_and_stops_immediately` now leaves an extra scripted Preparer step available. It asserts that exactly 2 requests were sent (Preparer + judge) and that the stop event directly follows the failed review's observation. No product code changed; the safeguard itself (`if result.stop:` in `run_preparer`) was already correct.
+- How the change was verified: rerunning the same mutation gave `== stop flag ignored: CAUGHT ['FAIL: test_judge_provider_error_is_uncertain_and_stops_immediately']`, and the unmutated suite passes.

@@ -48,3 +48,21 @@ Add these in a new trace format version, and leave existing traces unchanged:
 - `artifact` paths, relative to the run directory, on `save_*`, `render_draft`, and `queue_for_review` events.
 - A distinct `renderer` actor, or a `measurement` sub-record, for page counts.
 - Scout seeded observations as timeline events.
+
+## `aiapply-workflow-trace-v2` (M2): what new traces support
+
+Example: `evidence/workflow/SCRIPTED-m2-planted-claim-0388-wf-20261116T022123Z-061467/`. Historical v1 traces are unchanged. A replay must show the fields below as **"not recorded (v1)"** for them, not invent values.
+
+| Requirement | v2 support |
+|---|---|
+| Preceding observation | Every `tool_call` has `preceding_event`: the `seq` of the latest `model_input` or `observation` that the same agent `session` had seen. `model_input` events store the exact opening text and any incoming workflow message, such as a Preparer return. |
+| Tools offered | `tool_call.tool_set` is an ID into `tool_sets.json`, stored once per run. It holds the instructions, the full tool definitions, and the judge's output schema; `trace.tool_sets` holds the summary. |
+| Selected tool and arguments | `tool_call.tool`, `arguments`, `why`, `response_id`, `at`. |
+| Result | `observation.result` and `ok`, with `artifacts` (paths relative to the run directory). |
+| Next action or stop | The next `tool_call` in the same session, or `terminal` and `stop` events. Stop events list `drafts_kept`. |
+| Who decided | `selected_by`: `LIVE model` or `SCRIPTED` on `tool_call`, and `LIVE model` or `SCRIPTED judge output` on `review`. Seeded inputs have actor `scenario (seeded)` or `test setup (seeded)`. Deterministic results have actor `deterministic tool`. Code checks on judge output are in `review.code_validation`. |
+| Renderer measurements | Inside `render_draft` observations (`renderer`, `measured_pages`, `within_limit`, `artifacts` → PDF). |
+| Judge cycle | `judge_cycles`, derived by code and labelled as such. Each entry links the reviewed versions, the findings (excerpt, `evidence_ref`, `source_quote`), the Preparer's next action, the saved revisions with removed and added text and artifact paths, the recheck review, and the queued versions. |
+| Reconstruct inputs | `input_snapshot`: profile path and version, posting paths with text hashes, scenario path and hash, and code commit (with `+uncommitted-changes` if the tree was dirty). No prompts or documents are duplicated per step. |
+
+Remaining gaps: `review` events do not store the judge's full input, which is reconstructible from `input_snapshot` plus the reviewed draft artifacts. `cost.cached_input_tokens` depends on what the API supplies.

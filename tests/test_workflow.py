@@ -60,12 +60,14 @@ class TestStrongFitEndToEnd(unittest.TestCase):
     def test_agents_keep_separate_histories(self):
         scout_reqs = [r for r in self.provider.requests if r["instructions"].startswith("You are the Opportunity Scout")]
         prep_reqs = [r for r in self.provider.requests if r["instructions"].startswith("You are the Application Preparer")]
-        self.assertEqual((len(scout_reqs), len(prep_reqs)), (4, 7))
+        self.assertEqual((len(scout_reqs), len(prep_reqs)), (4, 8))
+        judge_reqs = [r for r in self.provider.requests if r["instructions"].startswith("You are the independent claim reviewer")]
+        self.assertEqual(len(judge_reqs), 1)
         self.assertNotIn("search_postings", json.dumps(prep_reqs[0]["input"]))
 
     def test_shared_ledger_and_new_cost_fields(self):
         b = self.wr.trace["budget"]
-        self.assertEqual(b["requests_sent"], 11)
+        self.assertEqual(b["requests_sent"], 13)  # 4 Scout + 8 Preparer + 1 judge, one shared ledger
         cost = next(e for e in self.wr.trace["timeline"] if e["kind"] == "tool_call")["cost"]
         self.assertEqual((cost["requested_model"], cost["api_reported_model"]), ("gpt-5.4-mini", "scripted"))
         self.assertEqual(cost["cached_input_tokens"], 0)
