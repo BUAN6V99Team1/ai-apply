@@ -426,11 +426,55 @@ class PreparerWorld:
             problems.append("read the posting with read_posting before queuing")
         if problems:
             return _error("queue_for_review was not accepted; the run continues", problems)
-        manifest = write_package(self, resume_version, cover_letter_version, note, clearing)
+        identity = self.posting.posting_id
+        if self.store is not None:
+            existing = self.store.queue_entry(identity)
+            if existing:
+                self._emit({"actor": "database lookup", "kind": "queue_lookup", "posting_id": identity, "existing": existing})
+                return _error("queue_for_review was not accepted: this job already has a queued package",
+                              [f"queued by run {existing['run_id']} at {existing['queued_at']}: {existing['package_dir']}"])
+        availability = None  # release-time availability check for job-board postings (added with aiapply/sources/availability.py)
+        manifest = write_package(self, resume_version, cover_letter_version, note, clearing, availability)
+        if self.store is not None:
+            refusal = self._register(identity, resume_version, cover_letter_version, availability)
+            if refusal is not None:
+                return refusal
         files = ("manifest.json", "resume.pdf", "cover_letter.pdf", "resume.json", "cover_letter.json",
                  "evidence_brief.md", "posting.md")
         return ToolResult(True, {"accepted": True, "package": manifest}, terminal="queued",
                           artifacts=[self.rel(f"package/{f}") for f in files])
+
+    def _emit(self, event: dict[str, Any]) -> None:
+        if self.emit is not None:
+            self.emit(event)
+
+    def _set_aside(self, why: str) -> str:
+        """Move a written-but-unregistered package out of the way and label it, so nobody mistakes it for queued."""
+        import time
+        target = self.out_dir / f"package-NOT-QUEUED-{int(time.time() * 1000)}"
+        self.package_dir.rename(target)
+        (target / "NOT_QUEUED.txt").write_text(why + "\n", encoding="utf-8", newline="\n")
+        self.package_dir = None
+        return self.rel(target.name)
+
+    def _register(self, identity: str, resume_version: str, letter_version: str, availability: Any) -> ToolResult | None:
+        try:
+            status, entry = self.store.try_queue(identity, run_id=self.workflow_run_id, package_dir=self.package_dir,
+                                                 resume_version=resume_version, cover_letter_version=letter_version,
+                                                 availability=availability)
+        except Exception as exc:  # failed database write: the job must not look prepared
+            moved = self._set_aside(f"The job history write failed ({type(exc).__name__}: {exc}); this package was NOT queued.")
+            self._emit({"actor": "database write", "kind": "queue_write_failed", "posting_id": identity,
+                        "error": f"{type(exc).__name__}: {exc}", "package_set_aside": moved})
+            return _error("queue_for_review failed: the job history could not record the package, so it was not queued",
+                          [f"package set aside at {moved}"])
+        self._emit({"actor": "database write", "kind": "queue_write", "posting_id": identity, "result": status,
+                    "entry": entry})
+        if status == "duplicate":
+            moved = self._set_aside(f"Another attempt queued this job first: {entry['package_dir']} (run {entry['run_id']}).")
+            return _error("queue_for_review was not accepted: another attempt queued this job first",
+                          [f"existing package: {entry['package_dir']} (run {entry['run_id']}); this attempt's package was set aside at {moved}"])
+        return None
 
     def _tool_return_to_scout(self, reason: str, gap_requirement: str, evidence_refs: list) -> ToolResult:
         problems = [] if reason.strip() and gap_requirement.strip() else ["reason and gap_requirement must not be blank"]
@@ -448,6 +492,9 @@ class PreparerWorld:
             return _error("the one optional clarification allowed in this workflow run has already been used; decide with the available evidence")
         payload = {"posting_id": self.posting.posting_id, "question": question,
                    "blocking_requirement": blocking_requirement}
+        if self.store is not None:
+            self.store.set_state(self.posting.posting_id, "clarification_requested", question, self.workflow_run_id,
+                                 {"asked_by": "preparer", "blocking_requirement": blocking_requirement})
         return ToolResult(True, {"accepted": True, "clarification": payload}, terminal="clarification_requested")
 
 
@@ -472,10 +519,16 @@ def _refs_in(document: str, content: dict[str, Any]) -> list[str]:
 
 
 def write_package(world: PreparerWorld, resume_version: str, letter_version: str, note: str,
-                  clearing: Any = None) -> dict[str, Any]:
-    """Write the human-review package for the exact qualifying versions. Returns the manifest."""
-    pkg = world.out_dir / "package"
-    pkg.mkdir(parents=True, exist_ok=True)
+                  clearing: Any = None, availability: Any = None) -> dict[str, Any]:
+    """Write the human-review package for the exact qualifying versions. Returns the manifest.
+
+    Files are written to a temporary directory that is renamed to ``package/`` only when
+    complete, so an interrupted write never leaves a partial package under the final name.
+    """
+    import uuid
+    final = world.out_dir / "package"
+    pkg = world.out_dir / f".package-tmp-{uuid.uuid4().hex[:8]}"
+    pkg.mkdir(parents=True, exist_ok=False)
     posting = world.posting
     docs: dict[str, Any] = {}
     for document, version in (("resume", resume_version), ("cover_letter", letter_version)):
@@ -554,7 +607,10 @@ def write_package(world: PreparerWorld, resume_version: str, letter_version: str
         "evidence_brief": "evidence_brief.md",
         "preparer_note": note,
     }
+    if availability is not None:
+        manifest["availability"] = availability
     (pkg / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-    world.package_dir = pkg
+    pkg.rename(final)  # atomic on one filesystem: the package appears complete or not at all
+    world.package_dir = final
     # Portable: relative to the workflow run directory, so it resolves under runs/ or evidence/.
     return {**manifest, "package_dir": world.rel("package")}

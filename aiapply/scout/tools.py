@@ -154,6 +154,7 @@ class ScoutWorld:
     clarifications: ClarificationLedger = field(default_factory=ClarificationLedger)
     sources: Any = None  # aiapply.sources.registry.SourceRegistry for job-board employers
     emit: Any = None  # callable(event) used to record provider responses and database lookups in the trace
+    store: Any = None  # aiapply.history.HistoryStore: persistent job history across runs
 
     def _emit(self, event: dict[str, Any]) -> None:
         if self.emit is not None:
@@ -164,7 +165,31 @@ class ScoutWorld:
         return sp.source_block() if sp is not None else None
 
     def prior_entries(self, posting_id: str) -> list[dict[str, Any]]:
-        return list(self.history.get(posting_id, []))
+        """Scenario history plus the persistent disposition (mere discovery does not count)."""
+        entries = list(self.history.get(posting_id, []))
+        if self.store is not None:
+            job = self.store.job(posting_id)
+            if job and job["state"] != "discovered":
+                entries.append({"date": job["state_at"], "action": job["state"], "note": job["state_reason"],
+                                "recorded_in": "job history database"})
+        return entries
+
+    def _meta(self, posting_id: str) -> dict[str, Any]:
+        sp = self.sources.postings.get(posting_id) if self.sources is not None else None
+        if sp is not None:
+            return {"provider": sp.provider, "board": sp.board, "source_posting_id": sp.source_posting_id,
+                    "employer": sp.employer, "title": sp.title, "location": sp.location,
+                    "posting_url": sp.posting_url, "application_url": sp.application_url}
+        p = self.postings[posting_id]
+        return {"provider": "synthetic", "board": "data/jobs", "source_posting_id": posting_id, "employer": p.employer,
+                "title": p.title, "location": p.location}
+
+    def _record(self, posting_id: str, state: str, reason: str, detail: dict[str, Any] | None = None) -> None:
+        if self.store is None:
+            return
+        ok = self.store.set_state(posting_id, state, reason, self.run_id, detail)
+        self._emit({"actor": "database write", "kind": "history_write", "posting_id": posting_id, "state": state,
+                    "accepted": ok, "db": self.store.path})
 
     # --- dispatch ----------------------------------------------------------
 
@@ -213,6 +238,16 @@ class ScoutWorld:
             for sp in fetch.postings:
                 self.postings[sp.identity] = to_posting(sp)
             board_note = {"source": fetch.provider, "board": fetch.board, "board_posting_count": len(fetch.postings)}
+        if self.store is not None:
+            seen = [p for p in self.postings.values() if p.employer == match]
+            renamed = {}
+            for p in seen:
+                r = self.store.upsert_seen(p.posting_id, self._meta(p.posting_id), self.run_id)
+                if r["renamed_from"]:
+                    renamed[p.posting_id] = r["renamed_from"]
+            self._emit({"actor": "database lookup", "kind": "history_lookup", "employer": match,
+                        "postings_recorded_as_seen": len(seen), "renamed_since_last_seen": renamed,
+                        "dispositions": {p.posting_id: (self.store.job(p.posting_id) or {}).get("state") for p in seen}})
         words = [w.casefold() for w in keywords.split() if w.strip()]
         candidates = [p for p in sorted(self.postings.values(), key=lambda p: p.posting_id) if p.employer == match
                       and (not words or any(w in p.title.casefold() for w in words))]
@@ -258,7 +293,12 @@ class ScoutWorld:
         if posting_id not in self.postings:
             return _error(f"no saved posting {posting_id!r}")
         entries = self.prior_entries(posting_id)
-        return ToolResult(True, {"posting_id": posting_id, "previously_reviewed": bool(entries), "entries": entries})
+        out: dict[str, Any] = {"posting_id": posting_id, "previously_reviewed": bool(entries), "entries": entries}
+        if self.store is not None:
+            out["database"] = self.store.history(posting_id)
+            self._emit({"actor": "database lookup", "kind": "history_lookup", "posting_id": posting_id,
+                        "state": out["database"]["state"], "queue_entry": bool(out["database"]["queue_entry"])})
+        return ToolResult(True, out)
 
     # --- terminal actions ----------------------------------------------------
 
@@ -290,6 +330,13 @@ class ScoutWorld:
             problems.append("recommendation_reason must not be blank")
         if any(e.get("action") == "handoff" for e in self.history.get(posting_id, [])):
             problems.append(f"posting {posting_id} was already handed off (see check_history for when and what happened)")
+        if self.store is not None:
+            from aiapply.history import SUPPRESSING
+            job = self.store.job(posting_id)
+            if job and job["state"] in SUPPRESSING:
+                q = self.store.queue_entry(posting_id)
+                problems.append(f"posting {posting_id} is already {job['state']} in the job history ({job['state_reason']})"
+                                + (f"; existing package: {q['package_dir']}" if q else ""))
         if problems:
             return _rejected_action("handoff_to_preparer", problems)
         posting = self.postings[posting_id]
@@ -308,6 +355,7 @@ class ScoutWorld:
         source = self.source_of(posting_id)
         if source:
             brief["source"] = source
+        self._record(posting_id, "handed_off", recommendation_reason)
         return ToolResult(True, {"accepted": True, "brief": brief}, terminal="handoff")
 
     def _tool_record_rejection(self, posting_id: str, requirements: list, reason: str) -> ToolResult:
@@ -317,6 +365,7 @@ class ScoutWorld:
         if problems:
             return _rejected_action("record_rejection", problems)
         record = {"posting_id": posting_id, "profile_version": self.profile.version, "requirements": requirements, "reason": reason}
+        self._record(posting_id, "rejected", reason)
         return ToolResult(True, {"accepted": True, "rejection": record}, terminal="rejected")
 
     def _tool_request_clarification(self, posting_id: str, question: str, blocking_requirement: str, requirements: list) -> ToolResult:
@@ -333,6 +382,7 @@ class ScoutWorld:
             "posting_id": posting_id, "profile_version": self.profile.version, "question": question,
             "blocking_requirement": blocking_requirement, "requirements": requirements,
         }
+        self._record(posting_id, "clarification_requested", question)
         return ToolResult(True, {"accepted": True, "clarification": record}, terminal="clarification_requested")
 
 

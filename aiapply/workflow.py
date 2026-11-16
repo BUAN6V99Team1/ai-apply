@@ -240,6 +240,9 @@ def run_workflow(
                 {"date": scenario["as_of"], "action": "returned_by_preparer", "note": ret["reason"],
                  "gap_requirement": ret["gap_requirement"]})
             events.append({"actor": "workflow", "kind": "return", "at": now(), "from": "preparer", "to": "scout", "return": ret})
+            if store is not None:
+                store.set_state(ret["posting_id"], "returned_by_preparer", ret["reason"], run_id,
+                                {"gap_requirement": ret["gap_requirement"]})
             observation = ("RETURNED BY PREPARER. This is a workflow event; you did not choose it. The Application Preparer "
                            f"returned posting {ret['posting_id']} with this reason: {json.dumps(ret, ensure_ascii=False)}\n"
                            "Choose your next action.")
@@ -303,6 +306,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-usd", type=float, default=LIVE_WORKFLOW_CAP_USD)
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--allow-rerun", action="store_true")
+    parser.add_argument("--db", default=None, help="job history SQLite path (default: $AIAPPLY_DB or runs/history.sqlite3; ':memory:' for a throwaway run)")
+    parser.add_argument("--allow-network", action="store_true", help="fetch configured LIVE job boards (read-only public endpoints)")
     args = parser.parse_args(argv)
 
     scenario = load_scenario(args.scenario)
@@ -331,7 +336,10 @@ def main(argv: list[str] | None = None) -> int:
     else:
         provider = ScriptedProvider(json.loads(args.scripted.read_text(encoding="utf-8")))
 
-    run = run_workflow(scenario, provider, budget, out_dir=args.out, model=args.model)
+    from aiapply.history import HistoryStore, default_db_path
+    store = HistoryStore(args.db or default_db_path())
+    run = run_workflow(scenario, provider, budget, out_dir=args.out, model=args.model, store=store,
+                       allow_network=args.allow_network)
     print(f"mode: {run.trace['mode']}")
     print(f"outcome: {run.status} by {run.agent} (stop_reason={run.stop_reason}); handoffs={run.handoffs}, returns={run.returns}")
     for e in run.trace["timeline"]:
@@ -350,6 +358,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print("spend: $0 (scripted; no API request made)")
     rel = run.out_dir.relative_to(REPO_ROOT) if run.out_dir.is_relative_to(REPO_ROOT) else run.out_dir
+    print(f"job history: {store.path}")
     print(f"output: {rel} (trace.json{', package/' if (run.out_dir / 'preparer-1' / 'package').exists() else ''})")
     return 0
 
