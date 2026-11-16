@@ -34,7 +34,7 @@ What was built in M0 and still works:
 ```powershell
 .venv\Scripts\python -m streamlit run streamlit_app.py
 ```
-Then open http://localhost:8501. On Linux, use `.venv/bin/python -m streamlit run streamlit_app.py`.
+Then open http://localhost:8501 (add `--server.address 127.0.0.1` to keep it local-only). On Linux, use `.venv/bin/python -m streamlit run streamlit_app.py`.
 
 The app (`streamlit_app.py`) reads only the curated runs in `aiapply/replay.py::CATALOG` through a small read-only adapter.
 - Each fact comes from the recorded trace or a tracked artifact under `evidence/`; there is no second, hand-written trace.
@@ -65,14 +65,18 @@ The app (`streamlit_app.py`) reads only the curated runs in `aiapply/replay.py::
 5. Sidebar → **Job-board check**.
 
 **Verified:**
-- *In a real browser* (headless Chrome against the local server at http://localhost:8501, screenshots inspected, at 1400 px and 600 px widths):
-  - the Review queue, Demo A at #27, Demo B at #12, Demo C at #14, and the Job-board check;
-  - the layout stacks cleanly at 600 px;
-  - the developer toolbar is hidden.
-- *Only in Streamlit's test harness* (`tests/test_ui_replay.py`):
-  - clicking the sidebar demo buttons and the key-moment buttons;
-  - toggling the PDF text preview;
-  - that browsing loads no OpenAI SDK, judge, provider, or history code, changes no evidence file, and creates no database.
+- *Clicked and downloaded in a real browser* (Playwright 1.65 driving installed Chrome against the local server at http://127.0.0.1:8501, using only visible controls; one-off tooling kept outside the app's dependencies; 36/36 desktop checks and 5/5 phone checks, 2026-11-16):
+  - **Review queue:**
+    - Selecting the M2 package shows judge CLEAR for exactly resume-v2 + cover_letter-v1, awaiting human approval.
+    - The résumé text preview opens.
+    - The downloaded résumé's SHA-256 matches the tracked M2 file.
+    - Switching to the M1b package shows "queued before the judge existed", and its download matches the tracked M1b file, a different file.
+  - **Demo B** (sidebar button) opens at #12. The four sections, the SEEDED and LIVE sentences, the evidence naming the inbound operations manager, and the #19 recheck are visible, and "What the judge missed" opens.
+  - **Demo A:** the #25 refusal, #27 `read_posting`, and #29 re-queue key moments work, and the same-versions table is shown.
+  - **Demo C:** stepping through #4, #12, #14, and #16 keeps the SCRIPTED label visible, with 3 pages becoming 1 page.
+  - **Job-board check:** the generic page's HTTP 200, the posting endpoint's 404, and CLOSED are shown.
+  - **Phone profile (Pixel 5, touch):** the navigation starts collapsed; » opens it and « closes it; a job can be selected by tapping; a sidebar demo button opens Demo B.
+- *In Streamlit's test harness* (`tests/test_ui_replay.py`): browsing loads no OpenAI SDK, judge, provider, or history code, changes no evidence file, and creates no database. The decision-to-event mapping and artifact resolution are unit-tested.
 
 **Known display and portability issues:**
 - The PDF preview shows extracted text per page; download the PDF for the layout. The `st.pdf` viewer component did not finish rendering in headless Chrome, so it is not used.
