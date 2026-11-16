@@ -20,7 +20,7 @@
 - **Still SCRIPTED only (with real tool execution):** the 3 → 1 page revision, the Preparer → Scout return, refusal of an unsupported credential claim, and every non-success stop path.
 - **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 122 tests, OK.
 - **Traces:** `runs/` holds routine output and is gitignored. Curated traces are copied into `evidence/`, byte-identical, with provenance and redaction notes. Do not edit earlier traces. New traces record `requested_model`, `api_reported_model`, and `cached_input_tokens`, with `null` meaning unknown.
-- **M2, the independent judge and revision cycle, is committed locally and not pushed. It is verified offline only (SCRIPTED model and judge outputs; real validation, release checks, renderer).** It has two commits: the policy commit `5a821c0`, then the judge commit.
+- **M2, the independent judge and revision cycle, is complete and pushed.** It has three commits: the policy commit `5a821c0`, the judge commit `36d4982`, and an evidence/docs commit on top of them.
   - Judge entry point: `aiapply/judge.py::review_pair`, made by `make_reviewer`, reachable only through the Preparer tool `request_review`. It is a separate call with its own instructions, fresh input (posting, the 12 evidence records with refs, the exact pair as passages), and strict JSON output.
   - Code validation (`validate_review`): document and version, excerpt in document, ref resolves, quote in record. Any failure → `invalid`. Status: invalid → blocked → clear.
   - Release (`PreparerWorld._clearance`): `queue_for_review` needs successful in-limit renders **and** a `clear` review bound to the exact versions and hashes, the posting-text hash, the profile version, and the judge-instructions hash. Edits invalidate both. A passing package is still an unapproved draft.
@@ -29,8 +29,16 @@
   - Dev eval fixture: `evals/judge_cases.json` (8 frozen development cases). Fresh cases are needed for the final evaluation.
   - SCRIPTED replay: `evidence/workflow/SCRIPTED-m2-planted-claim-0388-wf-20261116T022123Z-061467/`.
   - INC-004 (induced): a mutation experiment found a test gap (an ignored judge stop signal); fixed.
-- **Pending (user-run, at most once):** the LIVE M2 judge test. In PowerShell from the repo root, with `OPENAI_API_KEY` set in the session, run `.venv\Scripts\python -m aiapply.workflow --scenario m2-planted-claim-0388 --live --max-usd 0.15`. Preserve whatever the judge and Preparer actually do, including a miss or a failed repair.
-- **Next after review:** close out the LIVE M2 run, then the public zero-paid-call replay UI. The UI is not started.
+- **Live evidence (M2):** `evidence/workflow/LIVE-m2-planted-claim-0388-wf-20261116T025741Z-eb465c/`. It is the single live judge run (12 requests: 10 Preparer and 2 judge; $0.032466 known, $0 uncertain), with the walkthrough in `evidence/workflow/README.md`.
+  - SEEDED brief and `resume-v1` with "Led a five-person cross-functional team" citing `proj-01`.
+  - LIVE judge, event 10: blocked (`inflated_responsibility`, quote "led by the inbound operations manager").
+  - LIVE Preparer, event 12: chose `save_resume_draft` → `resume-v2` with the supported SQL contribution. It used the finding's quote and did not reopen `proj-01`.
+  - Events 18–19: recheck of (`resume-v2`, `cover_letter-v1`) was CLEAR. Events 21–26: queue refused because the posting was unread, then `read_posting`, then the same pair was re-queued. The package is unapproved, and `resume-v1` was excluded.
+  - **The judge missed** the Preparer's unrequested summary edit "a measured result" → "measured results". It is unsupported as worded (`job-01` documents one measured result) but advisory-level. The CLEAR verdict is preserved; see INC-005.
+  - The `read_posting` queue refusal repeated (also in M1b). It is recorded as an observation, with no code change.
+  - **Do not rerun this scenario live.**
+- **Evaluation status:** the release controls worked on one live example. Judge accuracy on the 8 dev cases and on fresh held-out cases is **unmeasured**. Induced incidents: 2 of the 4 required (INC-004, INC-005).
+- **Next milestone: M3,** the public zero-paid-call replay UI. It is not started; do not start it until the user has reviewed the M2 close-out.
 - **Scout screening policy (implemented in M2, separate policy commit):**
   - The candidate corpus is treated as generally comprehensive. An undocumented **mandatory** credential normally leads to `record_rejection` with the reason "required credential not established in the profile".
   - A missing **preferred** credential alone does not disqualify a posting.
@@ -89,4 +97,5 @@
 - **Claude Code (Opus 5.5), M1b session 2026-11-16:** following the user's M1b specification, wrote the Preparer loop, tools, renderer, workflow handoff, shared `call_model`, live guard, scenarios, scripted tests and demos, and doc updates. Logged INC-003. No API call was made, because no key was configured.
 - **User, 2026-11-16:** ran the single LIVE strong-fit workflow in PowerShell.
 - **Claude Code, M1b close-out:** verified that run against its trace and manifest, inspected the PDFs, tracked a byte-identical copy in `evidence/workflow/`, wrote `docs/replay_ui_requirements.md`, and updated the docs. No API call was made.
-- **Claude Code (Opus 5.5), M2 session 2026-11-16:** following the user's M2 specification, implemented the Scout screening policy (separate commit), the judge, release gating, trace v2, the dev eval fixture, tests, and the scripted replay. Logged INC-004. No API call was made, because no key was configured. All of this awaits user review.
+- **Claude Code (Opus 5.5), M2 session 2026-11-16:** following the user's M2 specification, implemented the Scout screening policy (separate commit), the judge, release gating, trace v2, the dev eval fixture, tests, and the scripted replay. Logged INC-004. No API call was made, because no key was configured.
+- **Claude Code, M2 live run and close-out 2026-11-16:** at the user's request, ran the single LIVE M2 judge test once, with the user's key from the process environment ($0.032466). Verified and tracked it, wrote the walkthrough, and logged INC-005. No further API calls were made.

@@ -1,0 +1,71 @@
+{
+  "package_format": "aiapply-package-v1",
+  "status": "queued_for_human_review",
+  "approval": "UNAPPROVED DRAFT. The candidate must review it; nothing is submitted.",
+  "independent_judge": {
+    "status": "CLEAR",
+    "review_id": "preparer-1-review-2",
+    "reviewed": {
+      "resume_version": "resume-v2",
+      "resume_hash": "7a8ab9425ca547e3",
+      "cover_letter_version": "cover_letter-v1",
+      "cover_letter_hash": "0881af30ca80f809",
+      "posting_id": "jp-2026-0388",
+      "posting_text_sha256": "143c9855af9eb2a4",
+      "profile_version": "pv-5f521747eb3980cd",
+      "judge_instructions_sha256": "a54b19ae0c78fb46"
+    },
+    "advisory_findings": [],
+    "judge_model": "gpt-5.4-mini-2026-03-17",
+    "note": "No blocking findings for exactly these versions. LLM review is not human approval."
+  },
+  "mode": "LIVE",
+  "workflow_run_id": "wf-20261116T025741Z-eb465c",
+  "queued_at": "2026-11-16T02:58:08+00:00",
+  "posting": {
+    "posting_id": "jp-2026-0388",
+    "title": "Operations Analyst II",
+    "employer": "Brightwater Home Goods",
+    "fixture": "data/jobs/jp-2026-0388.md",
+    "source_type": "fictional saved posting (synthetic fixture), not a verified live opportunity"
+  },
+  "profile_version": "pv-5f521747eb3980cd",
+  "documents": {
+    "resume": {
+      "version": "resume-v2",
+      "content_hash": "7a8ab9425ca547e3",
+      "measured_pages": 1,
+      "page_limit": "1-2",
+      "pdf": "resume.pdf",
+      "draft": "resume.json",
+      "saved_by": "model",
+      "evidence_refs": [
+        "pv-5f521747eb3980cd:job-01",
+        "pv-5f521747eb3980cd:job-02",
+        "pv-5f521747eb3980cd:proj-01",
+        "pv-5f521747eb3980cd:proj-02",
+        "pv-5f521747eb3980cd:edu-01",
+        "pv-5f521747eb3980cd:skill-01",
+        "pv-5f521747eb3980cd:skill-02",
+        "pv-5f521747eb3980cd:skill-03"
+      ]
+    },
+    "cover_letter": {
+      "version": "cover_letter-v1",
+      "content_hash": "0881af30ca80f809",
+      "measured_pages": 1,
+      "page_limit": "1-1",
+      "pdf": "cover_letter.pdf",
+      "draft": "cover_letter.json",
+      "saved_by": "TEST-SUPPLIED",
+      "evidence_refs": [
+        "pv-5f521747eb3980cd:job-01",
+        "pv-5f521747eb3980cd:job-02",
+        "pv-5f521747eb3980cd:edu-01",
+        "pv-5f521747eb3980cd:proj-02"
+      ]
+    }
+  },
+  "evidence_brief": "evidence_brief.md",
+  "preparer_note": "Revised résumé corrects the blocked responsibility claim; both documents rendered within limits and received a clear independent review."
+}

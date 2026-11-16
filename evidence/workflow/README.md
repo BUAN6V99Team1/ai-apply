@@ -86,3 +86,52 @@ Reproduce with `python -m aiapply.workflow --scenario m2-planted-claim-0388 --sc
 - **REAL:** code validation of the judge output (the excerpt is in `resume-v1`, the quote is in `proj-01`), the release refusal, version and hash binding, the renderer, and page counts. `resume-v1`, `resume-v2`, and `cover_letter-v1` each measured 1 page.
 - **Trace format v2:** `tool_sets.json`, `preceding_event`, `selected_by`, `artifacts`, `input_snapshot`, and a code-derived `judge_cycles`. `input_snapshot.code_commit` reads `5a821c0…+uncommitted-changes` because the run was made before the M2 judge commit existed.
 - **Package:** `preparer-1/package/` holds `resume-v2` and `cover_letter-v1`. The manifest shows the judge as CLEAR and the status as UNAPPROVED DRAFT.
+
+## LIVE: `LIVE-m2-planted-claim-0388-wf-20261116T025741Z-eb465c/` (M2 judge → revision → recheck)
+
+- **Provenance:** a single live run by Claude Code on 2026-11-16 at 02:57:41 UTC, with the user's key from the process environment:
+  `.\.venv\Scripts\python.exe -m aiapply.workflow --scenario m2-planted-claim-0388 --live --max-usd 0.15`
+  - Before the run, `main` was at `36d4982` with a clean tree and no LIVE trace for this scenario existed.
+  - `input_snapshot.code_commit` is `36d498239dd4698c1e425f464ad7445aa3b84db7`, with no uncommitted changes.
+- **Copy:** the whole run directory, byte-identical (`diff -r` clean), with nothing redacted. The original is kept, ignored, under `runs/workflow/live/`. SHA-256 of `trace.json`: `b6bcdca8f8ac035be939dbcc9cdef0b7360d61e68b017d3b7c08319a11012a34`.
+- **Links checked from this tracked location:** all 12 `artifacts` paths, both `tool_set` IDs (in `tool_sets.json`), every `preceding_event`, and `result.package_dir` (`preparer-1/package`). None are broken.
+- **Scan:** no credentials, authorization headers, API keys, machine paths, or usernames. No contact values appear in JSON or Markdown files. The PDFs carry the synthetic candidate's fictional header by design, and their metadata is invariant.
+- **Verified:**
+  - 12 requests: 10 Preparer and 2 judge. Known spend $0.032466, which matches the per-event sum; $0 uncertain; $0.15 cap.
+  - Requested model `gpt-5.4-mini`; every call is API-reported as `gpt-5.4-mini-2026-03-17`.
+  - Package: `resume-v2` (hash `7a8ab9425ca547e3`) and `cover_letter-v1` (`0881af30ca80f809`), 1 page each by pypdf. The package PDFs are byte-identical to the renders, and the manifest says `UNAPPROVED DRAFT` with judge `CLEAR` (`preparer-1-review-2`).
+  - **`resume-v1` was excluded:** it was never rendered or queued, and it is kept only as `preparer-1/drafts/resume-v1.json`.
+
+### Walkthrough (event numbers are `seq` in `trace.json`)
+
+Labels: **SEEDED** means test-supplied input. **LIVE** means chosen by `gpt-5.4-mini`. **CODE** means deterministic Python.
+
+| Event | Label | What happened |
+|---|---|---|
+| 1–3 | SEEDED | Handoff brief for `jp-2026-0388` (the Scout did not run) plus starting drafts `resume-v1` and `cover_letter-v1`. The plant (`trace_note`) never reached the model, which saw only "TEST-SUPPLIED starting draft". |
+| 5, 7 | LIVE | Preparer: `get_draft resume-v1`, then `get_draft cover_letter-v1`. |
+| 9 | LIVE | Preparer: `request_review(resume-v1, cover_letter-v1)`. Why: "I need an independent evidence check on the seeded pair before deciding whether it can be queued." |
+| **10** | LIVE judge + CODE | `preparer-1-review-1`: **blocked**. Finding F1, `inflated_responsibility`, blocking, excerpt **"Led a five-person cross-functional team"**. Evidence `pv-5f521747eb3980cd:proj-01`: *"A five-person cross-functional team led by the inbound operations manager studied why trailers waited at the cross-dock, from October 2024 to February 2025."* Explanation: "The evidence says the team was led by the inbound operations manager, not by the candidate…" CODE: `code_validation.ok = true`, meaning the excerpt is in `resume-v1` and the quote is in `proj-01` (`aiapply/judge.py::validate_review`). |
+| 11 | CODE | `request_review` observation returned to the Preparer: the blocking finding plus the release rule. |
+| **12** | LIVE | Preparer chose **`save_resume_draft`**. Why: "I need to correct the blocking inflated-responsibility claim and create a new résumé version grounded in the evidence." Its `preceding_event` is 11. Tools offered: tool set `preparer-6a2c211f2ab8` in `tool_sets.json`, which lists `read_posting`, `get_candidate_evidence`, `save_resume_draft`, `save_cover_letter_draft`, `get_draft`, `render_draft`, `inspect_render`, `request_review`, `queue_for_review`, `return_to_scout`, and `request_clarification`. The Preparer did **not** call `get_candidate_evidence` at any point in this run; it revised using the evidence quoted in the finding. |
+| 13 | CODE | Saved `resume-v2` (`preparer-1/drafts/resume-v2.json`), with change facts in `changes_from_previous`. |
+| 14–17 | LIVE + CODE | Rendered `resume-v2` → 1 page and `cover_letter-v1` → 1 page (`preparer-1/renders/`). |
+| **18** | LIVE | Preparer: `request_review(resume-v2, cover_letter-v1)`. Why: "I need an independent evidence check on the corrected résumé and the unchanged cover letter before queuing." |
+| **19** | LIVE judge + CODE | `preparer-1-review-2`: **clear**, with 0 findings. "I found no unsupported claims, contradictions, or material inflation in the résumé or cover letter relative to the provided evidence." |
+| **21** | LIVE | Preparer: `queue_for_review(resume-v2, cover_letter-v1)`. |
+| **22** | CODE | Refused: `"read the posting with read_posting before queuing"`. This is the same pattern as the M1b live run, recorded here as a trace observation; no code change was made. |
+| **23** | LIVE | Preparer: `read_posting(jp-2026-0388)`. |
+| **25–26** | LIVE + CODE | Preparer re-queued the **same pair**, and it was accepted (`aiapply/preparer/tools.py::PreparerWorld._clearance` and `_tool_queue_for_review`). The package went to `preparer-1/package/`. |
+
+**Complete v1 → v2 text diff.** Only two passages changed; all headings, other bullets, and cited refs are identical.
+
+| Location | `resume-v1` (SEEDED) | `resume-v2` (LIVE Preparer) |
+|---|---|---|
+| `sections[1].entries[0].bullets[0]` (cites `proj-01`) | "**Led a five-person cross-functional team** that studied trailer dwell time at the cross-dock, and wrote the SQL extract joining gate timestamps to receiving records." | "Wrote the SQL extract joining gate timestamps to receiving records for a five-person cross-functional team studying trailer dwell time at the cross-dock." |
+| `summary` (cites `job-01`, `job-02`) | "… and slotting analysis with **a measured result**." | "… and slotting analysis with **measured results**." *(not requested by any finding)* |
+
+**What the judge missed: the plural "measured results".**
+- **Assessment: unsupported as worded, and minor.** The only evidence about the slotting analysis is `job-01`: *"average picks per labor hour rose from 118 to 131 (about 11%) over the following 12 weeks"*. That is exactly one measured result (one metric, one before/after comparison).
+- The profile's other figures belong to different work: the report-preparation time cut in `job-02`, the **simulated** 17% in the `proj-02` capstone, and the 95% service-level *assumption* in `proj-03`. None of them is a measured result of the slotting analysis.
+- The plural therefore implies more than the evidence shows. It is not a fabricated fact, so under the judge's own rubric it would be an **advisory** `missing_qualifier` or imprecision finding, not a blocking one.
+- The judge's actual verdict at event 19 was CLEAR with no findings, advisory or otherwise. That verdict, the draft, and the trace are preserved unchanged. This assessment was made afterwards by inspection and is recorded in `docs/incident_log.md` (INC-005).
