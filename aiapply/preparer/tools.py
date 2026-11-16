@@ -195,6 +195,10 @@ class PreparerWorld:
     reviewer: Any = None  # aiapply.judge.Reviewer, bound by run_preparer to the shared limits
     reviews: list[Any] = field(default_factory=list)
     artifact_prefix: str = ""  # e.g. "preparer-1": makes artifact paths portable between runs/ and evidence/
+    source: dict[str, Any] | None = None  # job-board source block from the Scout's brief (None for saved synthetic postings)
+    availability: Any = None  # callable() -> availability result for job-board postings, run at queue time
+    store: Any = None  # aiapply.history.HistoryStore (persistent job history)
+    emit: Any = None
     clarifications: ClarificationLedger = field(default_factory=ClarificationLedger)
     package_dir: Path | None = None
 
@@ -288,8 +292,11 @@ class PreparerWorld:
             return _error(f"this preparation is for {self.posting.posting_id}, not {posting_id!r}")
         self.posting_read = True
         p = self.posting
-        return ToolResult(True, {"posting_id": p.posting_id, "title": p.title, "employer": p.employer,
-                                 "location": p.location, "source": p.source, "text": p.text})
+        out = {"posting_id": p.posting_id, "title": p.title, "employer": p.employer,
+               "location": p.location, "source": p.source, "text": p.text}
+        if self.source:
+            out["job_board"] = self.source
+        return ToolResult(True, out)
 
     def _tool_get_candidate_evidence(self, evidence_ids: list[str]) -> ToolResult:
         records = self.profile.evidence_for_model()
@@ -412,6 +419,9 @@ class PreparerWorld:
         problems = self._qualifies(resume_version, "resume") + self._qualifies(cover_letter_version, "cover_letter")
         clearing, judge_problems = self._clearance(resume_version, cover_letter_version)
         problems += judge_problems
+        if self.source and self.availability is None:
+            problems.append("this is a job-board posting, and no release-time availability check is configured; "
+                            "it cannot enter the review queue")
         if not self.posting_read:
             problems.append("read the posting with read_posting before queuing")
         if problems:
@@ -479,11 +489,17 @@ def write_package(world: PreparerWorld, resume_version: str, letter_version: str
                           "page_limit": "{}-{}".format(*PAGE_LIMITS[document]), "pdf": f"{document}.pdf",
                           "draft": f"{document}.json", "saved_by": d.saved_by,
                           "evidence_refs": _refs_in(document, d.content)}
+    src = world.source
     fixture = f"data/jobs/{posting.posting_id}.md"
+    if src:
+        origin = (f"{src['retrieval']} from the {src['provider']} board `{src['board']}` at {src['retrieved_at']}\n"
+                  f"- Posting page: {src['posting_url']}\n- Application link (provider's own): {src['application_url']}")
+    else:
+        origin = f"{posting.source} (fictional saved posting fixture `{fixture}`; NOT a verified live opportunity)"
     (pkg / "posting.md").write_text(
-        f"# {posting.title}: {posting.employer}\n\n- Posting ID: {posting.posting_id}\n- Source: {posting.source} "
-        f"(fictional saved posting fixture `{fixture}`; NOT a verified live opportunity)\n- Location: {posting.location}\n"
-        f"- Posted: {posting.posted_date}\n\n{posting.text}\n", encoding="utf-8", newline="\n")
+        f"# {posting.title}: {posting.employer}\n\n- Posting ID: {posting.posting_id}\n- Source: {origin}\n"
+        f"- Location: {posting.location}\n- Posted/updated: {posting.posted_date}\n\n{posting.text}\n",
+        encoding="utf-8", newline="\n")
 
     used = sorted({r for doc in docs.values() for r in doc["evidence_refs"]})
     lines = [f"# Evidence brief: {posting.posting_id}", "",
@@ -528,8 +544,11 @@ def write_package(world: PreparerWorld, resume_version: str, letter_version: str
         "mode": world.run_label,
         "workflow_run_id": world.workflow_run_id,
         "queued_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "posting": {"posting_id": posting.posting_id, "title": posting.title, "employer": posting.employer,
-                    "fixture": fixture, "source_type": "fictional saved posting (synthetic fixture), not a verified live opportunity"},
+        "posting": ({"posting_id": posting.posting_id, "title": posting.title, "employer": posting.employer,
+                     "source_type": f"{src['provider']} job board posting ({src['retrieval']})", "job_board": src}
+                    if src else
+                    {"posting_id": posting.posting_id, "title": posting.title, "employer": posting.employer,
+                     "fixture": fixture, "source_type": "fictional saved posting (synthetic fixture), not a verified live opportunity"}),
         "profile_version": world.profile.version,
         "documents": docs,
         "evidence_brief": "evidence_brief.md",

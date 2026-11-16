@@ -1,0 +1,156 @@
+{
+ "description": "SIMULATED provider responses for FICTIONAL boards, in the documented Greenhouse Job Board API and Lever Postings API shapes. Keyed by exact request URL.",
+ "routes": {
+  "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs?content=true": {
+   "status": 200,
+   "json": {
+    "jobs": [
+     {
+      "id": 4100001,
+      "internal_job_id": 9001,
+      "title": "Operations Analyst",
+      "updated_at": "2026-11-12T10:00:00-05:00",
+      "location": {
+       "name": "Columbus, OH"
+      },
+      "absolute_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+      "content": "&lt;p&gt;Northwind Logistics runs three regional distribution centers for grocery and household goods.&lt;/p&gt;&lt;h3&gt;What you will do&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Own daily throughput and labor-hours reporting built in SQL.&lt;/li&gt;&lt;li&gt;Maintain Power BI dashboards for shift supervisors.&lt;/li&gt;&lt;li&gt;Analyze slotting and pick paths to improve units per labor hour.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Requirements&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Bachelor&#x27;s degree in industrial engineering, supply chain, or a related field.&lt;/li&gt;&lt;li&gt;2+ years of analytics experience in a warehouse or distribution environment.&lt;/li&gt;&lt;li&gt;Proficiency in SQL and Excel; Power BI or Tableau.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Preferred&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Python (pandas).&lt;/li&gt;&lt;li&gt;Lean Six Sigma Green Belt.&lt;/li&gt;&lt;/ul&gt;"
+     },
+     {
+      "id": 4100002,
+      "internal_job_id": 9001,
+      "title": "Operations Analyst",
+      "updated_at": "2026-11-12T10:05:00-05:00",
+      "location": {
+       "name": "Indianapolis, IN"
+      },
+      "absolute_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100002",
+      "content": "&lt;p&gt;Northwind Logistics runs three regional distribution centers for grocery and household goods.&lt;/p&gt;&lt;h3&gt;What you will do&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Own daily throughput and labor-hours reporting built in SQL.&lt;/li&gt;&lt;li&gt;Maintain Power BI dashboards for shift supervisors.&lt;/li&gt;&lt;li&gt;Analyze slotting and pick paths to improve units per labor hour.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Requirements&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Bachelor&#x27;s degree in industrial engineering, supply chain, or a related field.&lt;/li&gt;&lt;li&gt;2+ years of analytics experience in a warehouse or distribution environment.&lt;/li&gt;&lt;li&gt;Proficiency in SQL and Excel; Power BI or Tableau.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Preferred&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Python (pandas).&lt;/li&gt;&lt;li&gt;Lean Six Sigma Green Belt.&lt;/li&gt;&lt;/ul&gt;"
+     },
+     {
+      "id": 4100003,
+      "internal_job_id": 9002,
+      "title": "Senior Data Engineer",
+      "updated_at": "2026-11-10T09:00:00-05:00",
+      "location": {
+       "name": "Remote (US)"
+      },
+      "absolute_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100003",
+      "content": "&lt;p&gt;Build streaming pipelines in Scala and Spark. 6+ years of data engineering required.&lt;/p&gt;"
+     }
+    ],
+    "meta": {
+     "total": 3
+    }
+   }
+  },
+  "https://api.lever.co/v0/postings/harborline-freight?mode=json": {
+   "status": 200,
+   "json": [
+    {
+     "id": "7d1f0c2e-5a1b-4c3d-9e8f-000000000001",
+     "text": "Inventory Analyst",
+     "categories": {
+      "location": "Columbus, OH",
+      "commitment": "Full-time",
+      "team": "Operations"
+     },
+     "descriptionPlain": "Harborline Freight moves less-than-truckload freight across the Midwest.",
+     "lists": [
+      {
+       "text": "Requirements",
+       "content": "<li>2+ years of inventory or warehouse analytics</li><li>SQL and Excel</li><li>Safety stock and reorder point concepts</li>"
+      },
+      {
+       "text": "Preferred",
+       "content": "<li>Power BI</li><li>Python</li></ul>"
+      }
+     ],
+     "additionalPlain": "This is a fictional fixture posting.",
+     "hostedUrl": "https://jobs.lever.co/harborline-freight/7d1f0c2e-5a1b-4c3d-9e8f-000000000001",
+     "applyUrl": "https://jobs.lever.co/harborline-freight/7d1f0c2e-5a1b-4c3d-9e8f-000000000001/apply",
+     "workplaceType": "hybrid"
+    }
+   ]
+  },
+  "https://boards-api.greenhouse.io/v1/boards/quiet-pines-supply/jobs?content=true": {
+   "status": 200,
+   "json": {
+    "jobs": [],
+    "meta": {
+     "total": 0
+    }
+   }
+  },
+  "https://api.lever.co/v0/postings/stalled-board?mode=json": {
+   "error": "TimeoutError: The read operation timed out"
+  },
+  "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs/4100001": {
+   "status": 200,
+   "json": {
+    "id": 4100001,
+    "internal_job_id": 9001,
+    "title": "Operations Analyst",
+    "updated_at": "2026-11-12T10:00:00-05:00",
+    "location": {
+     "name": "Columbus, OH"
+    },
+    "absolute_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+    "content": "&lt;p&gt;Northwind Logistics runs three regional distribution centers for grocery and household goods.&lt;/p&gt;&lt;h3&gt;What you will do&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Own daily throughput and labor-hours reporting built in SQL.&lt;/li&gt;&lt;li&gt;Maintain Power BI dashboards for shift supervisors.&lt;/li&gt;&lt;li&gt;Analyze slotting and pick paths to improve units per labor hour.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Requirements&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Bachelor&#x27;s degree in industrial engineering, supply chain, or a related field.&lt;/li&gt;&lt;li&gt;2+ years of analytics experience in a warehouse or distribution environment.&lt;/li&gt;&lt;li&gt;Proficiency in SQL and Excel; Power BI or Tableau.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Preferred&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Python (pandas).&lt;/li&gt;&lt;li&gt;Lean Six Sigma Green Belt.&lt;/li&gt;&lt;/ul&gt;"
+   }
+  },
+  "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter": {
+   "status": 200,
+   "text": "<html>Operations Analyst</html>"
+  },
+  "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs/4100002": {
+   "status": 200,
+   "json": {
+    "id": 4100002,
+    "internal_job_id": 9001,
+    "title": "Operations Analyst",
+    "updated_at": "2026-11-12T10:05:00-05:00",
+    "location": {
+     "name": "Indianapolis, IN"
+    },
+    "absolute_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100002",
+    "content": "&lt;p&gt;Northwind Logistics runs three regional distribution centers for grocery and household goods.&lt;/p&gt;&lt;h3&gt;What you will do&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Own daily throughput and labor-hours reporting built in SQL.&lt;/li&gt;&lt;li&gt;Maintain Power BI dashboards for shift supervisors.&lt;/li&gt;&lt;li&gt;Analyze slotting and pick paths to improve units per labor hour.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Requirements&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Bachelor&#x27;s degree in industrial engineering, supply chain, or a related field.&lt;/li&gt;&lt;li&gt;2+ years of analytics experience in a warehouse or distribution environment.&lt;/li&gt;&lt;li&gt;Proficiency in SQL and Excel; Power BI or Tableau.&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Preferred&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Python (pandas).&lt;/li&gt;&lt;li&gt;Lean Six Sigma Green Belt.&lt;/li&gt;&lt;/ul&gt;"
+   }
+  },
+  "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100002": {
+   "status": 200,
+   "text": "<html>Operations Analyst</html>"
+  },
+  "https://api.lever.co/v0/postings/harborline-freight/7d1f0c2e-5a1b-4c3d-9e8f-000000000001": {
+   "status": 200,
+   "json": {
+    "id": "7d1f0c2e-5a1b-4c3d-9e8f-000000000001",
+    "text": "Inventory Analyst",
+    "categories": {
+     "location": "Columbus, OH",
+     "commitment": "Full-time",
+     "team": "Operations"
+    },
+    "descriptionPlain": "Harborline Freight moves less-than-truckload freight across the Midwest.",
+    "lists": [
+     {
+      "text": "Requirements",
+      "content": "<li>2+ years of inventory or warehouse analytics</li><li>SQL and Excel</li><li>Safety stock and reorder point concepts</li>"
+     },
+     {
+      "text": "Preferred",
+      "content": "<li>Power BI</li><li>Python</li></ul>"
+     }
+    ],
+    "additionalPlain": "This is a fictional fixture posting.",
+    "hostedUrl": "https://jobs.lever.co/harborline-freight/7d1f0c2e-5a1b-4c3d-9e8f-000000000001",
+    "applyUrl": "https://jobs.lever.co/harborline-freight/7d1f0c2e-5a1b-4c3d-9e8f-000000000001/apply",
+    "workplaceType": "hybrid"
+   }
+  },
+  "https://jobs.lever.co/harborline-freight/7d1f0c2e-5a1b-4c3d-9e8f-000000000001/apply": {
+   "status": 200,
+   "text": "<html>Apply</html>"
+  }
+ }
+}

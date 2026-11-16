@@ -1,0 +1,9 @@
+{
+  "scenario_id": "m3-fixture-boards",
+  "description": "M3 job-board discovery over FICTIONAL fixture boards (SIMULATED provider responses): a Greenhouse board with two same-title openings, a Lever board, an empty board, and a board that times out. Reproducible offline.",
+  "as_of": "2026-11-16",
+  "configured_employers": ["Northwind Logistics (fixture)", "Harborline Freight (fixture)", "Quiet Pines Supply (fixture)", "Stalled Board Co (fixture)"],
+  "source_employers": ["Northwind Logistics (fixture)", "Harborline Freight (fixture)", "Quiet Pines Supply (fixture)", "Stalled Board Co (fixture)"],
+  "history": {},
+  "seeded_observations": []
+}

@@ -1,0 +1,62 @@
+{
+  "description": "Employer job boards the Scout may search. 'live' boards are fetched read-only from the documented public endpoints (only with --allow-network). 'fixture' boards are fictional and served from data/sources/fixtures/responses.json (SIMULATED). Ownership evidence was gathered on 2026-11-16 with one read-only GET per page.",
+  "verified_on": "2026-11-16",
+  "employers": [
+    {
+      "employer": "Flexport",
+      "provider": "greenhouse",
+      "board": "flexport",
+      "mode": "live",
+      "relevance": "Freight forwarding and logistics; operations and fulfillment analytics roles.",
+      "ownership_evidence": "https://www.flexport.com/careers/ (HTTP 200) links directly to https://job-boards.greenhouse.io/flexport/jobs/<id>. The Greenhouse board endpoint https://boards-api.greenhouse.io/v1/boards/flexport returns name 'Flexport'."
+    },
+    {
+      "employer": "Samsara",
+      "provider": "greenhouse",
+      "board": "samsara",
+      "mode": "live",
+      "relevance": "Connected operations and fleet software; operations and analytics roles.",
+      "ownership_evidence": "The Greenhouse board endpoint returns name 'Samsara', and every absolute_url on the board points to https://www.samsara.com/company/careers/roles/<id>?gh_jid=<id>: the employer's own site delegates to the same Greenhouse posting IDs. The careers landing page is script-rendered, so no static link to the board was found."
+    },
+    {
+      "employer": "Loadsmart",
+      "provider": "lever",
+      "board": "loadsmart",
+      "mode": "live",
+      "relevance": "Freight logistics; load operations and warehouse roles.",
+      "ownership_evidence": "https://loadsmart.com/careers/ (HTTP 200) links to https://jobs.lever.co/loadsmart/. The Lever postings endpoint https://api.lever.co/v0/postings/loadsmart?mode=json returns published postings whose hostedUrl is on jobs.lever.co/loadsmart."
+    },
+    {
+      "employer": "Northwind Logistics (fixture)",
+      "provider": "greenhouse",
+      "board": "northwind-logistics",
+      "mode": "fixture",
+      "relevance": "Fictional fixture board (same-title openings, tracking parameter in the link).",
+      "ownership_evidence": "Fictional fixture; not a real employer."
+    },
+    {
+      "employer": "Harborline Freight (fixture)",
+      "provider": "lever",
+      "board": "harborline-freight",
+      "mode": "fixture",
+      "relevance": "Fictional fixture board (Lever shape).",
+      "ownership_evidence": "Fictional fixture; not a real employer."
+    },
+    {
+      "employer": "Quiet Pines Supply (fixture)",
+      "provider": "greenhouse",
+      "board": "quiet-pines-supply",
+      "mode": "fixture",
+      "relevance": "Fictional fixture: an accessible board with zero postings.",
+      "ownership_evidence": "Fictional fixture; not a real employer."
+    },
+    {
+      "employer": "Stalled Board Co (fixture)",
+      "provider": "lever",
+      "board": "stalled-board",
+      "mode": "fixture",
+      "relevance": "Fictional fixture: the board times out.",
+      "ownership_evidence": "Fictional fixture; not a real employer."
+    }
+  ]
+}

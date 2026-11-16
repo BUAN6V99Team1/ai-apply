@@ -124,18 +124,25 @@ def run_preparer(
     clarifications: ClarificationLedger | None = None,
     session: str = "preparer-1",
     tool_sets: dict[str, Any] | None = None,
+    posting: Any = None,
+    availability: Any = None,
+    store: Any = None,
 ) -> PreparerRun:
     profile = load_profile()
     if brief.get("profile_version") != profile.version:
         raise ValueError(f"brief is for profile {brief.get('profile_version')}, loaded {profile.version}")
     world = PreparerWorld(
-        profile=profile, posting=load_posting(brief["posting_id"]), brief=brief,
+        profile=profile, posting=posting if posting is not None else load_posting(brief["posting_id"]), brief=brief,
         renderer=renderer or ReportLabRenderer(), out_dir=Path(out_dir), as_of=as_of,
         run_label="LIVE" if provider.mode == "live" else "SCRIPTED", workflow_run_id=workflow_run_id,
     )
     if clarifications is not None:
         world.clarifications = clarifications
     world.artifact_prefix = session
+    world.source = brief.get("source")
+    world.availability = availability
+    world.store = store
+    world.emit = lambda e: events.append({**e, "agent": "preparer", "session": session, "at": now()})
     steps = steps or StepCounter(max_steps)
     events = events if events is not None else []
     tool_sets = tool_sets if tool_sets is not None else {}

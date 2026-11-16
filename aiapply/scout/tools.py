@@ -89,8 +89,11 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     _fn("list_employers", "List the employers configured for this candidate's search and how many saved postings each has.", {}),
     _fn(
         "search_postings",
-        "Search saved postings for one configured employer. Returns summaries and whether each posting was reviewed in an earlier session.",
-        {"employer": {"type": "string", "description": "Employer name exactly as listed by list_employers."}},
+        "Search one configured employer's postings (saved fixtures or the employer's job board). Returns summaries, "
+        "including whether each posting already has a recorded disposition from an earlier session. At most 25 results "
+        "are returned; use keywords to narrow a large board.",
+        {"employer": {"type": "string", "description": "Employer name exactly as listed by list_employers."},
+         "keywords": {"type": "string", "description": "Space-separated words; a posting matches if its title contains any of them (case-insensitive). Empty string for all."}},
     ),
     _fn("read_posting", "Read the full text of one saved posting.", {"posting_id": {"type": "string"}}),
     _fn(
@@ -149,6 +152,19 @@ class ScoutWorld:
     run_id: str = "unset"
     read_postings: set[str] = field(default_factory=set)
     clarifications: ClarificationLedger = field(default_factory=ClarificationLedger)
+    sources: Any = None  # aiapply.sources.registry.SourceRegistry for job-board employers
+    emit: Any = None  # callable(event) used to record provider responses and database lookups in the trace
+
+    def _emit(self, event: dict[str, Any]) -> None:
+        if self.emit is not None:
+            self.emit(event)
+
+    def source_of(self, posting_id: str) -> dict[str, Any] | None:
+        sp = self.sources.postings.get(posting_id) if self.sources is not None else None
+        return sp.source_block() if sp is not None else None
+
+    def prior_entries(self, posting_id: str) -> list[dict[str, Any]]:
+        return list(self.history.get(posting_id, []))
 
     # --- dispatch ----------------------------------------------------------
 
@@ -170,34 +186,61 @@ class ScoutWorld:
     # --- observation tools ---------------------------------------------------
 
     def _tool_list_employers(self) -> ToolResult:
-        counts = {e: sum(p.employer == e for p in self.postings.values()) for e in self.employers}
-        return ToolResult(True, {"employers": [{"name": e, "saved_postings": n} for e, n in counts.items()]})
+        out = []
+        for e in self.employers:
+            if self.sources is not None and self.sources.has(e):
+                out.append({"name": e, **self.sources.describe(e), "postings": "search to fetch"})
+            else:
+                out.append({"name": e, "source": "saved synthetic postings",
+                            "saved_postings": sum(p.employer == e for p in self.postings.values())})
+        return ToolResult(True, {"employers": out})
 
-    def _tool_search_postings(self, employer: str) -> ToolResult:
+    def _tool_search_postings(self, employer: str, keywords: str = "") -> ToolResult:
         match = next((e for e in self.employers if e.casefold() == employer.strip().casefold()), None)
         if match is None:
             return _error(f"{employer!r} is not a configured employer; configured: {self.employers}")
-        results = [
-            {
-                "posting_id": p.posting_id, "title": p.title, "location": p.location,
-                "posted_date": p.posted_date, "previously_reviewed": bool(self.history.get(p.posting_id)),
-            }
-            for p in sorted(self.postings.values(), key=lambda p: p.posting_id)
-            if p.employer == match
-        ]
+        board_note: dict[str, Any] = {}
+        if self.sources is not None and self.sources.has(match):
+            from aiapply.sources.adapters import to_posting
+            fetch = self.sources.search(match)
+            self._emit({"actor": "provider response", "kind": "source_fetch", "employer": match,
+                        "provider": fetch.provider, "board": fetch.board, "ok": fetch.ok, "request": fetch.request,
+                        "posting_count": len(fetch.postings), "error": fetch.error,
+                        "retrieval": self.sources.describe(match)["retrieval"]})
+            if not fetch.ok:
+                return _error(f"{match}'s {fetch.provider} board could not be read: {fetch.error}. "
+                              "Other configured employers are unaffected.")
+            for sp in fetch.postings:
+                self.postings[sp.identity] = to_posting(sp)
+            board_note = {"source": fetch.provider, "board": fetch.board, "board_posting_count": len(fetch.postings)}
+        words = [w.casefold() for w in keywords.split() if w.strip()]
+        candidates = [p for p in sorted(self.postings.values(), key=lambda p: p.posting_id) if p.employer == match
+                      and (not words or any(w in p.title.casefold() for w in words))]
+        results = []
+        for p in candidates[:25]:
+            prior = self.prior_entries(p.posting_id)
+            row = {"posting_id": p.posting_id, "title": p.title, "location": p.location,
+                   "posted_date": p.posted_date, "previously_reviewed": bool(prior)}
+            if prior:
+                row["last_disposition"] = prior[-1].get("action")
+            results.append(row)
         new = sum(not r["previously_reviewed"] for r in results)
-        return ToolResult(True, {"employer": match, "results": results, "result_count": len(results), "not_previously_reviewed_count": new})
+        return ToolResult(True, {"employer": match, **board_note, "keywords": keywords, "results": results,
+                                 "result_count": len(results), "matching_count": len(candidates),
+                                 "not_previously_reviewed_count": new})
 
     def _tool_read_posting(self, posting_id: str) -> ToolResult:
         posting = self.postings.get(posting_id)
         if posting is None:
             return _error(f"no saved posting {posting_id!r}")
         self.read_postings.add(posting_id)
-        return ToolResult(True, {
-            "posting_id": posting.posting_id, "title": posting.title, "employer": posting.employer,
-            "location": posting.location, "employment_type": posting.employment_type,
-            "posted_date": posting.posted_date, "text": posting.text,
-        })
+        out = {"posting_id": posting.posting_id, "title": posting.title, "employer": posting.employer,
+               "location": posting.location, "employment_type": posting.employment_type,
+               "posted_date": posting.posted_date, "text": posting.text}
+        source = self.source_of(posting_id)
+        if source:
+            out["source"] = source
+        return ToolResult(True, out)
 
     def _tool_get_candidate_evidence(self, evidence_ids: list[str]) -> ToolResult:
         records = self.profile.evidence_for_model()
@@ -214,7 +257,7 @@ class ScoutWorld:
     def _tool_check_history(self, posting_id: str) -> ToolResult:
         if posting_id not in self.postings:
             return _error(f"no saved posting {posting_id!r}")
-        entries = self.history.get(posting_id, [])
+        entries = self.prior_entries(posting_id)
         return ToolResult(True, {"posting_id": posting_id, "previously_reviewed": bool(entries), "entries": entries})
 
     # --- terminal actions ----------------------------------------------------
@@ -262,6 +305,9 @@ class ScoutWorld:
             "recommendation_reason": recommendation_reason,
             "for": "Application Preparer",
         }
+        source = self.source_of(posting_id)
+        if source:
+            brief["source"] = source
         return ToolResult(True, {"accepted": True, "brief": brief}, terminal="handoff")
 
     def _tool_record_rejection(self, posting_id: str, requirements: list, reason: str) -> ToolResult:

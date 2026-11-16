@@ -99,8 +99,8 @@ def new_run_id(prefix: str) -> str:
     return f"{prefix}-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:6]}"
 
 
-def build_world(scenario: dict[str, Any], run_id: str) -> ScoutWorld:
-    """Runtime inputs only: M0 profile + saved postings + scenario history. Never evals/."""
+def build_world(scenario: dict[str, Any], run_id: str, sources: Any = None) -> ScoutWorld:
+    """Runtime inputs only: M0 profile + saved postings + configured job boards + history. Never evals/."""
     postings = {p.posting_id: p for p in load_all_postings()}
     return ScoutWorld(
         profile=load_profile(),
@@ -108,6 +108,7 @@ def build_world(scenario: dict[str, Any], run_id: str) -> ScoutWorld:
         employers=list(scenario["configured_employers"]),
         history={k: list(v) for k, v in scenario.get("history", {}).items()},
         run_id=run_id,
+        sources=sources,
     )
 
 
@@ -126,8 +127,8 @@ def _opening_message(world: ScoutWorld, scenario: dict[str, Any], seeded: list[d
 
 
 def _new_session(scenario: dict[str, Any], provider: ModelProvider, model: str, run_id: str,
-                 max_steps: int, max_output_tokens: int, budget: Budget) -> ScoutSession:
-    world = build_world(scenario, run_id)
+                 max_steps: int, max_output_tokens: int, budget: Budget, sources: Any = None) -> ScoutSession:
+    world = build_world(scenario, run_id, sources)
     seeded = []
     for obs in scenario.get("seeded_observations", []):
         result = world.execute(obs["tool"], json.dumps(obs["arguments"]))
@@ -166,6 +167,8 @@ def run_scout(
     clarifications: ClarificationLedger | None = None,
     session_label: str = "scout-1",
     tool_sets: dict[str, Any] | None = None,
+    sources: Any = None,
+    store: Any = None,
 ) -> ScoutRun:
     """Run (or resume) the Scout until a terminal action or a stop.
 
@@ -175,7 +178,8 @@ def run_scout(
     ``steps`` and ``budget`` may be shared with other agents in one workflow.
     """
     if session is None:
-        session = _new_session(scenario, provider, model, run_id or new_run_id("scout"), max_steps, max_output_tokens, budget)
+        session = _new_session(scenario, provider, model, run_id or new_run_id("scout"), max_steps, max_output_tokens,
+                               budget, sources)
         if clarifications is not None:
             session.world.clarifications = clarifications
     else:
@@ -189,6 +193,9 @@ def run_scout(
     events = events if events is not None else []
     tool_sets = tool_sets if tool_sets is not None else {}
     selected_by = "LIVE model" if provider.mode == "live" else "SCRIPTED"
+    world.emit = lambda e: events.append({**e, "agent": "scout", "session": session_label, "at": now()})
+    if store is not None:
+        world.store = store
     ts_id, ts_record = tool_set("scout", INSTRUCTIONS, TOOL_DEFINITIONS)
     tool_sets.setdefault(ts_id, ts_record)
     new_input = input_items[-1]["content"] if input_items and input_items[-1].get("role") == "user" else None

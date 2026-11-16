@@ -92,6 +92,24 @@ def _input_snapshot(scenario: dict[str, Any], posting_ids: set[str]) -> dict[str
     }
 
 
+def _sha(text: str) -> str:
+    from aiapply.judge import sha
+    return sha(text)
+
+
+def _availability_for(brief: dict[str, Any], sources: Any):
+    """Release-time availability check for a job-board posting (None for saved synthetic postings)."""
+    if not brief.get("source") or sources is None:
+        return None
+    try:
+        from aiapply.sources.availability import check_availability
+    except ImportError:  # release-time verification not installed: job-board postings cannot be queued
+        return None
+    sp = sources.postings[brief["posting_id"]]
+    client = sources.client_for(sp.employer)
+    return lambda: check_availability(client, sp)
+
+
 def derive_judge_cycles(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Link each judge review to the Preparer's next action, the changed text, and the recheck (derived, not model output)."""
     cycles = []
@@ -139,6 +157,9 @@ def run_workflow(
     max_total_steps: int = DEFAULT_MAX_TOTAL_STEPS,
     max_handoffs: int = DEFAULT_MAX_HANDOFFS,
     preparer_seeded_drafts: list[SeededDraft] | None = None,
+    sources: Any = None,
+    store: Any = None,
+    allow_network: bool = False,
 ) -> WorkflowRun:
     """Route terminal results between the agents. Scenarios with ``"start": "preparer"`` begin from a SEEDED
     handoff brief (and optional seeded drafts) instead of a Scout search."""
@@ -156,6 +177,10 @@ def run_workflow(
     preparer_traces: list[dict[str, Any]] = []
     handoffs = returns = 0
     posting_ids: set[str] = set()
+    source_postings: dict[str, Any] = {}
+    if sources is None and scenario.get("source_employers"):
+        from aiapply.sources.registry import build_registry
+        sources = build_registry(scenario["source_employers"], allow_network=allow_network)
     scout = None
     final: tuple[str, str, str, str, dict | None]
 
@@ -175,7 +200,8 @@ def run_workflow(
         final = (prep.status, "preparer", prep.stop_reason, detail, prep.result)
     else:
         scout = run_scout(scenario, provider, budget, model=model, steps=steps, events=events, run_id=run_id,
-                          clarifications=clarifications, session_label="scout-1", tool_sets=tool_sets)
+                          clarifications=clarifications, session_label="scout-1", tool_sets=tool_sets,
+                          sources=sources, store=store)
         while True:
             if scout.status != "handoff":
                 final = (scout.status, "scout", scout.stop_reason, scout.detail, scout.result)
@@ -187,7 +213,11 @@ def run_workflow(
                 break
             brief = scout.result
             handoffs += 1
-            posting_ids.add(brief["posting_id"])
+            posting_obj = scout.session.world.postings[brief["posting_id"]]
+            if brief.get("source"):
+                source_postings[brief["posting_id"]] = {"source": brief["source"], "text_sha256": _sha(posting_obj.text)}
+            else:
+                posting_ids.add(brief["posting_id"])
             scout.session.world.history.setdefault(brief["posting_id"], []).append(
                 {"date": scenario["as_of"], "action": "handoff", "note": f"handed off in this workflow run ({run_id})"})
             events.append({"actor": "workflow", "kind": "handoff", "at": now(), "from": "scout", "to": "preparer",
@@ -196,7 +226,9 @@ def run_workflow(
             prep = run_preparer(brief, provider, budget, out_dir=out_dir / session, workflow_run_id=run_id,
                                 as_of=scenario["as_of"], renderer=renderer, model=model, steps=steps, events=events,
                                 seeded_drafts=preparer_seeded_drafts if handoffs == 1 else None,
-                                clarifications=clarifications, session=session, tool_sets=tool_sets)
+                                clarifications=clarifications, session=session, tool_sets=tool_sets,
+                                posting=posting_obj, store=store,
+                                availability=_availability_for(brief, sources))
             preparer_traces.append(prep.trace)
             if prep.status != "returned_to_scout":
                 final = (prep.status, "preparer", prep.stop_reason, prep.detail, prep.result)
@@ -213,7 +245,7 @@ def run_workflow(
                            "Choose your next action.")
             scout = run_scout(scenario, provider, budget, model=model, steps=steps, events=events,
                               session=scout.session, incoming_observation=observation, session_label="scout-1",
-                              tool_sets=tool_sets)
+                              tool_sets=tool_sets, sources=sources, store=store)
 
     status, agent, stop_reason, detail, result = final
     for seq, e in enumerate(events, 1):
@@ -247,7 +279,7 @@ def run_workflow(
             "preceding_event": "seq of the latest model_input or observation the selecting agent had seen",
         },
         "tool_sets": {k: {kk: v[kk] for kk in ("agent", "tool_names", "sha256")} for k, v in tool_sets.items()},
-        "input_snapshot": _input_snapshot(scenario, posting_ids),
+        "input_snapshot": {**_input_snapshot(scenario, posting_ids), "job_board_postings": source_postings},
         "scout_seeded_observations": scout.trace.get("seeded_observations", []) if scout else [],
         "preparer_sessions": [{k: t.get(k) for k in ("session", "decision_point", "posting_id", "renderer", "seeded_drafts",
                                                       "terminal", "versions", "renders", "reviews")} for t in preparer_traces],

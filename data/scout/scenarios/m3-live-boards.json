@@ -1,0 +1,9 @@
+{
+  "scenario_id": "m3-live-boards",
+  "description": "M3 job-board discovery over REAL employer boards (Flexport and Samsara on Greenhouse, Loadsmart on Lever), fetched read-only from the documented public endpoints. Requires --allow-network. Postings change over time, so runs are not reproducible.",
+  "as_of": "2026-11-16",
+  "configured_employers": ["Flexport", "Samsara", "Loadsmart"],
+  "source_employers": ["Flexport", "Samsara", "Loadsmart"],
+  "history": {},
+  "seeded_observations": []
+}
