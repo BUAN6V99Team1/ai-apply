@@ -1,0 +1,6 @@
+# Public read-only demo (M4a): hide developer controls such as "Deploy" and "Stop".
+[client]
+toolbarMode = "viewer"
+
+[browser]
+gatherUsageStats = false
