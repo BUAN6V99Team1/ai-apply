@@ -4,7 +4,7 @@ A university final project with two agents. The **Opportunity Scout** investigat
 
 The public demo uses a synthetic candidate and saved runs. Live model calls are limited to authorized users. Budget: about $10 total, with a hard ceiling of **$0.50 per live run** covering both agents, the judge, and retries.
 
-## Status: milestone M3 (real job boards, job history, release-time verification)
+## Status: milestone M4a (public read-only demo and agent-activity replay, local)
 
 - **M1a:** the Opportunity Scout loop, verified by one live run (`gpt-5.4-mini`, 5 requests, $0.009108) tracked at `evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json`.
 - **M1b:** adds the Application Preparer's model-driven loop and the Scout → Preparer workflow, including the Preparer → Scout return path. See [Application Preparer and workflow](#application-preparer-and-workflow-m1b).
@@ -13,11 +13,12 @@ The public demo uses a synthetic candidate and saved runs. Live model calls are 
 - **M2:** the independent claim-review judge and the Preparer → judge → revision → recheck cycle, plus the Scout screening policy. See [Independent judge](#independent-judge-and-revision-cycle-m2).
   - **One LIVE example** of the judge → Preparer revision → recheck cycle over a SEEDED draft: [`evidence/workflow/LIVE-m2-planted-claim-0388-wf-20261116T025741Z-eb465c/`](evidence/workflow/LIVE-m2-planted-claim-0388-wf-20261116T025741Z-eb465c/). See the [walkthrough](#live-run-m2-judge--revision--recheck). It took 12 requests and cost $0.032466, with $0 uncertain. The evaluate-and-release controls worked on this example.
   - **Unmeasured:** judge accuracy on the 8 development cases (`evals/judge_cases.json`) and on fresh held-out cases.
-- **M3 (this milestone):** the Scout searches real Greenhouse and Lever employer boards. The workflow remembers each job across runs in SQLite, and a package for a job-board posting is released only after a release-time check confirms that *this* opening is still listed. See [Job boards, history, and availability](#job-boards-history-and-availability-m3).
+- **M3:** the Scout searches real Greenhouse and Lever employer boards. The workflow remembers each job across runs in SQLite, and a package for a job-board posting is released only after a release-time check confirms that *this* opening is still listed. See [Job boards, history, and availability](#job-boards-history-and-availability-m3).
   - **LIVE read-only HTTP** reached Flexport and Samsara (Greenhouse) and Loadsmart (Lever).
   - **SCRIPTED** agent choices over real adapter code and SIMULATED fixture boards exercised the workflow.
   - **No paid model call was made in M3.**
-- **Not yet built:** the public replay UI, hosting, scheduling, and the formal judge evaluation.
+- **M4a (this milestone):** a local Streamlit app that replays the tracked runs read-only. See [Public demo](#public-demo-m4a).
+- **Not yet built (M4b):** faculty sign-in, server-enforced trial quotas, authorized live runs against real boards, persistent hosting, and browser-independent scheduling. The formal held-out judge evaluation is a separate milestone.
 
 What was built in M0 and still works:
 
@@ -25,7 +26,59 @@ What was built in M0 and still works:
 - **Evidence loader**: `aiapply/evidence.py`. Produces 12 evidence records with unique IDs, a reproducible profile version, and contact fields kept out of model input.
 - **Saved postings**: `data/jobs/*.md` (3 fictional postings) and a loader, `aiapply/postings.py`.
 - **Expected outcomes**: `evals/expected_outcomes.json`. Written by hand before any model run and stored separately from runtime inputs.
-- **Offline tests**: 175 in total (M0–M3). They need no API key and make no network calls.
+- **Offline tests**: 187 in total (M0–M4a). They need no API key and make no network calls.
+
+## Public demo (M4a)
+
+**Launch (Windows, from the repo root; no API key needed):**
+```powershell
+.venv\Scripts\python -m streamlit run streamlit_app.py
+```
+Then open http://localhost:8501. On Linux, use `.venv/bin/python -m streamlit run streamlit_app.py`.
+
+The app (`streamlit_app.py`) reads only the curated runs in `aiapply/replay.py::CATALOG` through a small read-only adapter.
+- Each fact comes from the recorded trace or a tracked artifact under `evidence/`; there is no second, hand-written trace.
+- It makes **no model calls**, needs no `OPENAI_API_KEY`, never opens the job-history database, and never contacts a job board.
+- Artifact references, including old `runs/...` paths and Windows separators, resolve only to allowlisted files inside each run's evidence folder. Visitor input is never used as a path.
+- Deep links are accepted only for known pages and runs, for example `?page=activity&run=m2-live&seq=12`.
+- Visitors can browse and download. Nothing in the UI approves, applies, runs, or schedules.
+
+**Views:**
+- **Review queue:** the fictional candidate and the tracked packages. For each: status, judge result (the M1b package is "not reviewed: pre-judge"; the M2 package is "judge CLEAR for exactly resume-v2 + cover_letter-v1"), posting source, the Scout's reason, the evidence brief, and PDF downloads with a text preview. A held M3 job shows why it was held.
+- **Agent activity:** pick a run, then a decision. Each decision shows four things:
+  1. what the agent had just learned, labelled by origin (scenario setup, tool result, renderer, judge, or enforced code check);
+  2. the tools it could choose (from `tool_sets.json`; "not recorded in this run" for older traces);
+  3. what it selected, with the arguments and the recorded one-line reason;
+  4. what happened next, with any judge, check, or workflow event in between.
+
+  Each decision also shows the trace event number and the loop function, and is labelled LIVE or SCRIPTED. Older traces mark preceding-observation links as "derived from event order".
+- **Job-board check:** the saved Samsara observation. The generic careers page returned HTTP 200 while the posting-specific endpoint returned 404, so the job was classified CLOSED. It is shown from saved evidence, so it does not depend on the live site.
+
+**Professor walkthrough (about three minutes):**
+1. **Review queue** (opens first): the two LIVE packages are first and second in the table. Open the first one: judge CLEAR for resume-v2 + cover_letter-v1, awaiting approval. Download the résumé.
+2. Sidebar → **A · LIVE two-agent handoff**. Use the Key moments buttons:
+   - **#9**: the Scout's handoff, right after seeing 12 evidence records at #8.
+   - **#21**: the 2-page résumé render.
+   - **#25** → **#27** → **#29**: queue refused by code, then the LIVE `read_posting`, then the re-queue. The "Both queue attempts" table shows the same document versions.
+3. Sidebar → **B · LIVE judge feedback cycle** (opens at **#12**). What it had just learned: the judge BLOCKED resume-v1. What it could choose: 11 tools. What it selected: `save_resume_draft`. Below that, the SEEDED and LIVE sentences sit side by side, with the evidence quote naming the inbound operations manager and the clear recheck at #19. The "What the judge missed" expander covers the "measured results" plural.
+4. Sidebar → **C · SCRIPTED edge cases**: the decision is labelled SCRIPTED. **#4** shows a 3-page render, **#12** the refusal by code, **#14** the revision, and **#16** a 1-page render. Switch Run to "SCRIPTED Preparer → Scout return" for the return path.
+5. Sidebar → **Job-board check**.
+
+**Verified:**
+- *In a real browser* (headless Chrome against the local server at http://localhost:8501, screenshots inspected, at 1400 px and 600 px widths):
+  - the Review queue, Demo A at #27, Demo B at #12, Demo C at #14, and the Job-board check;
+  - the layout stacks cleanly at 600 px;
+  - the developer toolbar is hidden.
+- *Only in Streamlit's test harness* (`tests/test_ui_replay.py`):
+  - clicking the sidebar demo buttons and the key-moment buttons;
+  - toggling the PDF text preview;
+  - that browsing loads no OpenAI SDK, judge, provider, or history code, changes no evidence file, and creates no database.
+
+**Known display and portability issues:**
+- The PDF preview shows extracted text per page; download the PDF for the layout. The `st.pdf` viewer component did not finish rendering in headless Chrome, so it is not used.
+- The first page load after the server starts takes several seconds.
+- Older (v1) traces did not record the offered tools or explicit preceding-observation links. The app says so instead of inventing them.
+- Linux is still unverified, because Docker was not running. The app uses only portable paths and stdlib, Streamlit, and pypdf.
 
 ## Setup and tests (Linux)
 
