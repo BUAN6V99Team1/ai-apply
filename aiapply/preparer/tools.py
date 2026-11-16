@@ -198,6 +198,7 @@ class PreparerWorld:
     source: dict[str, Any] | None = None  # job-board source block from the Scout's brief (None for saved synthetic postings)
     availability: Any = None  # callable() -> availability result for job-board postings, run at queue time
     store: Any = None  # aiapply.history.HistoryStore (persistent job history)
+    reservation: Any = None  # aiapply.history.Reservation held by this run (None for non-persistent runs)
     emit: Any = None
     clarifications: ClarificationLedger = field(default_factory=ClarificationLedger)
     package_dir: Path | None = None
@@ -474,7 +475,7 @@ class PreparerWorld:
         try:
             status, entry = self.store.try_queue(identity, run_id=self.workflow_run_id, package_dir=self.package_dir,
                                                  resume_version=resume_version, cover_letter_version=letter_version,
-                                                 availability=availability)
+                                                 availability=availability, reservation=self.reservation)
         except Exception as exc:  # failed database write: the job must not look prepared
             moved = self._set_aside(f"The job history write failed ({type(exc).__name__}: {exc}); this package was NOT queued.")
             self._emit({"actor": "database write", "kind": "queue_write_failed", "posting_id": identity,
@@ -483,6 +484,12 @@ class PreparerWorld:
                           [f"package set aside at {moved}"])
         self._emit({"actor": "database write", "kind": "queue_write", "posting_id": identity, "result": status,
                     "entry": entry})
+        if status == "reservation_lost":
+            owner = (entry or {}).get("run_id")
+            moved = self._set_aside(f"This run's preparation reservation was taken over (current owner: {owner}); "
+                                    "this package was NOT queued.")
+            return _error("queue_for_review was not accepted: this run no longer holds the preparation reservation",
+                          [f"current owner run: {owner}; this attempt's package was set aside at {moved}"])
         if status == "duplicate":
             moved = self._set_aside(f"Another attempt queued this job first: {entry['package_dir']} (run {entry['run_id']}).")
             return _error("queue_for_review was not accepted: another attempt queued this job first",

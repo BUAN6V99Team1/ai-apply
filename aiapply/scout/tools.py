@@ -155,6 +155,8 @@ class ScoutWorld:
     sources: Any = None  # aiapply.sources.registry.SourceRegistry for job-board employers
     emit: Any = None  # callable(event) used to record provider responses and database lookups in the trace
     store: Any = None  # aiapply.history.HistoryStore: persistent job history across runs
+    reservation: Any = None  # aiapply.history.Reservation acquired at the last accepted handoff
+    reservation_ttl_s: float = 900.0
 
     def _emit(self, event: dict[str, Any]) -> None:
         if self.emit is not None:
@@ -348,6 +350,20 @@ class ScoutWorld:
                                 + (f"; existing package: {q['package_dir']}" if q else ""))
         if problems:
             return _rejected_action("handoff_to_preparer", problems)
+        if self.store is not None:
+            # Reserve the job before any paid Preparer/judge request (INC-008 follow-up).
+            status, res = self.store.reserve(posting_id, self.run_id, self.reservation_ttl_s)
+            self._emit({"actor": "database write", "kind": "reservation", "posting_id": posting_id, "result": status,
+                        "reservation": res.public() if status == "acquired" else res})
+            if status == "in_progress":
+                return _rejected_action("handoff_to_preparer", [
+                    f"preparation in progress: run {res['run_id']} reserved posting {posting_id} at {res['acquired_at']} "
+                    f"(reservation active until {res['expires_at']} unless renewed). No Preparer was started for this run."])
+            if status == "queued":
+                return _rejected_action("handoff_to_preparer", [
+                    f"already queued: run {res['run_id']} queued a package for {posting_id} at {res['queued_at']} "
+                    f"({res['package_dir']}, usable={res['package_usable']}). No Preparer was started for this run."])
+            self.reservation = res
         posting = self.postings[posting_id]
         brief = {
             "brief_type": "opportunity_brief",

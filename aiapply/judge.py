@@ -244,7 +244,7 @@ Reviewer = Callable[[Any, Any], ReviewOutcome]
 
 def make_reviewer(*, provider: ModelProvider, budget: Budget, steps: StepCounter, events: list[dict[str, Any]],
                   profile: CandidateProfile, posting: Posting, model: str, session: str,
-                  max_output_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS) -> Reviewer:
+                  max_output_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS, guard: Any = None) -> Reviewer:
     """Bind the judge to one Preparer session's shared limits. Returns the callable used by ``request_review``."""
     counter = {"n": 0}
 
@@ -259,6 +259,9 @@ def make_reviewer(*, provider: ModelProvider, budget: Budget, steps: StepCounter
                     "profile_version": profile.version, "judge_instructions_sha256": INSTRUCTIONS_SHA}
         if not steps.take():
             return ReviewOutcome(None, "max_total_steps", f"shared step limit of {steps.max_total} reached before the judge call")
+        if guard is not None and not guard():
+            return ReviewOutcome(None, "reservation_lost",
+                                 "this run no longer holds the preparation reservation; the judge call was not sent")
         turn = call_model(provider, budget, build_request(model, posting, profile, docs, max_output_tokens))
         event: dict[str, Any] = {
             "actor": "judge model", "kind": "review", "session": session, "review_id": review_id,

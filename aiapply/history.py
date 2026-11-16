@@ -22,6 +22,16 @@ row is inserted only *after* its package directory has been written and moved in
 and it records the manifest's SHA-256, so the database never claims a package that does not
 exist. ``queue_entry`` re-checks that the package is still usable.
 
+**Preparation reservations** (INC-008 follow-up). When the Scout hands off a job in a
+persistent run, ``reserve`` atomically claims it *before* any Preparer or judge request. The
+reservation has a random per-run ``token`` and an expiry. The owner renews it before every paid
+Preparer step and judge call; a crashed process therefore blocks the job only until the
+reservation expires, after which another run may take over. All renew, release, and queue
+operations are token-checked: a stale owner cannot extend, clear, or publish against the new
+owner's reservation. ``try_queue`` verifies the token in the same transaction that inserts
+the queue row and removes the reservation. Databases created before this change gain the
+``reservations`` table on open (``CREATE TABLE IF NOT EXISTS``); existing queue rows are untouched.
+
 The database path is configurable (``--db``, ``AIAPPLY_DB``, or a path argument). The default
 ``runs/history.sqlite3`` is gitignored.
 """
@@ -33,6 +43,9 @@ import json
 import os
 import sqlite3
 import threading
+import time
+import uuid
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -40,6 +53,7 @@ from typing import Any
 from aiapply.evidence import REPO_ROOT
 
 DEFAULT_DB_PATH = REPO_ROOT / "runs" / "history.sqlite3"
+DEFAULT_RESERVATION_TTL_S = 900.0  # renewed before every paid Preparer/judge call
 SUPPRESSING = ("rejected", "awaiting_review", "approved", "applied_confirmed")
 HUMAN_ONLY = ("approved", "applied_confirmed")
 LOCKED = ("awaiting_review", "approved", "applied_confirmed")  # agents cannot move a job out of these
@@ -59,7 +73,28 @@ CREATE TABLE IF NOT EXISTS queue (
   identity TEXT PRIMARY KEY, run_id TEXT NOT NULL, package_dir TEXT NOT NULL, manifest_sha256 TEXT NOT NULL,
   resume_version TEXT, cover_letter_version TEXT, queued_at TEXT NOT NULL, availability TEXT
 );
+CREATE TABLE IF NOT EXISTS reservations (
+  identity TEXT PRIMARY KEY, run_id TEXT NOT NULL, token TEXT NOT NULL,
+  acquired_at REAL NOT NULL, expires_at REAL NOT NULL
+);
 """
+
+
+@dataclass(frozen=True)
+class Reservation:
+    identity: str
+    run_id: str
+    token: str
+    acquired_at: float
+    expires_at: float
+
+    def public(self) -> dict[str, Any]:  # never expose the token in traces
+        return {"identity": self.identity, "run_id": self.run_id,
+                "acquired_at": _iso(self.acquired_at), "expires_at": _iso(self.expires_at)}
+
+
+def _iso(t: float) -> str:
+    return datetime.fromtimestamp(t, timezone.utc).isoformat(timespec="seconds")
 
 
 def now() -> str:
@@ -80,8 +115,9 @@ def portable(path: Path) -> str:
 
 
 class HistoryStore:
-    def __init__(self, path: str | Path | None = None) -> None:
+    def __init__(self, path: str | Path | None = None, clock: Any = None) -> None:
         self.path = str(path or default_db_path())
+        self.clock = clock or time.time  # injectable for expiry tests
         self._memory = self.path == ":memory:"
         self._lock = threading.Lock()
         if not self._memory:
@@ -194,9 +230,74 @@ class HistoryStore:
         entry["package_usable"] = manifest.exists() and file_sha256(manifest) == entry["manifest_sha256"]
         return entry
 
+    # --- preparation reservations ------------------------------------------------------------
+
+    def reserve(self, identity: str, run_id: str, ttl_s: float = DEFAULT_RESERVATION_TTL_S
+                ) -> tuple[str, Reservation | dict[str, Any] | None]:
+        """Claim a job for preparation. Returns one of:
+        ("acquired", Reservation) | ("in_progress", other run's public reservation) | ("queued", queue entry)."""
+        t = self.clock()
+        with self._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            if c.execute("SELECT 1 FROM queue WHERE identity=?", (identity,)).fetchone():
+                c.execute("COMMIT")
+                return "queued", self.queue_entry(identity)
+            row = c.execute("SELECT * FROM reservations WHERE identity=?", (identity,)).fetchone()
+            if row is not None and row["expires_at"] > t:
+                other = Reservation(identity, row["run_id"], row["token"], row["acquired_at"], row["expires_at"])
+                c.execute("COMMIT")
+                return "in_progress", other.public()
+            res = Reservation(identity, run_id, uuid.uuid4().hex, t, t + ttl_s)
+            c.execute("INSERT OR REPLACE INTO reservations(identity, run_id, token, acquired_at, expires_at) VALUES (?,?,?,?,?)",
+                      (identity, run_id, res.token, res.acquired_at, res.expires_at))
+            if c.execute("SELECT 1 FROM jobs WHERE identity=?", (identity,)).fetchone() is None:
+                c.execute("INSERT INTO jobs(identity, first_seen_at, last_seen_at) VALUES (?,?,?)", (identity, now(), now()))
+            detail = {"expires_at": _iso(res.expires_at)}
+            if row is not None:
+                detail["took_over_from_run"] = row["run_id"]
+                detail["previous_expired_at"] = _iso(row["expires_at"])
+            self._event(c, identity, run_id, "reservation_taken_over" if row is not None else "reserved", detail)
+            c.execute("COMMIT")
+            return "acquired", res
+
+    def renew(self, res: Reservation, ttl_s: float = DEFAULT_RESERVATION_TTL_S) -> bool:
+        """Extend our reservation. False if it expired or another run now owns the job."""
+        t = self.clock()
+        with self._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            cur = c.execute("UPDATE reservations SET expires_at=? WHERE identity=? AND token=? AND expires_at>?",
+                            (t + ttl_s, res.identity, res.token, t))
+            ok = cur.rowcount == 1
+            if not ok:
+                self._event(c, res.identity, res.run_id, "reservation_lost", {"at": _iso(t)})
+            c.execute("COMMIT")
+            return ok
+
+    def release(self, res: Reservation, outcome: str) -> bool:
+        """Remove our reservation only (token-checked). Job state and history are kept."""
+        with self._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            cur = c.execute("DELETE FROM reservations WHERE identity=? AND token=?", (res.identity, res.token))
+            ok = cur.rowcount == 1
+            self._event(c, res.identity, res.run_id, "reservation_released" if ok else "reservation_release_ignored",
+                        {"outcome": outcome})
+            c.execute("COMMIT")
+            return ok
+
+    def reservation(self, identity: str) -> dict[str, Any] | None:
+        with self._conn() as c:
+            row = c.execute("SELECT * FROM reservations WHERE identity=?", (identity,)).fetchone()
+        if row is None:
+            return None
+        r = Reservation(identity, row["run_id"], row["token"], row["acquired_at"], row["expires_at"]).public()
+        r["active"] = row["expires_at"] > self.clock()
+        return r
+
     def try_queue(self, identity: str, *, run_id: str, package_dir: Path, resume_version: str,
-                  cover_letter_version: str, availability: dict[str, Any] | None) -> tuple[str, dict[str, Any]]:
-        """Atomically register a written package. Returns ("queued", entry) or ("duplicate", existing entry)."""
+                  cover_letter_version: str, availability: dict[str, Any] | None,
+                  reservation: Reservation | None = None) -> tuple[str, dict[str, Any] | None]:
+        """Atomically register a written package. Returns ("queued", entry), ("duplicate", existing entry),
+        or ("reservation_lost", current reservation) when a reservation is required and no longer ours."""
         manifest = Path(package_dir) / "manifest.json"
         sha = file_sha256(manifest)  # raises if the package is missing: never register a package that is not there
         with self._conn() as c:
@@ -205,6 +306,14 @@ class HistoryStore:
                 self._event(c, identity, run_id, "duplicate_queue_refused", {"package_dir": portable(package_dir)})
                 c.execute("COMMIT")
                 return "duplicate", self.queue_entry(identity)
+            if reservation is not None:
+                row = c.execute("SELECT run_id, token, expires_at FROM reservations WHERE identity=?", (identity,)).fetchone()
+                if row is None or row["token"] != reservation.token or row["expires_at"] <= self.clock():
+                    self._event(c, identity, run_id, "queue_refused_reservation_lost",
+                                {"current_owner_run": row["run_id"] if row else None})
+                    c.execute("COMMIT")
+                    return "reservation_lost", self.reservation(identity)
+                c.execute("DELETE FROM reservations WHERE identity=? AND token=?", (identity, reservation.token))
             if c.execute("SELECT 1 FROM jobs WHERE identity=?", (identity,)).fetchone() is None:
                 c.execute("INSERT INTO jobs(identity, first_seen_at, last_seen_at) VALUES (?,?,?)", (identity, now(), now()))
             c.execute("""INSERT INTO queue(identity, run_id, package_dir, manifest_sha256, resume_version,
@@ -234,4 +343,5 @@ class HistoryStore:
                 "state": job["state"] if job else None, "state_reason": job["state_reason"] if job else None,
                 "suppresses_new_package": bool(job and job["state"] in SUPPRESSING),
                 "first_seen_at": job["first_seen_at"] if job else None,
-                "events_newest_first": events, "queue_entry": self.queue_entry(identity)}
+                "events_newest_first": events, "queue_entry": self.queue_entry(identity),
+                "reservation": self.reservation(identity)}

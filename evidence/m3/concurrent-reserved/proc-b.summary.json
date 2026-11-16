@@ -1,0 +1,36 @@
+{
+  "process": "proc-b",
+  "workflow_run_id": "wf-20261116T034054Z-751501",
+  "status": "stopped",
+  "stop_reason": "provider_error",
+  "request_attempts": {
+    "scout": 6,
+    "preparer": 0,
+    "judge": 0
+  },
+  "reservation_events": [
+    {
+      "actor": "database write",
+      "kind": "reservation",
+      "posting_id": "greenhouse:northwind-logistics:4100001",
+      "result": "in_progress",
+      "reservation": {
+        "identity": "greenhouse:northwind-logistics:4100001",
+        "run_id": "wf-20261116T034054Z-82b038",
+        "acquired_at": "2026-11-16T03:40:54+00:00",
+        "expires_at": "2026-11-16T03:55:55+00:00"
+      },
+      "agent": "scout",
+      "session": "scout-1",
+      "at": "2026-11-16T03:40:55+00:00",
+      "seq": 14
+    }
+  ],
+  "handoff_observation": {
+    "error": "handoff_to_preparer was not accepted; the run continues",
+    "problems": [
+      "preparation in progress: run wf-20261116T034054Z-82b038 reserved posting greenhouse:northwind-logistics:4100001 at 2026-11-16T03:40:54+00:00 (reservation active until 2026-11-16T03:55:55+00:00 unless renewed). No Preparer was started for this run."
+    ]
+  },
+  "note": "Request attempts counted by tests.test_reservations.CountingProvider around a SCRIPTED provider."
+}

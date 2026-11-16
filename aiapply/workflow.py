@@ -157,6 +157,7 @@ def run_workflow(
     sources: Any = None,
     store: Any = None,
     allow_network: bool = False,
+    reservation_ttl_s: float = 900.0,
 ) -> WorkflowRun:
     """Route terminal results between the agents. Scenarios with ``"start": "preparer"`` begin from a SEEDED
     handoff brief (and optional seeded drafts) instead of a Scout search."""
@@ -198,12 +199,14 @@ def run_workflow(
     else:
         scout = run_scout(scenario, provider, budget, model=model, steps=steps, events=events, run_id=run_id,
                           clarifications=clarifications, session_label="scout-1", tool_sets=tool_sets,
-                          sources=sources, store=store)
+                          sources=sources, store=store, reservation_ttl_s=reservation_ttl_s)
         while True:
             if scout.status != "handoff":
                 final = (scout.status, "scout", scout.stop_reason, scout.detail, scout.result)
                 break
             if handoffs >= max_handoffs:
+                if store is not None and scout.session.world.reservation is not None:
+                    store.release(scout.session.world.reservation, "max_handoffs")
                 events.append({"actor": "workflow", "kind": "stop", "at": now(), "stop_reason": "max_handoffs",
                                "detail": f"handoff limit of {max_handoffs} reached; Preparer not started"})
                 final = ("stopped", "workflow", "max_handoffs", f"handoff limit of {max_handoffs} reached", scout.result)
@@ -225,7 +228,15 @@ def run_workflow(
                                 seeded_drafts=preparer_seeded_drafts if handoffs == 1 else None,
                                 clarifications=clarifications, session=session, tool_sets=tool_sets,
                                 posting=posting_obj, store=store,
-                                availability=_availability_for(brief, sources))
+                                availability=_availability_for(brief, sources),
+                                reservation=scout.session.world.reservation, reservation_ttl_s=reservation_ttl_s)
+            res = scout.session.world.reservation
+            scout.session.world.reservation = None
+            if store is not None and res is not None and prep.status != "queued":
+                released = store.release(res, prep.status if prep.status != "stopped" else f"stopped: {prep.stop_reason}")
+                events.append({"actor": "database write", "kind": "reservation", "at": now(), "posting_id": res.identity,
+                               "result": "released" if released else "not ours anymore (left untouched)",
+                               "outcome": prep.status, "stop_reason": prep.stop_reason})
             preparer_traces.append(prep.trace)
             if prep.status != "returned_to_scout":
                 final = (prep.status, "preparer", prep.stop_reason, prep.detail, prep.result)

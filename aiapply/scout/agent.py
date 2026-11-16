@@ -169,6 +169,7 @@ def run_scout(
     tool_sets: dict[str, Any] | None = None,
     sources: Any = None,
     store: Any = None,
+    reservation_ttl_s: float = 900.0,
 ) -> ScoutRun:
     """Run (or resume) the Scout until a terminal action or a stop.
 
@@ -196,6 +197,7 @@ def run_scout(
     world.emit = lambda e: events.append({**e, "agent": "scout", "session": session_label, "at": now()})
     if store is not None:
         world.store = store
+    world.reservation_ttl_s = reservation_ttl_s
     ts_id, ts_record = tool_set("scout", INSTRUCTIONS, TOOL_DEFINITIONS)
     tool_sets.setdefault(ts_id, ts_record)
     new_input = input_items[-1]["content"] if input_items and input_items[-1].get("role") == "user" else None

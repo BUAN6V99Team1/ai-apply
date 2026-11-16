@@ -1,0 +1,30 @@
+{
+  "kind": "LIVE read-only capture: generic careers page vs posting-specific endpoint for a nonexistent job (no model call)",
+  "posting": "greenhouse:samsara:1 (deliberately nonexistent ID)",
+  "employer_page": {
+    "requested_at": "2026-11-16T03:41:22+00:00",
+    "accept": "text/html",
+    "url": "https://www.samsara.com/company/careers/roles/1?gh_jid=1",
+    "status": 200,
+    "final_url": "https://www.samsara.com/company/careers/roles",
+    "redirects": [
+      {
+        "status": 302,
+        "to": "https://www.samsara.com/company/careers/roles"
+      }
+    ],
+    "error": null,
+    "bytes": 462198
+  },
+  "official_posting_endpoint": {
+    "requested_at": "2026-11-16T03:41:24+00:00",
+    "accept": "application/json",
+    "url": "https://boards-api.greenhouse.io/v1/boards/samsara/jobs/1",
+    "status": 404,
+    "final_url": "https://boards-api.greenhouse.io/v1/boards/samsara/jobs/1",
+    "redirects": [],
+    "error": "HTTP 404",
+    "bytes": 0
+  },
+  "interpretation": "A naive check of the employer page sees HTTP 200 (after a redirect to the generic roles page). The official board's posting-specific endpoint answers 404, so check_availability reports CLOSED."
+}

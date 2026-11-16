@@ -25,7 +25,7 @@ What was built in M0 and still works:
 - **Evidence loader**: `aiapply/evidence.py`. Produces 12 evidence records with unique IDs, a reproducible profile version, and contact fields kept out of model input.
 - **Saved postings**: `data/jobs/*.md` (3 fictional postings) and a loader, `aiapply/postings.py`.
 - **Expected outcomes**: `evals/expected_outcomes.json`. Written by hand before any model run and stored separately from runtime inputs.
-- **Offline tests**: 164 in total (M0–M3). They need no API key and make no network calls.
+- **Offline tests**: 175 in total (M0–M3). They need no API key and make no network calls.
 
 ## Setup and tests (Linux)
 
@@ -328,6 +328,11 @@ Labels: **SEEDED** is test-supplied, **LIVE** is chosen by `gpt-5.4-mini` (API-r
 1. **The official board's posting-specific endpoint.** A 404 or 410 means **closed**. A timeout, 429, 5xx, or a different ID means **unverified**.
 2. **The provider's own application link.** It must answer 200 at a URL that still identifies this posting. A redirect to a generic page means **unverified**: a generic careers page answering 200 is not evidence. Observed live, a nonexistent Samsara role redirected to `/company/careers/roles` and returned 200, while the board endpoint returned 404.
 
+**Example: availability.** These are LIVE read-only HTTP captures with no model call, saved in `evidence/sources/LIVE-generic-page-vs-endpoint-20261116T034124Z.json`. The same pattern was first seen at about 03:25Z, in the negative control.
+- **2026-11-16T03:41:22Z:** GET `https://www.samsara.com/company/careers/roles/1?gh_jid=1`, for a nonexistent job ID, returned **302 → `https://www.samsara.com/company/careers/roles` → HTTP 200**. A naive check would read that as "open".
+- **2026-11-16T03:41:24Z:** GET `https://boards-api.greenhouse.io/v1/boards/samsara/jobs/1`, the official board's posting-specific endpoint, returned **HTTP 404**. `check_availability` therefore reports **CLOSED** (`evidence/sources/LIVE-negative-control.json`).
+- The check proves only that the posting is **listed**. An employer can leave a published posting online after it stops hiring, so "open" means "still listed on the official board, with a posting-specific application page". It is not a guarantee that the employer is accepting applications.
+
 Only **open** results are queued. Closed or unverified results keep the drafts, record `held_unavailable` or `held_unverified` with the reason, and tell the Preparer. The CLI also prints the result. Employer-hosted pages that delegate to the same ATS are described as such, not as independent corroboration. Fixture checks are labelled SIMULATED. The manifest and evidence brief carry the application link, retrieval time, and check result.
 
 **Job history** (`aiapply/history.py::HistoryStore`, SQLite). The path is `--db`, then `$AIAPPLY_DB`, then `runs/history.sqlite3` (gitignored); `:memory:` gives a throwaway run. The lifecycle rules are:
@@ -336,7 +341,20 @@ Only **open** results are queued. Closed or unverified results keep the drafts, 
 - Return and clarification reasons are kept and shown to the Scout.
 - `approved` and `applied_confirmed` are **human-only** (agents get `PermissionError`). Opening a link or reading a package never changes state.
 - One queue row per job (PRIMARY KEY with `BEGIN IMMEDIATE`). The package is written to a temp directory and renamed into place *before* the row is inserted, so the database never claims a missing package. A duplicate or a failed write sets the package aside as `NOT_QUEUED`.
+- **Preparation reservation:** the Scout's handoff reserves the job before any Preparer or judge request. The reservation has a per-run token and a 15-minute expiry; the owner renews it before every paid call, and a stale owner can neither renew, release, nor publish. Another run gets "preparation in progress (run …)" or "already queued (…)" and starts no Preparer. The reservation is released on clarification, return, provider failure, or budget stop, and removed in the queue transaction on success.
 - Each lookup and write appears in the trace with its origin: `provider response`, `database lookup`, `database write`, or `deterministic check`.
+
+**Example: duplicate spending** (INC-008 follow-up; SCRIPTED choices over SIMULATED boards, two real OS processes sharing one SQLite file, synchronized at `reserve()`; `evidence/m3/concurrent-reserved/`). The run that wins the reservation at the Scout's handoff is the only one that prepares. The other run's Scout receives:
+
+> "preparation in progress: run wf-20261116T034054Z-82b038 reserved posting greenhouse:northwind-logistics:4100001 at 2026-11-16T03:40:54+00:00 (reservation active until 2026-11-16T03:55:55+00:00 unless renewed). No Preparer was started for this run."
+
+| Request attempts | Scout | Preparer | Judge | Outcome |
+|---|---|---|---|---|
+| Before the fix, each process (`evidence/m3/concurrent-queue/`) | 5 | **8** | **1** | One package released; the other was set aside or refused |
+| After: proc-a, the reservation owner | 5 | **8** | **1** | queued |
+| After: proc-b | 6 | **0** | **0** | no preparation; 1 queue row in total |
+
+Scout work done before the handoff is still spent by both runs. The reservation expires after 15 minutes without renewal, so a crashed run does not block the job forever. A stale owner can neither renew nor publish (`tests/test_reservations.py`).
 
 **Reproduce:**
 ```bash
@@ -369,13 +387,18 @@ python -m aiapply.workflow --scenario m3-live-boards --live --allow-network --ma
 
 Samsara's first attempt failed (INC-006, fixed). A negative control with nonexistent IDs on Samsara and Loadsmart returned **CLOSED** both times.
 
+**Evidence labels for M3:**
+- **LIVE HTTP** verified the employer boards and the posting links. The board counts (Flexport 204, Samsara 317, Loadsmart 14) are **dated snapshots** from 2026-11-16.
+- **SCRIPTED model choices** exercised the integrated Scout → Preparer → queue paths over SIMULATED boards.
+- **A live model choosing a real posting remains unverified.**
+
 **What each kind of evidence proves:**
 - A real HTTP response proves **source connectivity** and how the check behaves.
 - A SCRIPTED model choice tests the **workflow mechanics**.
 - A LIVE model choice demonstrates **agency**; M1a, M1b, and M2 have those. M3 made no paid call, so no live agent has yet chosen a real job-board posting.
 
 **Limitations:**
-- Concurrent runs can both *prepare* the same job; only one package is released (INC-008).
+- A crashed run blocks its reserved job for up to the 15-minute expiry. A run that stalls longer than that without a paid call loses its claim, and stops at its next step.
 - Postings and board layouts change, so live results are not reproducible.
 - The check cannot see an employer closing applications without unpublishing the posting.
 - The live boards were chosen for the synthetic candidate's field; their postings are not tailored to it.

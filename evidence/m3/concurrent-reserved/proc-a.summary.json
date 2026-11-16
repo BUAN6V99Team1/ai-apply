@@ -1,0 +1,92 @@
+{
+  "process": "proc-a",
+  "workflow_run_id": "wf-20261116T034054Z-82b038",
+  "status": "queued",
+  "stop_reason": "queued",
+  "request_attempts": {
+    "scout": 5,
+    "preparer": 8,
+    "judge": 1
+  },
+  "reservation_events": [
+    {
+      "actor": "database write",
+      "kind": "reservation",
+      "posting_id": "greenhouse:northwind-logistics:4100001",
+      "result": "acquired",
+      "reservation": {
+        "identity": "greenhouse:northwind-logistics:4100001",
+        "run_id": "wf-20261116T034054Z-82b038",
+        "acquired_at": "2026-11-16T03:40:54+00:00",
+        "expires_at": "2026-11-16T03:55:54+00:00"
+      },
+      "agent": "scout",
+      "session": "scout-1",
+      "at": "2026-11-16T03:40:55+00:00",
+      "seq": 14
+    }
+  ],
+  "handoff_observation": {
+    "accepted": true,
+    "brief": {
+      "brief_type": "opportunity_brief",
+      "run_id": "wf-20261116T034054Z-82b038",
+      "posting_id": "greenhouse:northwind-logistics:4100001",
+      "title": "Operations Analyst",
+      "employer": "Northwind Logistics (fixture)",
+      "profile_version": "pv-5f521747eb3980cd",
+      "requirements": [
+        {
+          "requirement": "Bachelor's in industrial engineering, supply chain, or related",
+          "required": true,
+          "status": "met",
+          "evidence_refs": [
+            "pv-5f521747eb3980cd:edu-01"
+          ]
+        },
+        {
+          "requirement": "2+ years of analytics in a warehouse or distribution environment",
+          "required": true,
+          "status": "met",
+          "evidence_refs": [
+            "pv-5f521747eb3980cd:job-01",
+            "pv-5f521747eb3980cd:job-02"
+          ]
+        },
+        {
+          "requirement": "SQL and Excel; Power BI or Tableau",
+          "required": true,
+          "status": "met",
+          "evidence_refs": [
+            "pv-5f521747eb3980cd:job-01",
+            "pv-5f521747eb3980cd:skill-01",
+            "pv-5f521747eb3980cd:skill-02"
+          ]
+        },
+        {
+          "requirement": "Lean Six Sigma Green Belt (preferred)",
+          "required": false,
+          "status": "not_established",
+          "evidence_refs": []
+        }
+      ],
+      "unresolved_gaps": [
+        "Preferred Lean Six Sigma Green Belt not established"
+      ],
+      "recommendation_reason": "SCRIPTED: hard requirements met by cited evidence; only a preferred credential is missing.",
+      "for": "Application Preparer",
+      "source": {
+        "identity": "greenhouse:northwind-logistics:4100001",
+        "provider": "greenhouse",
+        "board": "northwind-logistics",
+        "source_posting_id": "4100001",
+        "employer": "Northwind Logistics (fixture)",
+        "posting_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+        "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+        "retrieved_at": "2026-11-16T03:40:54+00:00",
+        "retrieval": "SIMULATED fixture response"
+      }
+    }
+  },
+  "note": "Request attempts counted by tests.test_reservations.CountingProvider around a SCRIPTED provider."
+}

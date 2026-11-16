@@ -65,4 +65,10 @@ Example: `evidence/workflow/SCRIPTED-m2-planted-claim-0388-wf-20261116T022123Z-0
 | Judge cycle | `judge_cycles`, derived by code and labelled as such. Each entry links the reviewed versions, the findings (excerpt, `evidence_ref`, `source_quote`), the Preparer's next action, the saved revisions with removed and added text and artifact paths, the recheck review, and the queued versions. |
 | Reconstruct inputs | `input_snapshot`: profile path and version, posting paths with text hashes, scenario path and hash, and code commit (with `+uncommitted-changes` if the tree was dirty). No prompts or documents are duplicated per step. |
 
+M3 adds event kinds the replay should show by origin:
+- `source_fetch` and `source_fetch_posting` (actor `provider response`): the request URL, status, redirects, and posting count.
+- `history_lookup` and `queue_lookup` (actor `database lookup`).
+- `history_write`, `queue_write`, and `reservation` (actor `database write`). A `reservation` result is `acquired`, `in_progress`, `queued`, `lost`, or `released`, and never shows the token.
+- `availability_check` (actor `deterministic check`): `result`, `reason`, `checked_at`, `checks[]`, `corroboration`, and `mode` (LIVE or SIMULATED).
+
 Remaining gaps: `review` events do not store the judge's full input, which is reconstructible from `input_snapshot` plus the reviewed draft artifacts. `cost.cached_input_tokens` depends on what the API supplies.

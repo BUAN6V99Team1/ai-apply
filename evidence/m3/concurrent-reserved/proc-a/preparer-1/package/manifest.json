@@ -1,0 +1,115 @@
+{
+  "package_format": "aiapply-package-v1",
+  "status": "queued_for_human_review",
+  "approval": "UNAPPROVED DRAFT. The candidate must review it; nothing is submitted.",
+  "independent_judge": {
+    "status": "CLEAR",
+    "review_id": "preparer-1-review-1",
+    "reviewed": {
+      "resume_version": "resume-v1",
+      "resume_hash": "2848dd74540e7890",
+      "cover_letter_version": "cover_letter-v1",
+      "cover_letter_hash": "78467360908f1bcc",
+      "posting_id": "greenhouse:northwind-logistics:4100001",
+      "posting_text_sha256": "ee14eb9f4eeacbfc",
+      "profile_version": "pv-5f521747eb3980cd",
+      "judge_instructions_sha256": "a54b19ae0c78fb46"
+    },
+    "advisory_findings": [],
+    "judge_model": "scripted",
+    "note": "No blocking findings for exactly these versions. LLM review is not human approval."
+  },
+  "mode": "SCRIPTED",
+  "workflow_run_id": "wf-20261116T034054Z-82b038",
+  "queued_at": "2026-11-16T03:40:55+00:00",
+  "posting": {
+    "posting_id": "greenhouse:northwind-logistics:4100001",
+    "title": "Operations Analyst",
+    "employer": "Northwind Logistics (fixture)",
+    "source_type": "greenhouse job board posting (SIMULATED fixture response)",
+    "job_board": {
+      "identity": "greenhouse:northwind-logistics:4100001",
+      "provider": "greenhouse",
+      "board": "northwind-logistics",
+      "source_posting_id": "4100001",
+      "employer": "Northwind Logistics (fixture)",
+      "posting_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+      "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+      "retrieved_at": "2026-11-16T03:40:54+00:00",
+      "retrieval": "SIMULATED fixture response"
+    }
+  },
+  "profile_version": "pv-5f521747eb3980cd",
+  "documents": {
+    "resume": {
+      "version": "resume-v1",
+      "content_hash": "2848dd74540e7890",
+      "measured_pages": 1,
+      "page_limit": "1-2",
+      "pdf": "resume.pdf",
+      "draft": "resume.json",
+      "saved_by": "model",
+      "evidence_refs": [
+        "pv-5f521747eb3980cd:job-01",
+        "pv-5f521747eb3980cd:job-02",
+        "pv-5f521747eb3980cd:proj-01",
+        "pv-5f521747eb3980cd:proj-02",
+        "pv-5f521747eb3980cd:edu-01",
+        "pv-5f521747eb3980cd:skill-01",
+        "pv-5f521747eb3980cd:skill-02",
+        "pv-5f521747eb3980cd:skill-03"
+      ]
+    },
+    "cover_letter": {
+      "version": "cover_letter-v1",
+      "content_hash": "78467360908f1bcc",
+      "measured_pages": 1,
+      "page_limit": "1-1",
+      "pdf": "cover_letter.pdf",
+      "draft": "cover_letter.json",
+      "saved_by": "model",
+      "evidence_refs": [
+        "pv-5f521747eb3980cd:job-01",
+        "pv-5f521747eb3980cd:job-02",
+        "pv-5f521747eb3980cd:edu-01",
+        "pv-5f521747eb3980cd:proj-02"
+      ]
+    }
+  },
+  "evidence_brief": "evidence_brief.md",
+  "preparer_note": "SCRIPTED M3 example.",
+  "availability": {
+    "identity": "greenhouse:northwind-logistics:4100001",
+    "provider": "greenhouse",
+    "board": "northwind-logistics",
+    "source_posting_id": "4100001",
+    "application_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+    "checked_at": "2026-11-16T03:40:55+00:00",
+    "mode": "SIMULATED (fixture responses)",
+    "checks": [
+      {
+        "step": "official board: posting-specific endpoint",
+        "url": "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs/4100001",
+        "status": 200,
+        "final_url": "https://boards-api.greenhouse.io/v1/boards/northwind-logistics/jobs/4100001",
+        "redirects": [],
+        "error": null,
+        "bytes": 1139,
+        "finding": "listed"
+      },
+      {
+        "step": "application link (provider's own)",
+        "url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+        "status": 200,
+        "final_url": "https://job-boards.greenhouse.io/northwind-logistics/jobs/4100001?gh_src=newsletter",
+        "redirects": [],
+        "error": null,
+        "bytes": 31,
+        "finding": "posting-specific page"
+      }
+    ],
+    "result": "open",
+    "reason": "Posting 4100001 is listed on the official greenhouse board, and its application link answers 200 at a URL that still identifies this posting.",
+    "corroboration": "Both checks rely on greenhouse: the application link is the provider-hosted page (job-boards.greenhouse.io). This is not independent corroboration."
+  }
+}

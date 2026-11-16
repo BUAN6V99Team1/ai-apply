@@ -4,6 +4,7 @@ SCRIPTED model choices; real tools, renderer, judge validation, availability che
     python -m tests.demo_m3 walkthrough  runs/m3/walkthrough
     python -m tests.demo_m3 closed       runs/m3/closed-during-prep
     python -m tests.demo_m3 concurrent   runs/m3/concurrent-queue
+    python -m tests.demo_m3 contend      runs/m3/concurrent-reserved   (INC-008 follow-up: synchronized at reserve())
 
 Each writes its workflow output directories, the SQLite database, and db_export.json
 (a readable dump of jobs, job_events, and queue) under the given directory.
@@ -83,7 +84,58 @@ def concurrent(root: Path) -> None:
     print("queue rows:", len(dump["queue"]), "| package dirs:", sorted(p.relative_to(root).as_posix() for p in root.glob("proc-*/preparer-1/package*")))
 
 
+def _worker(name: str, root: Path) -> None:
+    """One OS process: the normal workflow with a file barrier at reserve() and request counting."""
+    import time
+    from tests.test_reservations import CountingProvider
+
+    class FileBarrierStore(HistoryStore):
+        def reserve(self, *a, **k):
+            (root / f"arrived-{name}").write_text("x", encoding="utf-8")
+            deadline = time.time() + 60
+            while not all((root / f"arrived-{n}").exists() for n in ("proc-a", "proc-b")):
+                if time.time() > deadline:
+                    raise TimeoutError("the other process never reached reserve()")
+                time.sleep(0.01)
+            return super().reserve(*a, **k)
+
+    rel = lambda p: Path(p).resolve().relative_to(wf.REPO_ROOT).as_posix()
+    provider = CountingProvider(load_script("m3_fixture_e2e.json"))
+    run = wf.run_workflow(load_scenario(SCENARIO), provider, Budget(0.15), out_dir=Path(rel(root / name)),
+                          store=FileBarrierStore(rel(root / "history.sqlite3")))
+    res_events = [e for e in run.trace["timeline"] if e.get("kind") == "reservation"]
+    handoff_obs = next((e["result"] for e in run.trace["timeline"]
+                        if e.get("tool") == "handoff_to_preparer" and e["kind"] == "observation"), None)
+    summary = {"process": name, "workflow_run_id": run.run_id, "status": run.status, "stop_reason": run.stop_reason,
+               "request_attempts": provider.counts, "reservation_events": res_events,
+               "handoff_observation": handoff_obs,
+               "note": "Request attempts counted by tests.test_reservations.CountingProvider around a SCRIPTED provider."}
+    (root / f"{name}.summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + chr(10), encoding="utf-8", newline=chr(10))
+
+
+def contend(root: Path) -> None:
+    """INC-008 follow-up: two OS processes, synchronized at reserve(), one shared database."""
+    rel = lambda p: Path(p).resolve().relative_to(wf.REPO_ROOT).as_posix()
+    HistoryStore(root / "history.sqlite3")
+    procs = [subprocess.Popen([sys.executable, "-m", "tests.demo_m3", "_worker", name, rel(root)], cwd=wf.REPO_ROOT,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for name in ("proc-a", "proc-b")]
+    for name, p in zip(("proc-a", "proc-b"), procs):
+        out, _ = p.communicate(timeout=300)
+        if p.returncode:
+            print(name, "FAILED", out[-2000:])
+    dump = export_db(root / "history.sqlite3", root / "db_export.json")
+    for name in ("proc-a", "proc-b"):
+        s = json.loads((root / f"{name}.summary.json").read_text(encoding="utf-8"))
+        acquired = [e["result"] for e in s["reservation_events"]][:1]
+        print(f"{name}: {s['status']} ({s['stop_reason']}) reservation={acquired} requests={s['request_attempts']}")
+    print("queue rows:", len(dump["queue"]), "| package dirs:",
+          sorted(p.relative_to(root).as_posix() for p in root.glob("proc-*/preparer-1/package*")))
+
+
 if __name__ == "__main__":
     which, out = sys.argv[1], Path(sys.argv[2])
+    if which == "_worker":
+        _worker(sys.argv[2], Path(sys.argv[3]))
+        raise SystemExit(0)
     out.mkdir(parents=True, exist_ok=True)
-    {"walkthrough": walkthrough, "closed": closed, "concurrent": concurrent}[which](out)
+    {"walkthrough": walkthrough, "closed": closed, "concurrent": concurrent, "contend": contend}[which](out)

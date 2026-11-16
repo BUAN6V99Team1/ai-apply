@@ -127,6 +127,8 @@ def run_preparer(
     posting: Any = None,
     availability: Any = None,
     store: Any = None,
+    reservation: Any = None,
+    reservation_ttl_s: float = 900.0,
 ) -> PreparerRun:
     profile = load_profile()
     if brief.get("profile_version") != profile.version:
@@ -142,6 +144,13 @@ def run_preparer(
     world.source = brief.get("source")
     world.availability = availability
     world.store = store
+    world.reservation = reservation
+
+    def holds_reservation() -> bool:
+        """Renew before every paid call; False means another run took over (or it expired)."""
+        if reservation is None or store is None:
+            return True
+        return store.renew(reservation, reservation_ttl_s)
     world.emit = lambda e: events.append({**e, "agent": "preparer", "session": session, "at": now()})
     steps = steps or StepCounter(max_steps)
     events = events if events is not None else []
@@ -150,7 +159,7 @@ def run_preparer(
     ts_id, ts_record = tool_set("preparer", INSTRUCTIONS, TOOL_DEFINITIONS)
     tool_sets.setdefault(ts_id, ts_record)
     world.reviewer = make_reviewer(provider=provider, budget=budget, steps=steps, events=events, profile=profile,
-                                   posting=world.posting, model=model, session=session)
+                                   posting=world.posting, model=model, session=session, guard=holds_reservation)
 
     seeded = []
     for s in seeded_drafts or []:
@@ -194,6 +203,12 @@ def run_preparer(
     for step in range(1, max_steps + 1):
         if not steps.take():
             return finish("stopped", "max_total_steps", f"shared step limit of {steps.max_total} reached")
+        if not holds_reservation():
+            events.append({"actor": "database write", "kind": "reservation", "agent": "preparer", "session": session,
+                           "at": now(), "posting_id": world.posting.posting_id, "result": "lost",
+                           "current": store.reservation(world.posting.posting_id)})
+            return finish("stopped", "reservation_lost", "another run now holds this posting's preparation reservation; "
+                                                         "no further Preparer or judge requests were sent")
         taken += 1
         request = {
             "model": model, "instructions": INSTRUCTIONS, "input": input_items, "tools": TOOL_DEFINITIONS,

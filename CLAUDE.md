@@ -18,7 +18,7 @@
   - The LIVE Preparer saved `resume-v1`, which rendered to 2 pages, and `cover_letter-v1`, which rendered to 1. It tried to queue (event 25) and was refused by Python because the posting had not been read (event 26). It then chose `read_posting` (event 27) and queued the same versions (events 29–30).
   - **Do not rerun this scenario live.**
 - **Still SCRIPTED only (with real tool execution):** the 3 → 1 page revision, the Preparer → Scout return, refusal of an unsupported credential claim, and every non-success stop path.
-- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 164 tests, OK.
+- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 175 tests, OK.
 - **Traces:** `runs/` holds routine output and is gitignored. Curated traces are copied into `evidence/`, byte-identical, with provenance and redaction notes. Do not edit earlier traces. New traces record `requested_model`, `api_reported_model`, and `cached_input_tokens`, with `null` meaning unknown.
 - **M2, the independent judge and revision cycle, is complete and pushed.** It has three commits: the policy commit `5a821c0`, the judge commit `36d4982`, and an evidence/docs commit on top of them.
   - Judge entry point: `aiapply/judge.py::review_pair`, made by `make_reviewer`, reachable only through the Preparer tool `request_review`. It is a separate call with its own instructions, fresh input (posting, the 12 evidence records with refs, the exact pair as passages), and strict JSON output.
@@ -38,7 +38,7 @@
   - The `read_posting` queue refusal repeated (also in M1b). It is recorded as an observation, with no code change.
   - **Do not rerun this scenario live.**
 - **Evaluation status:** the release controls worked on one live example. Judge accuracy on the 8 dev cases and on fresh held-out cases is **unmeasured**. Induced incidents: 4 of the 4 required (INC-004, INC-005, INC-007, INC-008).
-- **M3, real job boards, job history, and release-time verification, is committed locally and not pushed.** It has four commits: `6c42c40` (sources), `3e16ae6` (history), `a289ecb` (availability check), `991b818` (INC-006 fix and demos), plus an evidence/docs commit.
+- **M3, real job boards, job history, and release-time verification, is complete and pushed.** Commits: `6c42c40` (sources), `3e16ae6` (history), `a289ecb` (availability check), `991b818` (INC-006 fix and demos), `347a1cb` (evidence and docs), then the reservation follow-up.
   - **Connected to the normal entry points:** `run_scout` (Scout tools), `run_workflow`, and the Preparer's `queue_for_review`. The model still chooses employers, postings, and decisions.
   - Sources: `aiapply/sources/` (`http.py` bounded client and fixture client; `adapters.py` Greenhouse/Lever; `registry.py`; `availability.py`; `__main__.py` smoke CLI). Boards are in `data/sources/employers.json`: Flexport and Samsara (Greenhouse), Loadsmart (Lever), and 4 fixture boards. Live boards need `--allow-network`.
   - Identity is `provider:board:posting_id`. Greenhouse descriptions are fetched per posting on read (INC-006).
@@ -46,7 +46,9 @@
   - History: `aiapply/history.py` (SQLite; `--db`, `$AIAPPLY_DB`, or `runs/history.sqlite3`; `:memory:`). `discovered` suppresses nothing. `rejected`, `awaiting_review`, `approved`, and `applied_confirmed` suppress. `approved` and `applied_confirmed` are human-only. One queue row per job; the package is written and renamed before the row is inserted, and duplicates or failed writes are set aside as NOT_QUEUED.
   - Evidence: `evidence/sources/` (LIVE read-only HTTP: smoke before and after the fix, plus a negative control) and `evidence/m3/` (SCRIPTED/SIMULATED walkthrough and the INC-007/008 experiments).
   - **No paid model call in M3.** No LIVE agent has chosen a real job-board posting yet.
-  - Known limitation (INC-008): concurrent runs can both prepare the same job; only one package is released.
+  - **Preparation reservation (INC-008 follow-up):** `HistoryStore.reserve/renew/release` (token + 15-minute expiry) is acquired at the Scout's handoff before any Preparer or judge request. The owner renews it before every paid call (the Preparer loop and the judge guard), and `try_queue` checks the token. Another run sees "preparation in progress (run …)" and makes 0 Preparer and 0 judge requests (`evidence/m3/concurrent-reserved/`). The table is created on open, so older databases upgrade in place. Tests: `tests/test_reservations.py` (controlled clock).
+  - **Grader examples:** (1) Samsara, 2026-11-16T03:41:22Z: employer page 302 → generic page **200**; 03:41:24Z: the official posting endpoint returned **404**, so the job is CLOSED (`evidence/sources/LIVE-generic-page-vs-endpoint-20261116T034124Z.json`). A published posting can still be closed in practice if the employer leaves it online. (2) Duplicate spending: before the fix, each process made 8 Preparer and 1 judge requests; after, the loser made 0 and 0.
+  - **Evidence labels:** LIVE HTTP verified the boards and posting links; the board counts are dated snapshots. SCRIPTED choices exercised the Scout and queue paths. A live model choosing a real posting is **unverified**.
 - **Next milestone (not started):** the public zero-paid-call replay UI (`docs/replay_ui_requirements.md`), then hosting and scheduling. Do not start it until the user has reviewed M3.
 - **Scout screening policy (implemented in M2, separate policy commit):**
   - The candidate corpus is treated as generally comprehensive. An undocumented **mandatory** credential normally leads to `record_rejection` with the reason "required credential not established in the profile".
@@ -88,7 +90,7 @@
 - `tests/test_preparer.py`, `tests/test_workflow.py`, `tests/preparer_fixtures.py`, `tests/workflow_scripts/*.json`, `tests/demo_overlong.py`.
 - `evidence/workflow/` and `evidence/preparer/`: curated LIVE and SCRIPTED examples with READMEs.
 - `aiapply/judge.py`, `evals/judge_cases.json`, `tests/test_judge.py`, `tests/workflow_scripts/judge_cycle.json`, `data/scout/scenarios/m2-planted-claim-0388.json`.
-- `aiapply/sources/`, `aiapply/history.py`, `data/sources/`, `data/scout/scenarios/m3-*.json`, `tests/test_sources.py`, `tests/test_history.py`, `tests/test_availability.py`, `tests/demo_m3.py`, `tests/workflow_scripts/m3_*.json`.
+- `aiapply/sources/`, `aiapply/history.py`, `data/sources/`, `data/scout/scenarios/m3-*.json`, `tests/test_sources.py`, `tests/test_history.py`, `tests/test_availability.py`, `tests/test_reservations.py`, `tests/demo_m3.py`, `tests/workflow_scripts/m3_*.json`.
 - `docs/incident_log.md`, `README.md` (reuse credit for the mini-project).
 
 ## Future acceptance cases (design requirements; not implemented in M0)
@@ -110,3 +112,4 @@
 - **Claude Code (Opus 5.5), M2 session 2026-11-16:** following the user's M2 specification, implemented the Scout screening policy (separate commit), the judge, release gating, trace v2, the dev eval fixture, tests, and the scripted replay. Logged INC-004. No API call was made, because no key was configured.
 - **Claude Code, M2 live run and close-out 2026-11-16:** at the user's request, ran the single LIVE M2 judge test once, with the user's key from the process environment ($0.032466). Verified and tracked it, wrote the walkthrough, and logged INC-005. No further API calls were made.
 - **Claude Code (Opus 5.5), M3 session 2026-11-16:** following the user's M3 specification, read the official Greenhouse and Lever docs, chose and verified the boards (with ownership evidence), and implemented the adapters, Scout integration, SQLite history, the release-time availability check, tests, and demos. Ran read-only live HTTP smoke tests (no model calls), found and fixed INC-006, ran the induced experiments INC-007 and INC-008, and wrote the docs and evidence. Not pushed; awaiting user review.
+- **Claude Code, M3 close-out 2026-11-16:** added the preparation reservation (INC-008 follow-up) and its tests, reran the synchronized two-process experiment with request counts, saved a dated Samsara generic-page versus posting-endpoint capture (read-only HTTP), updated the docs, and pushed. No model calls were made.
