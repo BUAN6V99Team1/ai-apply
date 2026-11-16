@@ -8,16 +8,26 @@
   - After a SEEDED observation showing that Brightwater's only posting was already reviewed, the model chose `list_employers`, then `search_postings("Keystone Ridge Foods")`, `read_posting("jp-2026-0317")`, and `get_candidate_evidence([])`.
   - It then chose `request_clarification` with "Do you hold a Lean Six Sigma Green Belt certification?" and marked the credential `not_established` with no refs. This matches the expected `clarify`, and it is a success, not an incident.
   - **Do not rerun this scenario live.** The guard (`aiapply/liveguard.py`) now checks both `runs/` and `evidence/`.
-- **M1b, the Preparer and the Scout → Preparer workflow, is committed locally and not pushed. It is verified offline only (SCRIPTED model actions, real renderer).**
+- **M1b, the Preparer and the Scout → Preparer workflow, is complete and pushed.** It has the implementation commit `8a6f73d` and an evidence/docs commit on top of it.
   - Preparer decision point: `aiapply/preparer/agent.py::run_preparer`, at `# >>> MODEL DECISION`.
   - Handoff entry point: `aiapply/workflow.py::run_workflow`. It has one run ID, a shared `Budget`, and a shared `StepCounter` (`aiapply/agentcore.py`), with at most 2 handoffs and 32 steps. A return is appended to the Scout's own session.
   - Renderer: `aiapply/preparer/render.py` (ReportLab with pypdf measurement; fixed layout; no auto-fit).
   - Limits are enforced at `queue_for_review`: résumé 1–2 pages, letter 1, on the exact rendered version and hash.
-- **Pending (user-run, at most once):** the LIVE strong-fit workflow. From the repo root in PowerShell, with `OPENAI_API_KEY` already set in the session, run `.venv\Scripts\python -m aiapply.workflow --scenario strong-fit-0388 --live --max-usd 0.15`. Copy the resulting `runs/workflow/live/LIVE-strong-fit-0388-*/` into `evidence/workflow/` unchanged, after a sensitive-data scan. Never rerun it for a preferred outcome. The guard checks both `runs/` and `evidence/`.
-- **Still scripted only:** every Preparer decision, the return path, the strong-fit handoff brief, rejection, refusal of an unsupported credential claim, and every non-clarification stop path.
+- **Live evidence (M1b):** `evidence/workflow/LIVE-strong-fit-0388-wf-20261116T014129Z-ec0e1c/` (provenance and excerpts are in `evidence/workflow/README.md`). It is a single user-run live workflow: 1 handoff, 0 returns, 14 requests, $0.034695 known, $0 uncertain, $0.15 cap. The requested model is `gpt-5.4-mini`; the API-reported model is `gpt-5.4-mini-2026-03-17`.
+  - The LIVE Scout selected `handoff_to_preparer` (event 9).
+  - The LIVE Preparer saved `resume-v1`, which rendered to 2 pages, and `cover_letter-v1`, which rendered to 1. It tried to queue (event 25) and was refused by Python because the posting had not been read (event 26). It then chose `read_posting` (event 27) and queued the same versions (events 29–30).
+  - **Do not rerun this scenario live.**
+- **Still SCRIPTED only (with real tool execution):** the 3 → 1 page revision, the Preparer → Scout return, refusal of an unsupported credential claim, and every non-success stop path.
 - **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 87 tests, OK.
 - **Traces:** `runs/` holds routine output and is gitignored. Curated traces are copied into `evidence/`, byte-identical, with provenance and redaction notes. Do not edit earlier traces. New traces record `requested_model`, `api_reported_model`, and `cached_input_tokens`, with `null` meaning unknown.
-- **Next milestone: M2,** the independent LLM judge, which checks draft claims against cited evidence text (e.g. "led" vs `proj-01` "contributed"). The Preparer receives the findings and chooses how to proceed. Do not start it until the user has reviewed M1b.
+- **Next milestone: M2,** the independent LLM judge, which checks draft claims against cited evidence text (e.g. "led" vs `proj-01` "contributed", and the live run's dropped "Tableau (coursework only)" qualifier). The Preparer receives the findings and chooses how to proceed, and code enforces the budget and release conditions. Do not start it until the user has reviewed the M1b close-out.
+- **Agreed Scout policy, to implement in the next milestone that touches the Scout:**
+  - Generally skip a posting when a **mandatory** credential is undocumented in the evidence.
+  - Keep assessing when the credential is only **preferred**.
+  - Allow at most **one** optional clarification per run, only for genuinely ambiguous evidence that could change the outcome.
+  - When implementing it, first re-review the `jp-2026-0317` expectation (currently `clarify`) under the new policy, before any live run, and document the revision as was done for INC-002.
+  - The M1a LIVE clarification trace stays unchanged, as a historical example of the policy in effect at the time.
+- **Future UI grading requirement:** a public, zero-paid-call replay of saved traces. Clicking a decision shows the agent, the preceding observation, the tools available, the selected tool and arguments, the result, and the next action or stop. It must distinguish model decisions, seeded inputs, scripted choices, renderer measurements, and workflow events, and link exact document versions. `docs/replay_ui_requirements.md` lists the supported fields and the fields future traces must add: per-turn input items, offered tools and schema hash, per-event mode, session, timestamp, response ID, and artifact paths.
 
 ## Working rules
 - Each milestone ends in **one verified local Git commit and a report back to the user**, then stops for review. Do not push or deploy unless asked.
@@ -27,7 +37,7 @@
   - Single live Scout smoke runs are capped at $0.10. The M1b live workflow (both agents) is capped at $0.15 by the CLI.
   - `aiapply/agentcore.py::call_model` is the single place where a request is authorized, sent, and charged.
 - Tools return facts. The model chooses actions. Never add a helper that decides qualification, and never prescribe a tool sequence in the prompt.
-- SCRIPTED traces are not evidence of a model decision. Only LIVE traces count. Tracked evidence lives in `evidence/scout/`.
+- SCRIPTED traces are not evidence of a model decision. Only LIVE traces count. Tracked evidence lives in `evidence/` (scout, workflow, preparer), each with a README.
 - The app never submits applications or creates employer accounts. A human decides.
 - Public data is synthetic only. Real profiles go in `data/candidate/private/` (gitignored) and are never committed.
 - Model input gets `CandidateProfile.evidence_for_model()`, never `contact`.
@@ -63,4 +73,6 @@
 - **Claude Code (Opus 5.5), M1a session 2026-11-15:** following the user's M1a specification, wrote the Scout loop, tools, budget guard, provider interface, scenarios, scripted tests, and doc updates. Revised the mismatch label before any model run (INC-002). Verified OpenAI pricing from developers.openai.com.
 - **User, 2026-11-16:** ran the single live Scout smoke test in PowerShell.
 - **Claude Code, M1a close-out:** verified that trace against the terminal output, scanned it, tracked a byte-identical copy in `evidence/scout/`, and updated the docs. No API call was made.
-- **Claude Code (Opus 5.5), M1b session 2026-11-16:** following the user's M1b specification, wrote the Preparer loop, tools, renderer, workflow handoff, shared `call_model`, live guard, scenarios, scripted tests and demos, and doc updates. Logged INC-003. No API call was made, because no key was configured. All of this awaits user review.
+- **Claude Code (Opus 5.5), M1b session 2026-11-16:** following the user's M1b specification, wrote the Preparer loop, tools, renderer, workflow handoff, shared `call_model`, live guard, scenarios, scripted tests and demos, and doc updates. Logged INC-003. No API call was made, because no key was configured.
+- **User, 2026-11-16:** ran the single LIVE strong-fit workflow in PowerShell.
+- **Claude Code, M1b close-out:** verified that run against its trace and manifest, inspected the PDFs, tracked a byte-identical copy in `evidence/workflow/`, wrote `docs/replay_ui_requirements.md`, and updated the docs. No API call was made.

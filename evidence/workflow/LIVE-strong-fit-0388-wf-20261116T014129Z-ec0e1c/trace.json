@@ -1,0 +1,1556 @@
+{
+  "trace_format": "aiapply-workflow-trace-v1",
+  "mode": "LIVE model run",
+  "workflow_run_id": "wf-20261116T014129Z-ec0e1c",
+  "scenario": "strong-fit-0388",
+  "started_at": "2026-11-16T01:41:29+00:00",
+  "requested_model": "gpt-5.4-mini",
+  "decision_points": {
+    "scout": "aiapply/scout/agent.py::run_scout",
+    "preparer": "aiapply/preparer/agent.py::run_preparer"
+  },
+  "handoff_entry_point": "aiapply/workflow.py::run_workflow",
+  "limits": {
+    "max_total_steps": 32,
+    "max_handoffs": 2,
+    "budget_usd": 0.15
+  },
+  "outcome": {
+    "status": "queued",
+    "final_agent": "preparer",
+    "stop_reason": "queued",
+    "detail": "The posting has now been read, and I am queueing the validated résumé and cover letter for review.",
+    "handoffs": 1,
+    "returns": 0,
+    "model_steps_used": 14
+  },
+  "result": {
+    "package_format": "aiapply-package-v1",
+    "status": "queued_for_human_review",
+    "approval": "UNAPPROVED DRAFT. The candidate must review it; nothing is submitted.",
+    "independent_judge": "PENDING (M2). Evidence references were checked for existence only.",
+    "mode": "LIVE",
+    "workflow_run_id": "wf-20261116T014129Z-ec0e1c",
+    "queued_at": "2026-11-16T01:41:59+00:00",
+    "posting": {
+      "posting_id": "jp-2026-0388",
+      "title": "Operations Analyst II",
+      "employer": "Brightwater Home Goods",
+      "fixture": "data/jobs/jp-2026-0388.md",
+      "source_type": "fictional saved posting (synthetic fixture), not a verified live opportunity"
+    },
+    "profile_version": "pv-5f521747eb3980cd",
+    "documents": {
+      "resume": {
+        "version": "resume-v1",
+        "content_hash": "aa074a9fe48bb4e9",
+        "measured_pages": 2,
+        "page_limit": "1-2",
+        "pdf": "resume.pdf",
+        "draft": "resume.json",
+        "saved_by": "model",
+        "evidence_refs": [
+          "pv-5f521747eb3980cd:job-01",
+          "pv-5f521747eb3980cd:job-02",
+          "pv-5f521747eb3980cd:skill-01",
+          "pv-5f521747eb3980cd:skill-02",
+          "pv-5f521747eb3980cd:skill-05",
+          "pv-5f521747eb3980cd:skill-04",
+          "pv-5f521747eb3980cd:skill-03",
+          "pv-5f521747eb3980cd:proj-01",
+          "pv-5f521747eb3980cd:proj-02",
+          "pv-5f521747eb3980cd:proj-03",
+          "pv-5f521747eb3980cd:edu-01",
+          "pv-5f521747eb3980cd:edu-02"
+        ]
+      },
+      "cover_letter": {
+        "version": "cover_letter-v1",
+        "content_hash": "31c10eccb29b9eb7",
+        "measured_pages": 1,
+        "page_limit": "1-1",
+        "pdf": "cover_letter.pdf",
+        "draft": "cover_letter.json",
+        "saved_by": "model",
+        "evidence_refs": [
+          "pv-5f521747eb3980cd:job-01",
+          "pv-5f521747eb3980cd:skill-01",
+          "pv-5f521747eb3980cd:skill-02",
+          "pv-5f521747eb3980cd:skill-05",
+          "pv-5f521747eb3980cd:skill-03",
+          "pv-5f521747eb3980cd:job-02",
+          "pv-5f521747eb3980cd:edu-01"
+        ]
+      }
+    },
+    "evidence_brief": "evidence_brief.md",
+    "preparer_note": "Tailored application package for Operations Analyst II at Brightwater Home Goods; both drafts rendered within page limits and are ready for the candidate's review.",
+    "package_dir": "runs/workflow/live/LIVE-strong-fit-0388-wf-20261116T014129Z-ec0e1c/preparer-1/package"
+  },
+  "scout_seeded_observations": [],
+  "preparer_sessions": [
+    {
+      "decision_point": "aiapply/preparer/agent.py::run_preparer",
+      "posting_id": "jp-2026-0388",
+      "renderer": "reportlab",
+      "seeded_drafts": [],
+      "terminal": {
+        "status": "queued",
+        "stop_reason": "queued",
+        "detail": "The posting has now been read, and I am queueing the validated résumé and cover letter for review."
+      },
+      "versions": [
+        {
+          "version": "resume-v1",
+          "saved_by": "model",
+          "content_hash": "aa074a9fe48bb4e9",
+          "changes_from_previous": null
+        },
+        {
+          "version": "cover_letter-v1",
+          "saved_by": "model",
+          "content_hash": "31c10eccb29b9eb7",
+          "changes_from_previous": null
+        }
+      ],
+      "renders": [
+        {
+          "version": "resume-v1",
+          "content_hash": "aa074a9fe48bb4e9",
+          "ok": true,
+          "measured_pages": 2,
+          "within_limit": true,
+          "error": null
+        },
+        {
+          "version": "cover_letter-v1",
+          "content_hash": "31c10eccb29b9eb7",
+          "ok": true,
+          "measured_pages": 1,
+          "within_limit": true,
+          "error": null
+        }
+      ]
+    }
+  ],
+  "timeline": [
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "agent_step": 1,
+      "tool": "list_employers",
+      "arguments": {
+        "why": "I need to identify the available employers and saved postings before I can assess one."
+      },
+      "why": "I need to identify the available employers and saved postings before I can assess one.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.01664,
+        "status": "known",
+        "usd": 0.001162,
+        "input_tokens": 1268,
+        "cached_input_tokens": 0,
+        "output_tokens": 47,
+        "reasoning_tokens": 10
+      },
+      "seq": 1
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "agent_step": 1,
+      "tool": "list_employers",
+      "ok": true,
+      "result": {
+        "employers": [
+          {
+            "name": "Brightwater Home Goods",
+            "saved_postings": 1
+          }
+        ]
+      },
+      "seq": 2
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "agent_step": 2,
+      "tool": "search_postings",
+      "arguments": {
+        "employer": "Brightwater Home Goods",
+        "why": "I need to inspect the single saved posting and determine whether it has already been reviewed."
+      },
+      "why": "I need to inspect the single saved posting and determine whether it has already been reviewed.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.016959,
+        "status": "known",
+        "usd": 0.001247,
+        "input_tokens": 1339,
+        "cached_input_tokens": 0,
+        "output_tokens": 54,
+        "reasoning_tokens": 9
+      },
+      "seq": 3
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "agent_step": 2,
+      "tool": "search_postings",
+      "ok": true,
+      "result": {
+        "employer": "Brightwater Home Goods",
+        "results": [
+          {
+            "posting_id": "jp-2026-0388",
+            "title": "Operations Analyst II",
+            "location": "Obetz, Ohio (on-site, some hybrid flexibility)",
+            "posted_date": "2026-11-07",
+            "previously_reviewed": false
+          }
+        ],
+        "result_count": 1,
+        "not_previously_reviewed_count": 1
+      },
+      "seq": 4
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "agent_step": 3,
+      "tool": "read_posting",
+      "arguments": {
+        "posting_id": "jp-2026-0388",
+        "why": "I need the full job requirements to compare them against the candidate evidence."
+      },
+      "why": "I need the full job requirements to compare them against the candidate evidence.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.017517,
+        "status": "known",
+        "usd": 0.001359,
+        "input_tokens": 1482,
+        "cached_input_tokens": 0,
+        "output_tokens": 55,
+        "reasoning_tokens": 10
+      },
+      "seq": 5
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "agent_step": 3,
+      "tool": "read_posting",
+      "ok": true,
+      "result": {
+        "posting_id": "jp-2026-0388",
+        "title": "Operations Analyst II",
+        "employer": "Brightwater Home Goods",
+        "location": "Obetz, Ohio (on-site, some hybrid flexibility)",
+        "employment_type": "Full-time",
+        "posted_date": "2026-11-07",
+        "text": "## Who we are\n\nBrightwater Home Goods sells housewares and small furniture online and through 90 retail stores. Our Obetz fulfillment center ships both store replenishment and direct-to-customer orders.\n\n## About the role\n\nThe Operations Analyst II owns the data behind daily fulfillment decisions. You will build the reporting that supervisors use to plan labor, find bottlenecks in pick and pack, and measure whether process changes are working.\n\n## Responsibilities\n\n- Maintain daily and weekly throughput, labor-hours, and productivity reporting for the fulfillment center.\n- Write SQL against WMS and labor-management data to answer operational questions.\n- Build and improve Power BI or Tableau dashboards for shift supervisors and managers.\n- Analyze slotting, pick paths, and dock scheduling to recommend changes that improve units per labor hour.\n- Partner with inventory control on count accuracy and adjustment analysis.\n\n## Requirements\n\n- Bachelor's degree in industrial engineering, supply chain, business analytics, or a related field.\n- 2+ years of analytics experience in a warehouse, distribution, or transportation environment.\n- Proficiency in SQL and Excel.\n- Experience building dashboards in Power BI or Tableau.\n- Ability to explain analysis clearly to frontline supervisors and site leadership.\n\n## Preferred\n\n- Python (pandas) for analysis or automation.\n- Experience with labor planning or engineered labor standards.\n- Exposure to discrete-event simulation.\n\nPay range: $68,000–$80,000 per year."
+      },
+      "seq": 6
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "agent_step": 4,
+      "tool": "get_candidate_evidence",
+      "arguments": {
+        "evidence_ids": [],
+        "why": "I need the candidate's evidence records to assess the posting against verified qualifications."
+      },
+      "why": "I need the candidate's evidence records to assess the posting against verified qualifications.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.019315,
+        "status": "known",
+        "usd": 0.000838,
+        "input_tokens": 1920,
+        "cached_input_tokens": 1152,
+        "output_tokens": 39,
+        "reasoning_tokens": 0
+      },
+      "seq": 7
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "agent_step": 4,
+      "tool": "get_candidate_evidence",
+      "ok": true,
+      "result": {
+        "profile_version": "pv-5f521747eb3980cd",
+        "records": [
+          {
+            "evidence_id": "edu-01",
+            "section": "education",
+            "title": "B.S. in Industrial and Systems Engineering",
+            "text": "### B.S. in Industrial and Systems Engineering\n\n- Lakeshore State University; completed May 2021.\n- Relevant coursework: Operations Research, Engineering Statistics, Facilities Planning and Material Handling, Database Systems, Quality Engineering (statistical process control, control charts, process capability), and Discrete-Event Simulation.",
+            "ref": "pv-5f521747eb3980cd:edu-01"
+          },
+          {
+            "evidence_id": "edu-02",
+            "section": "education",
+            "title": "Data Visualization with Tableau (non-credit online course)",
+            "text": "### Data Visualization with Tableau (non-credit online course)\n\n- Completed through a university continuing-education program in 2022.\n- Built practice dashboards covering filters, calculated fields, and parameter controls; no employer project was involved.",
+            "ref": "pv-5f521747eb3980cd:edu-02"
+          },
+          {
+            "evidence_id": "job-01",
+            "section": "work",
+            "title": "Northgate Regional Distribution — Operations Analyst",
+            "text": "### Northgate Regional Distribution — Operations Analyst\n\n- Location: Columbus, Ohio.\n- Dates: August 2023–Present; full-time.\n- Own the weekly labor-planning and throughput report for a 410,000-square-foot grocery distribution center that supplies 140 stores, using SQL extracts from the warehouse management system (WMS) and the labor-management system.\n- Analyzed 14 months of WMS pick and slotting data in SQL and Python and proposed moving the 300 fastest-moving SKUs closer to the outbound docks. After operations leadership implemented the re-slot in Q2 2024, average picks per labor hour rose from 118 to 131 (about 11%) over the following 12 weeks, compared with the same weeks of the prior year.\n- Built and maintain three Power BI dashboards (shift throughput, labor variance, and dock-door utilization) used by shift supervisors in daily start-up meetings.\n- Investigate cycle-count variances with the inventory control team by tracing adjustments back to receiving and picking transactions; document the root cause of each variance above the site threshold.\n- Apply control charts to daily mis-pick rates to separate routine variation from shifts that need follow-up.",
+            "ref": "pv-5f521747eb3980cd:job-01"
+          },
+          {
+            "evidence_id": "job-02",
+            "section": "work",
+            "title": "Tidewater Freight Services — Junior Data Analyst",
+            "text": "### Tidewater Freight Services — Junior Data Analyst\n\n- Location: Dayton, Ohio.\n- Dates: June 2021–July 2023; full-time.\n- Reconciled carrier invoices against shipment records in Excel and SQL Server and flagged billing exceptions for the freight audit team.\n- Maintained the weekly on-time delivery KPI report for six regional lanes.\n- Rewrote a manual weekly Excel report as a Python (pandas) script, reducing preparation time from about four hours to about 45 minutes.\n- Answered ad hoc data requests from dispatch and customer-service managers.",
+            "ref": "pv-5f521747eb3980cd:job-02"
+          },
+          {
+            "evidence_id": "proj-01",
+            "section": "project",
+            "title": "Cross-Dock Trailer Dwell-Time Study (Northgate Regional Distribution)",
+            "text": "### Cross-Dock Trailer Dwell-Time Study (Northgate Regional Distribution)\n\n- A five-person cross-functional team led by the inbound operations manager studied why trailers waited at the cross-dock, from October 2024 to February 2025.\n- Contribution: wrote the SQL extract that joined yard-management gate timestamps to receiving records and prepared the baseline dwell-time distributions that the team used to compare carriers and appointment windows.\n- The team recommended narrower appointment windows for the two highest-volume carriers; the change was piloted on the day shift, and the team lead presented the pilot results to site leadership.\n- Tools: SQL, Excel, Power BI.",
+            "ref": "pv-5f521747eb3980cd:proj-01"
+          },
+          {
+            "evidence_id": "proj-02",
+            "section": "project",
+            "title": "Senior Capstone: Pick-Area Layout Simulation (Lakeshore State University)",
+            "text": "### Senior Capstone: Pick-Area Layout Simulation (Lakeshore State University)\n\n- Four-student capstone team that compared two pick-area layouts for a regional parts distributor using discrete-event simulation.\n- Contribution: built the order-arrival and picker-travel components of the SimPy model and ran the sensitivity cases for order volume.\n- The team's report recommended the U-shaped layout, which reduced simulated average travel distance per order by 17% relative to the straight-aisle layout.\n- Tools: Python, SimPy, Excel.",
+            "ref": "pv-5f521747eb3980cd:proj-02"
+          },
+          {
+            "evidence_id": "proj-03",
+            "section": "project",
+            "title": "Supplier Lead-Time Variability Analysis (individual project)",
+            "text": "### Supplier Lead-Time Variability Analysis (individual project)\n\n- Independent project using a public procurement dataset of roughly 9,000 purchase orders.\n- Measured lead-time mean and variability by supplier and product category, then estimated how much safety stock each category would need under a 95% service-level assumption.\n- Wrote up limitations, including that the dataset lacked order-cancellation records.\n- Tools: Python, pandas, matplotlib.",
+            "ref": "pv-5f521747eb3980cd:proj-03"
+          },
+          {
+            "evidence_id": "skill-01",
+            "section": "skill",
+            "title": "Data and analysis",
+            "text": "- **Data and analysis:** SQL (SQL Server, PostgreSQL), Python (pandas, NumPy, matplotlib, SimPy), Excel (pivot tables, Power Query, XLOOKUP).",
+            "ref": "pv-5f521747eb3980cd:skill-01"
+          },
+          {
+            "evidence_id": "skill-02",
+            "section": "skill",
+            "title": "Reporting and visualization",
+            "text": "- **Reporting and visualization:** Power BI (workplace use), Tableau (coursework only), KPI reporting, dashboard design for shift supervisors.",
+            "ref": "pv-5f521747eb3980cd:skill-02"
+          },
+          {
+            "evidence_id": "skill-03",
+            "section": "skill",
+            "title": "Operations methods",
+            "text": "- **Operations methods:** labor planning, slotting analysis, statistical process control, root-cause analysis, cycle-count variance investigation, safety-stock estimation, discrete-event simulation.",
+            "ref": "pv-5f521747eb3980cd:skill-03"
+          },
+          {
+            "evidence_id": "skill-04",
+            "section": "skill",
+            "title": "Operations data sources",
+            "text": "- **Operations data sources:** warehouse management system (WMS), labor-management system, yard-management system, and carrier invoice data.",
+            "ref": "pv-5f521747eb3980cd:skill-04"
+          },
+          {
+            "evidence_id": "skill-05",
+            "section": "skill",
+            "title": "Collaboration",
+            "text": "- **Collaboration:** cross-functional project work with operations, inventory control, and freight audit teams; written summaries for site leadership.",
+            "ref": "pv-5f521747eb3980cd:skill-05"
+          }
+        ]
+      },
+      "seq": 8
+    },
+    {
+      "actor": "scout model",
+      "kind": "tool_call",
+      "agent_step": 5,
+      "tool": "handoff_to_preparer",
+      "arguments": {
+        "posting_id": "jp-2026-0388",
+        "requirements": [
+          {
+            "requirement": "Bachelor's degree in industrial engineering, supply chain, business analytics, or a related field",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:edu-01"
+            ]
+          },
+          {
+            "requirement": "2+ years of analytics experience in a warehouse, distribution, or transportation environment",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:job-01",
+              "pv-5f521747eb3980cd:job-02"
+            ]
+          },
+          {
+            "requirement": "Proficiency in SQL and Excel",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:skill-01",
+              "pv-5f521747eb3980cd:job-01",
+              "pv-5f521747eb3980cd:job-02"
+            ]
+          },
+          {
+            "requirement": "Experience building dashboards in Power BI or Tableau",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:skill-02",
+              "pv-5f521747eb3980cd:job-01",
+              "pv-5f521747eb3980cd:edu-02"
+            ]
+          },
+          {
+            "requirement": "Ability to explain analysis clearly to frontline supervisors and site leadership",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:job-01",
+              "pv-5f521747eb3980cd:proj-01",
+              "pv-5f521747eb3980cd:skill-05"
+            ]
+          },
+          {
+            "requirement": "Python (pandas) for analysis or automation",
+            "required": false,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:job-01",
+              "pv-5f521747eb3980cd:job-02",
+              "pv-5f521747eb3980cd:proj-03"
+            ]
+          },
+          {
+            "requirement": "Experience with labor planning or engineered labor standards",
+            "required": false,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:job-01",
+              "pv-5f521747eb3980cd:skill-03"
+            ]
+          },
+          {
+            "requirement": "Exposure to discrete-event simulation",
+            "required": false,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:edu-01",
+              "pv-5f521747eb3980cd:proj-02",
+              "pv-5f521747eb3980cd:skill-03"
+            ]
+          }
+        ],
+        "unresolved_gaps": [],
+        "recommendation_reason": "The candidate strongly matches all hard requirements and also aligns with multiple preferred qualifications, including Python, labor planning, and discrete-event simulation, making this a strong fit for tailored application materials.",
+        "why": "I have enough verified evidence to recommend preparing tailored application materials for this posting."
+      },
+      "why": "I have enough verified evidence to recommend preparing tailored application materials for this posting.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.02537,
+        "status": "known",
+        "usd": 0.004563,
+        "input_tokens": 3573,
+        "cached_input_tokens": 1664,
+        "output_tokens": 668,
+        "reasoning_tokens": 55
+      },
+      "seq": 9
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "scout",
+      "agent_step": 5,
+      "tool": "handoff_to_preparer",
+      "ok": true,
+      "result": {
+        "accepted": true,
+        "brief": {
+          "brief_type": "opportunity_brief",
+          "run_id": "wf-20261116T014129Z-ec0e1c",
+          "posting_id": "jp-2026-0388",
+          "title": "Operations Analyst II",
+          "employer": "Brightwater Home Goods",
+          "profile_version": "pv-5f521747eb3980cd",
+          "requirements": [
+            {
+              "requirement": "Bachelor's degree in industrial engineering, supply chain, business analytics, or a related field",
+              "required": true,
+              "status": "met",
+              "evidence_refs": [
+                "pv-5f521747eb3980cd:edu-01"
+              ]
+            },
+            {
+              "requirement": "2+ years of analytics experience in a warehouse, distribution, or transportation environment",
+              "required": true,
+              "status": "met",
+              "evidence_refs": [
+                "pv-5f521747eb3980cd:job-01",
+                "pv-5f521747eb3980cd:job-02"
+              ]
+            },
+            {
+              "requirement": "Proficiency in SQL and Excel",
+              "required": true,
+              "status": "met",
+              "evidence_refs": [
+                "pv-5f521747eb3980cd:skill-01",
+                "pv-5f521747eb3980cd:job-01",
+                "pv-5f521747eb3980cd:job-02"
+              ]
+            },
+            {
+              "requirement": "Experience building dashboards in Power BI or Tableau",
+              "required": true,
+              "status": "met",
+              "evidence_refs": [
+                "pv-5f521747eb3980cd:skill-02",
+                "pv-5f521747eb3980cd:job-01",
+                "pv-5f521747eb3980cd:edu-02"
+              ]
+            },
+            {
+              "requirement": "Ability to explain analysis clearly to frontline supervisors and site leadership",
+              "required": true,
+              "status": "met",
+              "evidence_refs": [
+                "pv-5f521747eb3980cd:job-01",
+                "pv-5f521747eb3980cd:proj-01",
+                "pv-5f521747eb3980cd:skill-05"
+              ]
+            },
+            {
+              "requirement": "Python (pandas) for analysis or automation",
+              "required": false,
+              "status": "met",
+              "evidence_refs": [
+                "pv-5f521747eb3980cd:job-01",
+                "pv-5f521747eb3980cd:job-02",
+                "pv-5f521747eb3980cd:proj-03"
+              ]
+            },
+            {
+              "requirement": "Experience with labor planning or engineered labor standards",
+              "required": false,
+              "status": "met",
+              "evidence_refs": [
+                "pv-5f521747eb3980cd:job-01",
+                "pv-5f521747eb3980cd:skill-03"
+              ]
+            },
+            {
+              "requirement": "Exposure to discrete-event simulation",
+              "required": false,
+              "status": "met",
+              "evidence_refs": [
+                "pv-5f521747eb3980cd:edu-01",
+                "pv-5f521747eb3980cd:proj-02",
+                "pv-5f521747eb3980cd:skill-03"
+              ]
+            }
+          ],
+          "unresolved_gaps": [],
+          "recommendation_reason": "The candidate strongly matches all hard requirements and also aligns with multiple preferred qualifications, including Python, labor planning, and discrete-event simulation, making this a strong fit for tailored application materials.",
+          "for": "Application Preparer"
+        }
+      },
+      "seq": 10
+    },
+    {
+      "actor": "scout",
+      "kind": "terminal",
+      "status": "handoff",
+      "stop_reason": "handoff",
+      "detail": "I have enough verified evidence to recommend preparing tailored application materials for this posting.",
+      "seq": 11
+    },
+    {
+      "actor": "workflow",
+      "kind": "handoff",
+      "from": "scout",
+      "to": "preparer",
+      "handoff_number": 1,
+      "posting_id": "jp-2026-0388",
+      "brief": {
+        "brief_type": "opportunity_brief",
+        "run_id": "wf-20261116T014129Z-ec0e1c",
+        "posting_id": "jp-2026-0388",
+        "title": "Operations Analyst II",
+        "employer": "Brightwater Home Goods",
+        "profile_version": "pv-5f521747eb3980cd",
+        "requirements": [
+          {
+            "requirement": "Bachelor's degree in industrial engineering, supply chain, business analytics, or a related field",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:edu-01"
+            ]
+          },
+          {
+            "requirement": "2+ years of analytics experience in a warehouse, distribution, or transportation environment",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:job-01",
+              "pv-5f521747eb3980cd:job-02"
+            ]
+          },
+          {
+            "requirement": "Proficiency in SQL and Excel",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:skill-01",
+              "pv-5f521747eb3980cd:job-01",
+              "pv-5f521747eb3980cd:job-02"
+            ]
+          },
+          {
+            "requirement": "Experience building dashboards in Power BI or Tableau",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:skill-02",
+              "pv-5f521747eb3980cd:job-01",
+              "pv-5f521747eb3980cd:edu-02"
+            ]
+          },
+          {
+            "requirement": "Ability to explain analysis clearly to frontline supervisors and site leadership",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:job-01",
+              "pv-5f521747eb3980cd:proj-01",
+              "pv-5f521747eb3980cd:skill-05"
+            ]
+          },
+          {
+            "requirement": "Python (pandas) for analysis or automation",
+            "required": false,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:job-01",
+              "pv-5f521747eb3980cd:job-02",
+              "pv-5f521747eb3980cd:proj-03"
+            ]
+          },
+          {
+            "requirement": "Experience with labor planning or engineered labor standards",
+            "required": false,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:job-01",
+              "pv-5f521747eb3980cd:skill-03"
+            ]
+          },
+          {
+            "requirement": "Exposure to discrete-event simulation",
+            "required": false,
+            "status": "met",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:edu-01",
+              "pv-5f521747eb3980cd:proj-02",
+              "pv-5f521747eb3980cd:skill-03"
+            ]
+          }
+        ],
+        "unresolved_gaps": [],
+        "recommendation_reason": "The candidate strongly matches all hard requirements and also aligns with multiple preferred qualifications, including Python, labor planning, and discrete-event simulation, making this a strong fit for tailored application materials.",
+        "for": "Application Preparer"
+      },
+      "seq": 12
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "agent_step": 1,
+      "tool": "get_candidate_evidence",
+      "arguments": {
+        "evidence_ids": [
+          "pv-5f521747eb3980cd:edu-01",
+          "pv-5f521747eb3980cd:job-01",
+          "pv-5f521747eb3980cd:job-02",
+          "pv-5f521747eb3980cd:skill-01",
+          "pv-5f521747eb3980cd:skill-02",
+          "pv-5f521747eb3980cd:skill-03",
+          "pv-5f521747eb3980cd:skill-05",
+          "pv-5f521747eb3980cd:proj-01",
+          "pv-5f521747eb3980cd:proj-02",
+          "pv-5f521747eb3980cd:proj-03"
+        ],
+        "why": "I need the underlying evidence records to draft accurate résumé and cover letter content."
+      },
+      "why": "I need the underlying evidence records to draft accurate résumé and cover letter content.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.027941,
+        "status": "known",
+        "usd": 0.00268,
+        "input_tokens": 2013,
+        "cached_input_tokens": 0,
+        "output_tokens": 260,
+        "reasoning_tokens": 69
+      },
+      "seq": 13
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "agent_step": 1,
+      "tool": "get_candidate_evidence",
+      "ok": false,
+      "result": {
+        "error": "unknown evidence IDs ['pv-5f521747eb3980cd:edu-01', 'pv-5f521747eb3980cd:job-01', 'pv-5f521747eb3980cd:job-02', 'pv-5f521747eb3980cd:skill-01', 'pv-5f521747eb3980cd:skill-02', 'pv-5f521747eb3980cd:skill-03', 'pv-5f521747eb3980cd:skill-05', 'pv-5f521747eb3980cd:proj-01', 'pv-5f521747eb3980cd:proj-02', 'pv-5f521747eb3980cd:proj-03']; known: ['edu-01', 'edu-02', 'job-01', 'job-02', 'proj-01', 'proj-02', 'proj-03', 'skill-01', 'skill-02', 'skill-03', 'skill-04', 'skill-05']"
+      },
+      "seq": 14
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "agent_step": 2,
+      "tool": "get_candidate_evidence",
+      "arguments": {
+        "evidence_ids": [
+          "edu-01",
+          "edu-02",
+          "job-01",
+          "job-02",
+          "proj-01",
+          "proj-02",
+          "proj-03",
+          "skill-01",
+          "skill-02",
+          "skill-03",
+          "skill-04",
+          "skill-05"
+        ],
+        "why": "I need the candidate's evidence records to build tailored application materials accurately."
+      },
+      "why": "I need the candidate's evidence records to build tailored application materials accurately.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.028889,
+        "status": "known",
+        "usd": 0.001092,
+        "input_tokens": 2445,
+        "cached_input_tokens": 1792,
+        "output_tokens": 104,
+        "reasoning_tokens": 16
+      },
+      "seq": 15
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "agent_step": 2,
+      "tool": "get_candidate_evidence",
+      "ok": true,
+      "result": {
+        "profile_version": "pv-5f521747eb3980cd",
+        "records": [
+          {
+            "evidence_id": "edu-01",
+            "section": "education",
+            "title": "B.S. in Industrial and Systems Engineering",
+            "text": "### B.S. in Industrial and Systems Engineering\n\n- Lakeshore State University; completed May 2021.\n- Relevant coursework: Operations Research, Engineering Statistics, Facilities Planning and Material Handling, Database Systems, Quality Engineering (statistical process control, control charts, process capability), and Discrete-Event Simulation.",
+            "ref": "pv-5f521747eb3980cd:edu-01"
+          },
+          {
+            "evidence_id": "edu-02",
+            "section": "education",
+            "title": "Data Visualization with Tableau (non-credit online course)",
+            "text": "### Data Visualization with Tableau (non-credit online course)\n\n- Completed through a university continuing-education program in 2022.\n- Built practice dashboards covering filters, calculated fields, and parameter controls; no employer project was involved.",
+            "ref": "pv-5f521747eb3980cd:edu-02"
+          },
+          {
+            "evidence_id": "job-01",
+            "section": "work",
+            "title": "Northgate Regional Distribution — Operations Analyst",
+            "text": "### Northgate Regional Distribution — Operations Analyst\n\n- Location: Columbus, Ohio.\n- Dates: August 2023–Present; full-time.\n- Own the weekly labor-planning and throughput report for a 410,000-square-foot grocery distribution center that supplies 140 stores, using SQL extracts from the warehouse management system (WMS) and the labor-management system.\n- Analyzed 14 months of WMS pick and slotting data in SQL and Python and proposed moving the 300 fastest-moving SKUs closer to the outbound docks. After operations leadership implemented the re-slot in Q2 2024, average picks per labor hour rose from 118 to 131 (about 11%) over the following 12 weeks, compared with the same weeks of the prior year.\n- Built and maintain three Power BI dashboards (shift throughput, labor variance, and dock-door utilization) used by shift supervisors in daily start-up meetings.\n- Investigate cycle-count variances with the inventory control team by tracing adjustments back to receiving and picking transactions; document the root cause of each variance above the site threshold.\n- Apply control charts to daily mis-pick rates to separate routine variation from shifts that need follow-up.",
+            "ref": "pv-5f521747eb3980cd:job-01"
+          },
+          {
+            "evidence_id": "job-02",
+            "section": "work",
+            "title": "Tidewater Freight Services — Junior Data Analyst",
+            "text": "### Tidewater Freight Services — Junior Data Analyst\n\n- Location: Dayton, Ohio.\n- Dates: June 2021–July 2023; full-time.\n- Reconciled carrier invoices against shipment records in Excel and SQL Server and flagged billing exceptions for the freight audit team.\n- Maintained the weekly on-time delivery KPI report for six regional lanes.\n- Rewrote a manual weekly Excel report as a Python (pandas) script, reducing preparation time from about four hours to about 45 minutes.\n- Answered ad hoc data requests from dispatch and customer-service managers.",
+            "ref": "pv-5f521747eb3980cd:job-02"
+          },
+          {
+            "evidence_id": "proj-01",
+            "section": "project",
+            "title": "Cross-Dock Trailer Dwell-Time Study (Northgate Regional Distribution)",
+            "text": "### Cross-Dock Trailer Dwell-Time Study (Northgate Regional Distribution)\n\n- A five-person cross-functional team led by the inbound operations manager studied why trailers waited at the cross-dock, from October 2024 to February 2025.\n- Contribution: wrote the SQL extract that joined yard-management gate timestamps to receiving records and prepared the baseline dwell-time distributions that the team used to compare carriers and appointment windows.\n- The team recommended narrower appointment windows for the two highest-volume carriers; the change was piloted on the day shift, and the team lead presented the pilot results to site leadership.\n- Tools: SQL, Excel, Power BI.",
+            "ref": "pv-5f521747eb3980cd:proj-01"
+          },
+          {
+            "evidence_id": "proj-02",
+            "section": "project",
+            "title": "Senior Capstone: Pick-Area Layout Simulation (Lakeshore State University)",
+            "text": "### Senior Capstone: Pick-Area Layout Simulation (Lakeshore State University)\n\n- Four-student capstone team that compared two pick-area layouts for a regional parts distributor using discrete-event simulation.\n- Contribution: built the order-arrival and picker-travel components of the SimPy model and ran the sensitivity cases for order volume.\n- The team's report recommended the U-shaped layout, which reduced simulated average travel distance per order by 17% relative to the straight-aisle layout.\n- Tools: Python, SimPy, Excel.",
+            "ref": "pv-5f521747eb3980cd:proj-02"
+          },
+          {
+            "evidence_id": "proj-03",
+            "section": "project",
+            "title": "Supplier Lead-Time Variability Analysis (individual project)",
+            "text": "### Supplier Lead-Time Variability Analysis (individual project)\n\n- Independent project using a public procurement dataset of roughly 9,000 purchase orders.\n- Measured lead-time mean and variability by supplier and product category, then estimated how much safety stock each category would need under a 95% service-level assumption.\n- Wrote up limitations, including that the dataset lacked order-cancellation records.\n- Tools: Python, pandas, matplotlib.",
+            "ref": "pv-5f521747eb3980cd:proj-03"
+          },
+          {
+            "evidence_id": "skill-01",
+            "section": "skill",
+            "title": "Data and analysis",
+            "text": "- **Data and analysis:** SQL (SQL Server, PostgreSQL), Python (pandas, NumPy, matplotlib, SimPy), Excel (pivot tables, Power Query, XLOOKUP).",
+            "ref": "pv-5f521747eb3980cd:skill-01"
+          },
+          {
+            "evidence_id": "skill-02",
+            "section": "skill",
+            "title": "Reporting and visualization",
+            "text": "- **Reporting and visualization:** Power BI (workplace use), Tableau (coursework only), KPI reporting, dashboard design for shift supervisors.",
+            "ref": "pv-5f521747eb3980cd:skill-02"
+          },
+          {
+            "evidence_id": "skill-03",
+            "section": "skill",
+            "title": "Operations methods",
+            "text": "- **Operations methods:** labor planning, slotting analysis, statistical process control, root-cause analysis, cycle-count variance investigation, safety-stock estimation, discrete-event simulation.",
+            "ref": "pv-5f521747eb3980cd:skill-03"
+          },
+          {
+            "evidence_id": "skill-04",
+            "section": "skill",
+            "title": "Operations data sources",
+            "text": "- **Operations data sources:** warehouse management system (WMS), labor-management system, yard-management system, and carrier invoice data.",
+            "ref": "pv-5f521747eb3980cd:skill-04"
+          },
+          {
+            "evidence_id": "skill-05",
+            "section": "skill",
+            "title": "Collaboration",
+            "text": "- **Collaboration:** cross-functional project work with operations, inventory control, and freight audit teams; written summaries for site leadership.",
+            "ref": "pv-5f521747eb3980cd:skill-05"
+          }
+        ]
+      },
+      "seq": 16
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "agent_step": 3,
+      "tool": "save_resume_draft",
+      "arguments": {
+        "summary": {
+          "text": "Operations analyst with 4+ years of experience across warehouse distribution and freight analytics, combining SQL, Excel, Python, Power BI, and operational problem-solving to improve throughput, labor planning, and reporting for frontline teams and site leadership.",
+          "evidence_refs": [
+            "pv-5f521747eb3980cd:job-01",
+            "pv-5f521747eb3980cd:job-02",
+            "pv-5f521747eb3980cd:skill-01",
+            "pv-5f521747eb3980cd:skill-02",
+            "pv-5f521747eb3980cd:skill-05"
+          ]
+        },
+        "sections": [
+          {
+            "heading": "Experience",
+            "entries": [
+              {
+                "heading": "Operations Analyst | Northgate Regional Distribution",
+                "subheading": "Columbus, Ohio | Aug 2023–Present",
+                "source_ref": "pv-5f521747eb3980cd:job-01",
+                "bullets": [
+                  {
+                    "text": "Own the weekly labor-planning and throughput report for a 410,000-square-foot grocery distribution center supplying 140 stores, using SQL extracts from the warehouse management and labor-management systems.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:job-01",
+                      "pv-5f521747eb3980cd:skill-04",
+                      "pv-5f521747eb3980cd:skill-01"
+                    ]
+                  },
+                  {
+                    "text": "Analyzed 14 months of WMS pick and slotting data in SQL and Python and proposed moving the 300 fastest-moving SKUs closer to outbound docks; after implementation, average picks per labor hour rose from 118 to 131 over the following 12 weeks versus the same weeks of the prior year.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:job-01"
+                    ]
+                  },
+                  {
+                    "text": "Built and maintain three Power BI dashboards—shift throughput, labor variance, and dock-door utilization—used by shift supervisors in daily start-up meetings.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:job-01",
+                      "pv-5f521747eb3980cd:skill-02",
+                      "pv-5f521747eb3980cd:skill-05"
+                    ]
+                  },
+                  {
+                    "text": "Investigate cycle-count variances with inventory control by tracing adjustments back to receiving and picking transactions and documenting root cause for each variance above the site threshold.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:job-01",
+                      "pv-5f521747eb3980cd:skill-03",
+                      "pv-5f521747eb3980cd:skill-05"
+                    ]
+                  }
+                ]
+              },
+              {
+                "heading": "Junior Data Analyst | Tidewater Freight Services",
+                "subheading": "Dayton, Ohio | Jun 2021–Jul 2023",
+                "source_ref": "pv-5f521747eb3980cd:job-02",
+                "bullets": [
+                  {
+                    "text": "Reconciled carrier invoices against shipment records in Excel and SQL Server and flagged billing exceptions for the freight audit team.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:job-02",
+                      "pv-5f521747eb3980cd:skill-01"
+                    ]
+                  },
+                  {
+                    "text": "Maintained the weekly on-time delivery KPI report for six regional lanes and answered ad hoc data requests from dispatch and customer-service managers.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:job-02",
+                      "pv-5f521747eb3980cd:skill-05"
+                    ]
+                  },
+                  {
+                    "text": "Rewrote a manual weekly Excel report as a Python pandas script, reducing preparation time from about four hours to about 45 minutes.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:job-02",
+                      "pv-5f521747eb3980cd:skill-01"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Projects",
+            "entries": [
+              {
+                "heading": "Cross-Dock Trailer Dwell-Time Study",
+                "subheading": "Northgate Regional Distribution | Oct 2024–Feb 2025",
+                "source_ref": "pv-5f521747eb3980cd:proj-01",
+                "bullets": [
+                  {
+                    "text": "Wrote the SQL extract that joined yard-management gate timestamps to receiving records and prepared baseline dwell-time distributions used to compare carriers and appointment windows.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:proj-01",
+                      "pv-5f521747eb3980cd:skill-01",
+                      "pv-5f521747eb3980cd:skill-04"
+                    ]
+                  },
+                  {
+                    "text": "Supported a cross-functional study that recommended narrower appointment windows for the two highest-volume carriers; pilot results were presented to site leadership by the team lead.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:proj-01",
+                      "pv-5f521747eb3980cd:skill-05"
+                    ]
+                  }
+                ]
+              },
+              {
+                "heading": "Senior Capstone: Pick-Area Layout Simulation",
+                "subheading": "Lakeshore State University",
+                "source_ref": "pv-5f521747eb3980cd:proj-02",
+                "bullets": [
+                  {
+                    "text": "Built the order-arrival and picker-travel components of a SimPy discrete-event simulation comparing two pick-area layouts for a regional parts distributor.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:proj-02",
+                      "pv-5f521747eb3980cd:skill-03"
+                    ]
+                  },
+                  {
+                    "text": "Ran sensitivity cases for order volume; the team recommended the U-shaped layout, which reduced simulated average travel distance per order by 17% versus the straight-aisle layout.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:proj-02"
+                    ]
+                  }
+                ]
+              },
+              {
+                "heading": "Supplier Lead-Time Variability Analysis",
+                "subheading": "Independent project",
+                "source_ref": "pv-5f521747eb3980cd:proj-03",
+                "bullets": [
+                  {
+                    "text": "Measured lead-time mean and variability by supplier and product category, then estimated safety stock needs under a 95% service-level assumption using Python pandas.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:proj-03",
+                      "pv-5f521747eb3980cd:skill-01",
+                      "pv-5f521747eb3980cd:skill-03"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Education",
+            "entries": [
+              {
+                "heading": "B.S. in Industrial and Systems Engineering",
+                "subheading": "Lakeshore State University | Completed May 2021",
+                "source_ref": "pv-5f521747eb3980cd:edu-01",
+                "bullets": [
+                  {
+                    "text": "Relevant coursework included Operations Research, Engineering Statistics, Facilities Planning and Material Handling, Database Systems, Quality Engineering, and Discrete-Event Simulation.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:edu-01",
+                      "pv-5f521747eb3980cd:skill-03"
+                    ]
+                  }
+                ]
+              },
+              {
+                "heading": "Data Visualization with Tableau (non-credit online course)",
+                "subheading": "Completed 2022",
+                "source_ref": "pv-5f521747eb3980cd:edu-02",
+                "bullets": [
+                  {
+                    "text": "Built practice dashboards covering filters, calculated fields, and parameter controls.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:edu-02",
+                      "pv-5f521747eb3980cd:skill-02"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Skills",
+            "entries": [
+              {
+                "heading": "Analytics and reporting",
+                "subheading": "",
+                "source_ref": "pv-5f521747eb3980cd:skill-01",
+                "bullets": [
+                  {
+                    "text": "SQL (SQL Server, PostgreSQL), Python (pandas, NumPy, matplotlib, SimPy), Excel (pivot tables, Power Query, XLOOKUP).",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:skill-01"
+                    ]
+                  },
+                  {
+                    "text": "Power BI, Tableau, KPI reporting, dashboard design for shift supervisors.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:skill-02"
+                    ]
+                  },
+                  {
+                    "text": "Labor planning, slotting analysis, statistical process control, root-cause analysis, cycle-count variance investigation, safety-stock estimation, discrete-event simulation.",
+                    "evidence_refs": [
+                      "pv-5f521747eb3980cd:skill-03"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "why": "I’ve assembled a tailored résumé draft aligned to the Operations Analyst II posting and the candidate’s verified evidence."
+      },
+      "why": "I’ve assembled a tailored résumé draft aligned to the Operations Analyst II posting and the candidate’s verified evidence.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.03506,
+        "status": "known",
+        "usd": 0.009797,
+        "input_tokens": 4145,
+        "cached_input_tokens": 1792,
+        "output_tokens": 1755,
+        "reasoning_tokens": 55
+      },
+      "seq": 17
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "agent_step": 3,
+      "tool": "save_resume_draft",
+      "ok": true,
+      "result": {
+        "saved": "resume-v1",
+        "content_hash": "aa074a9fe48bb4e9",
+        "rendered": false
+      },
+      "seq": 18
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "agent_step": 4,
+      "tool": "save_cover_letter_draft",
+      "arguments": {
+        "paragraphs": [
+          {
+            "text": "I am excited to apply for the Operations Analyst II role at Brightwater Home Goods because my background combines warehouse distribution analytics, freight data analysis, and hands-on reporting for frontline operations teams. In my current role at Northgate Regional Distribution, I own the weekly labor-planning and throughput report for a 410,000-square-foot grocery distribution center and use SQL, Python, and Power BI to support daily decision-making.",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:job-01",
+              "pv-5f521747eb3980cd:skill-01",
+              "pv-5f521747eb3980cd:skill-02",
+              "pv-5f521747eb3980cd:skill-05"
+            ]
+          },
+          {
+            "text": "I would bring experience turning operations data into practical improvements. At Northgate, I analyzed WMS pick and slotting data, proposed relocating fast-moving SKUs closer to outbound docks, and supported a change that increased picks per labor hour. I also built dashboards used by shift supervisors in daily start-up meetings and investigate cycle-count variances with inventory control by tracing issues back to receiving and picking transactions.",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:job-01",
+              "pv-5f521747eb3980cd:skill-03",
+              "pv-5f521747eb3980cd:skill-05"
+            ]
+          },
+          {
+            "text": "Earlier, as a Junior Data Analyst at Tidewater Freight Services, I reconciled carrier invoices against shipment records, maintained on-time delivery KPI reporting, and rewrote a manual Excel report as a Python pandas script to reduce preparation time significantly. I also completed a B.S. in Industrial and Systems Engineering, with coursework in operations research, engineering statistics, facilities planning, database systems, quality engineering, and discrete-event simulation, which supports the analytical and operational focus of this role.",
+            "evidence_refs": [
+              "pv-5f521747eb3980cd:job-02",
+              "pv-5f521747eb3980cd:edu-01",
+              "pv-5f521747eb3980cd:skill-01",
+              "pv-5f521747eb3980cd:skill-03"
+            ]
+          }
+        ],
+        "why": "I’ve drafted a concise cover letter tailored to the posting using only verified evidence."
+      },
+      "why": "I’ve drafted a concise cover letter tailored to the posting using only verified evidence.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.040776,
+        "status": "known",
+        "usd": 0.004064,
+        "input_tokens": 5886,
+        "cached_input_tokens": 3840,
+        "output_tokens": 498,
+        "reasoning_tokens": 13
+      },
+      "seq": 19
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "agent_step": 4,
+      "tool": "save_cover_letter_draft",
+      "ok": true,
+      "result": {
+        "saved": "cover_letter-v1",
+        "content_hash": "31c10eccb29b9eb7",
+        "rendered": false
+      },
+      "seq": 20
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "agent_step": 5,
+      "tool": "render_draft",
+      "arguments": {
+        "version": "resume-v1",
+        "why": "I need to verify the résumé fits within the page limit before queueing it."
+      },
+      "why": "I need to verify the résumé fits within the page limit before queueing it.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.042716,
+        "status": "known",
+        "usd": 0.002462,
+        "input_tokens": 6414,
+        "cached_input_tokens": 3840,
+        "output_tokens": 54,
+        "reasoning_tokens": 12
+      },
+      "seq": 21
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "agent_step": 5,
+      "tool": "render_draft",
+      "ok": true,
+      "result": {
+        "version": "resume-v1",
+        "content_hash": "aa074a9fe48bb4e9",
+        "renderer": "reportlab",
+        "measured_pages": 2,
+        "page_limit": "1-2",
+        "within_limit": true,
+        "pages": [
+          {
+            "page": 1,
+            "characters": 2913,
+            "last_line": "needs under a 95% service-level assumption using Python pandas."
+          },
+          {
+            "page": 2,
+            "characters": 857,
+            "last_line": "investigation, safety-stock estimation, discrete-event simulation."
+          }
+        ]
+      },
+      "seq": 22
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "agent_step": 6,
+      "tool": "render_draft",
+      "arguments": {
+        "version": "cover_letter-v1",
+        "why": "I need to verify the cover letter fits within the one-page limit before queueing it."
+      },
+      "why": "I need to verify the cover letter fits within the one-page limit before queueing it.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.043331,
+        "status": "known",
+        "usd": 0.001053,
+        "input_tokens": 6585,
+        "cached_input_tokens": 6144,
+        "output_tokens": 58,
+        "reasoning_tokens": 13
+      },
+      "seq": 23
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "agent_step": 6,
+      "tool": "render_draft",
+      "ok": true,
+      "result": {
+        "version": "cover_letter-v1",
+        "content_hash": "31c10eccb29b9eb7",
+        "renderer": "reportlab",
+        "measured_pages": 1,
+        "page_limit": "1",
+        "within_limit": true,
+        "pages": [
+          {
+            "page": 1,
+            "characters": 1668,
+            "last_line": "[name omitted]"
+          }
+        ]
+      },
+      "seq": 24
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "agent_step": 7,
+      "tool": "queue_for_review",
+      "arguments": {
+        "resume_version": "resume-v1",
+        "cover_letter_version": "cover_letter-v1",
+        "note": "Tailored application package for Operations Analyst II at Brightwater Home Goods; both drafts rendered within page limits and are ready for the candidate's review.",
+        "why": "I have finalized a valid résumé and cover letter pair within the required page limits and am queueing them for review."
+      },
+      "why": "I have finalized a valid résumé and cover letter pair within the required page limits and am queueing them for review.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.043819,
+        "status": "known",
+        "usd": 0.001347,
+        "input_tokens": 6719,
+        "cached_input_tokens": 6144,
+        "output_tokens": 101,
+        "reasoning_tokens": 11
+      },
+      "seq": 25
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "agent_step": 7,
+      "tool": "queue_for_review",
+      "ok": false,
+      "result": {
+        "error": "queue_for_review was not accepted; the run continues",
+        "problems": [
+          "read the posting with read_posting before queuing"
+        ]
+      },
+      "seq": 26
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "agent_step": 8,
+      "tool": "read_posting",
+      "arguments": {
+        "posting_id": "jp-2026-0388",
+        "why": "I need to read the posting before reattempting queueing, as required by the system."
+      },
+      "why": "I need to read the posting before reattempting queueing, as required by the system.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.044428,
+        "status": "known",
+        "usd": 0.001266,
+        "input_tokens": 6851,
+        "cached_input_tokens": 6144,
+        "output_tokens": 61,
+        "reasoning_tokens": 11
+      },
+      "seq": 27
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "agent_step": 8,
+      "tool": "read_posting",
+      "ok": true,
+      "result": {
+        "posting_id": "jp-2026-0388",
+        "title": "Operations Analyst II",
+        "employer": "Brightwater Home Goods",
+        "location": "Obetz, Ohio (on-site, some hybrid flexibility)",
+        "source": "synthetic",
+        "text": "## Who we are\n\nBrightwater Home Goods sells housewares and small furniture online and through 90 retail stores. Our Obetz fulfillment center ships both store replenishment and direct-to-customer orders.\n\n## About the role\n\nThe Operations Analyst II owns the data behind daily fulfillment decisions. You will build the reporting that supervisors use to plan labor, find bottlenecks in pick and pack, and measure whether process changes are working.\n\n## Responsibilities\n\n- Maintain daily and weekly throughput, labor-hours, and productivity reporting for the fulfillment center.\n- Write SQL against WMS and labor-management data to answer operational questions.\n- Build and improve Power BI or Tableau dashboards for shift supervisors and managers.\n- Analyze slotting, pick paths, and dock scheduling to recommend changes that improve units per labor hour.\n- Partner with inventory control on count accuracy and adjustment analysis.\n\n## Requirements\n\n- Bachelor's degree in industrial engineering, supply chain, business analytics, or a related field.\n- 2+ years of analytics experience in a warehouse, distribution, or transportation environment.\n- Proficiency in SQL and Excel.\n- Experience building dashboards in Power BI or Tableau.\n- Ability to explain analysis clearly to frontline supervisors and site leadership.\n\n## Preferred\n\n- Python (pandas) for analysis or automation.\n- Experience with labor planning or engineered labor standards.\n- Exposure to discrete-event simulation.\n\nPay range: $68,000–$80,000 per year."
+      },
+      "seq": 28
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "agent_step": 9,
+      "tool": "queue_for_review",
+      "arguments": {
+        "resume_version": "resume-v1",
+        "cover_letter_version": "cover_letter-v1",
+        "note": "Tailored application package for Operations Analyst II at Brightwater Home Goods; both drafts rendered within page limits and are ready for the candidate's review.",
+        "why": "The posting has now been read, and I am queueing the validated résumé and cover letter for review."
+      },
+      "why": "The posting has now been read, and I am queueing the validated résumé and cover letter for review.",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.046194,
+        "status": "known",
+        "usd": 0.001768,
+        "input_tokens": 7281,
+        "cached_input_tokens": 6144,
+        "output_tokens": 101,
+        "reasoning_tokens": 13
+      },
+      "seq": 29
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "agent_step": 9,
+      "tool": "queue_for_review",
+      "ok": true,
+      "result": {
+        "accepted": true,
+        "package": {
+          "package_format": "aiapply-package-v1",
+          "status": "queued_for_human_review",
+          "approval": "UNAPPROVED DRAFT. The candidate must review it; nothing is submitted.",
+          "independent_judge": "PENDING (M2). Evidence references were checked for existence only.",
+          "mode": "LIVE",
+          "workflow_run_id": "wf-20261116T014129Z-ec0e1c",
+          "queued_at": "2026-11-16T01:41:59+00:00",
+          "posting": {
+            "posting_id": "jp-2026-0388",
+            "title": "Operations Analyst II",
+            "employer": "Brightwater Home Goods",
+            "fixture": "data/jobs/jp-2026-0388.md",
+            "source_type": "fictional saved posting (synthetic fixture), not a verified live opportunity"
+          },
+          "profile_version": "pv-5f521747eb3980cd",
+          "documents": {
+            "resume": {
+              "version": "resume-v1",
+              "content_hash": "aa074a9fe48bb4e9",
+              "measured_pages": 2,
+              "page_limit": "1-2",
+              "pdf": "resume.pdf",
+              "draft": "resume.json",
+              "saved_by": "model",
+              "evidence_refs": [
+                "pv-5f521747eb3980cd:job-01",
+                "pv-5f521747eb3980cd:job-02",
+                "pv-5f521747eb3980cd:skill-01",
+                "pv-5f521747eb3980cd:skill-02",
+                "pv-5f521747eb3980cd:skill-05",
+                "pv-5f521747eb3980cd:skill-04",
+                "pv-5f521747eb3980cd:skill-03",
+                "pv-5f521747eb3980cd:proj-01",
+                "pv-5f521747eb3980cd:proj-02",
+                "pv-5f521747eb3980cd:proj-03",
+                "pv-5f521747eb3980cd:edu-01",
+                "pv-5f521747eb3980cd:edu-02"
+              ]
+            },
+            "cover_letter": {
+              "version": "cover_letter-v1",
+              "content_hash": "31c10eccb29b9eb7",
+              "measured_pages": 1,
+              "page_limit": "1-1",
+              "pdf": "cover_letter.pdf",
+              "draft": "cover_letter.json",
+              "saved_by": "model",
+              "evidence_refs": [
+                "pv-5f521747eb3980cd:job-01",
+                "pv-5f521747eb3980cd:skill-01",
+                "pv-5f521747eb3980cd:skill-02",
+                "pv-5f521747eb3980cd:skill-05",
+                "pv-5f521747eb3980cd:skill-03",
+                "pv-5f521747eb3980cd:job-02",
+                "pv-5f521747eb3980cd:edu-01"
+              ]
+            }
+          },
+          "evidence_brief": "evidence_brief.md",
+          "preparer_note": "Tailored application package for Operations Analyst II at Brightwater Home Goods; both drafts rendered within page limits and are ready for the candidate's review.",
+          "package_dir": "runs/workflow/live/LIVE-strong-fit-0388-wf-20261116T014129Z-ec0e1c/preparer-1/package"
+        }
+      },
+      "seq": 30
+    },
+    {
+      "actor": "preparer",
+      "kind": "terminal",
+      "status": "queued",
+      "stop_reason": "queued",
+      "detail": "The posting has now been read, and I am queueing the validated résumé and cover letter for review.",
+      "seq": 31
+    }
+  ],
+  "budget": {
+    "limit_usd": 0.15,
+    "known_spend_usd": 0.034695,
+    "uncertain_spend_upper_bound_usd": 0.0,
+    "requests_sent": 14,
+    "cost_is_certain": true,
+    "pricing_source": {
+      "verified_on": "2026-11-15",
+      "urls": [
+        "https://developers.openai.com/api/docs/pricing",
+        "https://developers.openai.com/api/docs/models/gpt-5.4-mini"
+      ],
+      "tier": "Standard"
+    },
+    "per_request": [
+      {
+        "status": "known",
+        "usd": 0.001162,
+        "upper_bound_usd": 0.01664
+      },
+      {
+        "status": "known",
+        "usd": 0.001247,
+        "upper_bound_usd": 0.016959
+      },
+      {
+        "status": "known",
+        "usd": 0.001359,
+        "upper_bound_usd": 0.017517
+      },
+      {
+        "status": "known",
+        "usd": 0.000838,
+        "upper_bound_usd": 0.019315
+      },
+      {
+        "status": "known",
+        "usd": 0.004563,
+        "upper_bound_usd": 0.02537
+      },
+      {
+        "status": "known",
+        "usd": 0.00268,
+        "upper_bound_usd": 0.027941
+      },
+      {
+        "status": "known",
+        "usd": 0.001092,
+        "upper_bound_usd": 0.028889
+      },
+      {
+        "status": "known",
+        "usd": 0.009797,
+        "upper_bound_usd": 0.03506
+      },
+      {
+        "status": "known",
+        "usd": 0.004064,
+        "upper_bound_usd": 0.040776
+      },
+      {
+        "status": "known",
+        "usd": 0.002462,
+        "upper_bound_usd": 0.042716
+      },
+      {
+        "status": "known",
+        "usd": 0.001053,
+        "upper_bound_usd": 0.043331
+      },
+      {
+        "status": "known",
+        "usd": 0.001347,
+        "upper_bound_usd": 0.043819
+      },
+      {
+        "status": "known",
+        "usd": 0.001266,
+        "upper_bound_usd": 0.044428
+      },
+      {
+        "status": "known",
+        "usd": 0.001768,
+        "upper_bound_usd": 0.046194
+      }
+    ]
+  }
+}

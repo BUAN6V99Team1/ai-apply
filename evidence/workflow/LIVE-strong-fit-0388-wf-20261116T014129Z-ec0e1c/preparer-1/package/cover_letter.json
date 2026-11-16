@@ -1,0 +1,36 @@
+{
+  "version": "cover_letter-v1",
+  "content_hash": "31c10eccb29b9eb7",
+  "saved_by": "model",
+  "profile_version": "pv-5f521747eb3980cd",
+  "content": {
+    "paragraphs": [
+      {
+        "text": "I am excited to apply for the Operations Analyst II role at Brightwater Home Goods because my background combines warehouse distribution analytics, freight data analysis, and hands-on reporting for frontline operations teams. In my current role at Northgate Regional Distribution, I own the weekly labor-planning and throughput report for a 410,000-square-foot grocery distribution center and use SQL, Python, and Power BI to support daily decision-making.",
+        "evidence_refs": [
+          "pv-5f521747eb3980cd:job-01",
+          "pv-5f521747eb3980cd:skill-01",
+          "pv-5f521747eb3980cd:skill-02",
+          "pv-5f521747eb3980cd:skill-05"
+        ]
+      },
+      {
+        "text": "I would bring experience turning operations data into practical improvements. At Northgate, I analyzed WMS pick and slotting data, proposed relocating fast-moving SKUs closer to outbound docks, and supported a change that increased picks per labor hour. I also built dashboards used by shift supervisors in daily start-up meetings and investigate cycle-count variances with inventory control by tracing issues back to receiving and picking transactions.",
+        "evidence_refs": [
+          "pv-5f521747eb3980cd:job-01",
+          "pv-5f521747eb3980cd:skill-03",
+          "pv-5f521747eb3980cd:skill-05"
+        ]
+      },
+      {
+        "text": "Earlier, as a Junior Data Analyst at Tidewater Freight Services, I reconciled carrier invoices against shipment records, maintained on-time delivery KPI reporting, and rewrote a manual Excel report as a Python pandas script to reduce preparation time significantly. I also completed a B.S. in Industrial and Systems Engineering, with coursework in operations research, engineering statistics, facilities planning, database systems, quality engineering, and discrete-event simulation, which supports the analytical and operational focus of this role.",
+        "evidence_refs": [
+          "pv-5f521747eb3980cd:job-02",
+          "pv-5f521747eb3980cd:edu-01",
+          "pv-5f521747eb3980cd:skill-01",
+          "pv-5f521747eb3980cd:skill-03"
+        ]
+      }
+    ]
+  }
+}

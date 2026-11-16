@@ -4,13 +4,16 @@ A university final project with two agents. The **Opportunity Scout** investigat
 
 The public demo uses a synthetic candidate and saved runs. Live model calls are limited to authorized users. Budget: about $10 total, with a hard ceiling of **$0.50 per live run** covering both agents, the judge, and retries.
 
-## Status: milestone M1b (Scout → Preparer workflow, offline-verified)
+## Status: milestone M1b complete (Scout → Preparer workflow, one LIVE run)
 
 - **M1a:** the Opportunity Scout loop, verified by one live run (`gpt-5.4-mini`, 5 requests, $0.009108) tracked at `evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json`.
 - **M1b:** adds the Application Preparer's model-driven loop and the Scout → Preparer workflow, including the Preparer → Scout return path. See [Application Preparer and workflow](#application-preparer-and-workflow-m1b).
-  - Verified offline with SCRIPTED model actions, a real PDF renderer, and real page counts.
-  - **No LIVE workflow run has happened yet**, because no API key was configured.
-- **Not yet built:** the independent judge (M2), live job boards, the UI, hosting, and scheduling.
+  - **One LIVE workflow run** is tracked at `evidence/workflow/LIVE-strong-fit-0388-wf-20261116T014129Z-ec0e1c/`. A LIVE Scout selected a handoff, and a LIVE Preparer selected its tools and queued an in-limit package: résumé 2 pages on its first render, letter 1 page. 14 requests, $0.034695 known, $0 uncertain, against a $0.15 cap.
+  - The 3 → 1 page revision and the Preparer → Scout return remain **SCRIPTED** demonstrations with real tool execution.
+- **Next:**
+  - **M2:** the independent judge → Preparer revision cycle.
+  - **Later:** the Scout credential policy (see CLAUDE.md), and the public replay UI (see `docs/replay_ui_requirements.md`).
+- **Not yet built:** live job boards, hosting, and scheduling.
 
 What was built in M0 and still works:
 
@@ -188,7 +191,31 @@ python -m aiapply.workflow --scenario strong-fit-0388 --live --max-usd 0.15
 - **Renderer not involved:** the Preparer → Scout return and the Scout's next choice; unknown or wrong-version evidence; shared step and budget exhaustion across the handoff; a Preparer provider error; and the absence of evaluation labels and contact data in traces and requests.
 - **Renderer test double:** the render-failure test only.
 
-**Not verified:** any LIVE Preparer decision or LIVE two-agent run. Valid evidence references do not establish factual accuracy; the independent judge is M2.
+### Live run (M1b): both agents, one package
+
+Trace and package: [`evidence/workflow/LIVE-strong-fit-0388-wf-20261116T014129Z-ec0e1c/`](evidence/workflow/LIVE-strong-fit-0388-wf-20261116T014129Z-ec0e1c/). It is a byte-identical copy of the user's single run, with nothing redacted. Provenance, checks, and full excerpts are in `evidence/workflow/README.md`.
+
+**Verified against the trace and manifest:**
+- 1 handoff, 0 returns, 14 requests, $0.034695 known, $0 uncertain.
+- Models: requested `gpt-5.4-mini`; API-reported `gpt-5.4-mini-2026-03-17`.
+- `resume-v1`: 2 pages. `cover_letter-v1`: 1 page.
+- The package holds exactly those versions, with matching content hashes and byte-identical PDFs.
+- The package is labelled UNAPPROVED DRAFT with the independent judge PENDING, from the fictional fixture `data/jobs/jp-2026-0388.md`.
+- The PDFs were inspected visually: a readable fixed layout, with the résumé breaking at the EDUCATION heading.
+
+LIVE Preparer excerpt, from `aiapply/preparer/agent.py::run_preparer`:
+```
+event 25 MODEL-SELECTED queue_for_review(resume-v1, cover_letter-v1)
+event 26 RESULT  "problems": ["read the posting with read_posting before queuing"]   (Python-enforced)
+event 27 MODEL-SELECTED read_posting(jp-2026-0388)
+         why: "I need to read the posting before reattempting queueing, as required by the system."
+event 29 MODEL-SELECTED queue_for_review(resume-v1, cover_letter-v1)   (same versions)
+event 30 RESULT  accepted → package queued
+```
+
+LIVE Scout excerpt, from `aiapply/scout/agent.py::run_scout`: after the `get_candidate_evidence` observation at event 8 (12 records), the model selected `handoff_to_preparer(jp-2026-0388)` at event 9. It marked 5 required items `met`, each with versioned refs.
+
+**What the live run did not exercise:** a page-length revision (the first render was already in limit), a Preparer → Scout return, and any judge. Valid evidence references do not establish factual accuracy. Two observations, the dropped "Tableau (coursework only)" qualifier and the understated "4+ years", are noted for M2 in `evidence/workflow/README.md`.
 
 ## Incident log
 
@@ -218,5 +245,7 @@ For each agent: the file and function where the model chooses its next tool afte
 | Agent | Decision point | Real (LIVE) trace |
 |---|---|---|
 | Opportunity Scout | `aiapply/scout/agent.py::run_scout` (`# >>> MODEL DECISION`) | [`evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json`](evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json): steps 1–5 |
-| Application Preparer | `aiapply/preparer/agent.py::run_preparer` (`# >>> MODEL DECISION`) | None yet. A SCRIPTED example is in `evidence/preparer/SCRIPTED-overlong-revision/trace.json`. |
-| Handoff (Scout ↔ Preparer) | `aiapply/workflow.py::run_workflow` | None yet. A SCRIPTED example is in `evidence/workflow/`. |
+| Application Preparer | `aiapply/preparer/agent.py::run_preparer` (`# >>> MODEL DECISION`) | [`evidence/workflow/LIVE-strong-fit-0388-wf-20261116T014129Z-ec0e1c/trace.json`](evidence/workflow/LIVE-strong-fit-0388-wf-20261116T014129Z-ec0e1c/trace.json): timeline events 13–30, with the refusal → `read_posting` → re-queue at events 25–30. The page revision is SCRIPTED only (`evidence/preparer/SCRIPTED-overlong-revision/`). |
+| Handoff (Scout → Preparer) | `aiapply/workflow.py::run_workflow` | Same LIVE trace, events 9–12. The return path is SCRIPTED only (`evidence/workflow/SCRIPTED-fresh-return-path-…`). |
+
+**Grading requirement for the future UI:** a public, zero-paid-call replay where the grader clicks any decision and sees the agent, the preceding observation, the tools available, the selected tool and arguments, the result, and the next action or stop. Model decisions, seeded inputs, scripted choices, renderer measurements, and workflow events must be distinguishable, and document versions must be linked. `docs/replay_ui_requirements.md` lists which fields the current trace supports and which future traces must add.
