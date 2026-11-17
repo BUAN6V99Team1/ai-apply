@@ -129,8 +129,9 @@ def run_preparer(
     store: Any = None,
     reservation: Any = None,
     reservation_ttl_s: float = 900.0,
+    profile: Any = None,
 ) -> PreparerRun:
-    profile = load_profile()
+    profile = profile if profile is not None else load_profile()
     if brief.get("profile_version") != profile.version:
         raise ValueError(f"brief is for profile {brief.get('profile_version')}, loaded {profile.version}")
     world = PreparerWorld(

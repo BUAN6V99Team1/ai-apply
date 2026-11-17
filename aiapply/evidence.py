@@ -5,8 +5,8 @@ Turns one Markdown candidate profile into:
 * ``contact``  - the ``## Contact`` bullets. Kept out of the evidence records
   and out of the version hash. Never include it in model input.
 * ``records``  - one ``EvidenceRecord`` per ``###`` heading in Education,
-  Work experience, and Projects, plus one per bold-labelled Skills bullet.
-  IDs are ``edu-01``, ``job-01``, ``proj-01``, ``skill-01`` ... numbered in
+  Work experience, Projects, and Certifications (optional), plus one per bold-labelled Skills bullet.
+  IDs are ``edu-01``, ``job-01``, ``proj-01``, ``cert-01``, ``skill-01`` ... numbered in
   file order within each section.
 * ``version``  - ``pv-`` + the first 16 hex characters of a SHA-256 over the
   canonical records (ID, section, title, text).
@@ -58,6 +58,7 @@ RECORD_SECTIONS = {
     "Education": ("education", "edu"),
     "Work experience": ("work", "job"),
     "Projects": ("project", "proj"),
+    "Certifications": ("certification", "cert"),
 }
 SKILLS_SECTION = "Skills"
 KNOWN_SECTIONS = {CONTACT_SECTION, SKILLS_SECTION, *RECORD_SECTIONS}

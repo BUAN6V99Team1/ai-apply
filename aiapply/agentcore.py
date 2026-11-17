@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
 
@@ -42,16 +42,24 @@ class StepCounter:
 
 @dataclass
 class ClarificationLedger:
-    """Optional candidate clarifications shared by every agent in one workflow run (policy: at most one)."""
+    """Optional candidate clarifications: at most one per candidate and posting.
 
-    max_total: int = 1
-    used: int = 0
+    Revised policy (M4 workspace; previously at most one per workflow run). One ledger serves one
+    candidate's run and is shared by both agents. ``asked`` maps posting IDs to questions already
+    asked in this run or recorded earlier for the same candidate (job history)."""
 
-    def take(self) -> bool:
-        if self.used >= self.max_total:
+    max_per_posting: int = 1
+    asked: dict[str, int] = field(default_factory=dict)
+
+    def take(self, posting_id: str) -> bool:
+        if self.asked.get(posting_id, 0) >= self.max_per_posting:
             return False
-        self.used += 1
+        self.asked[posting_id] = self.asked.get(posting_id, 0) + 1
         return True
+
+    @property
+    def used(self) -> int:
+        return sum(self.asked.values())
 
 
 @dataclass

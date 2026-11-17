@@ -2,8 +2,8 @@
 
 The model's choices here are SCRIPTED. These tests check that the policy reaches
 the Scout's instructions, that the code accepts each policy outcome without
-deciding fit itself, and that the one-clarification-per-run limit is enforced in
-code. They do NOT show that a real model follows the policy.
+deciding fit itself, and that the clarification limit is enforced in code. The limit was
+revised for the M4 workspace from one per workflow run to one per candidate and posting. They do NOT show that a real model follows the policy.
 """
 
 import json
@@ -70,8 +70,9 @@ class TestThreePolicyCases(unittest.TestCase):
         self.assertEqual(run.status, "clarification_requested")
         self.assertEqual(run.session.world.clarifications.used, 1)
 
-    def test_second_clarification_in_a_workflow_run_is_refused(self):
-        scenario = dict(load_scenario("policy-ambiguous-training"), clarifications_already_used=1)
+    def test_second_clarification_for_the_same_posting_is_refused(self):
+        """Revised policy: at most one question per candidate and posting (previously one per workflow run)."""
+        scenario = dict(load_scenario("policy-ambiguous-training"), clarifications_already_asked=["jp-2026-0451"])
         clar = look("Riverside Market Logistics", "jp-2026-0451")[1:] + [s(
             "request_clarification", posting_id="jp-2026-0451", question="SCRIPTED: certified?",
             blocking_requirement="Tableau certification", requirements=[])]
@@ -81,9 +82,31 @@ class TestThreePolicyCases(unittest.TestCase):
             run = wf.run_workflow(scenario, ScriptedProvider(clar + after), Budget(0.10), out_dir=Path(tmp))
         refused = [e for e in run.trace["timeline"] if e["kind"] == "observation" and e["tool"] == "request_clarification"]
         self.assertFalse(refused[0]["ok"])
-        self.assertIn("already been used", json.dumps(refused[0]["result"]))
+        self.assertIn("at most one per candidate and posting", json.dumps(refused[0]["result"]))
         self.assertEqual((run.status, run.agent), ("rejected", "scout"))
 
+    def test_a_question_about_another_posting_is_still_allowed(self):
+        scenario = dict(load_scenario("policy-ambiguous-training"), clarifications_already_asked=["jp-2026-0317"])
+        steps = look("Riverside Market Logistics", "jp-2026-0451") + [s(
+            "request_clarification", posting_id="jp-2026-0451", question="SCRIPTED: certified?",
+            blocking_requirement="Tableau certification", requirements=[])]
+        with tempfile.TemporaryDirectory() as tmp:
+            run = wf.run_workflow(scenario, ScriptedProvider(steps), Budget(0.10), out_dir=Path(tmp))
+        self.assertEqual(run.status, "clarification_requested")
+
+    def test_question_is_remembered_per_candidate_in_job_history(self):
+        from aiapply.history import HistoryStore
+        store = HistoryStore(":memory:")
+        store.set_state("jp-2026-0451", "clarification_requested", "Earlier question?", "old-run")
+        steps = look("Riverside Market Logistics", "jp-2026-0451") + [s(
+            "request_clarification", posting_id="jp-2026-0451", question="SCRIPTED: again?",
+            blocking_requirement="Tableau certification", requirements=[])]
+        run = run_scout(load_scenario("policy-ambiguous-training"), ScriptedProvider(steps), Budget(0.10), store=store)
+        obs = [e for e in run.trace["steps"] if e.get("model_action", {}).get("tool") == "request_clarification"][0]
+        self.assertIn("Earlier question?", json.dumps(obs["observation"]))
+        other = store.for_candidate("priya-raman")  # another candidate's question does not count
+        run2 = run_scout(load_scenario("policy-ambiguous-training"), ScriptedProvider(steps), Budget(0.10), store=other)
+        self.assertEqual(run2.status, "clarification_requested")
 
 if __name__ == "__main__":
     unittest.main()

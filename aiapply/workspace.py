@@ -1,0 +1,600 @@
+"""Candidate workspace: explicit discovery and selected-job preparation entry points (M4 workspace).
+
+The interactive journey is split in two, and nothing in the first step starts the second:
+
+``run_discovery``
+    The Scout searches the configured employers in *discovery mode* and records one disposition per
+    investigated posting: recommend (saves a selectable opportunity brief), skip, or ask the candidate
+    (inline, at most one question per candidate and posting). It makes **no Preparer or judge
+    request**, reserves nothing, and generates no documents. Up to ``max_results`` (10) recommendations.
+
+``prepare_selected``
+    The candidate selected exactly one recommended posting. The Preparer receives that posting's saved
+    Scout brief and the same profile version used for discovery. The usual reservation, judge review,
+    rendering, and release-time availability checks apply. A second call for the same candidate and
+    posting while one is running gets "in progress" and sends no request; a queued package for the same
+    candidate, profile version, and posting is offered instead of new work.
+
+**Shared allowance.** ``Allowance`` holds one $0.50 limit for the search and one package. Discovery
+may use at most ``DISCOVERY_SHARE_USD`` so a package stays fundable; preparation gets what remains.
+Both phases are recorded separately and saved next to the search, so a second button press never
+resets the budget. Each phase still uses a ``Budget`` (preflight upper bound, uncertain spend stops).
+
+The end-to-end runner ``aiapply.workflow.run_workflow`` is unchanged and still used by the regression
+tests and the historical demos.
+
+Outputs go under ``runs/workspace/<candidate_id>/`` (gitignored). Traces use the workflow timeline
+format, with event numbers continuing from the search into preparation, so the replay views can show
+one ordered run.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import shutil
+import threading
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable
+
+from aiapply.agentcore import ClarificationLedger, StepCounter, now, tool_set
+from aiapply.evidence import REPO_ROOT
+from aiapply.judge import JUDGE_INSTRUCTIONS, REVIEW_SCHEMA
+from aiapply.postings import Posting, load_posting
+from aiapply.scout.agent import DECISION_POINT as SCOUT_DECISION_POINT
+from aiapply.scout.agent import DEFAULT_MODEL, ScoutSession, build_world, new_run_id, run_scout
+from aiapply.scout.budget import RUN_CEILING_USD, Budget
+from aiapply.scout.provider import ModelProvider
+
+WORKSPACE_ROOT = REPO_ROOT / "runs" / "workspace"
+JOURNEY_LIMIT_USD = 0.50
+DISCOVERY_SHARE_USD = 0.25
+DISCOVERY_MAX_STEPS = 40
+PREPARATION_MAX_STEPS = 24
+MAX_RESULTS = 10
+FICTIONAL_EMPLOYERS = ["Brightwater Home Goods", "Keystone Ridge Foods", "Arden Lake Therapeutics",
+                       "Riverside Market Logistics", "Northline Parts Supply"]
+PREPARER_DECISION_POINT = "aiapply/preparer/agent.py::run_preparer"
+ENTRY_POINTS = {"discovery": "aiapply/workspace.py::run_discovery", "preparation": "aiapply/workspace.py::prepare_selected"}
+
+_locks: dict[tuple[str, str], threading.Lock] = {}
+_locks_guard = threading.Lock()
+
+
+# --- shared allowance ----------------------------------------------------------------------------
+
+@dataclass
+class Allowance:
+    """One spending limit for a search plus one package. Phases are recorded separately."""
+
+    limit_usd: float = JOURNEY_LIMIT_USD
+    phases: list[dict[str, Any]] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        if not 0 < self.limit_usd <= RUN_CEILING_USD:
+            raise ValueError(f"allowance must be in (0, {RUN_CEILING_USD}] USD")
+
+    @property
+    def spent_usd(self) -> float:
+        return sum(p["known_usd"] + p["uncertain_usd"] for p in self.phases)
+
+    @property
+    def remaining_usd(self) -> float:
+        return round(self.limit_usd - self.spent_usd, 6)
+
+    def budget_for(self, cap_usd: float | None = None) -> Budget | None:
+        avail = self.remaining_usd if cap_usd is None else min(cap_usd, self.remaining_usd)
+        return Budget(limit_usd=avail) if avail > 0 else None
+
+    def record(self, phase: str, budget: Budget, mode: str) -> dict[str, Any]:
+        entry = {"phase": phase, "mode": mode, "limit_usd": budget.limit_usd, "known_usd": round(budget.known_usd, 6),
+                 "uncertain_usd": round(budget.uncertain_usd, 6), "requests": budget.requests_sent, "at": now()}
+        if mode != "live":
+            entry["note"] = "SCRIPTED or saved replay: no API request was made; $0 spent"
+            entry["known_usd"] = entry["uncertain_usd"] = 0.0
+        self.phases.append(entry)
+        return entry
+
+    def to_json(self) -> dict[str, Any]:
+        return {"limit_usd": self.limit_usd, "phases": self.phases, "spent_usd": round(self.spent_usd, 6),
+                "remaining_usd": self.remaining_usd}
+
+    @classmethod
+    def from_json(cls, d: dict[str, Any]) -> "Allowance":
+        return cls(limit_usd=d.get("limit_usd", JOURNEY_LIMIT_USD), phases=list(d.get("phases", [])))
+
+
+class EventLog(list):
+    """The run timeline. Each appended event gets its sequence number at once, so a UI can show progress
+    from real events while the run is still going (``on_event``)."""
+
+    def __init__(self, initial: list[dict[str, Any]] | None = None, on_event: Callable[[dict], None] | None = None):
+        super().__init__(initial or [])
+        self.on_event = on_event
+
+    def append(self, event: dict[str, Any]) -> None:  # type: ignore[override]
+        event.setdefault("seq", len(self) + 1)
+        super().append(event)
+        if self.on_event is not None:
+            try:
+                self.on_event(event)
+            except Exception:  # a display problem must never break a run
+                pass
+
+
+def text_sha(text: str) -> str:
+    """Full SHA-256 of posting text: the 'materially unchanged posting' part of the reuse key."""
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def safe_name(posting_id: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", posting_id)[:80]
+
+
+def _write_json(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+
+
+# --- discovery -----------------------------------------------------------------------------------
+
+@dataclass
+class SearchResult:
+    run_id: str
+    out_dir: Path
+    status: str  # search_finished | search_complete | stopped
+    stop_reason: str
+    detail: str
+    results: list[dict[str, Any]]  # every posting with a disposition, recommended first
+    searched: list[dict[str, Any]]
+    allowance: Allowance
+    trace: dict[str, Any]
+
+
+def _searched(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    out = []
+    for i, e in enumerate(events):
+        if e.get("kind") == "observation" and e.get("agent") == "scout" and e.get("tool") == "search_postings":
+            r = e.get("result") or {}
+            out.append({"employer": r.get("employer") or "?", "ok": e.get("ok"), "results": r.get("result_count"),
+                        "error": r.get("error"), "seq": e.get("seq")})
+    return out
+
+
+def _results(world: Any, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    seq_of: dict[tuple[str, str], int] = {}
+    for e in events:
+        if e.get("kind") == "observation" and e.get("ok") and e.get("tool") in ("recommend_posting", "skip_posting",
+                                                                                  "ask_candidate"):
+            pid = (e.get("result") or {}).get("brief", {}).get("posting_id") or \
+                  (e.get("result") or {}).get("skip", {}).get("posting_id") or \
+                  (e.get("result") or {}).get("question", {}).get("posting_id")
+            if pid:
+                seq_of[(pid, e["tool"])] = e["seq"]
+    rows = []
+    for pid, d in world.dispositions.items():
+        p = world.postings.get(pid)
+        snap = world.posting_snapshots.get(pid, {})
+        src = world.source_of(pid) or {}
+        row = {"posting_id": pid, "disposition": d["disposition"], "title": p.title if p else snap.get("title"),
+               "employer": p.employer if p else snap.get("employer"), "location": (p.location if p else None) or None,
+               "posting_url": src.get("posting_url"), "source": "job board" if src else "fictional saved posting"}
+        if d["disposition"] == "recommended":
+            row.update(fit_reason=d["brief"]["fit_reason"], material_gap=d["brief"]["material_gap"],
+                       brief_file=f"briefs/{safe_name(pid)}.json", decided_at_event=seq_of.get((pid, "recommend_posting")))
+        elif d["disposition"] == "skipped":
+            row.update(reason=d["skip"]["reason"], decided_at_event=seq_of.get((pid, "skip_posting")))
+        else:
+            row.update(question=d["question"]["question"], blocking_requirement=d["question"]["blocking_requirement"],
+                       decided_at_event=seq_of.get((pid, "ask_candidate")))
+        rows.append(row)
+    order = {"recommended": 0, "needs_answer": 1, "skipped": 2}
+    return sorted(rows, key=lambda r: (order[r["disposition"]], r.get("decided_at_event") or 0))
+
+
+def _timeline_trace(kind: str, *, run_id: str, provider_mode: str, candidate: Any, model: str, events: list[dict],
+                    outcome: dict[str, Any], allowance: Allowance, budget: Budget | None, extra: dict[str, Any]) -> dict[str, Any]:
+    trace = {
+        "trace_format": "aiapply-workspace-trace-v1",
+        "phase": kind,
+        "mode": "LIVE model run" if provider_mode == "live"
+        else "SCRIPTED offline test double: model and judge outputs were written by a script, not chosen by a model "
+             "(tools, code checks, renderer, and page counts are real)",
+        "workflow_run_id": run_id,
+        "entry_point": ENTRY_POINTS[kind],
+        "candidate_id": candidate.candidate_id,
+        "candidate_uploaded": candidate.uploaded,
+        "profile_version": candidate.profile.version,
+        "started_at": extra.pop("started_at"),
+        "requested_model": model,
+        "decision_points": {"scout": SCOUT_DECISION_POINT, "preparer": PREPARER_DECISION_POINT},
+        "outcome": outcome,
+        "allowance": allowance.to_json(),
+        "budget": budget.summary() if budget is not None else None,
+        "replay": {"event_numbers": "continue from the search into preparation, so one run reads in order",
+                   "tool_sets_file": "tool_sets.json"},
+        **extra,
+        "timeline": events,
+    }
+    if provider_mode != "live" and trace["budget"]:
+        trace["budget"]["note"] = "SCRIPTED: usage figures are placeholders; no API request was made and $0 was spent."
+    return trace
+
+
+def run_discovery(candidate: Any, provider: ModelProvider, *, store: Any = None, sources: Any = None,
+                  employers: list[str] | None = None, out_root: Path | None = None, as_of: str | None = None,
+                  model: str = DEFAULT_MODEL, max_results: int = MAX_RESULTS, max_steps: int = DISCOVERY_MAX_STEPS,
+                  allowance: Allowance | None = None, on_event: Callable[[dict], None] | None = None) -> SearchResult:
+    """Find up to ``max_results`` opportunities for this candidate. Never starts the Preparer or the judge."""
+    run_id = new_run_id("search")
+    started = now()
+    label = "LIVE" if provider.mode == "live" else "SCRIPTED"
+    out_dir = Path(out_root or WORKSPACE_ROOT) / candidate.candidate_id / f"{label}-{run_id}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    allowance = allowance or Allowance()
+    if store is not None and store.candidate != candidate.candidate_id:
+        store = store.for_candidate(candidate.candidate_id)
+    scenario = {"scenario_id": "workspace-search", "mode": "discovery", "candidate_id": candidate.candidate_id,
+                "as_of": as_of or datetime.now(timezone.utc).date().isoformat(),
+                "configured_employers": list(employers or FICTIONAL_EMPLOYERS), "max_results": max_results}
+    events = EventLog(on_event=on_event)
+    tool_sets: dict[str, Any] = {}
+    budget = allowance.budget_for(DISCOVERY_SHARE_USD)
+    if budget is None:
+        outcome = {"status": "stopped", "stop_reason": "allowance_exhausted",
+                   "detail": "the shared allowance for this search and package is used up"}
+        trace = _timeline_trace("discovery", run_id=run_id, provider_mode=provider.mode, candidate=candidate, model=model,
+                                events=list(events), outcome=outcome, allowance=allowance, budget=None,
+                                extra={"started_at": started, "scenario": scenario})
+        _write_json(out_dir / "trace.json", trace)
+        return SearchResult(run_id, out_dir, "stopped", "allowance_exhausted", outcome["detail"], [], [], allowance, trace)
+    scout = run_scout(scenario, provider, budget, model=model, max_steps=max_steps, steps=StepCounter(max_steps),
+                      events=events, run_id=run_id, clarifications=ClarificationLedger(), session_label="scout-1",
+                      tool_sets=tool_sets, sources=sources, store=store, profile=candidate.profile)
+    phase = allowance.record("discovery", budget, provider.mode)
+    if store is not None:
+        store.record_spend(run_id, "discovery", provider.mode, phase["known_usd"], phase["uncertain_usd"], phase["requests"])
+    world = scout.session.world
+    results = _results(world, events)
+    if store is not None:
+        for r in results:  # refreshing a search never regenerates documents: point at the saved application
+            q = store.queue_entry(r["posting_id"])
+            if q and q["package_usable"]:
+                r["already_prepared"] = {"run_id": q["run_id"], "queued_at": q["queued_at"],
+                                         "package_dir": q["package_dir"]}
+    for r in results:
+        if r["disposition"] != "recommended":
+            continue
+        brief = world.dispositions[r["posting_id"]]["brief"]
+        snap = world.posting_snapshots.get(r["posting_id"], {})
+        _write_json(out_dir / r["brief_file"], {
+            "brief": brief, "decided_at_event": r["decided_at_event"],
+            "posting_snapshot": snap, "posting_text_sha256": text_sha(snap.get("text", "")) if snap else None})
+    searched = _searched(events)
+    outcome = {"status": scout.status, "stop_reason": scout.stop_reason, "detail": scout.detail,
+               "recommended": sum(r["disposition"] == "recommended" for r in results),
+               "needs_answer": sum(r["disposition"] == "needs_answer" for r in results),
+               "skipped": sum(r["disposition"] == "skipped" for r in results),
+               "preparer_requests": 0, "judge_requests": 0}
+    _write_json(out_dir / "tool_sets.json", tool_sets)
+    _write_json(out_dir / "results.json", {"run_id": run_id, "candidate_id": candidate.candidate_id,
+                                           "profile_version": candidate.profile.version, "outcome": outcome,
+                                           "results": results, "searched": searched})
+    _write_json(out_dir / "allowance.json", allowance.to_json())
+    _write_json(out_dir / "scout_session.json", {
+        "scenario": scenario, "input_items": scout.session.input_items, "pending_terminal": scout.session.pending_terminal,
+        "read_postings": sorted(world.read_postings), "dispositions": world.dispositions,
+        "posting_snapshots": world.posting_snapshots, "last_seen_event": scout.session.last_seen_event,
+        "asked": world.clarifications.asked})
+    trace = _timeline_trace("discovery", run_id=run_id, provider_mode=provider.mode, candidate=candidate, model=model,
+                            events=list(events), outcome=outcome, allowance=allowance, budget=budget,
+                            extra={"started_at": started, "scenario": scenario, "searched": searched})
+    _write_json(out_dir / "trace.json", trace)
+    return SearchResult(run_id, out_dir, scout.status, scout.stop_reason, scout.detail, results, searched, allowance, trace)
+
+
+# --- preparation of the one selected posting -----------------------------------------------------
+
+@dataclass
+class PreparationResult:
+    status: str  # queued | held | needs_answer | returned_to_scout | stopped | existing_package | changed | in_progress | refused
+    detail: str
+    out_dir: Path | None = None
+    package_dir: Path | None = None
+    trace: dict[str, Any] | None = None
+    existing: dict[str, Any] | None = None
+    preparer_requests: int = 0
+    judge_requests: int = 0
+
+
+def load_search(search_dir: Path) -> dict[str, Any]:
+    search_dir = Path(search_dir)
+    return {"dir": search_dir, "trace": json.loads((search_dir / "trace.json").read_text(encoding="utf-8")),
+            "results": json.loads((search_dir / "results.json").read_text(encoding="utf-8")),
+            "tool_sets": json.loads((search_dir / "tool_sets.json").read_text(encoding="utf-8")),
+            "allowance": Allowance.from_json(json.loads((search_dir / "allowance.json").read_text(encoding="utf-8")))}
+
+
+def _posting_for(entry: dict[str, Any]) -> tuple[Posting | None, str | None]:
+    """The posting the brief was written for, or the reason it cannot be used any more."""
+    brief, snap = entry["brief"], entry.get("posting_snapshot") or {}
+    if brief.get("source"):
+        if not snap:
+            return None, "the posting text read during the search was not saved; search again"
+        return Posting(snap["posting_id"], snap["title"], snap["employer"], snap.get("location") or "",
+                       snap.get("employment_type") or "", snap.get("posted_date") or "",
+                       snap.get("source_label") or "job board", snap["text"]), None
+    try:
+        posting = load_posting(brief["posting_id"])
+    except (FileNotFoundError, ValueError) as exc:
+        return None, f"the saved posting is no longer available ({exc}); search again"
+    if entry.get("posting_text_sha256") and text_sha(posting.text) != entry["posting_text_sha256"]:
+        return None, "the posting text changed after the search; search again so the Scout reassesses it"
+    return posting, None
+
+
+def reuse_decision(store: Any, posting_id: str, profile_version: str, posting_sha: str | None) -> tuple[str, dict | None, str]:
+    """Server-side reuse check, before any paid work. Keyed by candidate (the store's scope), posting identity,
+    profile version, and posting text, never by file name or browser session.
+
+    Returns ("none", None, "") | ("reuse", entry, why) | ("changed", entry, why) | ("unusable", entry, why)."""
+    entry = store.queue_entry(posting_id)
+    if entry is None:
+        return "none", None, ""
+    if not entry["package_usable"]:
+        return "unusable", entry, ("the saved package's files are missing or were changed after it was queued, so it "
+                                   "cannot be reopened; purge that run to generate again")
+    reasons = []
+    if entry.get("profile_version") not in (None, profile_version):
+        reasons.append(f"the candidate's evidence changed (package built from {entry['profile_version']}, current "
+                       f"profile is {profile_version}), so a new version could cite the updated experience")
+    if posting_sha and entry.get("posting_text_sha256") not in (None, posting_sha):
+        reasons.append("the posting text changed since the package was prepared, so its requirements may differ")
+    if reasons:
+        return "changed", entry, "; ".join(reasons)
+    return "reuse", entry, "same candidate, profile version, posting, and posting text"
+
+
+def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider: ModelProvider, *, store: Any,
+                     sources: Any = None, renderer: Any = None, model: str = DEFAULT_MODEL,
+                     max_steps: int = PREPARATION_MAX_STEPS, as_of: str | None = None, availability: Any = None,
+                     on_event: Callable[[dict], None] | None = None, reservation_ttl_s: float = 900.0,
+                     new_version: bool = False) -> PreparationResult:
+    """Prepare the one posting the candidate selected, from its saved Scout brief.
+
+    Reuse comes first: a usable package for the same candidate, profile version, and posting text is returned
+    with no request. ``new_version=True`` (an explicit user choice) keeps an older package built from different
+    evidence or posting text and prepares a new one."""
+    from aiapply.preparer.agent import run_preparer
+    from aiapply.workflow import derive_judge_cycles
+
+    search = load_search(search_dir)
+    if search["results"]["candidate_id"] != candidate.candidate_id:
+        return PreparationResult("refused", "this search belongs to another candidate")
+    row = next((r for r in search["results"]["results"] if r["posting_id"] == posting_id), None)
+    if row is None:
+        return PreparationResult("refused", "this posting is not among the search results")
+    if row["disposition"] == "needs_answer":
+        return PreparationResult("needs_answer", f"the Scout's question must be answered first: {row['question']}")
+    if row["disposition"] != "recommended":
+        return PreparationResult("refused", f"the Scout did not recommend this posting ({row.get('reason', '')})")
+    entry = json.loads((Path(search_dir) / row["brief_file"]).read_text(encoding="utf-8"))
+    brief = entry["brief"]
+    if brief["profile_version"] != candidate.profile.version:
+        return PreparationResult("refused", f"the profile changed after this search (search used {brief['profile_version']}, "
+                                            f"current is {candidate.profile.version}); search again with the current evidence")
+    posting, problem = _posting_for(entry)
+    if posting is None:
+        return PreparationResult("refused", problem)
+    if store.candidate != candidate.candidate_id:
+        store = store.for_candidate(candidate.candidate_id)
+
+    kind, existing, why = reuse_decision(store, posting_id, candidate.profile.version, text_sha(posting.text))
+    if kind == "reuse":
+        return PreparationResult("existing_package", f"opened the saved application ({why}); no request was sent",
+                                 package_dir=package_path(existing), existing=existing)
+    if kind == "unusable":
+        return PreparationResult("refused", why, existing=existing)
+    if kind == "changed":
+        if not new_version:
+            return PreparationResult("changed", why, package_dir=package_path(existing), existing=existing)
+        store.supersede(posting_id, existing["run_id"], f"kept as an earlier version: {why}")
+
+    key = (candidate.candidate_id, posting_id)
+    with _locks_guard:
+        lock = _locks.setdefault(key, threading.Lock())
+    if not lock.acquire(blocking=False):
+        return PreparationResult("in_progress", "preparation for this posting is already running in this app; "
+                                                "no second request was sent")
+    try:
+        allowance: Allowance = search["allowance"]
+        run_id = new_run_id("prep")
+        status, res = store.reserve(posting_id, run_id, reservation_ttl_s)
+        if status == "in_progress":
+            return PreparationResult("in_progress", f"preparation in progress in run {res['run_id']} (reserved at "
+                                                    f"{res['acquired_at']}); no Preparer or judge request was sent")
+        if status == "queued":
+            return PreparationResult("existing_package", "a package was queued meanwhile", existing=res)
+        budget = allowance.budget_for()
+        if budget is None:
+            store.release(res, "allowance_exhausted")
+            return PreparationResult("refused", "the shared $%.2f allowance for this search and package is used up"
+                                     % allowance.limit_usd)
+        started = now()
+        out_dir = Path(search_dir) / f"prep-{safe_name(posting_id)}-{run_id}"
+        prior = list(search["trace"]["timeline"])
+        events = EventLog(prior, on_event=on_event)
+        tool_sets = dict(search["tool_sets"])
+        judge_ts_id, judge_ts = tool_set("judge", JUDGE_INSTRUCTIONS, None, REVIEW_SCHEMA)
+        tool_sets[judge_ts_id] = judge_ts
+        brief_for_model = {k: v for k, v in brief.items() if k != "for"}
+        brief_for_model["for"] = "Application Preparer"
+        events.append({"actor": "workflow", "kind": "handoff", "at": now(), "from": "scout", "to": "preparer",
+                       "handoff_number": 1, "posting_id": posting_id, "brief": brief_for_model,
+                       "selected_by": "candidate", "scout_decision_event": entry.get("decided_at_event"),
+                       "note": "The candidate selected this recommendation; the Preparer starts from the Scout's saved brief."})
+        events.append({"actor": "database write", "kind": "reservation", "at": now(), "posting_id": posting_id,
+                       "result": "acquired", "reservation": res.public()})
+        if availability is None and brief.get("source") and sources is not None and posting_id in sources.postings:
+            from aiapply.sources.availability import check_availability
+            sp = sources.postings[posting_id]
+            availability = (lambda: check_availability(sources.client_for(sp.employer), sp))
+        clar = ClarificationLedger(asked=dict(json.loads((Path(search_dir) / "scout_session.json").read_text(
+            encoding="utf-8")).get("asked", {})))
+        prep = run_preparer(brief_for_model, provider, budget, out_dir=out_dir / "preparer-1", workflow_run_id=run_id,
+                            as_of=as_of or datetime.now(timezone.utc).date().isoformat(), renderer=renderer,
+                            model=model, steps=StepCounter(max_steps), events=events, clarifications=clar,
+                            session="preparer-1", tool_sets=tool_sets, posting=posting, store=store,
+                            availability=availability, reservation=res, reservation_ttl_s=reservation_ttl_s,
+                            profile=candidate.profile)
+        if prep.status != "queued":
+            released = store.release(res, prep.status if prep.status != "stopped" else f"stopped: {prep.stop_reason}")
+            events.append({"actor": "database write", "kind": "reservation", "at": now(), "posting_id": posting_id,
+                           "result": "released" if released else "not ours anymore (left untouched)",
+                           "outcome": prep.status, "stop_reason": prep.stop_reason})
+        scout_after = None
+        if prep.status == "returned_to_scout":
+            scout_after = _resume_scout_after_return(Path(search_dir), prep.result, candidate, provider, budget, store,
+                                                     sources, events, tool_sets, model)
+        phase = allowance.record("preparation", budget, provider.mode)
+        store.record_spend(run_id, "preparation", provider.mode, phase["known_usd"], phase["uncertain_usd"],
+                           phase["requests"])
+        new_events = list(events)[len(prior):]
+        reqs = {"preparer": sum(1 for e in new_events if e.get("kind") == "tool_call" and e.get("actor") == "preparer model"),
+                "judge": sum(1 for e in new_events if e.get("kind") == "review")}
+        held = next((e for e in new_events if e.get("kind") == "availability_check" and e.get("result") != "open"), None)
+        status = "held" if held and prep.status != "queued" else prep.status
+        outcome = {"status": status, "stop_reason": prep.stop_reason, "detail": prep.detail,
+                   "posting_id": posting_id, "preparer_requests": reqs["preparer"], "judge_requests": reqs["judge"],
+                   "held_reason": held.get("reason") if held else None, "scout_after_return": scout_after}
+        _write_json(out_dir / "tool_sets.json", tool_sets)
+        trace = _timeline_trace("preparation", run_id=run_id, provider_mode=provider.mode, candidate=candidate,
+                                model=model, events=new_events, outcome=outcome, allowance=allowance, budget=budget,
+                                extra={"started_at": started, "search_run_id": search["results"]["run_id"],
+                                       "search_dir": "..", "first_event": len(prior) + 1,
+                                       "preparer_session": {k: prep.trace.get(k) for k in
+                                                            ("versions", "renders", "reviews", "terminal")},
+                                       "judge_cycles": derive_judge_cycles(new_events)})
+        _write_json(out_dir / "trace.json", trace)
+        _write_json(Path(search_dir) / "allowance.json", allowance.to_json())
+        pkg = out_dir / "preparer-1" / "package"
+        return PreparationResult(status, prep.detail, out_dir, pkg if pkg.exists() else None, trace,
+                                 preparer_requests=reqs["preparer"], judge_requests=reqs["judge"])
+    finally:
+        lock.release()
+
+
+def _resume_scout_after_return(search_dir: Path, ret: dict[str, Any], candidate: Any, provider: ModelProvider,
+                               budget: Budget, store: Any, sources: Any, events: EventLog,
+                               tool_sets: dict[str, Any], model: str) -> dict[str, Any] | None:
+    """The Preparer returned the posting: the Scout's saved session receives the reason and chooses again."""
+    saved = json.loads((search_dir / "scout_session.json").read_text(encoding="utf-8"))
+    scenario = saved["scenario"]
+    world = build_world(scenario, saved["scenario"].get("run_id", "search"), sources, candidate.profile)
+    world.run_id = json.loads((search_dir / "results.json").read_text(encoding="utf-8"))["run_id"]
+    world.read_postings = set(saved["read_postings"])
+    world.dispositions = saved["dispositions"]
+    world.posting_snapshots = saved["posting_snapshots"]
+    world.clarifications = ClarificationLedger(asked=dict(saved.get("asked", {})))
+    world.returned.add(ret["posting_id"])
+    session = ScoutSession(world, saved["input_items"], {"steps": [], "seeded_observations": []},
+                           pending_terminal=saved["pending_terminal"], last_seen_event=saved.get("last_seen_event"))
+    if store is not None:
+        store.set_state(ret["posting_id"], "returned_by_preparer", ret["reason"], world.run_id,
+                        {"gap_requirement": ret["gap_requirement"]})
+    events.append({"actor": "workflow", "kind": "return", "at": now(), "from": "preparer", "to": "scout", "return": ret})
+    observation = ("RETURNED BY PREPARER. This is a workflow event; you did not choose it. The Application Preparer "
+                   f"returned posting {ret['posting_id']} with this reason: {json.dumps(ret, ensure_ascii=False)}\n"
+                   "Choose your next action.")
+    scout = run_scout(scenario, provider, budget, model=model, steps=StepCounter(8), events=events, session=session,
+                      incoming_observation=observation, session_label="scout-1", tool_sets=tool_sets, sources=sources,
+                      store=store, max_steps=8)
+    new = world.dispositions.get(ret["posting_id"], {})
+    results = json.loads((search_dir / "results.json").read_text(encoding="utf-8"))
+    for r in results["results"]:
+        if r["posting_id"] == ret["posting_id"]:
+            r["returned_by_preparer"] = ret["reason"]
+            if new.get("disposition") == "skipped":
+                r.update(disposition="skipped", reason=new["skip"]["reason"])
+    _write_json(search_dir / "results.json", results)
+    return {"status": scout.status, "stop_reason": scout.stop_reason,
+            "new_disposition": new.get("disposition"), "detail": scout.detail}
+
+
+# --- small helpers for the UI ---------------------------------------------------------------------
+
+def latest_preparation(search_dir: Path, posting_id: str) -> Path | None:
+    preps = sorted(Path(search_dir).glob(f"prep-{safe_name(posting_id)}-*/trace.json"))
+    return preps[-1].parent if preps else None
+
+
+def combined_timeline(search_dir: Path, prep_dir: Path | None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Search events followed by the selected posting's preparation events, with their tool sets."""
+    search = load_search(search_dir)
+    events, sets = list(search["trace"]["timeline"]), dict(search["tool_sets"])
+    if prep_dir is not None and (prep_dir / "trace.json").exists():
+        events += json.loads((prep_dir / "trace.json").read_text(encoding="utf-8"))["timeline"]
+        sets.update(json.loads((prep_dir / "tool_sets.json").read_text(encoding="utf-8")))
+    return events, sets
+
+
+def package_path(entry: dict[str, Any] | None) -> Path | None:
+    if not entry:
+        return None
+    p = Path(entry["package_dir"])
+    return p if p.is_absolute() else REPO_ROOT / p
+
+
+def run_dir_of(entry: dict[str, Any]) -> Path:
+    """prep-<posting>-<run>/preparer-1/package -> prep-<posting>-<run>"""
+    return package_path(entry).parent.parent
+
+
+@dataclass
+class PurgeResult:
+    status: str  # purged | stale | active | refused
+    detail: str
+    removed: list[str] = field(default_factory=list)
+
+
+def purge_plan(store: Any, posting_id: str) -> dict[str, Any] | None:
+    """What a purge of this candidate's current package for the posting would remove (shown before confirming)."""
+    entry = store.queue_entry(posting_id)
+    if entry is None:
+        return None
+    run_dir = run_dir_of(entry)
+    files = sorted(str(p.relative_to(run_dir)).replace("\\", "/") for p in run_dir.rglob("*") if p.is_file()) \
+        if run_dir.exists() else []
+    job = store.job(posting_id) or {}
+    return {"candidate": store.candidate, "posting_id": posting_id, "title": job.get("title"), "employer": job.get("employer"),
+            "run_id": entry["run_id"], "manifest_sha256": entry["manifest_sha256"], "queued_at": entry["queued_at"],
+            "run_dir": str(run_dir), "files": files, "state": job.get("state")}
+
+
+def purge_run(store: Any, posting_id: str, run_id: str, manifest_sha256: str, allowed_root: Path) -> PurgeResult:
+    """Delete one completed run's generated files and its active reuse entry. Makes no model call.
+
+    Kept: the search, other runs and candidates, tracked evidence, job events, human states such as
+    applied_confirmed, and the spending record (no refund). ``allowed_root`` is the workspace or session
+    sandbox; nothing outside it is ever deleted."""
+    entry = store.queue_entry(posting_id)
+    if entry is None or entry["run_id"] != run_id:
+        return PurgeResult("stale", "that run is no longer this job's current application (a newer version may exist "
+                                    "or it was already purged); nothing was removed")
+    run_dir = run_dir_of(entry).resolve()
+    root = Path(allowed_root).resolve()
+    evidence = (REPO_ROOT / "evidence").resolve()
+    if root not in run_dir.parents or evidence == run_dir or evidence in run_dir.parents:
+        return PurgeResult("refused", "this run is not inside the session's own workspace; nothing was removed")
+    status, info = store.purge(posting_id, run_id, manifest_sha256)
+    if status == "active":
+        return PurgeResult("active", "a preparation for this job is running; wait for it to finish")
+    if status == "stale":
+        return PurgeResult("stale", "the application changed since this page was loaded (a newer version exists); "
+                                    "nothing was removed. Reload to see the current version.")
+    removed = [str(p) for p in run_dir.rglob("*") if p.is_file()] if run_dir.exists() else []
+    shutil.rmtree(run_dir, ignore_errors=True)
+    return PurgeResult("purged", f"removed run {run_id} ({len(removed)} files) and its reuse entry", removed)

@@ -226,6 +226,15 @@ def summarize(tool: str | None, result: Any, ok: bool = True) -> str:
         return f"Read draft {r.get('version')} (saved by {r.get('saved_by')})."
     if tool == "inspect_render":
         return f"Text of page {r.get('page')} of {r.get('of_pages')} for {r.get('version')}."
+    if tool == "recommend_posting":
+        b = r.get("brief", {})
+        return f"Recommended {b.get('posting_id')} ({b.get('title')}, {b.get('employer')}); brief saved, Preparer not started."
+    if tool == "skip_posting":
+        return f"Skipped {r.get('skip', {}).get('posting_id')}: {r.get('skip', {}).get('reason', '')}"
+    if tool == "ask_candidate":
+        return f"Question recorded for {r.get('question', {}).get('posting_id')}: {r.get('question', {}).get('question', '')}"
+    if tool == "finish_search":
+        return f"Search finished: {r.get('search', {}).get('counts', {})}"
     if tool == "handoff_to_preparer":
         return f"Handoff accepted: brief for {r.get('brief', {}).get('posting_id')}."
     if tool == "record_rejection":
@@ -271,13 +280,13 @@ def _agent_of(ev: dict[str, Any]) -> str | None:
     return ev.get("agent")
 
 
-def _decisions_from_timeline(key: str, t: dict[str, Any]) -> list[Decision]:
+def _decisions_from_timeline(key: str | None, t: dict[str, Any], sets: dict[str, Any] | None = None) -> list[Decision]:
     events = t["timeline"]
     for i, e in enumerate(events, 1):
         e.setdefault("seq", i)
     by_seq = {e["seq"]: e for e in events}
     run_mode = "LIVE" if str(t.get("mode", "")).startswith("LIVE") else "SCRIPTED"
-    sets = tool_sets(key)
+    sets = sets if sets is not None else tool_sets(key)
     loops = {**LOOPS, **(t.get("decision_points") or {})}
     out: list[Decision] = []
     for idx, e in enumerate(events):
@@ -317,7 +326,7 @@ def _decisions_from_timeline(key: str, t: dict[str, Any]) -> list[Decision]:
         ts = e.get("tool_set")
         offered = sets.get(ts, {}).get("tool_names") if ts else None
         arts = list((by_seq.get(result["seq"]) or {}).get("artifacts") or []) if result else []
-        if not arts and result and result.get("ok"):
+        if not arts and result and result.get("ok") and key is not None:
             arts = _conventional_artifacts(key, e.get("tool"), result.get("raw") or {})
         out.append(Decision(
             id=f"e{e['seq']}", seq=e["seq"], step=e.get("agent_step"), agent=agent,
@@ -373,6 +382,11 @@ def _decisions_from_scout_steps(key: str, t: dict[str, Any]) -> list[Decision]:
         term = t.get("terminal", {})
         out[-1].after = {"seq": None, "summary": f"Run ended: {term.get('status')} ({term.get('stop_reason')})"}
     return out
+
+
+def decisions_for_trace(trace: dict[str, Any], sets: dict[str, Any]) -> list[Decision]:
+    """Decisions for a workspace run that is not in CATALOG (artifact refs are relative to its own folders)."""
+    return _decisions_from_timeline(None, json.loads(json.dumps(trace)), sets)
 
 
 @lru_cache(maxsize=None)

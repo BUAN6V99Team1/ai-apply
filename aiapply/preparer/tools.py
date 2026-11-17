@@ -475,7 +475,9 @@ class PreparerWorld:
         try:
             status, entry = self.store.try_queue(identity, run_id=self.workflow_run_id, package_dir=self.package_dir,
                                                  resume_version=resume_version, cover_letter_version=letter_version,
-                                                 availability=availability, reservation=self.reservation)
+                                                 availability=availability, reservation=self.reservation,
+                                                 profile_version=self.profile.version,
+                                                 posting_text_sha256=hashlib.sha256(self.posting.text.encode("utf-8")).hexdigest())
         except Exception as exc:  # failed database write: the job must not look prepared
             moved = self._set_aside(f"The job history write failed ({type(exc).__name__}: {exc}); this package was NOT queued.")
             self._emit({"actor": "database write", "kind": "queue_write_failed", "posting_id": identity,
@@ -508,8 +510,11 @@ class PreparerWorld:
     def _tool_request_clarification(self, question: str, blocking_requirement: str) -> ToolResult:
         if not question.strip() or not blocking_requirement.strip():
             return _error("question and blocking_requirement must not be blank")
-        if not self.clarifications.take():
-            return _error("the one optional clarification allowed in this workflow run has already been used; decide with the available evidence")
+        pid = self.posting.posting_id
+        earlier = self.store.clarification(pid) if self.store is not None else None
+        if earlier or not self.clarifications.take(pid):
+            return _error(f"a clarification about {pid} was already asked for this candidate; at most one per candidate "
+                          "and posting; decide with the available evidence")
         payload = {"posting_id": self.posting.posting_id, "question": question,
                    "blocking_requirement": blocking_requirement}
         if self.store is not None:

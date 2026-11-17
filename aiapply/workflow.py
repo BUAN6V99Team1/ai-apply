@@ -167,7 +167,7 @@ def run_workflow(
     out_dir = Path(out_dir) if out_dir else REPO_ROOT / "runs" / "workflow" / provider.mode / f"{label}-{scenario['scenario_id']}-{run_id}"
     out_dir.mkdir(parents=True, exist_ok=True)
     steps = StepCounter(max_total_steps)
-    clarifications = ClarificationLedger(max_total=1, used=int(scenario.get("clarifications_already_used", 0)))
+    clarifications = ClarificationLedger(asked={pid: 1 for pid in scenario.get("clarifications_already_asked", [])})
     events: list[dict[str, Any]] = []
     tool_sets: dict[str, Any] = {}
     judge_ts_id, judge_ts = tool_set("judge", JUDGE_INSTRUCTIONS, None, REVIEW_SCHEMA)

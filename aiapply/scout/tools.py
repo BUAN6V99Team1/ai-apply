@@ -40,6 +40,8 @@ from aiapply.postings import Posting
 
 STATUSES = ("met", "not_established", "contradicted")
 TERMINAL_TOOLS = ("handoff_to_preparer", "record_rejection", "request_clarification")
+DISCOVERY_TERMINAL_TOOLS = ("finish_search",)
+DEFAULT_MAX_RESULTS = 10
 
 _WHY = {"type": "string", "description": "One short sentence: why you are taking this action now."}
 _REQUIREMENTS = {
@@ -130,6 +132,46 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
 ]
 TOOL_NAMES = tuple(t["name"] for t in TOOL_DEFINITIONS)
 
+# Discovery mode (M4 workspace): the same observation tools; each investigated posting gets one
+# non-terminal disposition, and the search ends with finish_search. Nothing here starts the Preparer.
+_OBSERVATION_DEFINITIONS = [t for t in TOOL_DEFINITIONS if t["name"] not in TERMINAL_TOOLS]
+DISCOVERY_TOOL_DEFINITIONS: list[dict[str, Any]] = _OBSERVATION_DEFINITIONS + [
+    _fn(
+        "recommend_posting",
+        "Record this posting as a recommended match and save an opportunity brief the candidate can select. Does not "
+        "start document preparation. The search continues.",
+        {
+            "posting_id": {"type": "string"},
+            "requirements": _REQUIREMENTS,
+            "unresolved_gaps": {"type": "array", "items": {"type": "string"}, "description": "Requirements the evidence does not establish."},
+            "fit_reason": {"type": "string", "description": "One concrete reason this posting fits, grounded in a cited evidence record."},
+            "material_gap": {"type": "string", "description": "The most important gap the candidate should know about, or an empty string if none."},
+        },
+    ),
+    _fn(
+        "skip_posting",
+        "Record that this posting is not worth preparing, with the reason. The search continues.",
+        {"posting_id": {"type": "string"}, "requirements": _REQUIREMENTS, "reason": {"type": "string"}},
+    ),
+    _fn(
+        "ask_candidate",
+        "Record one optional question for the candidate about this posting. The posting waits for the answer and cannot "
+        "be prepared until then; the search continues with other postings.",
+        {
+            "posting_id": {"type": "string"},
+            "question": {"type": "string", "description": "The question for the candidate."},
+            "blocking_requirement": {"type": "string"},
+            "requirements": _REQUIREMENTS,
+        },
+    ),
+    _fn(
+        "finish_search",
+        "TERMINAL. End the search. Recommendations, skips, and questions already recorded are kept.",
+        {"summary": {"type": "string", "description": "One or two sentences on what was searched and found."}},
+    ),
+]
+DISCOVERY_TOOL_NAMES = tuple(t["name"] for t in DISCOVERY_TOOL_DEFINITIONS)
+
 
 @dataclass
 class ToolResult:
@@ -150,6 +192,12 @@ class ScoutWorld:
     employers: list[str]
     history: dict[str, list[dict[str, Any]]]
     run_id: str = "unset"
+    discovery: bool = False  # M4 workspace search: non-terminal dispositions, finish_search ends the run
+    max_results: int = DEFAULT_MAX_RESULTS
+    dispositions: dict[str, dict[str, Any]] = field(default_factory=dict)  # posting_id -> recorded disposition
+    posting_snapshots: dict[str, dict[str, Any]] = field(default_factory=dict)  # text read during discovery
+    candidate_id: str | None = None
+    returned: set[str] = field(default_factory=set)  # postings the Preparer returned; they may be re-decided
     read_postings: set[str] = field(default_factory=set)
     clarifications: ClarificationLedger = field(default_factory=ClarificationLedger)
     sources: Any = None  # aiapply.sources.registry.SourceRegistry for job-board employers
@@ -196,8 +244,9 @@ class ScoutWorld:
     # --- dispatch ----------------------------------------------------------
 
     def execute(self, name: str, raw_arguments: str) -> ToolResult:
-        if name not in TOOL_NAMES:
-            return _error(f"unknown tool {name!r}; available tools: {list(TOOL_NAMES)}")
+        names = DISCOVERY_TOOL_NAMES if self.discovery else TOOL_NAMES
+        if name not in names:
+            return _error(f"unknown tool {name!r}; available tools: {list(names)}")
         try:
             args = json.loads(raw_arguments or "{}")
         except json.JSONDecodeError as exc:
@@ -286,6 +335,7 @@ class ScoutWorld:
         source = self.source_of(posting_id)
         if source:
             out["source"] = source
+        self.posting_snapshots[posting_id] = {**out, "source_label": posting.source}
         return ToolResult(True, out)
 
     def _tool_get_candidate_evidence(self, evidence_ids: list[str]) -> ToolResult:
@@ -401,14 +451,125 @@ class ScoutWorld:
             problems.append("blocking_requirement must not be blank")
         if problems:
             return _rejected_action("request_clarification", problems)
-        if not self.clarifications.take():
-            return _rejected_action("request_clarification", ["the one optional clarification allowed in this workflow run has already been used; decide with the available evidence"])
+        earlier = self._earlier_question(posting_id)
+        if earlier or not self.clarifications.take(posting_id):
+            return _rejected_action("request_clarification", [earlier or f"a clarification about {posting_id} was already "
+                                    "asked in this run; at most one per candidate and posting; decide with the available evidence"])
         record = {
             "posting_id": posting_id, "profile_version": self.profile.version, "question": question,
             "blocking_requirement": blocking_requirement, "requirements": requirements,
         }
-        self._record(posting_id, "clarification_requested", question)
+        self._record(posting_id, "clarification_requested", question, {"blocking_requirement": blocking_requirement})
         return ToolResult(True, {"accepted": True, "clarification": record}, terminal="clarification_requested")
+
+    def _earlier_question(self, posting_id: str) -> str | None:
+        """At most one question per candidate and posting, remembered in the job history across runs."""
+        if self.store is None:
+            return None
+        c = self.store.clarification(posting_id)
+        if not c:
+            return None
+        answer = f"the candidate answered: {c['answer']!r}" if c.get("answer") else "no answer yet"
+        return (f"a question about {posting_id} was already asked for this candidate ({c['question']!r}, "
+                f"{answer}); at most one per candidate and posting. Decide with the available evidence"
+                + (" and the answer" if c.get("answer") else ""))
+
+    # --- discovery dispositions (non-terminal) -----------------------------------------------------
+
+    def _already_decided(self, posting_id: str) -> list[str]:
+        if posting_id in self.returned:
+            return []  # the Preparer returned it with a reason: the Scout decides again
+        d = self.dispositions.get(posting_id)
+        return [f"posting {posting_id} already has a disposition in this search ({d['disposition']})"] if d else []
+
+    def _recommended_count(self) -> int:
+        return sum(d["disposition"] == "recommended" for d in self.dispositions.values())
+
+    def _tool_recommend_posting(self, posting_id: str, requirements: list, unresolved_gaps: list, fit_reason: str,
+                                material_gap: str) -> ToolResult:
+        problems = self._check_terminal(posting_id, requirements) + self._already_decided(posting_id)
+        if not requirements:
+            problems.append("a recommendation must list the requirements you assessed")
+        if not fit_reason.strip():
+            problems.append("fit_reason must not be blank")
+        # No history suppression here: recommending prepares nothing. A job already prepared for this candidate is
+        # listed and the workspace offers the saved application instead of new documents.
+        if self._recommended_count() >= self.max_results:
+            problems.append(f"the search already has {self.max_results} recommendations")
+        if problems:
+            return _rejected_action("recommend_posting", problems)
+        posting = self.postings[posting_id]
+        brief = {
+            "brief_type": "opportunity_brief",
+            "run_id": self.run_id,
+            "candidate_id": self.candidate_id,
+            "posting_id": posting_id,
+            "title": posting.title,
+            "employer": posting.employer,
+            "location": posting.location,
+            "profile_version": self.profile.version,
+            "requirements": requirements,
+            "unresolved_gaps": unresolved_gaps,
+            "recommendation_reason": fit_reason,
+            "fit_reason": fit_reason,
+            "material_gap": material_gap,
+            "for": "Application Preparer (only if the candidate selects this posting)",
+        }
+        source = self.source_of(posting_id)
+        if source:
+            brief["source"] = source
+        self.dispositions[posting_id] = {"disposition": "recommended", "brief": brief}
+        job = self.store.job(posting_id) if self.store is not None else None
+        self._record(posting_id, "recommended", fit_reason)
+        count = self._recommended_count()
+        out = {"accepted": True, "recorded": "recommended", "brief": brief, "recommendations_so_far": count,
+               "max_results": self.max_results}
+        if job and job["state"] not in ("discovered", "recommended"):
+            out["job_history_state"] = job["state"]
+        if count >= self.max_results:
+            out["note"] = f"result limit of {self.max_results} reached; the search ends here"
+            return ToolResult(True, out, terminal="search_complete")
+        return ToolResult(True, out)
+
+    def _tool_skip_posting(self, posting_id: str, requirements: list, reason: str) -> ToolResult:
+        problems = self._check_terminal(posting_id, requirements) + self._already_decided(posting_id)
+        if not reason.strip():
+            problems.append("reason must not be blank")
+        if problems:
+            return _rejected_action("skip_posting", problems)
+        record = {"posting_id": posting_id, "profile_version": self.profile.version, "requirements": requirements,
+                  "reason": reason}
+        self.dispositions[posting_id] = {"disposition": "skipped", "skip": record}
+        self._record(posting_id, "rejected", reason)
+        return ToolResult(True, {"accepted": True, "recorded": "skipped", "skip": record})
+
+    def _tool_ask_candidate(self, posting_id: str, question: str, blocking_requirement: str, requirements: list) -> ToolResult:
+        problems = self._check_terminal(posting_id, requirements) + self._already_decided(posting_id)
+        if not question.strip():
+            problems.append("question must not be blank")
+        if not blocking_requirement.strip():
+            problems.append("blocking_requirement must not be blank")
+        if problems:
+            return _rejected_action("ask_candidate", problems)
+        earlier = self._earlier_question(posting_id)
+        if earlier or not self.clarifications.take(posting_id):
+            return _rejected_action("ask_candidate", [earlier or f"a question about {posting_id} was already asked in "
+                                    "this search; at most one per candidate and posting"])
+        posting = self.postings[posting_id]
+        record = {"posting_id": posting_id, "title": posting.title, "employer": posting.employer,
+                  "location": posting.location, "profile_version": self.profile.version, "question": question,
+                  "blocking_requirement": blocking_requirement, "requirements": requirements}
+        self.dispositions[posting_id] = {"disposition": "needs_answer", "question": record}
+        self._record(posting_id, "clarification_requested", question, {"blocking_requirement": blocking_requirement})
+        return ToolResult(True, {"accepted": True, "recorded": "needs_answer", "question": record,
+                                 "effect": "this posting cannot be prepared until the candidate answers"})
+
+    def _tool_finish_search(self, summary: str) -> ToolResult:
+        counts: dict[str, int] = {}
+        for d in self.dispositions.values():
+            counts[d["disposition"]] = counts.get(d["disposition"], 0) + 1
+        return ToolResult(True, {"accepted": True, "search": {"summary": summary, "counts": counts}},
+                          terminal="search_finished")
 
 
 def _error(message: str) -> ToolResult:
