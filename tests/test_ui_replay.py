@@ -1,4 +1,4 @@
-"""M4a public demo: the read-only replay adapter and the Streamlit app (via streamlit.testing.v1.AppTest)."""
+"""Replay adapter (M4a) and the workspace app (M4 redesign) via streamlit.testing.v1.AppTest."""
 
 import json
 import os
@@ -97,60 +97,125 @@ class TestArtifactResolution(unittest.TestCase):
 
 
 class TestStreamlitApp(unittest.TestCase):
+    """The workspace app in Streamlit's test harness (sample mode: SCRIPTED choices, real tools, a temp sandbox)."""
+
     def app(self):
         from streamlit.testing.v1 import AppTest
-        return AppTest.from_file(str(REPO_ROOT / "streamlit_app.py"), default_timeout=120)
+        return AppTest.from_file(str(REPO_ROOT / "streamlit_app.py"), default_timeout=180)
 
-    def test_visitor_journey_without_api_key(self):
-        env = {k: v for k, v in os.environ.items() if k != "OPENAI_API_KEY"}
+    @staticmethod
+    def no_errors(at):
+        return [str(e.value)[:300] for e in at.exception]
+
+    def journey(self, at):
+        at.button(key="find-jobs").click().run()
+        radio = next(r for r in at.radio if r.label == "Select one job to prepare")
+        radio.set_value("Operations Analyst II · Brightwater Home Goods").run()
+        at.button(key="generate").click().run()
+        return at
+
+    def test_candidate_journey_without_api_key(self):
+        env = {k: v for k, v in os.environ.items() if k not in ("OPENAI_API_KEY", "AIAPPLY_LOCAL_WORKSPACE")}
         with mock.patch.dict(os.environ, env, clear=True):
             at = self.app().run()
-            self.assertFalse(at.exception)
-            self.assertEqual(at.title[0].value, "Review queue")
-            at.toggle(key="pv-m2-live-resume.pdf").set_value(True).run()
-            self.assertFalse(at.exception)
-            self.assertTrue(any("Page 1" == t.label for t in at.text_area))
-            for demo in ("demo-m1b-live", "demo-m2-live", "demo-scripted-overlong", "demo-avail"):
-                at.button(key=demo).click().run()
-                self.assertFalse(at.exception, demo)
-            at.button(key="demo-m2-live").click().run()
-            self.assertTrue(any("Led a five-person" in i.value for i in at.info))
-            self.assertTrue(any("Wrote the SQL extract" in s.value for s in at.success))
-            at.button(key="km-m2-live-18").click().run()
-            self.assertIn("#18", at.selectbox[1].value if isinstance(at.selectbox[1].value, str) else
-                          rp.decisions("m2-live")[at.selectbox[1].value].label)
+            self.assertEqual(self.no_errors(at), [])
+            self.assertEqual(at.radio(key="tab").value, "Workspace")
+            self.assertFalse(at.button(key="find-jobs").disabled)
+            self.journey(at)
+            self.assertEqual(self.no_errors(at), [])
+            self.assertTrue(any("Ready for your review" in s.value for s in at.success))
+            self.assertFalse(any("submitted to" in m.value.lower() for m in at.markdown))
+            at.toggle(key="pv-resume").set_value(True).run()
+            at.toggle(key="pv-cover_letter").set_value(True).run()
+            self.assertGreaterEqual(sum(t.label == "Page 1" for t in at.text_area), 2)
+            self.assertTrue(any("#" in e.label and "Scout searched" in e.label for e in at.expander))  # activity panel
+            for tab in ("Scout", "Preparer", "Judge", "Evaluation"):
+                at.radio(key="tab").set_value(tab).run()
+                self.assertEqual(self.no_errors(at), [], tab)
+                self.assertTrue(any("Operations Analyst II at Brightwater Home Goods" in m.value for m in at.markdown), tab)
+            at.radio(key="tab").set_value("Workspace").run()
+            at.button(key="generate").click().run() if not at.button(key="generate").disabled else None
+            self.assertTrue(at.button(key="generate").disabled)  # a prepared job cannot be started twice
 
-    def test_deep_link_values_are_validated(self):
+    def test_switching_profile_clears_the_previous_candidates_results(self):
+        at = self.journey(self.app().run())
+        labels = at.selectbox(key="cand_pick").options
+        at.selectbox(key="cand_pick").set_value(next(l for l in labels if l.startswith("Priya Raman"))).run()
+        self.assertEqual(self.no_errors(at), [])
+        self.assertFalse([r for r in at.radio if r.label == "Select one job to prepare"])
+        self.assertFalse(any("Brightwater" in m.value for m in at.markdown))
+        at.radio(key="tab").set_value("Scout").run()
+        self.assertTrue(any("Nothing to explain yet" in i.value for i in at.info))
+        at.radio(key="tab").set_value("Workspace").run()
+        at.button(key="find-jobs").click().run()
+        radio = next(r for r in at.radio if r.label == "Select one job to prepare")
+        self.assertEqual(radio.options, ["Continuous Improvement Analyst · Keystone Ridge Foods"])  # fewer than ten
+
+    def test_reuse_then_purge_then_generate_again(self):
+        at = self.journey(self.app().run())
+        at.button(key="find-jobs").click().run()  # refresh: the prepared job is marked, nothing is regenerated
+        self.assertTrue(any("Application already prepared" in m.value for m in at.markdown))
+        at.button(key="reuse-jp-2026-0388").click().run()
+        self.assertTrue(any("Opened saved application · $0 spent" in s.value for s in at.success))
+        steps = [e.label for e in at.expander if " · " in e.label and e.label.startswith("#")]
+        self.assertEqual(sum("Scout finished the search" in x for x in steps), 1)  # one search + its own preparation
+        self.assertEqual(sum("Reserved this job" in x for x in steps), 1)
+        at.button(key="purge-open").click().run()
+        self.assertTrue(any("does not refund" in m.value for m in at.markdown))
+        at.button(key="purge-confirm").click().run()
+        self.assertTrue(any("Purged" in i.value and "No model was called" in i.value for i in at.info))
+        self.assertEqual(at.button(key="generate").label, "Generate again")
+        at.button(key="generate").click().run()
+        self.assertTrue(any("Ready for your review" in s.value for s in at.success))
+
+    def test_deep_links_are_validated_and_old_links_still_open(self):
         at = self.app()
         at.query_params["page"] = "activity"
         at.query_params["run"] = "../../etc"
         at.run()
-        self.assertFalse(at.exception)
-        self.assertEqual(at.title[0].value, "Agent activity")
+        self.assertEqual(self.no_errors(at), [])
+        at = self.app()
+        at.query_params["page"] = "activity"
+        at.query_params["run"] = "m2-live"
+        at.query_params["seq"] = "12"
+        at.run()
+        self.assertEqual(self.no_errors(at), [])
+        self.assertEqual(at.radio(key="tab").value, "Preparer")
+        self.assertTrue(any("#12 · Preparer · save_resume_draft" in m.value for m in at.markdown))
+        at.radio(key="tab").set_value("Judge").run()
+        self.assertTrue(any("Led a five-person" in i.value for i in at.info))
+        self.assertTrue(any("Wrote the SQL extract" in s.value for s in at.success))
 
-    def test_browsing_loads_no_model_or_history_code_and_writes_nothing(self):
+    def test_browsing_never_builds_a_paid_client_and_writes_nothing_shared(self):
         code = r'''
-import os, sys, json, hashlib
+import os, sys, json
 from pathlib import Path
-os.environ.pop("OPENAI_API_KEY", None)
+os.environ.pop("OPENAI_API_KEY", None); os.environ.pop("AIAPPLY_LOCAL_WORKSPACE", None)
 root = Path.cwd()
+import openai
+def refuse(*a, **k):
+    raise AssertionError("a paid OpenAI client was constructed")
+openai.OpenAI.__init__ = refuse
 def snap():
     return {str(p): p.stat().st_mtime_ns for p in (root / "evidence").rglob("*") if p.is_file()}
-before, db_before = snap(), (root / "runs" / "history.sqlite3").exists()
+before, ws_before = snap(), (root / "runs" / "workspace").exists()
 from streamlit.testing.v1 import AppTest
-at = AppTest.from_file(str(root / "streamlit_app.py"), default_timeout=120).run()
-for b in ("demo-m1b-live", "demo-m2-live", "demo-scripted-overlong", "demo-avail", "demo-m2-live"):
-    at.button(key=b).click().run()
-print(json.dumps({"exceptions": len(at.exception),
-                  "openai": "openai" in sys.modules, "judge": "aiapply.judge" in sys.modules,
-                  "history": "aiapply.history" in sys.modules, "provider": "aiapply.scout.provider" in sys.modules,
+at = AppTest.from_file(str(root / "streamlit_app.py"), default_timeout=180).run()
+at.button(key="find-jobs").click().run()
+r = next(x for x in at.radio if x.label == "Select one job to prepare")
+r.set_value("Operations Analyst II · Brightwater Home Goods").run()
+at.button(key="generate").click().run()
+for t in ("Scout", "Preparer", "Judge", "Evaluation"):
+    at.radio(key="tab").set_value(t).run()
+print(json.dumps({"exceptions": [str(e.value)[:200] for e in at.exception],
                   "evidence_unchanged": snap() == before,
-                  "db_created": (not db_before) and (root / "runs" / "history.sqlite3").exists()}))
+                  "repo_workspace_created": (not ws_before) and (root / "runs" / "workspace").exists(),
+                  "sandbox_in_temp": not str(at.session_state["sandbox"]).startswith(str(root))}))
 '''
-        out = subprocess.run([sys.executable, "-c", code], cwd=REPO_ROOT, capture_output=True, text=True, timeout=300)
+        out = subprocess.run([sys.executable, "-c", code], cwd=REPO_ROOT, capture_output=True, text=True, timeout=600)
         result = json.loads(out.stdout.strip().splitlines()[-1])
-        self.assertEqual(result, {"exceptions": 0, "openai": False, "judge": False, "history": False, "provider": False,
-                                  "evidence_unchanged": True, "db_created": False})
+        self.assertEqual(result, {"exceptions": [], "evidence_unchanged": True, "repo_workspace_created": False,
+                                  "sandbox_in_temp": True})
 
 
 if __name__ == "__main__":

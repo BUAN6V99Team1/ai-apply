@@ -4,7 +4,7 @@ A university final project with two agents. The **Opportunity Scout** investigat
 
 The public demo uses a synthetic candidate and saved runs. Live model calls are limited to authorized users. Budget: about $10 total, with a hard ceiling of **$0.50 per live run** covering both agents, the judge, and retries.
 
-## Status: milestone M4a (public read-only demo and agent-activity replay, local)
+## Status: M4 workspace redesign (candidate-first workspace; local, in review)
 
 - **M1a:** the Opportunity Scout loop, verified by one live run (`gpt-5.4-mini`, 5 requests, $0.009108) tracked at `evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json`.
 - **M1b:** adds the Application Preparer's model-driven loop and the Scout → Preparer workflow, including the Preparer → Scout return path. See [Application Preparer and workflow](#application-preparer-and-workflow-m1b).
@@ -17,7 +17,8 @@ The public demo uses a synthetic candidate and saved runs. Live model calls are 
   - **LIVE read-only HTTP** reached Flexport and Samsara (Greenhouse) and Loadsmart (Lever).
   - **SCRIPTED** agent choices over real adapter code and SIMULATED fixture boards exercised the workflow.
   - **No paid model call was made in M3.**
-- **M4a (this milestone):** a local Streamlit app that replays the tracked runs read-only. See [Public demo](#public-demo-m4a).
+- **M4a:** a read-only Streamlit replay of the tracked runs (pushed as `88844d9`). Its examples and deep links now live in the workspace's explanation tabs.
+- **M4 workspace redesign (this milestone, local, unpushed):** choose a profile → Find jobs → select one job → generate the résumé and cover letter → preview and download, with discovery and preparation split into two entry points. See [Candidate workspace](#candidate-workspace-m4-redesign). **No paid call was made.**
 - **Not yet built (M4b):** faculty sign-in, server-enforced trial quotas, authorized live runs against real boards, persistent hosting, and browser-independent scheduling. The formal held-out judge evaluation is a separate milestone.
 
 What was built in M0 and still works:
@@ -26,63 +27,63 @@ What was built in M0 and still works:
 - **Evidence loader**: `aiapply/evidence.py`. Produces 12 evidence records with unique IDs, a reproducible profile version, and contact fields kept out of model input.
 - **Saved postings**: `data/jobs/*.md` (3 fictional postings) and a loader, `aiapply/postings.py`.
 - **Expected outcomes**: `evals/expected_outcomes.json`. Written by hand before any model run and stored separately from runtime inputs.
-- **Offline tests**: 187 in total (M0–M4a). They need no API key and make no network calls.
+- **Offline tests**: 207 in total (M0–M4 workspace). They need no API key and make no network calls.
 
-## Public demo (M4a)
+## Candidate workspace (M4 redesign)
 
 **Launch (Windows, from the repo root; no API key needed):**
 ```powershell
-.venv\Scripts\python -m streamlit run streamlit_app.py
+.venv\Scripts\python -m streamlit run streamlit_app.py --server.address 127.0.0.1
 ```
-Then open http://localhost:8501 (add `--server.address 127.0.0.1` to keep it local-only). On Linux, use `.venv/bin/python -m streamlit run streamlit_app.py`.
+Then open http://127.0.0.1:8501. For the persistent local workspace as well, set `$env:AIAPPLY_LOCAL_WORKSPACE = "1"` before launching. On Linux, use `.venv/bin/python` and `export`.
 
-The app (`streamlit_app.py`) reads only the curated runs in `aiapply/replay.py::CATALOG` through a small read-only adapter.
-- Each fact comes from the recorded trace or a tracked artifact under `evidence/`; there is no second, hand-written trace.
-- It makes **no model calls**, needs no `OPENAI_API_KEY`, never opens the job-history database, and never contacts a job board.
-- Artifact references, including old `runs/...` paths and Windows separators, resolve only to allowlisted files inside each run's evidence folder. Visitor input is never used as a path.
-- Deep links are accepted only for known pages and runs, for example `?page=activity&run=m2-live&seq=12`.
-- Visitors can browse and download. Nothing in the UI approves, applies, runs, or schedules.
+**The main path (Workspace tab):** choose a candidate (Dana Whitcombe, Priya Raman, or Marcus Oyelaran; all fictional) or upload a profile → **Find jobs** → select exactly one recommended job → **Generate résumé and cover letter** → preview and download each PDF. An **Activity** panel at the bottom lists every recorded step in plain language ("Scout searched Brightwater Home Goods", "Renderer measured resume-v1: 2 page(s)", "Judge found no blocking problem…"); expand a step for the raw event. Generated packages are unapproved drafts; nothing is ever submitted.
 
-**Views:**
-- **Review queue:** the fictional candidate and the tracked packages. For each: status, judge result (the M1b package is "not reviewed: pre-judge"; the M2 package is "judge CLEAR for exactly resume-v2 + cover_letter-v1"), posting source, the Scout's reason, the evidence brief, and PDF downloads with a text preview. A held M3 job shows why it was held.
-- **Agent activity:** pick a run, then a decision. Each decision shows four things:
-  1. what the agent had just learned, labelled by origin (scenario setup, tool result, renderer, judge, or enforced code check);
-  2. the tools it could choose (from `tool_sets.json`; "not recorded in this run" for older traces);
-  3. what it selected, with the arguments and the recorded one-line reason;
-  4. what happened next, with any judge, check, or workflow event in between.
+**Two entry points, not one** (`aiapply/workspace.py`):
+- `run_discovery`: the Scout in discovery mode (`recommend_posting`, `skip_posting`, `ask_candidate`, terminal `finish_search`) records one disposition per investigated posting and saves each recommendation as a selectable brief. Up to 10 results; fewer if fewer qualify. **It makes no Preparer or judge request, reserves nothing, and writes no documents.**
+- `prepare_selected`: the Preparer starts from the selected posting's saved brief and the same profile version, with the usual reservation, judge review, rendering, and availability checks. Event numbers continue from the search, so one run reads in order. If the Preparer returns the job, the saved Scout session receives the reason and chooses again.
+- `aiapply/workflow.py::run_workflow` is unchanged and still drives the regression tests and historical examples.
 
-  Each decision also shows the trace event number and the loop function, and is labelled LIVE or SCRIPTED. Older traces mark preceding-observation links as "derived from event order".
-- **Job-board check:** the saved Samsara observation. The generic careers page returned HTTP 200 while the posting-specific endpoint returned 404, so the job was classified CLOSED. It is shown from saved evidence, so it does not depend on the live site.
+**Spending.** One `Allowance` of $0.50 covers one search and one package; discovery may use at most $0.25, so a package stays fundable. Each phase is recorded separately in `allowance.json` next to the search (a second button press never resets it) and in an append-only `spend` table. A search that would exhaust its share stops gracefully and keeps the results recorded so far.
 
-**Professor walkthrough (about three minutes):**
-1. **Review queue** (opens first): the two LIVE packages are first and second in the table. Open the first one: judge CLEAR for resume-v2 + cover_letter-v1, awaiting approval. Download the résumé.
-2. Sidebar → **A · LIVE two-agent handoff**. Use the Key moments buttons:
-   - **#9**: the Scout's handoff, right after seeing 12 evidence records at #8.
-   - **#21**: the 2-page résumé render.
-   - **#25** → **#27** → **#29**: queue refused by code, then the LIVE `read_posting`, then the re-queue. The "Both queue attempts" table shows the same document versions.
-3. Sidebar → **B · LIVE judge feedback cycle** (opens at **#12**). What it had just learned: the judge BLOCKED resume-v1. What it could choose: 11 tools. What it selected: `save_resume_draft`. Below that, the SEEDED and LIVE sentences sit side by side, with the evidence quote naming the inbound operations manager and the clear recheck at #19. The "What the judge missed" expander covers the "measured results" plural.
-4. Sidebar → **C · SCRIPTED edge cases**: the decision is labelled SCRIPTED. **#4** shows a 3-page render, **#12** the refusal by code, **#14** the revision, and **#16** a 1-page render. Switch Run to "SCRIPTED Preparer → Scout return" for the return path.
-5. Sidebar → **Job-board check**.
+**Reuse by default.** Before any paid work, `reuse_decision` checks the server-side history keyed by candidate, profile version, posting identity, and posting text (never by file name or browser session). A match reopens the saved package ("Opened saved application · $0 spent"). A refreshed search marks such jobs "Application already prepared" and never regenerates them. If the evidence or posting text changed, the older package is kept (`superseded_packages`) and a new version is made only on an explicit "Generate a new version". A preparation already running blocks a second one (in-process lock plus the database reservation).
+
+**Purge run…** removes one completed run's generated files and its saved-application entry, after a confirmation that names the candidate and job and says what is kept. It makes no model call, refuses an active run or a stale version, never touches paths outside the workspace, and keeps the search, other candidates, job history (including "confirmed applied"), classroom evidence, and the spending record. Purging refunds nothing. Only "Generate again" starts a new run. Until faculty sign-in exists (M4b), purge is offered only in a visitor's own sample sandbox or the explicitly enabled local workspace.
+
+**Clarification policy (revised):** at most one optional question **per candidate and posting** (previously one per workflow run). It appears inline with that job while the search continues; the job cannot be prepared until a later search recommends it, and the candidate's answer is remembered for that candidate and posting.
+
+**Profiles.** `data/candidate/candidates.json` lists three synthetic profiles with different strengths, so the same posting can fit one and not another (Keystone's Green Belt role is skipped for Dana and recommended for Priya). "View profile" shows the evidence records the agents may use, with contact details kept apart. "Upload profile" accepts `.md`/`.txt`, offers a template and example, and gives actionable errors; unknown sections are refused, never silently dropped (`aiapply/candidates.py::validate_upload`). An uploaded profile stays in the visitor's session with a random `upload-…` ID; before a live use, the app says its career evidence will be sent to OpenAI. Job history, packages, and reservations are scoped by candidate; older databases migrate in place, with their rows assigned to Dana.
+
+**Modes and what is real:**
+
+| Mode | Model choices | Tools, renderer, judge validation, release checks | Storage | Cost |
+|---|---|---|---|---|
+| Sample (default; public) | SCRIPTED from written plans (`aiapply/samples.py`) | real code | a temp sandbox per browser session | $0 |
+| Local workspace: scripted rehearsal (`AIAPPLY_LOCAL_WORKSPACE=1`) | SCRIPTED | real code | `runs/workspace/` (gitignored), persistent | $0 |
+| Local workspace: live (`AIAPPLY_ALLOW_LIVE=1` and a key, plus a per-run confirmation) | LIVE model | real code | `runs/workspace/` | paid, capped |
+| Example walkthroughs (explanation tabs) | as recorded (LIVE or SCRIPTED) | as recorded | tracked `evidence/`, read-only | $0 |
+
+Sample mode has a prepared package only where a plan exists (Dana: Brightwater; Priya: Keystone; Marcus: Arden Lake). For any other combination the app says so instead of substituting another candidate's or job's package. **The live mode has not been run**; no paid call was made in this redesign.
+
+**Explanation tabs for the professor** (they share the Workspace's candidate, posting, and run, or an example chosen under "Explain"):
+- **Scout:** the job and its availability state ("Sample posting" for fictional postings; "Open when checked" only when both release-time checks passed; closed, unverified, and not-yet-checked are distinct), "Why this job?" (a requirement and the evidence record that meets it, plus the material gap), and one decision in three steps: what it had just learned, what it chose next, what happened. "Inspect this decision" shows the tools offered, the arguments, the recorded reason, the observation and result event numbers, and the loop function. Previous/Next steps through every decision; the handoff and any return are inspectable.
+- **Preparer:** one decision near the top (preferring the one after judge feedback or an over-limit render), what it received from the Scout, draft versions with measured page counts, and the actual path it took.
+- **Judge:** the architecture (two tool-selecting agents plus an independent LLM reviewer), what the reviewer received (posting, evidence version, exact résumé and letter versions with hashes), the verdict, the affected text, the source passage, the feedback, and a link to the Preparer's next decision and the recheck. No correction is borrowed from another run when the judge found nothing.
+- **Evaluation:** "Checks on this run" (only recorded outcomes: references, page limits, exact-version review, release or hold, requests, spend) and "Project evaluation" (the four induced incidents, the INC-008 before/after table read from the tracked evidence, and the Samsara generic-200 vs posting-404 capture). Held-out judge accuracy and a deterministic baseline are marked **Not measured yet**. "Example walkthroughs" opens the M1b handoff, the M2 judge correction, and the scripted page-length and return cases; old links such as `?page=activity&run=m2-live&seq=12` still open the M2 event-12 decision.
 
 **Verified:**
-- *Clicked and downloaded in a real browser* (Playwright 1.65 driving installed Chrome against the local server at http://127.0.0.1:8501, using only visible controls; one-off tooling kept outside the app's dependencies; 36/36 desktop checks and 5/5 phone checks, 2026-11-16):
-  - **Review queue:**
-    - Selecting the M2 package shows judge CLEAR for exactly resume-v2 + cover_letter-v1, awaiting human approval.
-    - The résumé text preview opens.
-    - The downloaded résumé's SHA-256 matches the tracked M2 file.
-    - Switching to the M1b package shows "queued before the judge existed", and its download matches the tracked M1b file, a different file.
-  - **Demo B** (sidebar button) opens at #12. The four sections, the SEEDED and LIVE sentences, the evidence naming the inbound operations manager, and the #19 recheck are visible, and "What the judge missed" opens.
-  - **Demo A:** the #25 refusal, #27 `read_posting`, and #29 re-queue key moments work, and the same-versions table is shown.
-  - **Demo C:** stepping through #4, #12, #14, and #16 keeps the SCRIPTED label visible, with 3 pages becoming 1 page.
-  - **Job-board check:** the generic page's HTTP 200, the posting endpoint's 404, and CLOSED are shown.
-  - **Phone profile (Pixel 5, touch):** the navigation starts collapsed; » opens it and « closes it; a job can be selected by tapping; a sidebar demo button opens Demo B.
-- *In Streamlit's test harness* (`tests/test_ui_replay.py`): browsing loads no OpenAI SDK, judge, provider, or history code, changes no evidence file, and creates no database. The decision-to-event mapping and artifact resolution are unit-tested.
+- Offline (`tests/test_workspace.py`, `tests/test_ui_replay.py`, plus the earlier suites): 207 tests, with `OPENAI_API_KEY` absent from the test process. They cover: Find jobs alone sends zero Preparer and judge requests; fewer than ten results and none; the result cap; inline questions; candidate isolation; double clicks (thread and database reservation); generate → reopen after a new store ("restart") and a refreshed search with zero requests → purge (zero requests, spend unchanged, stale purge refused) → exactly one new run; changed evidence keeps the older package; the shared allowance and graceful exhaustion; a Preparer return resuming the Scout; upload validation; legacy-database migration; and that browsing constructs no paid client and writes nothing outside the session sandbox.
+- In a real browser (Playwright 1.65 with installed Chrome against http://127.0.0.1:8501, visible controls only; one-off tooling outside the repo; 53/53 checks), on desktop and a Pixel 5 touch profile:
+  - first visit, viewing a profile, an invalid upload (actionable message) and a valid one (parsed for inspection);
+  - switching profiles, including after a selection;
+  - search, answering the inline question, selecting a job, and a double-click on Generate (one run);
+  - both text previews and both PDF downloads (valid PDFs, 2 and 1 pages);
+  - the Activity panel, and the Workspace → Scout → Preparer → Judge → Evaluation journey with the same candidate, posting, and run on every tab;
+  - reopening at $0 from a refreshed search, purging, and "Generate again";
+  - the pinned M2 #12 replay, with the Judge → Preparer link;
+  - and, in the local workspace, a second browser session reopening a saved application at $0.
 
-**Known display and portability issues:**
-- The PDF preview shows extracted text per page; download the PDF for the layout. The `st.pdf` viewer component did not finish rendering in headless Chrome, so it is not used.
-- The first page load after the server starts takes several seconds.
-- Older (v1) traces did not record the offered tools or explicit preceding-observation links. The app says so instead of inventing them.
-- Linux is still unverified, because Docker was not running. The app uses only portable paths and stdlib, Streamlit, and pypdf.
+**Known limits:** the PDF preview is extracted text per page (download for the layout). The first load after the server starts takes a few seconds. Linux is still unverified. Uploaded profiles cannot be searched in sample mode (no scripted plan exists for them).
 
 ## Setup and tests (Linux)
 
