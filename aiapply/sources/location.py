@@ -51,7 +51,10 @@ NON_US = {
     "beijing", "shenzhen", "hong kong", "taiwan", "taipei", "korea", "seoul", "australia", "sydney", "melbourne",
     "new zealand", "brazil", "são paulo", "sao paulo", "argentina", "buenos aires", "colombia", "bogota", "chile",
     "philippines", "manila", "vietnam", "israel", "tel aviv", "uae", "dubai", "south africa", "emea", "apac",
-    "latam", "europe",
+    "latam", "europe", "thailand", "bangkok", "indonesia", "jakarta", "malaysia", "kuala lumpur", "gurugram",
+    "gurgaon", "noida", "ho chi minh", "hanoi", "guangzhou", "xiamen", "ningbo", "qingdao", "cambodia",
+    "bangladesh", "pakistan", "sri lanka", "turkey", "istanbul", "egypt", "kenya", "nigeria", "peru", "lima",
+    "costa rica", "ontario", "quebec", "british columbia", "alberta", "manitoba", "nova scotia", "puerto rico",
 }
 
 
@@ -61,7 +64,8 @@ def _has_us(text: str) -> bool:
         return True
     if any(re.search(rf"\b{re.escape(s)}\b", low) for s in US_STATES | US_CITIES):
         return True
-    return any(m in US_ABBREV for m in re.findall(r",\s*([A-Z]{2})\b", text))
+    # "Columbus, OH", "Remote - AZ", "Remote - CO; Remote - GA", "(NY)"
+    return any(m in US_ABBREV for m in re.findall(r"(?:^|[,;/(]|\s[-–]\s?)\s*([A-Z]{2})(?=$|[\s,;)/])", text))
 
 
 def _has_non_us(text: str) -> bool:

@@ -104,7 +104,11 @@ class TestDiscovery(Base):
         cases = {"Columbus, OH": "us", "Remote - US": "us_remote", "Remote, United States": "us_remote",
                  "London, UK": "non_us", "Remote - Canada": "non_us", "Remote": "unknown", "": "unknown",
                  "San Francisco, CA; London, UK": "us", "Toronto, Canada": "non_us", "Berlin, Germany": "non_us",
-                 "Hybrid": "unknown", "Columbus, Ohio": "us"}
+                 "Hybrid": "unknown", "Columbus, Ohio": "us",
+                 # forms seen on the live boards on 2026-11-26 (read-only check)
+                 "Remote - AZ": "us_remote", "Remote - CO; Remote - GA; Remote - UT": "us_remote",
+                 "Remote - Ontario": "non_us", "Bangkok, Thailand": "non_us", "Gurugram": "non_us",
+                 "San Diego, California, United States": "us", "Phillipsburg Warehouse": "unknown"}
         for loc, want in cases.items():
             self.assertEqual(us_eligibility(loc), want, loc)
         self.assertEqual(us_eligibility("Remote", {"workplaceType": "remote", "country": "US"}), "us_remote")
