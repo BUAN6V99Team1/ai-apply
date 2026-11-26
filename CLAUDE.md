@@ -55,7 +55,7 @@
   - App: `streamlit_app.py`, with views for the Review queue, Agent activity, Job-board check, and About. Deep links are `?page=&run=&seq=`, validated. `.streamlit/config.toml` sets viewer mode.
   - Guarantees, tested in `tests/test_ui_replay.py`: no API key needed; no OpenAI SDK, judge, provider, or history import while browsing; no evidence writes; no database created.
   - Browser check: Playwright with installed Chrome clicked through the queue, both live packages' downloads (SHA-256 matched the tracked files), Demos A/B/C, the job-board check, and a phone profile (36/36 desktop and 5/5 phone checks; the tooling was kept outside the repo). The PDF preview is text-only, because the `st.pdf` component did not render in headless Chrome. The original PDFs download.
-- **M4 workspace redesign (local, unpushed, in review): discovery/preparation split.**
+- **M4 workspace redesign (local, unpushed, in review; see the verified state and revised direction below): discovery/preparation split.**
   - `aiapply/workspace.py`: `run_discovery` (Scout in discovery mode: `recommend_posting`, `skip_posting`, `ask_candidate`, terminal `finish_search`; up to 10 recommendations; **no Preparer or judge request, no reservation**) and `prepare_selected` (the Preparer starts from the selected posting's saved brief and the same profile version). One `Allowance` ($0.50) spans both; discovery may use at most $0.25. `run_workflow` is unchanged for the regression tests and historical demos.
   - Reuse before paid work: the same candidate, profile version, posting identity, and posting text reopen the queued package with no request. Changed evidence or posting text keeps the older package (`superseded_packages`) and needs an explicit new version. `purge_run` removes one run's files and reuse entry (never an active run, never a stale version, never outside the workspace root); the `spend` table is append-only, so purging refunds nothing.
   - Candidates: `data/candidate/candidates.json` (Dana, Priya Raman, Marcus Oyelaran; all synthetic) and uploads via `aiapply/candidates.py::validate_upload` (actionable errors; unknown sections refused, not dropped; uploads get a random `upload-…` ID and never enter Git). Profiles may now have a `## Certifications` section (Dana's version is unchanged).
@@ -64,7 +64,48 @@
   - App (`streamlit_app.py`): five tabs, Workspace (default), Scout, Preparer, Judge, Evaluation. Sample mode runs in a per-session temp sandbox; `AIAPPLY_LOCAL_WORKSPACE=1` adds the persistent local workspace (`runs/workspace/`); live mode needs `AIAPPLY_ALLOW_LIVE=1`, a key, and a per-run confirmation, and **has not been run**. Activity lines: `aiapply/activity.py`. Workspace traces become decisions via `aiapply/replay.py::decisions_for_trace`. Old deep links (`?page=activity&run=m2-live&seq=12`) open the matching tab.
   - Browser check: Playwright with installed Chrome, 53/53 checks on desktop and a Pixel 5 profile (journey, uploads, isolation, double click, reuse, purge, regenerate, grading tabs, pinned replay). Two app defects found and fixed during it: the candidate selector ignored a change after an upload, and reopening a saved application from a refreshed search mixed two runs in Activity.
   - Status: two local commits, unpushed, awaiting Sathya's review.
-- **Next milestone, M4b (not started; do not start before the user reviews M4a):** faculty authentication; server-enforced trial quotas and shared spending limits; authorized live runs against real boards; persistent hosting (Linux; also verifies the suite on Linux); browser-independent scheduling. The formal held-out judge evaluation remains a separate milestone.
+- **Verified state on 2026-11-26 (from the code and the test suite, not from the docs):**
+  - `main` = `24f0fd5`. It has two local-only commits (`db274a1`, `24f0fd5`) on top of `origin/main` = `88844d9`. The remote has no new commits.
+  - The recovery bundle `C:\Users\ubwfo\Desktop\ai-apply-backups\ai-apply-20261126T175325Z.bundle` holds all refs, complete history. The gitignored `runs/` is copied beside it.
+  - **Implemented and working (offline doubles and scripted choices):**
+    - three synthetic candidates, profile view, `.md`/`.txt` upload validation (session only);
+    - discovery and preparation split, with exactly one selected job prepared;
+    - saved applications, $0 reuse, purge (spend kept);
+    - per-candidate/posting clarification questions and answers persisted in SQLite and shown to the Scout through `check_history`.
+  - **Gaps:**
+    - **App discovery never reaches Greenhouse or Lever.** `streamlit_app.py::run_find_jobs` calls `ws.run_discovery` with no `sources`, so the Scout searches only the five fictional saved postings (`FICTIONAL_EMPLOYERS`). Real boards are wired only in the `run_scout`/`run_workflow` CLIs (`--allow-network`), and no live model has chosen a real posting.
+    - No U.S. location filter exists in `aiapply/sources/`.
+    - No paging: at most 10 results per search, all on one screen.
+    - The full posting preview exists only for fictional saved postings; live postings have only an external link.
+    - Live model execution through the UI exists (`AIAPPLY_LOCAL_WORKSPACE=1` + `AIAPPLY_ALLOW_LIVE=1` + key + checkbox) but **has never run**. Uploaded profiles cannot run in sample mode.
+    - There is no dedicated History view. Per-job history appears only in the Scout's observations and the Activity panel.
+    - Clarification answers are not stored with the profile version or posting hash, cannot be edited or deleted, and have no cross-job scope.
+    - No authentication or accounts exist. Isolation is by candidate ID only, and a candidate profile is not a user identity.
+    - The spending allowance is per search (`allowance.json`). There is no server-wide or per-account limit.
+    - There is no deployment or hosting configuration. Linux is unverified.
+- **Revised product direction (2026-11-26; supersedes the old M4b list; the screen layout is to be settled by Sathya before implementation):**
+  - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.
+  - The public sample/no-API experience is **deferred**; a no-API portfolio demo may return later. Keep the existing evidence, scripted samples, and offline fixtures for evaluation and reuse.
+  - **Account isolation:** each account has its own saved candidates, searches, runs, documents, and clarification memory. The candidate ID is not the auth boundary.
+  - **Paid work** needs server-validated authorization and shared (server-side) spending enforcement. Keep the **$0.50 ceiling per search-plus-one-package journey**. Browsing, reopening, downloading, and deleting cost zero model calls. Deletion keeps the spending records.
+  - **Clarification memory:**
+    - At most one focused question per candidate/job, and only when ambiguity could change eligibility.
+    - Persist the question, answer, related requirement, source posting, candidate identity, timestamp, and profile version.
+    - On later runs, retrieve an applicable saved answer before asking again. Reuse broader facts across jobs only when their scope supports it.
+    - Answers are candidate-provided assertions, not evidence. A missing or skipped answer never becomes a fact.
+    - The memory is visible and editable: the original question, saved answer, its source, and when the Scout used it.
+    - Trace the exact memory observation given to the model and its next selected action.
+    - A correction or deletion affects future decisions only; historical traces keep the context used at the time.
+  - **Before presenting:** a hosted smoke test with synthetic demonstration data. After presenting, disable paid access.
+- **Grading requirements (recorded 2026-11-26):**
+  - **Presentation:** 25 minutes plus 15 minutes of questions. Everyone presents and defends their assigned part. A PowerPoint with the agent diagram, and a recorded demo as backup.
+  - **Formal evaluation:**
+    - 5–10 cases with expected answers written **before** running, a metric, a threshold, a baseline shown next to our system, and the misses explained;
+    - five independently hand-labeled judge cases with an agreement result;
+    - deliberately break a relevant behavior and show the **evaluation score** drop. This is distinct evidence from tests that catch code mutations;
+    - at least four documented induced incidents (currently INC-004, -005, -007, -008).
+    - Held-out accuracy and the baseline are **not measured yet**.
+  - **README:** what the app does, how to reproduce it, and measured costs.
 - **Scout screening policy (implemented in M2, separate policy commit):**
   - The candidate corpus is treated as generally comprehensive. An undocumented **mandatory** credential normally leads to `record_rejection` with the reason "required credential not established in the profile".
   - A missing **preferred** credential alone does not disqualify a posting.
