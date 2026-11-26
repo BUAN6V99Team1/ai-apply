@@ -42,6 +42,7 @@ STATUSES = ("met", "not_established", "contradicted")
 TERMINAL_TOOLS = ("handoff_to_preparer", "record_rejection", "request_clarification")
 DISCOVERY_TERMINAL_TOOLS = ("finish_search",)
 DEFAULT_MAX_RESULTS = 10
+FIT_STRENGTHS = ("strong", "moderate", "partial")
 
 _WHY = {"type": "string", "description": "One short sentence: why you are taking this action now."}
 _REQUIREMENTS = {
@@ -145,6 +146,8 @@ DISCOVERY_TOOL_DEFINITIONS: list[dict[str, Any]] = _OBSERVATION_DEFINITIONS + [
             "requirements": _REQUIREMENTS,
             "unresolved_gaps": {"type": "array", "items": {"type": "string"}, "description": "Requirements the evidence does not establish."},
             "fit_reason": {"type": "string", "description": "One concrete reason this posting fits, grounded in a cited evidence record."},
+            "fit_strength": {"type": "string", "enum": list(FIT_STRENGTHS),
+                             "description": "strong: every hard requirement is met by cited evidence; moderate: hard requirements met or plausibly met with notable gaps; partial: a credible match with a material gap. Used only to order the candidate's list."},
             "material_gap": {"type": "string", "description": "The most important gap the candidate should know about, or an empty string if none."},
         },
     ),
@@ -205,6 +208,11 @@ class ScoutWorld:
     store: Any = None  # aiapply.history.HistoryStore: persistent job history across runs
     reservation: Any = None  # aiapply.history.Reservation acquired at the last accepted handoff
     reservation_ttl_s: float = 900.0
+    us_only: bool = False  # live workspace search: postings whose location is clearly outside the U.S. are excluded
+    memory: Any = None  # callable(posting_id) -> clarification memory applicable to this job (aiapply/memory.py)
+    profile_memory: Any = None  # callable() -> profile-scope answers (apply across jobs)
+    ask_hook: Any = None  # callable(posting_id, question, requirement, posting) -> (record | None, refusal)
+    focus: set[str] = field(default_factory=set)  # postings this session may decide again (resumed after an answer)
 
     def _emit(self, event: dict[str, Any]) -> None:
         if self.emit is not None:
@@ -302,18 +310,41 @@ class ScoutWorld:
         words = [w.casefold() for w in keywords.split() if w.strip()]
         candidates = [p for p in sorted(self.postings.values(), key=lambda p: p.posting_id) if p.employer == match
                       and (not words or any(w in p.title.casefold() for w in words))]
+        excluded = 0
+        if self.us_only:
+            kept = []
+            for p in candidates:
+                if self.eligibility(p.posting_id) == "non_us":
+                    excluded += 1
+                else:
+                    kept.append(p)
+            candidates = kept
         results = []
         for p in candidates[:25]:
             prior = self.prior_entries(p.posting_id)
             row = {"posting_id": p.posting_id, "title": p.title, "location": p.location,
                    "posted_date": p.posted_date, "previously_reviewed": bool(prior)}
+            if self.us_only:
+                row["us_location_eligibility"] = self.eligibility(p.posting_id)
             if prior:
                 row["last_disposition"] = prior[-1].get("action")
             results.append(row)
         new = sum(not r["previously_reviewed"] for r in results)
-        return ToolResult(True, {"employer": match, **board_note, "keywords": keywords, "results": results,
-                                 "result_count": len(results), "matching_count": len(candidates),
-                                 "not_previously_reviewed_count": new})
+        out = {"employer": match, **board_note, "keywords": keywords, "results": results,
+               "result_count": len(results), "matching_count": len(candidates), "not_previously_reviewed_count": new}
+        if self.us_only:
+            out["excluded_outside_us"] = excluded
+            out["note"] = ("U.S. roles only: postings whose location is clearly outside the U.S. are excluded; "
+                           "'unknown' means the posting does not say, and the candidate will see that.")
+        return ToolResult(True, out)
+
+    def eligibility(self, posting_id: str) -> str:
+        from aiapply.sources.location import us_eligibility
+        sp = self.sources.postings.get(posting_id) if self.sources is not None else None
+        p = self.postings.get(posting_id)
+        if sp is not None:
+            return us_eligibility(sp.location, sp.extra)
+        return us_eligibility(p.location if p else "")
 
     def _tool_read_posting(self, posting_id: str) -> ToolResult:
         posting = self.postings.get(posting_id)
@@ -335,6 +366,8 @@ class ScoutWorld:
         source = self.source_of(posting_id)
         if source:
             out["source"] = source
+        if self.us_only:
+            out["us_location_eligibility"] = self.eligibility(posting_id)
         self.posting_snapshots[posting_id] = {**out, "source_label": posting.source}
         return ToolResult(True, out)
 
@@ -348,7 +381,17 @@ class ScoutWorld:
             records = [r for r in records if r["evidence_id"] in set(evidence_ids)]
         for r in records:
             r["ref"] = str(self.profile.ref(r["evidence_id"]))
-        return ToolResult(True, {"profile_version": self.profile.version, "records": records})
+        out: dict[str, Any] = {"profile_version": self.profile.version, "records": records}
+        if self.profile_memory is not None:
+            mem = self.profile_memory()
+            if mem:
+                out["candidate_assertions"] = mem
+                out["candidate_assertions_note"] = ("Answers the candidate gave to earlier questions and marked as applying "
+                                                    "to any job. They are candidate-provided assertions, not evidence "
+                                                    "records, and have no refs.")
+                self._emit({"actor": "database lookup", "kind": "memory_retrieval", "via": "get_candidate_evidence",
+                            "posting_id": None, "memory_ids": [m["memory_id"] for m in mem], "supplied": mem})
+        return ToolResult(True, out)
 
     def _tool_check_history(self, posting_id: str) -> ToolResult:
         if posting_id not in self.postings:
@@ -359,6 +402,16 @@ class ScoutWorld:
             out["database"] = self.store.history(posting_id)
             self._emit({"actor": "database lookup", "kind": "history_lookup", "posting_id": posting_id,
                         "state": out["database"]["state"], "queue_entry": bool(out["database"]["queue_entry"])})
+        if self.memory is not None:
+            mem = self.memory(posting_id)
+            out["candidate_answers"] = mem
+            out["candidate_answers_note"] = ("Clarification memory for this job: earlier questions and the candidate's "
+                                             "answers. Answers are candidate-provided assertions, not evidence; pending "
+                                             "or skipped questions are not facts.")
+            if "database" in out:
+                out["database"].pop("clarification", None)
+            self._emit({"actor": "database lookup", "kind": "memory_retrieval", "via": "check_history",
+                        "posting_id": posting_id, "memory_ids": [m["memory_id"] for m in mem], "supplied": mem})
         return ToolResult(True, out)
 
     # --- terminal actions ----------------------------------------------------
@@ -477,8 +530,8 @@ class ScoutWorld:
     # --- discovery dispositions (non-terminal) -----------------------------------------------------
 
     def _already_decided(self, posting_id: str) -> list[str]:
-        if posting_id in self.returned:
-            return []  # the Preparer returned it with a reason: the Scout decides again
+        if posting_id in self.returned or posting_id in self.focus:
+            return []  # returned by the Preparer, or resumed after the candidate answered: the Scout decides again
         d = self.dispositions.get(posting_id)
         return [f"posting {posting_id} already has a disposition in this search ({d['disposition']})"] if d else []
 
@@ -486,12 +539,14 @@ class ScoutWorld:
         return sum(d["disposition"] == "recommended" for d in self.dispositions.values())
 
     def _tool_recommend_posting(self, posting_id: str, requirements: list, unresolved_gaps: list, fit_reason: str,
-                                material_gap: str) -> ToolResult:
+                                material_gap: str, fit_strength: str = "moderate") -> ToolResult:
         problems = self._check_terminal(posting_id, requirements) + self._already_decided(posting_id)
         if not requirements:
             problems.append("a recommendation must list the requirements you assessed")
         if not fit_reason.strip():
             problems.append("fit_reason must not be blank")
+        if fit_strength not in FIT_STRENGTHS:
+            problems.append(f"fit_strength must be one of {list(FIT_STRENGTHS)}")
         # No history suppression here: recommending prepares nothing. A job already prepared for this candidate is
         # listed and the workspace offers the saved application instead of new documents.
         if self._recommended_count() >= self.max_results:
@@ -512,12 +567,15 @@ class ScoutWorld:
             "unresolved_gaps": unresolved_gaps,
             "recommendation_reason": fit_reason,
             "fit_reason": fit_reason,
+            "fit_strength": fit_strength,
             "material_gap": material_gap,
             "for": "Application Preparer (only if the candidate selects this posting)",
         }
         source = self.source_of(posting_id)
         if source:
             brief["source"] = source
+        if self.us_only:
+            brief["us_location_eligibility"] = self.eligibility(posting_id)
         self.dispositions[posting_id] = {"disposition": "recommended", "brief": brief}
         job = self.store.job(posting_id) if self.store is not None else None
         self._record(posting_id, "recommended", fit_reason)
@@ -551,14 +609,22 @@ class ScoutWorld:
             problems.append("blocking_requirement must not be blank")
         if problems:
             return _rejected_action("ask_candidate", problems)
-        earlier = self._earlier_question(posting_id)
-        if earlier or not self.clarifications.take(posting_id):
-            return _rejected_action("ask_candidate", [earlier or f"a question about {posting_id} was already asked in "
-                                    "this search; at most one per candidate and posting"])
         posting = self.postings[posting_id]
+        memory_record = None
+        if self.ask_hook is not None:
+            memory_record, why = self.ask_hook(posting_id, question, blocking_requirement, posting)
+            if memory_record is None:
+                return _rejected_action("ask_candidate", [why + "; check_history shows the saved questions and answers"])
+        else:
+            earlier = self._earlier_question(posting_id)
+            if earlier or not self.clarifications.take(posting_id):
+                return _rejected_action("ask_candidate", [earlier or f"a question about {posting_id} was already asked in "
+                                        "this search; at most one per candidate and posting"])
         record = {"posting_id": posting_id, "title": posting.title, "employer": posting.employer,
                   "location": posting.location, "profile_version": self.profile.version, "question": question,
                   "blocking_requirement": blocking_requirement, "requirements": requirements}
+        if memory_record is not None:
+            record["memory_id"] = memory_record["clar_id"]
         self.dispositions[posting_id] = {"disposition": "needs_answer", "question": record}
         self._record(posting_id, "clarification_requested", question, {"blocking_requirement": blocking_requirement})
         return ToolResult(True, {"accepted": True, "recorded": "needs_answer", "question": record,

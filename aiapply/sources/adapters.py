@@ -152,7 +152,7 @@ def fetch_lever(client: HttpClient, board: str, employer: str) -> BoardFetch:
             posting_url=p.get("hostedUrl", ""), application_url=p.get("applyUrl", "") or p.get("hostedUrl", ""),
             retrieved_at=at, simulated=client.simulated,
             extra={"workplaceType": p.get("workplaceType"), "commitment": (p.get("categories") or {}).get("commitment"),
-                   "description_loaded": True},
+                   "country": p.get("country"), "description_loaded": True},
         ))
     return BoardFetch(True, "lever", board, employer, resp.summary(), postings)
 

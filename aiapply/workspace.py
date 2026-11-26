@@ -181,9 +181,16 @@ def _results(world: Any, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
         src = world.source_of(pid) or {}
         row = {"posting_id": pid, "disposition": d["disposition"], "title": p.title if p else snap.get("title"),
                "employer": p.employer if p else snap.get("employer"), "location": (p.location if p else None) or None,
-               "posting_url": src.get("posting_url"), "source": "job board" if src else "fictional saved posting"}
+               "posting_url": src.get("posting_url"), "application_url": src.get("application_url"),
+               "source": "job board" if src else "fictional saved posting"}
+        if getattr(world, "us_only", False):
+            row["us_location_eligibility"] = world.eligibility(pid)
         if d["disposition"] == "recommended":
+            reqs = d["brief"].get("requirements") or []
             row.update(fit_reason=d["brief"]["fit_reason"], material_gap=d["brief"]["material_gap"],
+                       fit_strength=d["brief"].get("fit_strength", "moderate"),
+                       required_met=sum(1 for r in reqs if r.get("required") and r.get("status") == "met"),
+                       required_total=sum(1 for r in reqs if r.get("required")),
                        brief_file=f"briefs/{safe_name(pid)}.json", decided_at_event=seq_of.get((pid, "recommend_posting")))
         elif d["disposition"] == "skipped":
             row.update(reason=d["skip"]["reason"], decided_at_event=seq_of.get((pid, "skip_posting")))
@@ -192,7 +199,33 @@ def _results(world: Any, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
                        decided_at_event=seq_of.get((pid, "ask_candidate")))
         rows.append(row)
     order = {"recommended": 0, "needs_answer": 1, "skipped": 2}
-    return sorted(rows, key=lambda r: (order[r["disposition"]], r.get("decided_at_event") or 0))
+    strength = {"strong": 0, "moderate": 1, "partial": 2}
+    # Recommended first, ordered by the Scout's own fit assessment (strength, then hard requirements met with cited
+    # evidence, then unmet ones); no invented percentages.
+    return sorted(rows, key=lambda r: (order[r["disposition"]], strength.get(r.get("fit_strength"), 1),
+                                       -(r.get("required_met") or 0),
+                                       (r.get("required_total") or 0) - (r.get("required_met") or 0),
+                                       r.get("decided_at_event") or 0))
+
+
+def _counts(world: Any, events: list[dict[str, Any]], results: list[dict[str, Any]]) -> dict[str, Any]:
+    """Fetched, shown, read, assessed, and recommended are different numbers; never imply one is another."""
+    fetched: dict[str, int] = {}
+    for e in events:
+        if e.get("kind") == "source_fetch" and e.get("ok"):
+            fetched[e["employer"]] = e.get("posting_count") or 0
+    saved = {p.employer for p in world.postings.values() if not (world.sources and p.posting_id in world.sources.postings)}
+    for emp in world.employers:
+        if emp not in fetched and emp in saved:
+            fetched[emp] = sum(1 for p in world.postings.values() if p.employer == emp)
+    obs = [e for e in events if e.get("kind") == "observation" and e.get("tool") == "search_postings" and e.get("ok")]
+    return {"fetched_from_boards": sum(fetched.values()), "fetched_by_employer": fetched,
+            "listed_to_scout": sum((e.get("result") or {}).get("result_count", 0) for e in obs),
+            "excluded_outside_us": sum((e.get("result") or {}).get("excluded_outside_us", 0) for e in obs),
+            "read_in_full": len(world.read_postings), "assessed": len(world.dispositions),
+            "recommended": sum(r["disposition"] == "recommended" for r in results),
+            "needs_answer": sum(r["disposition"] == "needs_answer" for r in results),
+            "skipped": sum(r["disposition"] == "skipped" for r in results)}
 
 
 def _timeline_trace(kind: str, *, run_id: str, provider_mode: str, candidate: Any, model: str, events: list[dict],
@@ -227,9 +260,15 @@ def _timeline_trace(kind: str, *, run_id: str, provider_mode: str, candidate: An
 def run_discovery(candidate: Any, provider: ModelProvider, *, store: Any = None, sources: Any = None,
                   employers: list[str] | None = None, out_root: Path | None = None, as_of: str | None = None,
                   model: str = DEFAULT_MODEL, max_results: int = MAX_RESULTS, max_steps: int = DISCOVERY_MAX_STEPS,
-                  allowance: Allowance | None = None, on_event: Callable[[dict], None] | None = None) -> SearchResult:
-    """Find up to ``max_results`` opportunities for this candidate. Never starts the Preparer or the judge."""
-    run_id = new_run_id("search")
+                  allowance: Allowance | None = None, on_event: Callable[[dict], None] | None = None,
+                  budget: Budget | None = None, hooks: dict[str, Any] | None = None, us_only: bool = False,
+                  scenario_extra: dict[str, Any] | None = None, run_id: str | None = None,
+                  context: dict[str, Any] | None = None) -> SearchResult:
+    """Find up to ``max_results`` opportunities for this candidate. Never starts the Preparer or the judge.
+
+    The live account workspace passes a ledger-backed ``budget`` (aiapply/ledger.py), memory ``hooks``
+    (aiapply/memory.py), and ``us_only``; the older ``Allowance`` path remains for the offline sample tests."""
+    run_id = run_id or new_run_id("search")
     started = now()
     label = "LIVE" if provider.mode == "live" else "SCRIPTED"
     out_dir = Path(out_root or WORKSPACE_ROOT) / candidate.candidate_id / f"{label}-{run_id}"
@@ -239,10 +278,11 @@ def run_discovery(candidate: Any, provider: ModelProvider, *, store: Any = None,
         store = store.for_candidate(candidate.candidate_id)
     scenario = {"scenario_id": "workspace-search", "mode": "discovery", "candidate_id": candidate.candidate_id,
                 "as_of": as_of or datetime.now(timezone.utc).date().isoformat(),
-                "configured_employers": list(employers or FICTIONAL_EMPLOYERS), "max_results": max_results}
+                "configured_employers": list(employers or FICTIONAL_EMPLOYERS), "max_results": max_results,
+                "us_only": us_only, **(scenario_extra or {})}
     events = EventLog(on_event=on_event)
     tool_sets: dict[str, Any] = {}
-    budget = allowance.budget_for(DISCOVERY_SHARE_USD)
+    budget = budget if budget is not None else allowance.budget_for(DISCOVERY_SHARE_USD)
     if budget is None:
         outcome = {"status": "stopped", "stop_reason": "allowance_exhausted",
                    "detail": "the shared allowance for this search and package is used up"}
@@ -253,7 +293,7 @@ def run_discovery(candidate: Any, provider: ModelProvider, *, store: Any = None,
         return SearchResult(run_id, out_dir, "stopped", "allowance_exhausted", outcome["detail"], [], [], allowance, trace)
     scout = run_scout(scenario, provider, budget, model=model, max_steps=max_steps, steps=StepCounter(max_steps),
                       events=events, run_id=run_id, clarifications=ClarificationLedger(), session_label="scout-1",
-                      tool_sets=tool_sets, sources=sources, store=store, profile=candidate.profile)
+                      tool_sets=tool_sets, sources=sources, store=store, profile=candidate.profile, hooks=hooks)
     phase = allowance.record("discovery", budget, provider.mode)
     if store is not None:
         store.record_spend(run_id, "discovery", provider.mode, phase["known_usd"], phase["uncertain_usd"], phase["requests"])
@@ -278,11 +318,12 @@ def run_discovery(candidate: Any, provider: ModelProvider, *, store: Any = None,
                "recommended": sum(r["disposition"] == "recommended" for r in results),
                "needs_answer": sum(r["disposition"] == "needs_answer" for r in results),
                "skipped": sum(r["disposition"] == "skipped" for r in results),
+               "counts": _counts(world, events, results), "requests": budget.requests_sent,
                "preparer_requests": 0, "judge_requests": 0}
     _write_json(out_dir / "tool_sets.json", tool_sets)
     _write_json(out_dir / "results.json", {"run_id": run_id, "candidate_id": candidate.candidate_id,
                                            "profile_version": candidate.profile.version, "outcome": outcome,
-                                           "results": results, "searched": searched})
+                                           "results": results, "searched": searched, **(context or {})})
     _write_json(out_dir / "allowance.json", allowance.to_json())
     _write_json(out_dir / "scout_session.json", {
         "scenario": scenario, "input_items": scout.session.input_items, "pending_terminal": scout.session.pending_terminal,
@@ -291,7 +332,7 @@ def run_discovery(candidate: Any, provider: ModelProvider, *, store: Any = None,
         "asked": world.clarifications.asked})
     trace = _timeline_trace("discovery", run_id=run_id, provider_mode=provider.mode, candidate=candidate, model=model,
                             events=list(events), outcome=outcome, allowance=allowance, budget=budget,
-                            extra={"started_at": started, "scenario": scenario, "searched": searched})
+                            extra={"started_at": started, "scenario": scenario, "searched": searched, **(context or {})})
     _write_json(out_dir / "trace.json", trace)
     return SearchResult(run_id, out_dir, scout.status, scout.stop_reason, scout.detail, results, searched, allowance, trace)
 
@@ -362,7 +403,9 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
                      sources: Any = None, renderer: Any = None, model: str = DEFAULT_MODEL,
                      max_steps: int = PREPARATION_MAX_STEPS, as_of: str | None = None, availability: Any = None,
                      on_event: Callable[[dict], None] | None = None, reservation_ttl_s: float = 900.0,
-                     new_version: bool = False) -> PreparationResult:
+                     new_version: bool = False, budget: Budget | None = None, hooks: dict[str, Any] | None = None,
+                     max_reviews: int | None = None, availability_client: Any = None,
+                     run_id: str | None = None, context: dict[str, Any] | None = None) -> PreparationResult:
     """Prepare the one posting the candidate selected, from its saved Scout brief.
 
     Reuse comes first: a usable package for the same candidate, profile version, and posting text is returned
@@ -411,14 +454,14 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
                                                 "no second request was sent")
     try:
         allowance: Allowance = search["allowance"]
-        run_id = new_run_id("prep")
+        run_id = run_id or new_run_id("prep")
         status, res = store.reserve(posting_id, run_id, reservation_ttl_s)
         if status == "in_progress":
             return PreparationResult("in_progress", f"preparation in progress in run {res['run_id']} (reserved at "
                                                     f"{res['acquired_at']}); no Preparer or judge request was sent")
         if status == "queued":
             return PreparationResult("existing_package", "a package was queued meanwhile", existing=res)
-        budget = allowance.budget_for()
+        budget = budget if budget is not None else allowance.budget_for()
         if budget is None:
             store.release(res, "allowance_exhausted")
             return PreparationResult("refused", "the shared $%.2f allowance for this search and package is used up"
@@ -442,6 +485,11 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
             from aiapply.sources.availability import check_availability
             sp = sources.postings[posting_id]
             availability = (lambda: check_availability(sources.client_for(sp.employer), sp))
+        elif availability is None and brief.get("source") and availability_client is not None:
+            # After a restart the registry is gone: rebuild the posting from the saved snapshot and source block.
+            from aiapply.sources.availability import check_availability
+            sp = source_posting_from(entry)
+            availability = (lambda: check_availability(availability_client, sp))
         clar = ClarificationLedger(asked=dict(json.loads((Path(search_dir) / "scout_session.json").read_text(
             encoding="utf-8")).get("asked", {})))
         prep = run_preparer(brief_for_model, provider, budget, out_dir=out_dir / "preparer-1", workflow_run_id=run_id,
@@ -449,7 +497,7 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
                             model=model, steps=StepCounter(max_steps), events=events, clarifications=clar,
                             session="preparer-1", tool_sets=tool_sets, posting=posting, store=store,
                             availability=availability, reservation=res, reservation_ttl_s=reservation_ttl_s,
-                            profile=candidate.profile)
+                            profile=candidate.profile, hooks=hooks, max_reviews=max_reviews)
         if prep.status != "queued":
             released = store.release(res, prep.status if prep.status != "stopped" else f"stopped: {prep.stop_reason}")
             events.append({"actor": "database write", "kind": "reservation", "at": now(), "posting_id": posting_id,
@@ -467,8 +515,27 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
                 "judge": sum(1 for e in new_events if e.get("kind") == "review")}
         held = next((e for e in new_events if e.get("kind") == "availability_check" and e.get("result") != "open"), None)
         status = "held" if held and prep.status != "queued" else prep.status
+        unresolved = []
+        if prep.stop_reason == "review_limit_reached":
+            status = "needs_attention"
+            last = prep.world.reviews[-1] if prep.world.reviews else None
+            if last is not None:
+                unresolved = [{"finding_id": x["finding_id"], "document": x["document"],
+                               "version": last.reviewed.get(f"{x['document']}_version"), "excerpt": x["excerpt"],
+                               "issue_type": x["issue_type"], "evidence_ref": x.get("evidence_ref"),
+                               "explanation": x.get("explanation"), "review_id": last.review_id}
+                              for x in last.blocking] or [{"review_id": last.review_id, "issue_type": last.status,
+                                                           "explanation": "; ".join(last.problems) or last.status}]
+        elif prep.status == "clarification_requested":
+            status = "needs_answer"
+        elif prep.status == "stopped" and status != "held":
+            status = {"provider_error": "technical_failure", "usage_unknown": "technical_failure",
+                      "budget_config_error": "technical_failure", "budget_exhausted": "stopped_budget",
+                      "paid_disabled": "stopped_budget"}.get(prep.stop_reason, "stopped")
         outcome = {"status": status, "stop_reason": prep.stop_reason, "detail": prep.detail,
                    "posting_id": posting_id, "preparer_requests": reqs["preparer"], "judge_requests": reqs["judge"],
+                   "requests": budget.requests_sent, "reviews": len(prep.world.reviews), "max_reviews": max_reviews,
+                   "unresolved_claims": unresolved, "drafts_kept": sorted(prep.world.drafts),
                    "held_reason": held.get("reason") if held else None, "scout_after_return": scout_after}
         _write_json(out_dir / "tool_sets.json", tool_sets)
         trace = _timeline_trace("preparation", run_id=run_id, provider_mode=provider.mode, candidate=candidate,
@@ -477,7 +544,7 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
                                        "search_dir": "..", "first_event": len(prior) + 1,
                                        "preparer_session": {k: prep.trace.get(k) for k in
                                                             ("versions", "renders", "reviews", "terminal")},
-                                       "judge_cycles": derive_judge_cycles(new_events)})
+                                       "judge_cycles": derive_judge_cycles(new_events), **(context or {})})
         _write_json(out_dir / "trace.json", trace)
         _write_json(Path(search_dir) / "allowance.json", allowance.to_json())
         pkg = out_dir / "preparer-1" / "package"
@@ -522,6 +589,17 @@ def _resume_scout_after_return(search_dir: Path, ret: dict[str, Any], candidate:
     _write_json(search_dir / "results.json", results)
     return {"status": scout.status, "stop_reason": scout.stop_reason,
             "new_disposition": new.get("disposition"), "detail": scout.detail}
+
+
+def source_posting_from(entry: dict[str, Any]):
+    """A SourcePosting rebuilt from a saved brief and posting snapshot (for the release-time availability check)."""
+    from aiapply.sources.adapters import SourcePosting
+    src, snap = entry["brief"]["source"], entry.get("posting_snapshot") or {}
+    return SourcePosting(provider=src["provider"], board=src["board"], source_posting_id=src["source_posting_id"],
+                         employer=src["employer"], title=snap.get("title", ""), location=snap.get("location") or "",
+                         description=snap.get("text", ""), posting_url=src["posting_url"],
+                         application_url=src["application_url"], retrieved_at=src["retrieved_at"],
+                         simulated=src.get("retrieval", "").startswith("SIMULATED"))
 
 
 # --- small helpers for the UI ---------------------------------------------------------------------

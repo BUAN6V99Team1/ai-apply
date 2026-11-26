@@ -130,6 +130,8 @@ def run_preparer(
     reservation: Any = None,
     reservation_ttl_s: float = 900.0,
     profile: Any = None,
+    hooks: dict[str, Any] | None = None,
+    max_reviews: int | None = None,
 ) -> PreparerRun:
     profile = profile if profile is not None else load_profile()
     if brief.get("profile_version") != profile.version:
@@ -146,6 +148,9 @@ def run_preparer(
     world.availability = availability
     world.store = store
     world.reservation = reservation
+    world.max_reviews = max_reviews
+    for name, value in (hooks or {}).items():  # memory and question hooks of the account workspace
+        setattr(world, name, value)
 
     def holds_reservation() -> bool:
         """Renew before every paid call; False means another run took over (or it expired)."""
@@ -174,6 +179,19 @@ def run_preparer(
                        "artifacts": res.artifacts, **seeded[-1]})
 
     opening = _opening_message(world, seeded)
+    if world.memory is not None:
+        mem = world.memory(world.posting.posting_id)
+        if mem:
+            opening = opening.replace("\nChoose your next action.", "") + (
+                "\nCLARIFICATION MEMORY for this job (candidate-provided assertions, not evidence; never cite them as "
+                "refs or present them as documented facts; pending or skipped questions are not facts): "
+                + json.dumps(mem, ensure_ascii=False) + "\n\nChoose your next action.")
+            events.append({"actor": "database lookup", "kind": "memory_retrieval", "agent": "preparer", "session": session,
+                           "at": now(), "via": "handoff message", "posting_id": world.posting.posting_id,
+                           "memory_ids": [m["memory_id"] for m in mem], "supplied": mem})
+    if max_reviews is not None:
+        opening = opening.replace("\nChoose your next action.", "") + (
+            f"\nJudge reviews: at most {max_reviews} completed reviews in this preparation attempt.\n\nChoose your next action.")
     input_items: list[dict[str, Any]] = [{"role": "user", "content": opening}]
     events.append({"actor": "workflow", "kind": "model_input", "agent": "preparer", "session": session, "at": now(),
                    "content": opening})

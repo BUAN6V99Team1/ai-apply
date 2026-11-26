@@ -202,6 +202,9 @@ class PreparerWorld:
     emit: Any = None
     clarifications: ClarificationLedger = field(default_factory=ClarificationLedger)
     package_dir: Path | None = None
+    max_reviews: int | None = None  # live workspace: at most 3 completed judge reviews per preparation attempt
+    memory: Any = None  # callable(posting_id) -> clarification memory for this job (aiapply/memory.py)
+    ask_hook: Any = None  # callable(posting_id, question, requirement, posting) -> (record | None, refusal)
 
     # --- dispatch -------------------------------------------------------------
 
@@ -386,13 +389,27 @@ class PreparerWorld:
             return _error("review not requested", problems)
         if self.reviewer is None:
             return _error("no claim reviewer is configured for this run")
+        if self.max_reviews is not None and len(self.reviews) >= self.max_reviews:
+            return ToolResult(False, {"error": f"review limit reached: {self.max_reviews} completed reviews in this "
+                                               "preparation attempt", "drafts_kept": sorted(self.drafts)},
+                              stop="review_limit_reached")
         outcome = self.reviewer(r, l)
         if outcome.review is None:
             return ToolResult(False, {"error": f"review not completed: {outcome.detail}",
                                       "drafts_kept": sorted(self.drafts), "package_status": "on hold"},
                               stop=outcome.stop_reason)
         self.reviews.append(outcome.review)
-        return ToolResult(True, outcome.review.observation())
+        obs = outcome.review.observation()
+        if self.max_reviews is not None:
+            n = len(self.reviews)
+            obs["reviews_used"] = f"{n} of {self.max_reviews}"
+            if n >= self.max_reviews:
+                obs["final_review"] = True
+                if outcome.review.status != "clear":
+                    obs["error"] = (f"final allowed review ({n} of {self.max_reviews}) is {outcome.review.status}; the "
+                                    "job needs the candidate's attention and the drafts are kept")
+                    return ToolResult(True, obs, stop="review_limit_reached")
+        return ToolResult(True, obs)
 
     def _clearance(self, resume_version: str, letter_version: str) -> tuple[Any, list[str]]:
         r, l = self.drafts.get(resume_version), self.drafts.get(letter_version)
@@ -511,12 +528,21 @@ class PreparerWorld:
         if not question.strip() or not blocking_requirement.strip():
             return _error("question and blocking_requirement must not be blank")
         pid = self.posting.posting_id
-        earlier = self.store.clarification(pid) if self.store is not None else None
-        if earlier or not self.clarifications.take(pid):
-            return _error(f"a clarification about {pid} was already asked for this candidate; at most one per candidate "
-                          "and posting; decide with the available evidence")
+        memory_record = None
+        if self.ask_hook is not None:
+            memory_record, why = self.ask_hook(pid, question, blocking_requirement, self.posting)
+            if memory_record is None:
+                return _error(f"request_clarification was not accepted: {why}; the handoff message lists the saved "
+                              "questions and answers for this job")
+        else:
+            earlier = self.store.clarification(pid) if self.store is not None else None
+            if earlier or not self.clarifications.take(pid):
+                return _error(f"a clarification about {pid} was already asked for this candidate; at most one per candidate "
+                              "and posting; decide with the available evidence")
         payload = {"posting_id": self.posting.posting_id, "question": question,
                    "blocking_requirement": blocking_requirement}
+        if memory_record is not None:
+            payload["memory_id"] = memory_record["clar_id"]
         if self.store is not None:
             self.store.set_state(self.posting.posting_id, "clarification_requested", question, self.workflow_run_id,
                                  {"asked_by": "preparer", "blocking_requirement": blocking_requirement})
