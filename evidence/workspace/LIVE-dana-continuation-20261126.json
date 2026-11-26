@@ -1,0 +1,615 @@
+{
+ "description": "Sanitized summary of the first LIVE continuation of the first live workspace search (synthetic profile Dana Whitcombe). Public job-board postings only; no account identifiers, contact details, candidate answers, or full posting texts. Full traces stay in the operator's local workspace.",
+ "model": "gpt-5.4-mini",
+ "mode": "LIVE model run",
+ "original_search": {
+  "run_id": "search-20261126T200704Z-7d3c2e",
+  "boards": [
+   "Flexport",
+   "Samsara",
+   "Loadsmart"
+  ],
+  "status": "search_finished",
+  "detail": "I have enough strong matches to end the search without further narrowing.",
+  "requests": 16,
+  "known_usd": 0.052179,
+  "counts": {
+   "fetched_from_boards": 524,
+   "read_in_full": 4,
+   "assessed": 4,
+   "recommended": 3,
+   "skipped": 1
+  },
+  "files_unchanged_after_continuation": true,
+  "review_flag_added_later": {
+   "posting_id": "greenhouse:flexport:8011615",
+   "requirement": "Supply chain or network economics: freight procurement frameworks, carrier bid structures, or data-driven RFP evaluation",
+   "finding": "Required ('You Should Have'); not assessed by the Scout and not established by the evidence; the related transportation-economics item was marked met on adjacent evidence (carrier-invoice reconciliation). Historical assessment preserved; flagged before preparation."
+  },
+  "english_fluency_review": "Required at two Flexport roles; plainly implied by the record (U.S. degree and U.S. employment, written summaries for leadership), so it should be met rather than a gap; no question needed."
+ },
+ "continuation": {
+  "run_id": "search-20261126T205844Z-227fe9",
+  "started_at": "2026-11-26T20:58:44+00:00",
+  "authorized_additional_usd": 0.1,
+  "discovery_cap_usd": 0.152179,
+  "status": "stopped",
+  "stop_reason": "budget_exhausted",
+  "stop_category": "budget_limit",
+  "detail": "request needs up to $0.0554; this run's limit has $0.0546 left",
+  "requests": 12,
+  "known_usd": 0.045407,
+  "uncertain_usd": 0.0,
+  "catalog_change": {
+   "original": [
+    "Flexport",
+    "Samsara",
+    "Loadsmart"
+   ],
+   "added": [
+    "project44",
+    "Motive",
+    "Zipline",
+    "Instacart",
+    "DoorDash",
+    "Faire",
+    "Glossier",
+    "Sweetgreen",
+    "Misfits Market",
+    "Relativity Space",
+    "Anduril Industries",
+    "Formlabs",
+    "Recursion",
+    "Flatiron Health",
+    "Komodo Health",
+    "Oscar Health",
+    "Ginkgo Bioworks",
+    "Nuro",
+    "Thrive Market",
+    "Grove Collaborative",
+    "Palantir"
+   ],
+   "removed": []
+  },
+  "counts": {
+   "fetched_from_boards": 5716,
+   "fetched_by_employer": {
+    "project44": 15,
+    "Flexport": 212,
+    "Zipline": 312,
+    "Motive": 192,
+    "Samsara": 298,
+    "Instacart": 97,
+    "Glossier": 17,
+    "Faire": 73,
+    "Loadsmart": 13,
+    "Sweetgreen": 70,
+    "DoorDash": 402,
+    "Misfits Market": 43,
+    "Recursion": 17,
+    "Relativity Space": 404,
+    "Flatiron Health": 22,
+    "Komodo Health": 22,
+    "Formlabs": 281,
+    "Anduril Industries": 2598,
+    "Ginkgo Bioworks": 16,
+    "Oscar Health": 178,
+    "Nuro": 106,
+    "Grove Collaborative": 5,
+    "Thrive Market": 18,
+    "Palantir": 305
+   },
+   "listed_to_scout": 0,
+   "excluded_outside_us": 609,
+   "read_in_full": 5,
+   "assessed": 4,
+   "recommended": 1,
+   "needs_answer": 2,
+   "skipped": 1,
+   "offered_in_batches": 24
+  },
+  "remaining_candidates": 711,
+  "batches": [
+   {
+    "batch": 1,
+    "event": 3,
+    "postings": 12,
+    "employers": [
+     "Anduril Industries",
+     "DoorDash",
+     "Faire",
+     "Flatiron Health",
+     "Flexport",
+     "Oscar Health",
+     "Palantir"
+    ]
+   },
+   {
+    "batch": 2,
+    "event": 35,
+    "postings": 12,
+    "employers": [
+     "Anduril Industries",
+     "Formlabs",
+     "Nuro",
+     "Palantir",
+     "Samsara",
+     "Zipline"
+    ]
+   }
+  ],
+  "coverage_nonzero": [
+   {
+    "employer": "Flexport",
+    "board_ok": true,
+    "from_cache": false,
+    "fetched_at": "2026-11-26T20:58:39+00:00",
+    "error": null,
+    "fetched": 212,
+    "outside_us_excluded": 116,
+    "us_or_unknown": 96,
+    "title_matches": 19,
+    "offered_in_batches": 1,
+    "listed_by_search": 0,
+    "read_in_full": 1,
+    "assessed": 1,
+    "recommended": 1
+   },
+   {
+    "employer": "Anduril Industries",
+    "board_ok": true,
+    "from_cache": false,
+    "fetched_at": "2026-11-26T20:58:40+00:00",
+    "error": null,
+    "fetched": 2598,
+    "outside_us_excluded": 113,
+    "us_or_unknown": 2485,
+    "title_matches": 325,
+    "offered_in_batches": 6,
+    "listed_by_search": 0,
+    "read_in_full": 3,
+    "assessed": 3,
+    "recommended": 0
+   },
+   {
+    "employer": "DoorDash",
+    "board_ok": true,
+    "from_cache": false,
+    "fetched_at": "2026-11-26T20:58:40+00:00",
+    "error": null,
+    "fetched": 402,
+    "outside_us_excluded": 1,
+    "us_or_unknown": 401,
+    "title_matches": 98,
+    "offered_in_batches": 2,
+    "listed_by_search": 0,
+    "read_in_full": 0,
+    "assessed": 0,
+    "recommended": 0
+   },
+   {
+    "employer": "Zipline",
+    "board_ok": true,
+    "from_cache": false,
+    "fetched_at": "2026-11-26T20:58:39+00:00",
+    "error": null,
+    "fetched": 312,
+    "outside_us_excluded": 24,
+    "us_or_unknown": 288,
+    "title_matches": 58,
+    "offered_in_batches": 1,
+    "listed_by_search": 0,
+    "read_in_full": 0,
+    "assessed": 0,
+    "recommended": 0
+   },
+   {
+    "employer": "Oscar Health",
+    "board_ok": true,
+    "from_cache": false,
+    "fetched_at": "2026-11-26T20:58:40+00:00",
+    "error": null,
+    "fetched": 178,
+    "outside_us_excluded": 0,
+    "us_or_unknown": 178,
+    "title_matches": 37,
+    "offered_in_batches": 1,
+    "listed_by_search": 0,
+    "read_in_full": 0,
+    "assessed": 0,
+    "recommended": 0
+   },
+   {
+    "employer": "Palantir",
+    "board_ok": true,
+    "from_cache": false,
+    "fetched_at": "2026-11-26T20:58:44+00:00",
+    "error": null,
+    "fetched": 305,
+    "outside_us_excluded": 66,
+    "us_or_unknown": 239,
+    "title_matches": 29,
+    "offered_in_batches": 6,
+    "listed_by_search": 0,
+    "read_in_full": 0,
+    "assessed": 0,
+    "recommended": 0
+   },
+   {
+    "employer": "Formlabs",
+    "board_ok": true,
+    "from_cache": false,
+    "fetched_at": "2026-11-26T20:58:40+00:00",
+    "error": null,
+    "fetched": 281,
+    "outside_us_excluded": 40,
+    "us_or_unknown": 241,
+    "title_matches": 23,
+    "offered_in_batches": 2,
+    "listed_by_search": 0,
+    "read_in_full": 1,
+    "assessed": 0,
+    "recommended": 0
+   },
+   {
+    "employer": "Nuro",
+    "board_ok": true,
+    "from_cache": false,
+    "fetched_at": "2026-11-26T20:58:40+00:00",
+    "error": null,
+    "fetched": 106,
+    "outside_us_excluded": 0,
+    "us_or_unknown": 106,
+    "title_matches": 20,
+    "offered_in_batches": 2,
+    "listed_by_search": 0,
+    "read_in_full": 0,
+    "assessed": 0,
+    "recommended": 0
+   },
+   {
+    "employer": "Faire",
+    "board_ok": true,
+    "from_cache": false,
+    "fetched_at": "2026-11-26T20:58:40+00:00",
+    "error": null,
+    "fetched": 73,
+    "outside_us_excluded": 12,
+    "us_or_unknown": 61,
+    "title_matches": 17,
+    "offered_in_batches": 1,
+    "listed_by_search": 0,
+    "read_in_full": 0,
+    "assessed": 0,
+    "recommended": 0
+   },
+   {
+    "employer": "Samsara",
+    "board_ok": true,
+    "from_cache": false,
+    "fetched_at": "2026-11-26T20:58:40+00:00",
+    "error": null,
+    "fetched": 298,
+    "outside_us_excluded": 94,
+    "us_or_unknown": 204,
+    "title_matches": 16,
+    "offered_in_batches": 1,
+    "listed_by_search": 0,
+    "read_in_full": 0,
+    "assessed": 0,
+    "recommended": 0
+   },
+   {
+    "employer": "Flatiron Health",
+    "board_ok": true,
+    "from_cache": false,
+    "fetched_at": "2026-11-26T20:58:40+00:00",
+    "error": null,
+    "fetched": 22,
+    "outside_us_excluded": 9,
+    "us_or_unknown": 13,
+    "title_matches": 1,
+    "offered_in_batches": 1,
+    "listed_by_search": 0,
+    "read_in_full": 0,
+    "assessed": 0,
+    "recommended": 0
+   }
+  ],
+  "decisions": [
+   {
+    "event": 9,
+    "tool": "ask_candidate",
+    "posting_id": "greenhouse:andurilindustries:5308110007",
+    "requirements": [
+     {
+      "requirement": "5+ years work experience in technical operating roles, working on user-facing processes and applications",
+      "required": true,
+      "status": "met",
+      "evidence": [
+       "job-01",
+       "job-02"
+      ]
+     },
+     {
+      "requirement": "Engineering fundamentals - Computer Science, Engineering, Analytics Engineering or similar background",
+      "required": true,
+      "status": "met",
+      "evidence": [
+       "edu-01"
+      ]
+     },
+     {
+      "requirement": "Coding experience - used python, SQL, react, typescript or equivalent",
+      "required": true,
+      "status": "met",
+      "evidence": [
+       "job-01",
+       "job-02",
+       "skill-01"
+      ]
+     },
+     {
+      "requirement": "Data system exposure: dbt, Redshift, Looker/Tableau, Palantir Foundry",
+      "required": true,
+      "status": "met",
+      "evidence": [
+       "edu-02",
+       "skill-02"
+      ]
+     },
+     {
+      "requirement": "Must be a US Person as defined by ITAR (22 CFR §120.62)",
+      "required": true,
+      "status": "not_established",
+      "evidence": []
+     },
+     {
+      "requirement": "Motivated by Anduril's mission and the intersection of analytics & business",
+      "required": true,
+      "status": "not_established",
+      "evidence": []
+     }
+    ],
+    "question": "Are you a U.S. person for ITAR purposes (U.S. citizen, U.S. national, lawful permanent resident, or asylum/refugee status)?",
+    "blocking_requirement": "Must be a US Person as defined by ITAR (22 CFR §120.62).",
+    "title": "Data Analytics Lead, Corporate Planning & Operations · Anduril Industries"
+   },
+   {
+    "event": 16,
+    "tool": "skip_posting",
+    "posting_id": "greenhouse:andurilindustries:5267147007",
+    "requirements": [
+     {
+      "requirement": "Bachelor’s degree in a technical field or business field",
+      "required": true,
+      "status": "met",
+      "evidence": [
+       "edu-01"
+      ]
+     },
+     {
+      "requirement": "6+ years’ experience in S&OP, S&OE, Master Scheduling, Demand/Supply/Materials Planning in a complex hardware/manufacturing environment, preferably with hands-on NPI experience",
+      "required": true,
+      "status": "not_established",
+      "evidence": [
+       "job-01",
+       "job-02"
+      ]
+     },
+     {
+      "requirement": "Track record of improving inventory, forecast accuracy, and supply reliability while enforcing business-wide accountability",
+      "required": true,
+      "status": "not_established",
+      "evidence": [
+       "job-01",
+       "job-02",
+       "proj-01"
+      ]
+     },
+     {
+      "requirement": "Strong data analysis skills; able to identify and fix systemic issues impacting planning reliability and consistency",
+      "required": true,
+      "status": "met",
+      "evidence": [
+       "job-01",
+       "job-02",
+       "skill-01",
+       "skill-03"
+      ]
+     },
+     {
+      "requirement": "Deep familiarity with ERP and planning systems (SAP, NetSuite, Oracle, Kinaxis, IBP, or similar)",
+      "required": true,
+      "status": "not_established",
+      "evidence": [
+       "skill-04"
+      ]
+     },
+     {
+      "requirement": "Demonstrated high-ownership, strong cross-functional leadership, and ability to build process rigor in fast-scaling environments",
+      "required": true,
+      "status": "met",
+      "evidence": [
+       "job-01",
+       "skill-05"
+      ]
+     },
+     {
+      "requirement": "Eligible to obtain and maintain a U.S. Secret security clearance",
+      "required": true,
+      "status": "not_established",
+      "evidence": []
+     }
+    ],
+    "reason": "The posting requires 6+ years in planning-specific hardware/manufacturing roles plus ERP/planning-system depth, which the evidence does not establish; the candidate’s background is operations/data analytics rather than direct S&OP/S&OE planning.",
+    "title": "Planning Process Analyst · Anduril Industries"
+   },
+   {
+    "event": 23,
+    "tool": "ask_candidate",
+    "posting_id": "greenhouse:andurilindustries:5244483007",
+    "requirements": [
+     {
+      "requirement": "Bachelor's degree in Analytics, Data Science, Computer Science, Industrial Engineering, Quality Engineering, or related technical field",
+      "required": true,
+      "status": "met",
+      "evidence": [
+       "edu-01"
+      ]
+     },
+     {
+      "requirement": "2+ years of experience in analytics, data engineering, quality engineering, or operations engineering roles, preferably in complex hardware technology or manufacturing industries",
+      "required": true,
+      "status": "met",
+      "evidence": [
+       "job-01",
+       "job-02"
+      ]
+     },
+     {
+      "requirement": "Expertise in SQL with demonstrated ability to write complex queries across multiple data sources",
+      "required": true,
+      "status": "met",
+      "evidence": [
+       "job-01",
+       "job-02",
+       "skill-01"
+      ]
+     },
+     {
+      "requirement": "Expertise in data visualization platforms such as Tableau, Looker, Power BI, Streamlit, Dash, or Palantir Foundry",
+      "required": true,
+      "status": "met",
+      "evidence": [
+       "edu-02",
+       "skill-02"
+      ]
+     },
+     {
+      "requirement": "Strong proficiency in Microsoft Excel including advanced formulas, live database connections, and VBA",
+      "required": true,
+      "status": "not_established",
+      "evidence": [
+       "job-02",
+       "skill-01"
+      ]
+     },
+     {
+      "requirement": "Proficient in at least one additional programming language such as Python, R, Typescript, or similar, for analysis, data visualization, and automation",
+      "required": true,
+      "status": "met",
+      "evidence": [
+       "job-01",
+       "job-02",
+       "skill-01"
+      ]
+     },
+     {
+      "requirement": "Ability to relocate or be local to Costa Mesa, CA",
+      "required": true,
+      "status": "not_established",
+      "evidence": []
+     },
+     {
+      "requirement": "Ability to travel up to 10% of the time",
+      "required": true,
+      "status": "not_established",
+      "evidence": []
+     },
+     {
+      "requirement": "Experience with supplier quality concepts such as incoming inspection, SCAR/CAPA management, supplier audits, approved supplier list (ASL) governance, and statistical process control (SPC)",
+      "required": false,
+      "status": "not_established",
+      "evidence": [
+       "skill-03"
+      ]
+     }
+    ],
+    "question": "Are you able to relocate to Costa Mesa, CA, or are you already local there?",
+    "blocking_requirement": "Ability to relocate or be local to Costa Mesa, CA.",
+    "title": "Supplier Quality Data Analytics Engineer · Anduril Industries"
+   },
+   {
+    "event": 30,
+    "tool": "recommend_posting",
+    "posting_id": "greenhouse:flexport:8025116",
+    "requirements": [
+     {
+      "requirement": "3-5 years of experience in FP&A, Business Operations, or Data Analytics",
+      "required": true,
+      "status": "met",
+      "evidence": [
+       "job-01",
+       "job-02",
+       "skill-02"
+      ]
+     },
+     {
+      "requirement": "Bachelor’s degree in Finance, Economics, Accounting, or a related field",
+      "required": true,
+      "status": "met",
+      "evidence": [
+       "edu-01"
+      ]
+     },
+     {
+      "requirement": "Strong financial modeling and Excel/GSheets skills",
+      "required": true,
+      "status": "not_established",
+      "evidence": [
+       "job-02",
+       "skill-01"
+      ]
+     },
+     {
+      "requirement": "Demonstrated competency with relational databases (Snowflake, SQL) and agentic coding platforms (Claude Code/Codex)",
+      "required": true,
+      "status": "not_established",
+      "evidence": [
+       "job-01",
+       "job-02",
+       "skill-01"
+      ]
+     },
+     {
+      "requirement": "Working knowledge of large language models and interoperability standards such as Model Context Protocol",
+      "required": false,
+      "status": "not_established",
+      "evidence": []
+     },
+     {
+      "requirement": "Experience with the Linux command line and version control (Git/GitHub)",
+      "required": false,
+      "status": "not_established",
+      "evidence": []
+     },
+     {
+      "requirement": "Logistics or high-growth tech experience",
+      "required": false,
+      "status": "met",
+      "evidence": [
+       "job-01",
+       "job-02"
+      ]
+     }
+    ],
+    "fit_reason": "The candidate has over five years across operations analytics roles with SQL, dashboarding, forecasting-related reporting, and logistics experience, which aligns with the role’s business-ops/data-analytics focus and cross-functional sales/operations support.",
+    "fit_strength": "moderate",
+    "material_gap": "The evidence does not establish strong financial modeling/Excel depth or experience with agentic coding platforms.",
+    "unresolved_gaps": [
+     "Strong financial modeling and Excel/GSheets skills are not established in the evidence.",
+     "Competency with agentic coding platforms is not established in the evidence."
+    ],
+    "title": "Senior Financial Analyst, North America Sales & Operations Finance · Flexport"
+   }
+  ]
+ },
+ "cumulative": {
+  "discovery_requests": 28,
+  "discovery_known_usd": 0.097586,
+  "recommended": 4,
+  "assessed": 8,
+  "questions_pending": 2
+ }
+}
