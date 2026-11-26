@@ -29,6 +29,7 @@ class HttpResponse:
     redirects: list[tuple[int, str]] = field(default_factory=list)
     body: bytes = b""
     error: str | None = None
+    retry_after: float | None = None  # seconds, from a Retry-After header on 429/503 responses
 
     def json(self) -> Any:
         return json.loads(self.body.decode("utf-8"))
@@ -36,7 +37,7 @@ class HttpResponse:
     def summary(self) -> dict[str, Any]:
         return {"url": self.url, "status": self.status, "final_url": self.final_url,
                 "redirects": [{"status": s, "to": u} for s, u in self.redirects], "error": self.error,
-                "bytes": len(self.body)}
+                "bytes": len(self.body), **({"retry_after": self.retry_after} if self.retry_after else {})}
 
 
 class HttpClient(Protocol):
@@ -78,7 +79,12 @@ class UrllibClient:
                                         f"response larger than the {MAX_BYTES:,}-byte cap; not parsed")
                 return HttpResponse(url, r.status, r.geturl(), rec.chain, body)
         except urllib.error.HTTPError as e:
-            return HttpResponse(url, e.code, e.geturl() or url, rec.chain, b"", f"HTTP {e.code}")
+            ra = None
+            try:
+                ra = float(e.headers.get("Retry-After")) if e.headers and e.headers.get("Retry-After") else None
+            except (TypeError, ValueError):
+                ra = None
+            return HttpResponse(url, e.code, e.geturl() or url, rec.chain, b"", f"HTTP {e.code}", ra)
         except Exception as e:  # timeout, DNS, TLS, too many redirects
             return HttpResponse(url, None, url, rec.chain, b"", f"{type(e).__name__}: {str(e)[:200]}")
 

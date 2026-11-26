@@ -1,0 +1,339 @@
+{
+ "description": "LIVE read-only smoke check of the configured employer catalog: one listing fetch per board (bounded concurrency, timeout, at most one retry), U.S. filtering, and the local candidate pool per synthetic profile. No model call; no job descriptions stored.",
+ "checked_at": "2026-11-26T20:32:26+00:00",
+ "elapsed_s": 5.6,
+ "http_requests": 29,
+ "boards": [
+  {
+   "employer": "Flexport",
+   "provider": "greenhouse",
+   "board": "flexport",
+   "ok": true,
+   "postings": 212,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Samsara",
+   "provider": "greenhouse",
+   "board": "samsara",
+   "ok": true,
+   "postings": 299,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Loadsmart",
+   "provider": "lever",
+   "board": "loadsmart",
+   "ok": true,
+   "postings": 13,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "project44",
+   "provider": "greenhouse",
+   "board": "project44",
+   "ok": true,
+   "postings": 15,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Motive",
+   "provider": "greenhouse",
+   "board": "gomotive",
+   "ok": true,
+   "postings": 192,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Zipline",
+   "provider": "greenhouse",
+   "board": "flyzipline",
+   "ok": true,
+   "postings": 312,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Instacart",
+   "provider": "greenhouse",
+   "board": "instacart",
+   "ok": true,
+   "postings": 97,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "DoorDash",
+   "provider": "greenhouse",
+   "board": "doordashusa",
+   "ok": true,
+   "postings": 402,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Faire",
+   "provider": "greenhouse",
+   "board": "faire",
+   "ok": true,
+   "postings": 72,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Glossier",
+   "provider": "greenhouse",
+   "board": "glossier",
+   "ok": true,
+   "postings": 17,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Sweetgreen",
+   "provider": "greenhouse",
+   "board": "sweetgreen",
+   "ok": true,
+   "postings": 70,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Misfits Market",
+   "provider": "greenhouse",
+   "board": "misfitsmarket",
+   "ok": true,
+   "postings": 43,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Relativity Space",
+   "provider": "greenhouse",
+   "board": "relativity",
+   "ok": true,
+   "postings": 404,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Anduril Industries",
+   "provider": "greenhouse",
+   "board": "andurilindustries",
+   "ok": true,
+   "postings": 2598,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Formlabs",
+   "provider": "greenhouse",
+   "board": "formlabs",
+   "ok": true,
+   "postings": 281,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Recursion",
+   "provider": "greenhouse",
+   "board": "recursionpharmaceuticals",
+   "ok": true,
+   "postings": 17,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Flatiron Health",
+   "provider": "greenhouse",
+   "board": "flatironhealth",
+   "ok": true,
+   "postings": 22,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Komodo Health",
+   "provider": "greenhouse",
+   "board": "komodohealth",
+   "ok": true,
+   "postings": 22,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Oscar Health",
+   "provider": "greenhouse",
+   "board": "oscar",
+   "ok": true,
+   "postings": 178,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Spotify",
+   "provider": "lever",
+   "board": "spotify",
+   "ok": true,
+   "postings": 97,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Ginkgo Bioworks",
+   "provider": "greenhouse",
+   "board": "ginkgobioworks",
+   "ok": true,
+   "postings": 16,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Nuro",
+   "provider": "greenhouse",
+   "board": "nuro",
+   "ok": true,
+   "postings": 106,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Thrive Market",
+   "provider": "greenhouse",
+   "board": "thrivemarket",
+   "ok": true,
+   "postings": 18,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Grove Collaborative",
+   "provider": "greenhouse",
+   "board": "grovecollaborative",
+   "ok": true,
+   "postings": 5,
+   "attempts": 1,
+   "error": null
+  },
+  {
+   "employer": "Palantir",
+   "provider": "lever",
+   "board": "palantir",
+   "ok": true,
+   "postings": 305,
+   "attempts": 1,
+   "error": null
+  }
+ ],
+ "profiles": {
+  "dana-whitcombe": {
+   "pool_size": 746,
+   "employers_with_candidates": 23,
+   "by_employer": {
+    "Anduril Industries": 325,
+    "DoorDash": 98,
+    "Zipline": 58,
+    "Relativity Space": 48,
+    "Oscar Health": 37,
+    "Palantir": 29,
+    "Formlabs": 23,
+    "Nuro": 20,
+    "Flexport": 19,
+    "Faire": 17,
+    "Motive": 17,
+    "Samsara": 16,
+    "Misfits Market": 9,
+    "Spotify": 8,
+    "Instacart": 5,
+    "Grove Collaborative": 4,
+    "Komodo Health": 4,
+    "Thrive Market": 3,
+    "Ginkgo Bioworks": 2,
+    "Flatiron Health": 1,
+    "Glossier": 1,
+    "Loadsmart": 1,
+    "Sweetgreen": 1
+   },
+   "top_titles": [
+    "Data Analytics Lead, Corporate Planning & Operations · Anduril Industries",
+    "Planning Process Analyst · Anduril Industries",
+    "Supplier Quality Data Analytics Engineer · Anduril Industries",
+    "Senior Financial Analyst, North America Sales & Operations Finance · Flexport",
+    "Site Reliability Operations Analyst - Commercial · Palantir",
+    "Site Reliability Operations Analyst - Legal · Palantir",
+    "Site Reliability Operations Analyst - Legal · Palantir",
+    "Senior Analyst, Sales Strategy & Operations - North America · Spotify"
+   ]
+  },
+  "priya-raman": {
+   "pool_size": 2576,
+   "employers_with_candidates": 24,
+   "by_employer": {
+    "Anduril Industries": 1607,
+    "Relativity Space": 250,
+    "Palantir": 143,
+    "Zipline": 140,
+    "DoorDash": 99,
+    "Formlabs": 78,
+    "Nuro": 73,
+    "Samsara": 56,
+    "Oscar Health": 26,
+    "Motive": 22,
+    "Instacart": 16,
+    "Flexport": 14,
+    "Faire": 10,
+    "Spotify": 9,
+    "Ginkgo Bioworks": 7,
+    "Misfits Market": 6,
+    "Komodo Health": 6,
+    "Thrive Market": 4,
+    "Flatiron Health": 2,
+    "Loadsmart": 2,
+    "Recursion": 2,
+    "Sweetgreen": 2,
+    "Glossier": 1,
+    "project44": 1
+   },
+   "top_titles": [
+    "Manufacturing Engineer, Process and Planning · Anduril Industries",
+    "Manufacturing Process Development Engineer, Intelligence Systems · Anduril Industries",
+    "Manufacturing Process Development Engineer, Intelligence Systems · Anduril Industries",
+    "Manufacturing Process Engineer, Maritime Heavy Metal · Anduril Industries",
+    "Manufacturing Process Engineer, Supply Chain Material Flow · Anduril Industries",
+    "Senior Manufacturing Process Development Engineer, Intelligence Systems · Anduril Industries",
+    "Senior Manufacturing Process Development Engineer, Intelligence Systems · Anduril Industries",
+    "Staff Manufacturing Process Engineer (Intel Systems - Arsenal) · Anduril Industries"
+   ]
+  },
+  "marcus-oyelaran": {
+   "pool_size": 10,
+   "employers_with_candidates": 4,
+   "by_employer": {
+    "Recursion": 4,
+    "Anduril Industries": 3,
+    "Flatiron Health": 2,
+    "Oscar Health": 1
+   },
+   "top_titles": [
+    "Metrology Specialist/CMM Programmer, Maritime Division · Anduril Industries",
+    "Senior CNC Programmer · Anduril Industries",
+    "Senior NC Programmer · Anduril Industries",
+    "Clinical Genomics Advanced Practice Provider · Flatiron Health",
+    "Lead Product Manager (Clinical Workflows) · Flatiron Health",
+    "Clinical Pharmacist Supervisor - Prior Authorization · Oscar Health",
+    "Executive Director, Clinical Development, Rare Disease · Recursion",
+    "Executive Director, Clinical Pharmacology/Pharmacometrics · Recursion"
+   ]
+  }
+ },
+ "totals": {
+  "fetched": 5813,
+  "outside_us": 673,
+  "us_or_unknown": 5140
+ }
+}

@@ -191,6 +191,8 @@ def _results(world: Any, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
                        fit_strength=d["brief"].get("fit_strength", "moderate"),
                        required_met=sum(1 for r in reqs if r.get("required") and r.get("status") == "met"),
                        required_total=sum(1 for r in reqs if r.get("required")),
+                       required_unconfirmed=[r["requirement"] for r in reqs
+                                             if r.get("required") and r.get("status") != "met"],
                        brief_file=f"briefs/{safe_name(pid)}.json", decided_at_event=seq_of.get((pid, "recommend_posting")))
         elif d["disposition"] == "skipped":
             row.update(reason=d["skip"]["reason"], decided_at_event=seq_of.get((pid, "skip_posting")))
@@ -228,6 +230,63 @@ def _counts(world: Any, events: list[dict[str, Any]], results: list[dict[str, An
             "skipped": sum(r["disposition"] == "skipped" for r in results)}
 
 
+def _stop_category(scout: Any, outcome: dict[str, Any], target: int) -> str:
+    """Why the search ended, in one of a few explicit categories (shown to the user)."""
+    if scout.status == "search_complete":
+        return "target_reached"
+    if scout.status == "search_finished":
+        reason = ((scout.result or {}).get("reason")) or "other"
+        if reason == "target_reached":
+            return "target_reached"
+        if outcome.get("remaining_candidates") == 0:
+            return "candidates_exhausted"
+        return {"no_relevant_candidates_remain": "model_judged_rest_irrelevant"}.get(reason, "model_finished")
+    return {"budget_exhausted": "budget_limit", "paid_disabled": "paid_execution_off", "max_steps": "step_limit",
+            "max_total_steps": "step_limit", "provider_error": "technical_failure", "usage_unknown": "technical_failure",
+            "budget_config_error": "technical_failure", "invalid_action": "invalid_actions",
+            "allowance_exhausted": "budget_limit"}.get(scout.stop_reason, scout.stop_reason or "stopped")
+
+
+def _coverage(world: Any, events: list[dict[str, Any]], results: list[dict[str, Any]], pool: Any,
+              board_status: list) -> list[dict[str, Any]]:
+    """Per employer: fetched, filtered, offered to the model, read, assessed, recommended (all different numbers)."""
+    status = {b.employer: b for b in board_status}
+    offered: dict[str, int] = {}
+    for b in pool.batches:
+        for pid in b["postings"]:
+            emp = world.sources.postings[pid].employer if pid in world.sources.postings else "?"
+            offered[emp] = offered.get(emp, 0) + 1
+    listed: dict[str, set] = {}
+    for e in events:
+        if e.get("kind") == "observation" and e.get("tool") == "search_postings" and e.get("ok"):
+            listed.setdefault(e["result"]["employer"], set()).update(r["posting_id"] for r in e["result"]["results"])
+    emp_of = lambda pid: (world.postings[pid].employer if pid in world.postings else None)  # noqa: E731
+    rows = []
+    for name, st in pool.stats.items():
+        b = status.get(name)
+        read = sum(1 for pid in world.read_postings if emp_of(pid) == name)
+        assessed = sum(1 for r in results if r.get("employer") == name)
+        rec = sum(1 for r in results if r.get("employer") == name and r["disposition"] == "recommended")
+        rows.append({"employer": name, "board_ok": bool(b and b.ok), "from_cache": bool(b and b.from_cache),
+                     "fetched_at": b.fetched_at if b else None, "error": b.error if b else None,
+                     "fetched": st["fetched"], "outside_us_excluded": st["outside_us"],
+                     "us_or_unknown": st["us_or_unknown"], "title_matches": st["title_match"],
+                     "offered_in_batches": offered.get(name, 0), "listed_by_search": len(listed.get(name, ())),
+                     "read_in_full": read, "assessed": assessed, "recommended": rec})
+    for name, b in status.items():
+        if name not in pool.stats:
+            rows.append({"employer": name, "board_ok": False, "from_cache": False, "fetched_at": None, "error": b.error,
+                         "fetched": 0, "outside_us_excluded": 0, "us_or_unknown": 0, "title_matches": 0,
+                         "offered_in_batches": 0, "listed_by_search": 0, "read_in_full": 0, "assessed": 0,
+                         "recommended": 0})
+    return sorted(rows, key=lambda r: (-r["recommended"], -r["assessed"], -r["title_matches"], r["employer"]))
+
+
+def _batches(pool: Any, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    seqs = [e["seq"] for e in events if e.get("kind") == "observation" and e.get("tool") == "next_candidates" and e.get("ok")]
+    return [{**b, "event": seqs[i] if i < len(seqs) else None} for i, b in enumerate(pool.batches)]
+
+
 def _timeline_trace(kind: str, *, run_id: str, provider_mode: str, candidate: Any, model: str, events: list[dict],
                     outcome: dict[str, Any], allowance: Allowance, budget: Budget | None, extra: dict[str, Any]) -> dict[str, Any]:
     trace = {
@@ -263,7 +322,8 @@ def run_discovery(candidate: Any, provider: ModelProvider, *, store: Any = None,
                   allowance: Allowance | None = None, on_event: Callable[[dict], None] | None = None,
                   budget: Budget | None = None, hooks: dict[str, Any] | None = None, us_only: bool = False,
                   scenario_extra: dict[str, Any] | None = None, run_id: str | None = None,
-                  context: dict[str, Any] | None = None) -> SearchResult:
+                  context: dict[str, Any] | None = None, pool: Any = None, board_status: list | None = None,
+                  pool_decided: set[str] | None = None) -> SearchResult:
     """Find up to ``max_results`` opportunities for this candidate. Never starts the Preparer or the judge.
 
     The live account workspace passes a ledger-backed ``budget`` (aiapply/ledger.py), memory ``hooks``
@@ -280,6 +340,16 @@ def run_discovery(candidate: Any, provider: ModelProvider, *, store: Any = None,
                 "as_of": as_of or datetime.now(timezone.utc).date().isoformat(),
                 "configured_employers": list(employers or FICTIONAL_EMPLOYERS), "max_results": max_results,
                 "us_only": us_only, **(scenario_extra or {})}
+    hooks = dict(hooks or {})
+    if pool is not None:
+        failed = {b.employer: b.error for b in board_status or [] if not b.ok}
+        hooks.update(pool=pool, pool_decided=set(pool_decided or ()), pool_errors=failed)
+        remaining = len(pool.remaining(set(pool_decided or ())))
+        scenario["pool_note"] = (f"Target: {max_results} recommendation(s). Candidate pool: {remaining} plausible U.S. "
+                                 f"posting(s) not yet assessed, from {sum(1 for b in board_status or [] if b.ok)} "
+                                 f"job board(s) read successfully"
+                                 + (f"; {len(failed)} board(s) unavailable: {', '.join(sorted(failed))}" if failed else "")
+                                 + ". Use next_candidates for ranked batches.")
     events = EventLog(on_event=on_event)
     tool_sets: dict[str, Any] = {}
     budget = budget if budget is not None else allowance.budget_for(DISCOVERY_SHARE_USD)
@@ -320,6 +390,18 @@ def run_discovery(candidate: Any, provider: ModelProvider, *, store: Any = None,
                "skipped": sum(r["disposition"] == "skipped" for r in results),
                "counts": _counts(world, events, results), "requests": budget.requests_sent,
                "preparer_requests": 0, "judge_requests": 0}
+    if pool is not None:
+        decided = set(world.dispositions) | set(pool_decided or ())
+        outcome["remaining_candidates"] = len(pool.remaining(decided))
+        outcome["coverage"] = _coverage(world, events, results, pool, board_status or [])
+        # Boards were fetched before the session (no Scout events), so fetched/filtered counts come from the pool.
+        outcome["counts"]["fetched_from_boards"] = sum(s["fetched"] for s in pool.stats.values())
+        outcome["counts"]["fetched_by_employer"] = {e: s["fetched"] for e, s in pool.stats.items()}
+        outcome["counts"]["excluded_outside_us"] = sum(s["outside_us"] for s in pool.stats.values())
+        outcome["counts"]["offered_in_batches"] = sum(len(b["postings"]) for b in pool.batches)
+        outcome["batches"] = _batches(pool, events)
+        outcome["board_status"] = [vars(b) for b in board_status or []]
+    outcome["stop_category"] = _stop_category(scout, outcome, max_results)
     _write_json(out_dir / "tool_sets.json", tool_sets)
     _write_json(out_dir / "results.json", {"run_id": run_id, "candidate_id": candidate.candidate_id,
                                            "profile_version": candidate.profile.version, "outcome": outcome,

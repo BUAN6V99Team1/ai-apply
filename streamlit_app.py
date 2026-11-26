@@ -36,6 +36,7 @@ from aiapply.evidence import REPO_ROOT
 from aiapply.ledger import ADDITIONAL_PREPARATION_CAP_USD, DISCOVERY_SHARE_USD, JOURNEY_CAP_USD
 from aiapply.live import PAGE_SIZE, ConfigProblem, Workspace, live_employers, runtime_problems, test_double_active
 from aiapply.sources.location import LABELS as ELIGIBILITY
+from aiapply.sources.pool import concise_location
 
 st.set_page_config(page_title="AI Apply", page_icon="📄", layout="wide")
 st.markdown(
@@ -307,25 +308,39 @@ def upload_panel() -> None:
                 st.rerun()
 
 
-def search_summary(data: dict) -> None:
-    s, c = data["search"], data.get("counts") or {}
-    if not s:
-        st.info(f"No search yet for {PROFILE['name']}. Click “Find jobs” to search the employers' job boards "
-                f"({', '.join(live_employers())}) for U.S. roles.")
-        return
-    o = data.get("outcome") or {}
-    if not c:  # a run from before the live workspace (migrated): its counts were never recorded
-        st.markdown(f"<span class='muted'>Last search {s['started_at'][:16].replace('T', ' ')} UTC (an earlier "
-                    f"{s.get('mode') or ''} run migrated from the pre-account workspace; fetched/assessed counts were not "
-                    f"recorded then) · {o.get('recommended', 0)} recommended</span>", unsafe_allow_html=True)
-        return
-    st.markdown(f"<span class='muted'>Last search {s['started_at'][:16].replace('T', ' ')} UTC · "
-                f"{c.get('fetched_from_boards', '?')} postings fetched from the boards · "
-                f"{c.get('excluded_outside_us', 0)} outside the U.S. excluded · {c.get('read_in_full', '?')} read in full "
-                f"· {c.get('assessed', '?')} assessed · {c.get('recommended', 0)} recommended · "
-                f"{c.get('needs_answer', 0)} question(s) · {c.get('skipped', 0)} skipped"
-                + (f" · stopped early: {o.get('stop_reason')}" if o.get("status") == "stopped" else "")
-                + "</span>", unsafe_allow_html=True)
+STOP_TEXT = {
+    "target_reached": "The target of {target} matches was reached.",
+    "candidates_exhausted": "No promising candidates remain in the configured boards.",
+    "model_judged_rest_irrelevant": "The Scout judged the remaining candidates not worth reading.",
+    "model_finished": "The Scout ended the search before the target.",
+    "budget_limit": "The search's spending limit was reached.",
+    "step_limit": "The search's step limit was reached.",
+    "technical_failure": "A technical failure stopped the search.",
+    "paid_execution_off": "Paid execution was switched off.",
+    "invalid_actions": "The search stopped after repeated invalid actions.",
+}
+
+
+def search_summary(data: dict) -> dict | None:
+    if not data["search"]:
+        st.info(f"No search yet for {PROFILE['name']}."
+                + ("" if PROBLEMS else " Find jobs searches the configured employers' job boards for U.S. roles."))
+        return None
+    ov = W.search_overview(ss.profile_id)
+    if not (data.get("counts") or {}):  # migrated pre-account run: counts were never recorded
+        st.markdown(f"<span class='muted'>Earlier search {data['search']['started_at'][:10]} (migrated; details were not "
+                    "recorded then).</span>", unsafe_allow_html=True)
+        return ov
+    stop = STOP_TEXT.get(ov.get("stop_category") or "", ov.get("stop_category") or "").format(target=ov["target"])
+    rem = ov.get("remaining_candidates")
+    st.markdown(f"**{ov['matches']} match{'es' if ov['matches'] != 1 else ''} found across {ov['employers']} "
+                f"employer{'s' if ov['employers'] != 1 else ''}.** <span class='muted'>{stop}"
+                + (f" {rem} promising candidate{'s' if rem != 1 else ''} not yet assessed." if rem else "")
+                + " Details: Scout tab.</span>", unsafe_allow_html=True)
+    if ov["can_continue"]:
+        st.button(f"Continue search (up to {money(ov['discovery_available_usd'])} left of this search's limit)",
+                  key="continue-search", on_click=lambda: ss.update(pending=("continue",)))
+    return ov
 
 
 def recommendations_table(recs: list[dict]) -> None:
@@ -335,7 +350,7 @@ def recommendations_table(recs: list[dict]) -> None:
     start = ss.page_no * PAGE_SIZE
     page = recs[start:start + PAGE_SIZE]
     st.markdown(f"**Recommended jobs** · showing {start + 1 if n else 0}–{start + len(page)} of {n} assessed matches")
-    with st.container(height=520, border=True):
+    with st.container(height=470, border=True):
         hdr = st.columns(TABLE_COLS)
         for col, label in zip(hdr, ["Title", "Employer", "Location", "Why it fits", "Posting", "Preview", "Select",
                                     "Dismiss"]):
@@ -343,15 +358,18 @@ def recommendations_table(recs: list[dict]) -> None:
         for r in page:
             pid = r["posting_id"]
             cols = st.columns(TABLE_COLS)
-            cols[0].markdown(f"<div class='cell'>{r['title']}<br><span class='muted'>fit: {r.get('fit_strength', '–')}"
-                             "</span></div>", unsafe_allow_html=True)
+            cols[0].markdown(f"<div class='cell'>{r['title']}</div>", unsafe_allow_html=True)
             cols[1].markdown(f"<div class='cell'>{r['employer']}</div>", unsafe_allow_html=True)
             el = r.get("us_location_eligibility")
-            cols[2].markdown(f"<div class='cell'>{r.get('location') or '–'}"
-                             + (f"<br>{tag(ELIGIBILITY.get(el, el), 'warn' if el == 'unknown' else 'det')}" if el else "")
+            loc, _n = concise_location(r.get("location"))
+            cols[2].markdown(f"<div class='cell'>{loc}"
+                             + (f"<br>{tag('U.S. eligibility unknown', 'warn')}" if el == "unknown" else "")
                              + "</div>", unsafe_allow_html=True)
-            cols[3].markdown(f"<div class='cell'>{r.get('fit_reason', '')}"
-                             + (f"<br><span class='muted'>Gap: {r['material_gap']}</span>" if r.get("material_gap") else "")
+            reason = r.get("fit_reason", "")
+            reason = reason if len(reason) <= 130 else reason[:127].rsplit(" ", 1)[0] + "…"
+            unconfirmed = r.get("required_unconfirmed") or []
+            cols[3].markdown(f"<div class='cell'>{reason}"
+                             + (f"<br>{tag('Check: ' + unconfirmed[0][:60], 'warn')}" if unconfirmed else "")
                              + "</div>", unsafe_allow_html=True)
             if r.get("posting_url"):
                 cols[4].link_button("Open ↗", r["posting_url"])
@@ -388,8 +406,20 @@ def posting_preview(data: dict) -> None:
         a.markdown(f"#### {snap.get('title')} · {snap.get('employer')}")
         b.button("Close preview", key="pv-close", on_click=lambda: ss.update(preview=None))
         src = snap.get("source") or {}
-        meta = [snap.get("location") or "", ELIGIBILITY.get(snap.get("us_location_eligibility"), "")]
-        st.markdown(" · ".join(x for x in meta if x) + f"  \n<span class='muted'>Posting text as read by the Scout"
+        locs = [x.strip() for x in (snap.get("location") or "").replace("|", ";").split(";") if x.strip()]
+        st.markdown(f"**Location{'s' if len(locs) > 1 else ''}:** " + ("; ".join(locs) or "not stated")
+                    + f" · {ELIGIBILITY.get(snap.get('us_location_eligibility') or row.get('us_location_eligibility'), '')}")
+        if row.get("disposition") == "recommended":
+            st.markdown(f"**Why it fits ({row.get('fit_strength', '–')}):** {row.get('fit_reason', '')}"
+                        + (f"  \n**Material gap:** {row['material_gap']}" if row.get("material_gap") else ""))
+            brief = W.brief(ss.profile_id, row)
+            if brief and brief.get("requirements"):
+                with st.expander("The Scout's requirement assessment"):
+                    st.table([{"Requirement": q["requirement"], "Required": "yes" if q.get("required") else "preferred",
+                               "Status": q["status"].replace("_", " "),
+                               "Evidence": ", ".join(x.split(":")[-1] for x in q.get("evidence_refs") or []) or "—"}
+                              for q in brief["requirements"]])
+        st.markdown(f"<span class='muted'>Posting text as read by the Scout"
                     f"{' at ' + src['retrieved_at'] if src.get('retrieved_at') else ''} "
                     f"({src.get('retrieval', snap.get('source_label', 'saved posting'))}).</span>", unsafe_allow_html=True)
         l1, l2, _ = st.columns([1, 1, 3])
@@ -426,11 +456,15 @@ def handle_pending() -> None:
             ss.sel = ss.preview = None
             ss.page_no = 0
             ss.view_run = None
-            c = r["counts"] or {}
             kind = "success" if r["status"] != "stopped" else "warning"
-            ss.msg = (kind, f"Search {'finished' if kind == 'success' else 'stopped early (' + r['stop_reason'] + ': ' + r['detail'] + '); results so far are kept'}"
-                            f": {c.get('recommended', 0)} recommended of {c.get('assessed', 0)} assessed "
-                            f"({c.get('fetched_from_boards', 0)} fetched). Its decisions are available in the Scout tab.")
+            ss.msg = (kind, ("Search finished." if kind == "success" else "Search stopped early; results so far are kept.")
+                      + " Its decisions are available in the Scout tab.")
+    elif p[0] == "continue":
+        r = run_with_progress(f"Continuing the search for {PROFILE['name']}",
+                              lambda cb: W.continue_search(ss.profile_id, on_event=cb))
+        if r:
+            ss.msg = ("warning", r["detail"]) if r.get("status") == "refused" else \
+                ("success", "Search continued from candidates not yet assessed; earlier results are kept.")
     elif p[0] == "prepare":
         r = run_with_progress("Preparing the application", lambda cb: W.prepare(ss.profile_id, p[1], p[2], on_event=cb))
         report_preparation(r)
@@ -651,8 +685,8 @@ def page_jobs() -> None:
         if recs:
             recommendations_table(recs)
         else:
-            st.info("No recommendations remain in this search (prepared, dismissed, or waiting for an answer). "
-                    "Run a further search explicitly with “Find jobs” above; nothing runs in the background.")
+            st.info("No recommendations remain in this search (prepared, dismissed, or waiting for an answer)."
+                    + ("" if PROBLEMS else " A further search runs only when you start it; nothing runs in the background."))
         posting_preview(data)
         prepare_panel(data, recs)
         needs_answer_section(data)
@@ -706,7 +740,9 @@ def run_context() -> dict | None:
             if base.resolve() in p.parents and p.is_file() and p.suffix in (".pdf", ".json", ".md"):
                 return W.document(ss.profile_id, p)
         return None
-    return {"run": run, "events": events, "decisions": ds, "brief": brief, "posting_id": posting, "profile": cand.profile,
+    run_trace = json.loads((d / "trace.json").read_text(encoding="utf-8")) if (d / "trace.json").exists() else trace
+    return {"outcome": (run_trace.get("outcome") if run["kind"] != "preparation" else trace.get("outcome")) or {},
+            "run": run, "events": events, "decisions": ds, "brief": brief, "posting_id": posting, "profile": cand.profile,
             "role_focus": cand.role_focus, "resolve": resolve, "key": run["run_id"],
             "mode": "LIVE" if run.get("mode") == "live" else "TEST DOUBLE"}
 
@@ -856,10 +892,42 @@ def availability_block(ctx: dict, brief: dict) -> None:
         st.caption(e.get("corroboration", ""))
 
 
+def coverage_section(ctx: dict) -> None:
+    o = ctx.get("outcome") or {}
+    c = o.get("counts") or {}
+    if not c:
+        return
+    stop = STOP_TEXT.get(o.get("stop_category") or "", o.get("stop_category") or o.get("stop_reason") or "")
+    with st.expander("Search coverage and stop reason", expanded=not ctx["posting_id"]):
+        st.markdown(f"**Stop reason:** {stop.format(target=W.search_target())} "
+                    f"<span class='muted'>(recorded: {o.get('status')}, {o.get('stop_reason')}; {o.get('detail', '')[:160]})</span>",
+                    unsafe_allow_html=True)
+        st.markdown(f"Fetched listings: **{c.get('fetched_from_boards', 0)}** (no model involved) · outside the U.S. excluded: "
+                    f"{c.get('excluded_outside_us', 0)} · read in full by the Scout: {c.get('read_in_full', 0)} · "
+                    f"assessed by the Scout: **{c.get('assessed', 0)}** · recommended: **{c.get('recommended', 0)}** · "
+                    f"questions: {c.get('needs_answer', 0)} · skipped: {c.get('skipped', 0)}"
+                    + (f" · promising candidates not yet assessed: {o['remaining_candidates']}"
+                       if o.get("remaining_candidates") is not None else ""))
+        if o.get("coverage"):
+            st.table([{"Employer": r["employer"], "Board": ("cached " if r["from_cache"] else "") + ("ok" if r["board_ok"]
+                                                                                                  else f"failed: {r['error']}"),
+                           "Fetched": r["fetched"], "Outside U.S.": r["outside_us_excluded"],
+                           "U.S./unknown": r["us_or_unknown"], "Title matches": r["title_matches"],
+                           "Offered to Scout": r["offered_in_batches"] + r["listed_by_search"],
+                           "Read": r["read_in_full"], "Assessed": r["assessed"], "Recommended": r["recommended"]}
+                      for r in o["coverage"]])
+            st.caption("Fetched and title matches come from the job boards and a local ranking (no model). Offered, "
+                       "read, assessed, and recommended are what the Scout actually received and decided.")
+        for b in o.get("batches") or []:
+            st.markdown(f"<span class='muted'>Batch {b['batch']} (event #{b.get('event')}): {len(b['postings'])} "
+                        f"candidates from {', '.join(b['employers'])}</span>", unsafe_allow_html=True)
+
+
 def page_scout() -> None:
     ctx = run_context()
     if not run_banner(ctx):
         return
+    coverage_section(ctx)
     ds = [d for d in ctx["decisions"] if d.agent == "scout"]
     brief = ctx["brief"]
     if brief:

@@ -37,6 +37,12 @@ class SourceRegistry:
         self.fetches: dict[str, BoardFetch] = {}
         self.postings: dict[str, SourcePosting] = {}
 
+    def preload(self, employer: str, fetch: BoardFetch) -> None:
+        """Install a listing fetched (or read from the cache) ahead of the Scout's session."""
+        self.fetches[employer] = fetch
+        for p in fetch.postings:
+            self.postings[p.identity] = p
+
     def has(self, employer: str) -> bool:
         return employer in self.by_name
 

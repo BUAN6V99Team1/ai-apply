@@ -34,6 +34,7 @@ class AppBase(unittest.TestCase):
         p.start()
         self.addCleanup(p.stop)
         app = AppStore(self.root)
+        app.set_setting("search_target", 30)  # the 23-match pagination fixture
         app.add_account("alice", PW, "Alice")
         app.add_account("bob", PW, "Bob")
         live_fixture.CALLS.clear()
@@ -90,8 +91,8 @@ class TestJourney(AppBase):
         self.assertEqual(self.errors(at), [])
         text = self.md(at)
         self.assertIn("showing 1–10 of 23 assessed matches", text)
-        self.assertIn("30 postings fetched", text)
-        self.assertIn("3 outside the U.S. excluded", text)
+        self.assertIn("23 matches found across 2 employers.", text)  # concise outcome on Jobs
+        self.assertNotIn("postings fetched", text)  # detailed counts live in the Scout tab
         self.assertIn("Page 1 of 3", text)
         at.button(key="pg-next").click().run()
         self.assertIn("showing 11–20 of 23", self.md(at))
@@ -125,6 +126,13 @@ class TestJourney(AppBase):
             self.assertEqual(self.errors(at), [], page)
         at.radio(key="page").set_value("Judge").run()
         self.assertIn("Decision · Input · Comparison", self.md(at))
+        at.radio(key="page").set_value("History & Memory").run()
+        opener = next(b for b in at.button if b.key and b.key.startswith("h-open-search"))
+        opener.click().run()  # the search run: the Scout tab opens with its coverage expanded
+        text = self.md(at)
+        self.assertIn("Fetched listings: **30**", text)
+        self.assertIn("assessed by the Scout: **27**", text)
+        self.assertGreaterEqual(len(at.table), 1)  # the per-employer coverage table
 
     def test_dismiss_restore_delete_confirmation_and_saved_run_view(self):
         at = self.find_jobs(self.sign_in())

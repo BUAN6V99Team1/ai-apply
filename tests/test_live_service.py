@@ -38,6 +38,7 @@ class Base(unittest.TestCase):
         self.root = Path(tempfile.mkdtemp(prefix="aiapply-live-"))
         self.addCleanup(shutil.rmtree, self.root, True)
         self.app = AppStore(self.root)
+        self.app.set_setting("search_target", 30)  # the 23-match pagination fixture predates the target of 10
         self.app.add_account("alice", PW, "Alice")
         self.app.add_account("bob", PW, "Bob")
         self.w = self.login("alice")

@@ -35,7 +35,9 @@ from aiapply.memory import MemoryStore
 from aiapply.scout.agent import DEFAULT_MODEL, new_run_id
 
 MAX_REVIEWS = 3
-MAX_RECOMMENDATIONS = 30
+MAX_RECOMMENDATIONS = 30  # hard cap on one session's recommendations
+DEFAULT_SEARCH_TARGET = 10  # the Scout's target per search (operator setting "search_target")
+CONTINUE_MIN_USD = 0.01  # below this remaining discovery balance, "Continue search" is not offered
 DISCOVERY_MAX_STEPS = 70  # bounded in practice by the $0.25 discovery share
 REASSESS_MAX_STEPS = 8
 PAGE_SIZE = 10
@@ -212,18 +214,39 @@ class Workspace:
             if e.get("kind") == "memory_retrieval" and e.get("memory_ids"):
                 mem.record_use(e["memory_ids"], run_id, e.get("agent"), e.get("seq"), e.get("supplied"))
 
+    def search_target(self) -> int:
+        return max(1, min(MAX_RECOMMENDATIONS, int(self.app.setting("search_target", DEFAULT_SEARCH_TARGET))))
+
     def find_jobs(self, profile_id: str, on_event: Callable | None = None, *, employers: list[str] | None = None,
                   focus: dict[str, Any] | None = None, journey_cap: float = JOURNEY_CAP_USD,
-                  discovery_cap: float = DISCOVERY_SHARE_USD, max_recommendations: int = MAX_RECOMMENDATIONS
-                  ) -> dict[str, Any]:
-        """Run the Scout over the configured job boards. Opens a new $0.50 journey (or, with ``focus``, reassesses
-        one paused job inside its search's journey)."""
+                  discovery_cap: float = DISCOVERY_SHARE_USD, max_recommendations: int | None = None,
+                  refresh_listings: bool = False) -> dict[str, Any]:
+        """Run the Scout over the configured job boards. Opens a new $0.50 journey. With ``focus``: a reassessment of
+        one paused job, or (``focus["continuation"]``) a continuation of the same search inside its journey.
+
+        Every board is fetched first (cached, concurrent, no model call) and ranked locally into a candidate pool;
+        if no board can be read, nothing is charged and the reason is reported."""
+        from aiapply.sources.pool import CandidatePool, prefetch
         from aiapply.workspace import run_discovery
         space = self._space()
         cand = space.candidate(profile_id)
         problems = runtime_problems(self.app)
         if problems:
             raise ConfigProblem(" ".join(problems))
+        continuation = bool(focus and focus.get("continuation"))
+        target = (focus["target"] if continuation else None) or max_recommendations or self.search_target()
+        employers = employers or (focus["employers"] if focus and not continuation else live_employers())
+        sources, _client = make_sources(employers)
+        employers = [e for e in employers if sources.has(e)] or list(sources.by_name)
+        pool = board_status = None
+        if not focus or continuation:
+            board_status = prefetch(sources, self.app.root / "cache" / "boards", employers=employers,
+                                    refresh=refresh_listings)
+            if not any(b.ok for b in board_status):
+                raise ConfigProblem("No job board could be read right now, so nothing was searched or charged: "
+                                    + "; ".join(f"{b.employer}: {b.error}" for b in board_status[:4]))
+            pool = CandidatePool.build(sources, cand.profile, cand.role_focus,
+                                       exclude=set(focus.get("decided", ())) if continuation else set())
         run_id = new_run_id("search")
         acct = space.account
         if focus is None:
@@ -231,34 +254,89 @@ class Workspace:
                                            search_run_id=run_id)
         else:
             jid = focus["journey_id"]
-        employers = employers or (focus["employers"] if focus else live_employers())
-        provider = make_provider("discovery", {"profile_id": profile_id, "focus": focus, "run_id": run_id})
+        provider = make_provider("discovery", {"profile_id": profile_id, "focus": focus, "run_id": run_id, "pool": pool})
         budget = make_budget(self.ledger, account_id=acct.account_id, journey_id=jid, run_id=run_id, phase="discovery",
                              phase_cap=discovery_cap, mode=provider.mode, model=DEFAULT_MODEL)
         if budget is None:
             raise ConfigProblem("No balance is available for a search: "
                                 + json.dumps(self.ledger.available(acct.account_id, jid, "discovery", discovery_cap)))
-        sources, _client = make_sources(employers)
-        employers = [e for e in employers if sources.has(e)] or list(sources.by_name)
         extra = {}
-        if focus:
+        if focus and not continuation:
             extra = {"focus_postings": [focus["posting_id"]], "opening_note": focus["note"]}
+        elif continuation:
+            extra = {"opening_note": focus["note"]}
+        kind = "continuation" if continuation else ("reassessment" if focus else "search")
         res = run_discovery(cand, provider, store=space.store(profile_id), sources=sources, employers=employers,
-                            out_root=space.runs_root, max_results=1 if focus else max_recommendations,
-                            max_steps=REASSESS_MAX_STEPS if focus else DISCOVERY_MAX_STEPS, on_event=on_event,
-                            budget=budget, hooks=self._hooks(space, cand, "scout", run_id), us_only=True,
-                            scenario_extra=extra, run_id=run_id,
-                            context={"account_journey": jid, "provider_mode": provider.mode,
+                            out_root=space.runs_root, max_results=1 if focus and not continuation else target,
+                            max_steps=REASSESS_MAX_STEPS if focus and not continuation else DISCOVERY_MAX_STEPS,
+                            on_event=on_event, budget=budget, hooks=self._hooks(space, cand, "scout", run_id), us_only=True,
+                            scenario_extra=extra, run_id=run_id, pool=pool, board_status=board_status,
+                            pool_decided=set(focus.get("decided", ())) if continuation else None,
+                            context={"account_journey": jid, "provider_mode": provider.mode, "run_kind": kind,
                                      "reassessment_of": focus.get("search_run_id") if focus else None})
         self._record_memory_uses(space, run_id, res.trace["timeline"])
-        space.record_run(run_id, profile_id, "reassessment" if focus else "search", status=res.status, dir=res.out_dir,
+        space.record_run(run_id, profile_id, kind, status=res.status, dir=res.out_dir,
                          detail=res.detail or res.stop_reason, journey_id=jid, mode=provider.mode,
                          search_run_id=focus.get("search_run_id") if focus else None,
-                         profile_version=cand.profile.version, posting_id=focus.get("posting_id") if focus else None,
+                         profile_version=cand.profile.version,
+                         posting_id=focus.get("posting_id") if focus and not continuation else None,
                          title=focus.get("title") if focus else None, employer=focus.get("employer") if focus else None)
+        o = res.trace["outcome"]
         return {"run_id": run_id, "status": res.status, "stop_reason": res.stop_reason, "detail": res.detail,
-                "counts": res.trace["outcome"].get("counts"), "journey_id": jid,
+                "counts": o.get("counts"), "journey_id": jid, "stop_category": o.get("stop_category"),
+                "remaining_candidates": o.get("remaining_candidates"), "target": target,
                 "spent": self.ledger.journey_summary(jid), "mode": provider.mode}
+
+    # --- continuing a search ----------------------------------------------------------------------------
+
+    def search_overview(self, profile_id: str) -> dict[str, Any] | None:
+        """The current search's outcome for the Jobs page (no model call): matches, employers, stop reason, and
+        whether an explicit "Continue search" is possible."""
+        space = self._space()
+        data = self.rows(profile_id)
+        base = data["search"]
+        if base is None:
+            return None
+        chain = [base] + sorted((r for r in space.runs(profile_id, kind="continuation") if r["search_run_id"] == base["run_id"]),
+                                key=lambda r: r["started_at"])
+        last = chain[-1]
+        d = space.run_dir(last)
+        outcome = json.loads((d / "results.json").read_text(encoding="utf-8"))["outcome"] if d else {}
+        recs = [r for r in data["rows"] if r["disposition"] == "recommended"]
+        target = self.search_target()
+        journey = self.ledger.search_journey(space.account.account_id, base["run_id"])
+        avail = 0.0
+        if journey is not None:
+            avail = self.ledger.available(space.account.account_id, journey["journey_id"], "discovery",
+                                          DISCOVERY_SHARE_USD)["available"]
+        remaining = outcome.get("remaining_candidates")
+        can = (remaining or 0) > 0 and len(recs) < target and avail >= CONTINUE_MIN_USD and \
+            outcome.get("stop_category") not in ("target_reached", "paid_execution_off") and not runtime_problems(self.app)
+        return {"search": base, "runs": [r["run_id"] for r in chain], "matches": len(recs),
+                "employers": len({r["employer"] for r in recs}), "target": target, "assessed": len(data["rows"]),
+                "stop_category": outcome.get("stop_category"), "remaining_candidates": remaining,
+                "discovery_available_usd": avail, "can_continue": can, "outcome": outcome,
+                "coverage": outcome.get("coverage"), "batches": outcome.get("batches")}
+
+    def continue_search(self, profile_id: str, on_event: Callable | None = None) -> dict[str, Any]:
+        """Explicit, paid: the Scout continues the same search from candidates not yet assessed, inside the same
+        journey (the $0.25 search share and $0.50 journey keep counting; nothing is reset)."""
+        space = self._space()
+        ov = self.search_overview(profile_id)
+        if ov is None:
+            return {"status": "refused", "detail": "no search to continue"}
+        if not ov["can_continue"]:
+            return {"status": "refused", "detail": "this search cannot be continued (target reached, no candidates "
+                                                   "left, or no search balance left)"}
+        data = self.rows(profile_id)
+        journey = self.ledger.search_journey(space.account.account_id, ov["search"]["run_id"])
+        target = ov["target"] - ov["matches"]
+        note = (f"CONTINUED SEARCH. This is a workflow event; you did not choose it. This search already has "
+                f"{ov['matches']} recommendation(s) and {ov['assessed']} assessed posting(s); they are kept and will "
+                f"not be offered again. Target for this session: {target} more recommendation(s).")
+        return self.find_jobs(profile_id, on_event, focus={
+            "continuation": True, "journey_id": journey["journey_id"], "search_run_id": ov["search"]["run_id"],
+            "decided": [r["posting_id"] for r in data["rows"]], "target": target, "note": note})
 
     # --- the Jobs view ------------------------------------------------------------------------------
 
@@ -274,13 +352,18 @@ class Workspace:
             return {"search": None, "rows": [], "counts": None}
         results = json.loads((space.run_dir(base) / "results.json").read_text(encoding="utf-8"))
         rows: dict[str, Row] = {r["posting_id"]: Row(r, space.run_dir(base), base["run_id"]) for r in results["results"]}
-        for re_run in sorted((r for r in space.runs(profile_id, kind="reassessment") if r["search_run_id"] == base["run_id"]),
-                             key=lambda r: r["started_at"]):
+        later = [r for k in ("reassessment", "continuation") for r in space.runs(profile_id, kind=k)
+                 if r["search_run_id"] == base["run_id"]]
+        for re_run in sorted(later, key=lambda r: (r["started_at"], r["run_id"])):
             d = space.run_dir(re_run)
             if d is None or not (d / "results.json").exists():
                 continue
             for r in json.loads((d / "results.json").read_text(encoding="utf-8"))["results"]:
-                rows[r["posting_id"]] = Row({**r, "reassessed_in": re_run["run_id"]}, d, re_run["run_id"])
+                prev = rows.get(r["posting_id"])
+                rows[r["posting_id"]] = Row({**r, ("reassessed_in" if re_run["kind"] == "reassessment" else "found_in"):
+                                             re_run["run_id"]}, d, re_run["run_id"])
+                if prev is not None and re_run["kind"] == "continuation":
+                    rows[r["posting_id"]] = prev  # a continuation never re-decides an assessed posting
         store, mem = space.store(profile_id), MemoryStore(space)
         dismissed = {d["posting_id"] for d in space.dismissed(profile_id)}
         out = []
@@ -329,6 +412,15 @@ class Workspace:
             except Exception:
                 return None
         return None
+
+    def brief(self, profile_id: str, row: dict[str, Any]) -> dict[str, Any] | None:
+        """The Scout's saved brief for a recommended row (requirements and evidence). No model call."""
+        space = self._space()
+        d = Path(row.get("search_dir") or "")
+        if not row.get("brief_file") or not space.contains(d) or (space.runs_root / profile_id).resolve() not in d.resolve().parents:
+            return None
+        p = d / row["brief_file"]
+        return json.loads(p.read_text(encoding="utf-8")).get("brief") if p.exists() else None
 
     def dismiss(self, profile_id: str, row: dict[str, Any]) -> None:
         self._space().dismiss(profile_id, row["posting_id"], row.get("row_run_id"), row.get("title") or "",

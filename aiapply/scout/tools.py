@@ -96,7 +96,8 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "including whether each posting already has a recorded disposition from an earlier session. At most 25 results "
         "are returned; use keywords to narrow a large board.",
         {"employer": {"type": "string", "description": "Employer name exactly as listed by list_employers."},
-         "keywords": {"type": "string", "description": "Space-separated words; a posting matches if its title contains any of them (case-insensitive). Empty string for all."}},
+         "keywords": {"type": "string", "description": "Space-separated words; a posting matches if its title contains any of them (case-insensitive). Empty string for all."},
+         "page": {"type": "integer", "description": "1 for the first 25 results, 2 for the next 25, and so on."}},
     ),
     _fn("read_posting", "Read the full text of one saved posting.", {"posting_id": {"type": "string"}}),
     _fn(
@@ -168,12 +169,25 @@ DISCOVERY_TOOL_DEFINITIONS: list[dict[str, Any]] = _OBSERVATION_DEFINITIONS + [
         },
     ),
     _fn(
+        "next_candidates",
+        "Return the next batch of plausible U.S. postings from all configured employers, ranked by how well their titles "
+        "match the candidate's own terms (a cheap local ranking, not an assessment). Each item is a short summary; use "
+        "read_posting for the full text. Also reports how many candidates remain and progress toward the target.",
+        {},
+    ),
+    _fn(
         "finish_search",
         "TERMINAL. End the search. Recommendations, skips, and questions already recorded are kept.",
-        {"summary": {"type": "string", "description": "One or two sentences on what was searched and found."}},
+        {"summary": {"type": "string", "description": "One or two sentences on what was searched and found."},
+         "reason": {"type": "string", "enum": ["target_reached", "no_relevant_candidates_remain", "other"],
+                    "description": "target_reached only when the recommendation target is met; no_relevant_candidates_remain "
+                                   "when the remaining candidates are not worth reading; other otherwise (explain in summary)."}},
     ),
 ]
 DISCOVERY_TOOL_NAMES = tuple(t["name"] for t in DISCOVERY_TOOL_DEFINITIONS)
+# Sessions without a prefetched pool (the offline sample plans and older scenarios) are offered the same tools
+# minus next_candidates, so their recorded tool sets are unchanged in meaning.
+POOLLESS_DISCOVERY_TOOL_DEFINITIONS = [t for t in DISCOVERY_TOOL_DEFINITIONS if t["name"] != "next_candidates"]
 
 
 @dataclass
@@ -213,6 +227,9 @@ class ScoutWorld:
     profile_memory: Any = None  # callable() -> profile-scope answers (apply across jobs)
     ask_hook: Any = None  # callable(posting_id, question, requirement, posting) -> (record | None, refusal)
     focus: set[str] = field(default_factory=set)  # postings this session may decide again (resumed after an answer)
+    pool: Any = None  # aiapply.sources.pool.CandidatePool: every configured board, prefetched and locally ranked
+    pool_decided: set[str] = field(default_factory=set)  # assessed in earlier sessions of this search (continuation)
+    pool_errors: dict[str, str] = field(default_factory=dict)  # boards that could not be fetched this time
 
     def _emit(self, event: dict[str, Any]) -> None:
         if self.emit is not None:
@@ -270,6 +287,15 @@ class ScoutWorld:
     # --- observation tools ---------------------------------------------------
 
     def _tool_list_employers(self) -> ToolResult:
+        if self.pool is not None:
+            rows = [{"name": e, "fetched": s["fetched"], "outside_us_excluded": s["outside_us"],
+                     "us_or_unknown_location": s["us_or_unknown"], "title_matches_candidate_terms": s["title_match"],
+                     **({"board_unavailable": self.pool_errors[e]} if e in self.pool_errors else {})}
+                    for e, s in self.pool.stats.items()]
+            return ToolResult(True, {"employers": rows, "candidate_pool": len(self.pool.candidates),
+                                     "remaining_unoffered": len(self._remaining()),
+                                     "note": "next_candidates returns ranked batches from all employers; search_postings "
+                                             "searches one employer by title keywords."})
         out = []
         for e in self.employers:
             if self.sources is not None and self.sources.has(e):
@@ -279,7 +305,30 @@ class ScoutWorld:
                             "saved_postings": sum(p.employer == e for p in self.postings.values())})
         return ToolResult(True, {"employers": out})
 
-    def _tool_search_postings(self, employer: str, keywords: str = "") -> ToolResult:
+    def _remaining(self) -> list:
+        decided = set(self.dispositions) | self.pool_decided
+        return self.pool.remaining(decided) if self.pool is not None else []
+
+    def _tool_next_candidates(self) -> ToolResult:
+        if self.pool is None:
+            return _error("next_candidates is not available in this session; use search_postings")
+        from aiapply.sources.adapters import to_posting
+        batch = self.pool.next_batch(decided=set(self.dispositions) | self.pool_decided)
+        for c in batch:
+            sp = self.sources.postings.get(c.identity)
+            if sp is not None and c.identity not in self.postings:
+                self.postings[c.identity] = to_posting(sp)
+        n = len(self.pool.batches) + 1
+        self.pool.batches.append({"batch": n, "postings": [c.identity for c in batch],
+                                  "employers": sorted({c.employer for c in batch})})
+        rec = self._recommended_count()
+        return ToolResult(True, {"batch": n, "candidates": [c.summary() for c in batch],
+                                 "remaining_after_this_batch": len(self._remaining()),
+                                 "recommended_so_far": rec, "target": self.max_results,
+                                 "note": "Summaries only. Read a posting in full before recording its disposition."
+                                 + ("" if batch else " No candidates remain in the pool.")})
+
+    def _tool_search_postings(self, employer: str, keywords: str = "", page: int = 1) -> ToolResult:
         match = next((e for e in self.employers if e.casefold() == employer.strip().casefold()), None)
         if match is None:
             return _error(f"{employer!r} is not a configured employer; configured: {self.employers}")
@@ -297,7 +346,7 @@ class ScoutWorld:
             for sp in fetch.postings:
                 self.postings[sp.identity] = to_posting(sp)
             board_note = {"source": fetch.provider, "board": fetch.board, "board_posting_count": len(fetch.postings)}
-        if self.store is not None:
+        if self.store is not None and self.pool is None:
             seen = [p for p in self.postings.values() if p.employer == match]
             renamed = {}
             for p in seen:
@@ -319,8 +368,17 @@ class ScoutWorld:
                 else:
                     kept.append(p)
             candidates = kept
+        if self.pool is not None:
+            from aiapply.sources.pool import profile_terms, score_title
+            terms = profile_terms(self.profile, getattr(self, "role_focus", "") or "")
+            candidates.sort(key=lambda p: (-score_title(p.title, terms)[0], p.title, p.posting_id))
+        page = max(1, int(page or 1))
+        shown = candidates[(page - 1) * 25: page * 25]
+        if self.store is not None and self.pool is not None:
+            for p in shown:
+                self.store.upsert_seen(p.posting_id, self._meta(p.posting_id), self.run_id)
         results = []
-        for p in candidates[:25]:
+        for p in shown:
             prior = self.prior_entries(p.posting_id)
             row = {"posting_id": p.posting_id, "title": p.title, "location": p.location,
                    "posted_date": p.posted_date, "previously_reviewed": bool(prior)}
@@ -330,8 +388,9 @@ class ScoutWorld:
                 row["last_disposition"] = prior[-1].get("action")
             results.append(row)
         new = sum(not r["previously_reviewed"] for r in results)
-        out = {"employer": match, **board_note, "keywords": keywords, "results": results,
-               "result_count": len(results), "matching_count": len(candidates), "not_previously_reviewed_count": new}
+        out = {"employer": match, **board_note, "keywords": keywords, "results": results, "page": page,
+               "result_count": len(results), "matching_count": len(candidates), "not_previously_reviewed_count": new,
+               "more_results": len(candidates) > page * 25}
         if self.us_only:
             out["excluded_outside_us"] = excluded
             out["note"] = ("U.S. roles only: postings whose location is clearly outside the U.S. are excluded; "
@@ -630,11 +689,21 @@ class ScoutWorld:
         return ToolResult(True, {"accepted": True, "recorded": "needs_answer", "question": record,
                                  "effect": "this posting cannot be prepared until the candidate answers"})
 
-    def _tool_finish_search(self, summary: str) -> ToolResult:
+    def _tool_finish_search(self, summary: str, reason: str = "other") -> ToolResult:
         counts: dict[str, int] = {}
         for d in self.dispositions.values():
             counts[d["disposition"]] = counts.get(d["disposition"], 0) + 1
-        return ToolResult(True, {"accepted": True, "search": {"summary": summary, "counts": counts}},
+        rec = self._recommended_count()
+        if reason not in ("target_reached", "no_relevant_candidates_remain", "other"):
+            return _rejected_action("finish_search", ["reason must be target_reached, no_relevant_candidates_remain, or other"])
+        if reason == "target_reached" and rec < self.max_results:
+            return _rejected_action("finish_search", [f"target_reached needs {self.max_results} recommendations; this "
+                                                      f"search has {rec}. {len(self._remaining())} candidate(s) have not "
+                                                      "been offered yet (next_candidates)."])
+        remaining = len(self._remaining()) if self.pool is not None else None
+        return ToolResult(True, {"accepted": True, "search": {"summary": summary, "counts": counts, "reason": reason,
+                                                              "recommended": rec, "target": self.max_results,
+                                                              "remaining_unoffered_candidates": remaining}},
                           terminal="search_finished")
 
 
