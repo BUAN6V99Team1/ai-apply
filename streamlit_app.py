@@ -37,7 +37,7 @@ st.set_page_config(page_title="AI Apply", page_icon="📄", layout="wide")
 st.markdown(
     """<style>
     html, body, [class*="css"] { font-size: 16px; }
-    .block-container { max-width: 1280px; padding-top: 1.0rem; }
+    .block-container { max-width: 1280px; padding-top: 3.2rem; }
     .tag { display:inline-block; padding:1px 9px; border-radius:6px; font-weight:600; font-size:0.82rem; }
     .live { background:#e3f4e8; color:#145a2a; } .scripted { background:#fdf0dc; color:#7a4b00; }
     .det { background:#e8eef7; color:#1f3d66; } .warn { background:#fde8e8; color:#8a1c1c; }
@@ -49,6 +49,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+TABLE_COLS = [2.4, 1.7, 1.8, 3.9, 1.5, 1.6, 1.6, 1.6]  # wide enough that the row buttons are not truncated
 PAGES = ["Jobs", "Scout", "Preparer", "Judge", "History & Memory", "Evaluation", "Deployment"]
 ss = st.session_state
 APP = AppStore()
@@ -241,7 +242,8 @@ def upload_panel() -> None:
         st.markdown("**Upload a profile** (.md or .txt). Sections: Contact, Education, Work experience, Projects, "
                     "Certifications, Skills. " + FORMAT_HELP)
         a, b = st.columns(2)
-        a.download_button("Download the template", TEMPLATE, file_name="profile_template.md", key="tpl")
+        a.download_button("Download the template", TEMPLATE, file_name="profile_template.md", key="tpl",
+                            on_click="ignore")
         with b.expander("Short example"):
             st.code(EXAMPLE, language="markdown")
         st.warning("When you search or prepare with an uploaded profile, its career evidence (not your contact "
@@ -308,6 +310,11 @@ def search_summary(data: dict) -> None:
                 f"({', '.join(live_employers())}) for U.S. roles.")
         return
     o = data.get("outcome") or {}
+    if not c:  # a run from before the live workspace (migrated): its counts were never recorded
+        st.markdown(f"<span class='muted'>Last search {s['started_at'][:16].replace('T', ' ')} UTC (an earlier "
+                    f"{s.get('mode') or ''} run migrated from the pre-account workspace; fetched/assessed counts were not "
+                    f"recorded then) · {o.get('recommended', 0)} recommended</span>", unsafe_allow_html=True)
+        return
     st.markdown(f"<span class='muted'>Last search {s['started_at'][:16].replace('T', ' ')} UTC · "
                 f"{c.get('fetched_from_boards', '?')} postings fetched from the boards · "
                 f"{c.get('excluded_outside_us', 0)} outside the U.S. excluded · {c.get('read_in_full', '?')} read in full "
@@ -325,13 +332,13 @@ def recommendations_table(recs: list[dict]) -> None:
     page = recs[start:start + PAGE_SIZE]
     st.markdown(f"**Recommended jobs** · showing {start + 1 if n else 0}–{start + len(page)} of {n} assessed matches")
     with st.container(height=520, border=True):
-        hdr = st.columns([3, 2, 2, 5, 1.3, 1.3, 1.3, 1.3])
+        hdr = st.columns(TABLE_COLS)
         for col, label in zip(hdr, ["Title", "Employer", "Location", "Why it fits", "Posting", "Preview", "Select",
                                     "Dismiss"]):
             col.markdown(f"**{label}**")
         for r in page:
             pid = r["posting_id"]
-            cols = st.columns([3, 2, 2, 5, 1.3, 1.3, 1.3, 1.3])
+            cols = st.columns(TABLE_COLS)
             cols[0].markdown(f"<div class='cell'>{r['title']}<br><span class='muted'>fit: {r.get('fit_strength', '–')}"
                              "</span></div>", unsafe_allow_html=True)
             cols[1].markdown(f"<div class='cell'>{r['employer']}</div>", unsafe_allow_html=True)
@@ -514,7 +521,7 @@ def documents_panel(pkg_dir: Path, item: dict) -> None:
         a.markdown(f"**{label}** · {d['version']} · {d['measured_pages']} page(s)")
         safe = "".join(ch if ch.isalnum() else "_" for ch in f"{PROFILE['name']}_{post['employer']}")[:60]
         b.download_button(f"Download {label.lower()} (PDF)", path.read_bytes(), file_name=f"{doc}_{safe}.pdf",
-                          mime="application/pdf", key=f"dl-{doc}-{item['identity']}")
+                          mime="application/pdf", key=f"dl-{doc}-{item['identity']}", on_click="ignore")
         if st.toggle("Preview", key=f"pvdoc-{doc}-{item['identity']}"):
             pdf_text_preview(path, f"pp-{doc}-{item['identity']}")
 
@@ -758,7 +765,7 @@ def inspect(d: rp.Decision, ctx: dict) -> None:
             path = ctx["resolve"](ref)
             if path:
                 st.download_button(f"Download {ref.split('/')[-1]}", path.read_bytes(), file_name=path.name,
-                                   key=f"art-{d.id}-{i}")
+                                   key=f"art-{d.id}-{i}", on_click="ignore")
 
 
 def sequence(ctx: dict, agent: str, ds: list) -> None:

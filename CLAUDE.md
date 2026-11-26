@@ -18,7 +18,7 @@
   - The LIVE Preparer saved `resume-v1`, which rendered to 2 pages, and `cover_letter-v1`, which rendered to 1. It tried to queue (event 25) and was refused by Python because the posting had not been read (event 26). It then chose `read_posting` (event 27) and queued the same versions (events 29–30).
   - **Do not rerun this scenario live.**
 - **Still SCRIPTED only (with real tool execution):** the 3 → 1 page revision, the Preparer → Scout return, refusal of an unsupported credential claim, and every non-success stop path.
-- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 207 tests, OK.
+- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 242 tests, OK.
 - **Traces:** `runs/` holds routine output and is gitignored. Curated traces are copied into `evidence/`, byte-identical, with provenance and redaction notes. Do not edit earlier traces. New traces record `requested_model`, `api_reported_model`, and `cached_input_tokens`, with `null` meaning unknown.
 - **M2, the independent judge and revision cycle, is complete and pushed.** It has three commits: the policy commit `5a821c0`, the judge commit `36d4982`, and an evidence/docs commit on top of them.
   - Judge entry point: `aiapply/judge.py::review_pair`, made by `make_reviewer`, reachable only through the Preparer tool `request_review`. It is a separate call with its own instructions, fresh input (posting, the 12 evidence records with refs, the exact pair as passages), and strict JSON output.
@@ -55,41 +55,32 @@
   - App: `streamlit_app.py`, with views for the Review queue, Agent activity, Job-board check, and About. Deep links are `?page=&run=&seq=`, validated. `.streamlit/config.toml` sets viewer mode.
   - Guarantees, tested in `tests/test_ui_replay.py`: no API key needed; no OpenAI SDK, judge, provider, or history import while browsing; no evidence writes; no database created.
   - Browser check: Playwright with installed Chrome clicked through the queue, both live packages' downloads (SHA-256 matched the tracked files), Demos A/B/C, the job-board check, and a phone profile (36/36 desktop and 5/5 phone checks; the tooling was kept outside the repo). The PDF preview is text-only, because the `st.pdf` component did not render in headless Chrome. The original PDFs download.
-- **M4 workspace redesign (local, unpushed, in review; see the verified state and revised direction below): discovery/preparation split.**
+- **M4 workspace redesign (pushed: `db274a1`, `24f0fd5`, handoff `1f5a3d5`): discovery/preparation split.** Its sample-mode UI was replaced by the live workspace below; the code paths remain for tests.
   - `aiapply/workspace.py`: `run_discovery` (Scout in discovery mode: `recommend_posting`, `skip_posting`, `ask_candidate`, terminal `finish_search`; up to 10 recommendations; **no Preparer or judge request, no reservation**) and `prepare_selected` (the Preparer starts from the selected posting's saved brief and the same profile version). One `Allowance` ($0.50) spans both; discovery may use at most $0.25. `run_workflow` is unchanged for the regression tests and historical demos.
   - Reuse before paid work: the same candidate, profile version, posting identity, and posting text reopen the queued package with no request. Changed evidence or posting text keeps the older package (`superseded_packages`) and needs an explicit new version. `purge_run` removes one run's files and reuse entry (never an active run, never a stale version, never outside the workspace root); the `spend` table is append-only, so purging refunds nothing.
   - Candidates: `data/candidate/candidates.json` (Dana, Priya Raman, Marcus Oyelaran; all synthetic) and uploads via `aiapply/candidates.py::validate_upload` (actionable errors; unknown sections refused, not dropped; uploads get a random `upload-…` ID and never enter Git). Profiles may now have a `## Certifications` section (Dana's version is unchanged).
   - Job history is scoped by candidate (`HistoryStore(candidate=…)`, `for_candidate`); older databases migrate in place and their rows are assigned to Dana.
   - SCRIPTED samples: `aiapply/samples.py` (written plans; real tools). Tests: `tests/test_workspace.py`.
-  - App (`streamlit_app.py`): five tabs, Workspace (default), Scout, Preparer, Judge, Evaluation. Sample mode runs in a per-session temp sandbox; `AIAPPLY_LOCAL_WORKSPACE=1` adds the persistent local workspace (`runs/workspace/`); live mode needs `AIAPPLY_ALLOW_LIVE=1`, a key, and a per-run confirmation, and **has not been run**. Activity lines: `aiapply/activity.py`. Workspace traces become decisions via `aiapply/replay.py::decisions_for_trace`. Old deep links (`?page=activity&run=m2-live&seq=12`) open the matching tab.
-  - Browser check: Playwright with installed Chrome, 53/53 checks on desktop and a Pixel 5 profile (journey, uploads, isolation, double click, reuse, purge, regenerate, grading tabs, pinned replay). Two app defects found and fixed during it: the candidate selector ignored a change after an upload, and reopening a saved application from a refreshed search mixed two runs in Activity.
-  - Status: two local commits, unpushed, awaiting Sathya's review.
-- **Verified state on 2026-11-26 (from the code and the test suite, not from the docs):**
-  - `main` = `24f0fd5`. It has two local-only commits (`db274a1`, `24f0fd5`) on top of `origin/main` = `88844d9`. The remote has no new commits.
-  - The recovery bundle `C:\Users\ubwfo\Desktop\ai-apply-backups\ai-apply-20261126T175325Z.bundle` holds all refs, complete history. The gitignored `runs/` is copied beside it.
-  - **Implemented and working (offline doubles and scripted choices):**
-    - three synthetic candidates, profile view, `.md`/`.txt` upload validation (session only);
-    - discovery and preparation split, with exactly one selected job prepared;
-    - saved applications, $0 reuse, purge (spend kept);
-    - per-candidate/posting clarification questions and answers persisted in SQLite and shown to the Scout through `check_history`.
-  - **Gaps:**
-    - **App discovery never reaches Greenhouse or Lever.** `streamlit_app.py::run_find_jobs` calls `ws.run_discovery` with no `sources`, so the Scout searches only the five fictional saved postings (`FICTIONAL_EMPLOYERS`). Real boards are wired only in the `run_scout`/`run_workflow` CLIs (`--allow-network`), and no live model has chosen a real posting.
-    - No U.S. location filter exists in `aiapply/sources/`.
-    - No paging: at most 10 results per search, all on one screen.
-    - The full posting preview exists only for fictional saved postings; live postings have only an external link.
-    - Live model execution through the UI exists (`AIAPPLY_LOCAL_WORKSPACE=1` + `AIAPPLY_ALLOW_LIVE=1` + key + checkbox) but **has never run**. Uploaded profiles cannot run in sample mode.
-    - There is no dedicated History view. Per-job history appears only in the Scout's observations and the Activity panel.
-    - Clarification answers are not stored with the profile version or posting hash, cannot be edited or deleted, and have no cross-job scope.
-    - No authentication or accounts exist. Isolation is by candidate ID only, and a candidate profile is not a user identity.
-    - The spending allowance is per search (`allowance.json`). There is no server-wide or per-account limit.
-    - There is no deployment or hosting configuration. Linux is unverified.
-- **Revised product direction (2026-11-26; supersedes the old M4b list; the screen layout is to be settled by Sathya before implementation):**
+  - Its five-tab sample app and 53/53 browser check were superseded by the live workspace (below).
+- **M4 live workspace (implemented 2026-11-26; commits after `1f5a3d5`):** the agreed live journey. Sign in -> select/upload a named profile -> Find jobs (real Greenhouse/Lever, U.S.) -> preview -> select -> Prepare application -> preview/download.
+  - Accounts and sessions: `aiapply/accounts.py` (argon2-cffi 25.1.0, server-side session tokens, throttling, settings `paid_enabled`, `global_allowance_usd`). Operator CLI: `python -m aiapply.admin` (add-user, set-password, disable/enable, allowance, list, paid on|off|status, global-allowance, spend, migrate-legacy --owner). Data root `$AIAPPLY_DATA_ROOT` or `runs/app` (gitignored).
+  - Account workspaces: `aiapply/accountspace.py` (per-account `workspace.sqlite3` + `runs/`; profiles with stable IDs, unique names per account, kept versions keyed by full-text hash; runs index; dismissals; `resolve_artifact` confines downloads to the account). HistoryStore takes `base_dir`, so package paths are relative to the account root.
+  - Spending: `aiapply/ledger.py` (`LedgerBudget`: atomic per-request reservation against journey $0.50 / discovery share $0.25 / account / application / paid switch; known, uncertain, released; additional preparation from the same search = new $0.25 journey). `call_model` releases never-sent requests and reports the ledger's refusal.
+  - Service: `aiapply/live.py::Workspace` (authorize before every call; only `find_jobs`, `prepare`, `resume_job` can spend; `runtime_problems` reports a missing key or paid switch instead of substituting). Verification doubles only via `AIAPPLY_PROVIDER_FACTORY` / `AIAPPLY_SOURCES_FACTORY` (`tests/live_fixture.py`), labelled TEST DOUBLE.
+  - Scout: U.S. filter (`aiapply/sources/location.py`, unknown stays visible), `fit_strength`, memory in `check_history`/`get_candidate_evidence` (`memory_retrieval` events), memory-backed `ask_candidate`, focused reassessment after an answer, discovery context compaction. Results ordered by fit; fetched/listed/read/assessed/recommended counted separately.
+  - Preparer: memory in the handoff, shared two-question limit, at most 3 completed judge reviews -> status `needs_attention` with exact unresolved claims; technical failures keep their real reason (`technical_failure`).
+  - Memory: `aiapply/memory.py` (two distinct questions per profile/job; job or profile scope; revisions; uses with run and event; confirmation after a related profile update; skipped/pending never facts).
+  - UI: `streamlit_app.py` (Jobs, Scout, Preparer, Judge, History & Memory, Evaluation, Deployment) and `aiapply/explain.py` (deterministic Decision / Input / Comparison).
+  - Bounded paid smoke test: `python -m aiapply.smoke --user USERNAME` ($0.15 total, synthetic profile). **Not run yet:** no key was available to Claude Code. No paid model call has been made in this milestone.
+  - Verified: 242 offline tests (no key); real browser 41/41 (desktop + Pixel 5) against a verification server with offline doubles; real legacy data migrated into a verification account (52 files, repeatable, source unchanged); read-only live board check on 2026-11-26 (Flexport 212, Samsara 299, Loadsmart 13 postings; availability "open" on a sample of each).
+  - Gaps: hosting (Linux, HTTPS) and Linux verification; hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
+- **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.
   - The public sample/no-API experience is **deferred**; a no-API portfolio demo may return later. Keep the existing evidence, scripted samples, and offline fixtures for evaluation and reuse.
   - **Account isolation:** each account has its own saved candidates, searches, runs, documents, and clarification memory. The candidate ID is not the auth boundary.
   - **Paid work** needs server-validated authorization and shared (server-side) spending enforcement. Keep the **$0.50 ceiling per search-plus-one-package journey**. Browsing, reopening, downloading, and deleting cost zero model calls. Deletion keeps the spending records.
   - **Clarification memory:**
-    - At most one focused question per candidate/job, and only when ambiguity could change eligibility.
+    - At most two distinct questions per candidate/job across Scout and Preparer (revised 2026-11-26 from one), and only when ambiguity could change eligibility.
     - Persist the question, answer, related requirement, source posting, candidate identity, timestamp, and profile version.
     - On later runs, retrieve an applicable saved answer before asking again. Reuse broader facts across jobs only when their scope supports it.
     - Answers are candidate-provided assertions, not evidence. A missing or skipped answer never becomes a fact.
@@ -148,6 +139,7 @@
 - `aiapply/judge.py`, `evals/judge_cases.json`, `tests/test_judge.py`, `tests/workflow_scripts/judge_cycle.json`, `data/scout/scenarios/m2-planted-claim-0388.json`.
 - `streamlit_app.py`, `aiapply/replay.py`, `.streamlit/config.toml`, `tests/test_ui_replay.py` (M4a replay; M4 workspace UI).
 - `aiapply/workspace.py`, `aiapply/candidates.py`, `aiapply/samples.py`, `aiapply/activity.py`, `data/candidate/candidates.json`, `data/candidate/profiles/`, `tests/test_workspace.py` (M4 workspace).
+- `aiapply/accounts.py`, `aiapply/accountspace.py`, `aiapply/ledger.py`, `aiapply/memory.py`, `aiapply/migrate.py`, `aiapply/admin.py`, `aiapply/live.py`, `aiapply/smoke.py`, `aiapply/explain.py`, `aiapply/sources/location.py`, `tests/test_accounts.py`, `tests/test_live_service.py`, `tests/test_app.py`, `tests/live_fixture.py` (M4 live workspace).
 - `aiapply/sources/`, `aiapply/history.py`, `data/sources/`, `data/scout/scenarios/m3-*.json`, `tests/test_sources.py`, `tests/test_history.py`, `tests/test_availability.py`, `tests/test_reservations.py`, `tests/demo_m3.py`, `tests/workflow_scripts/m3_*.json`.
 - `docs/incident_log.md`, `README.md` (reuse credit for the mini-project).
 
@@ -173,3 +165,4 @@
 - **Claude Code, M3 close-out 2026-11-16:** added the preparation reservation (INC-008 follow-up) and its tests, reran the synchronized two-process experiment with request counts, saved a dated Samsara generic-page versus posting-endpoint capture (read-only HTTP), updated the docs, and pushed. No model calls were made.
 - **Claude Code (Opus 5.5), M4a session 2026-11-16:** following the user's M4a specification, built the read-only replay adapter, the Streamlit demo, and its tests; checked the views in headless Chrome. No model calls were made. Not pushed; awaiting user review.
 - **Claude Code (Opus 5.5), M4 workspace redesign 2026-11-16/17:** following the user's redesign brief and its three refinements, split discovery from selected-job preparation, scoped history by candidate, added reuse, new versions, purge, and the spend ledger, revised the clarification policy, added two synthetic candidates and upload validation, rebuilt the app as a five-tab workspace, and verified it offline and in a browser. No model calls were made. Not pushed; awaiting review.
+- **Claude Code (Opus 5.5), M4 live workspace 2026-11-26:** following the user's live-workspace specification, pushed the existing checkpoint, then built assigned-account authentication, account workspaces and migration, the server-side spending ledger, clarification memory, real-board U.S. discovery, bounded preparation with a judge-review limit, and the new signed-in UI; verified offline (242 tests), in a real browser (41/41), and with a read-only board check. No paid model call was made (no key available).
