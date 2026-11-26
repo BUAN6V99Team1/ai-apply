@@ -243,7 +243,7 @@ def _stop_category(scout: Any, outcome: dict[str, Any], target: int) -> str:
         return {"no_relevant_candidates_remain": "model_judged_rest_irrelevant"}.get(reason, "model_finished")
     return {"budget_exhausted": "budget_limit", "paid_disabled": "paid_execution_off", "max_steps": "step_limit",
             "max_total_steps": "step_limit", "provider_error": "technical_failure", "usage_unknown": "technical_failure",
-            "budget_config_error": "technical_failure", "invalid_action": "invalid_actions",
+            "budget_config_error": "technical_failure", "invalid_action": "invalid_actions", "output_limit": "output_limit",
             "allowance_exhausted": "budget_limit"}.get(scout.stop_reason, scout.stop_reason or "stopped")
 
 

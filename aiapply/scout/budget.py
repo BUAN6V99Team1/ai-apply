@@ -63,6 +63,7 @@ class Estimate:
     input_tokens_upper: int
     output_tokens_upper: int
     usd_upper: float
+    method: str = "byte_bound"  # or "anchored" when the previous reported count gave the tighter ceiling
 
 
 _ITEM_MARGIN_TOKENS = 64  # per new or changed input item (role and boundary formatting)
@@ -79,13 +80,18 @@ def _hash(obj) -> str:
 
 @dataclass
 class InputAnchor:
-    """The exact input-token count the API reported for an earlier request of the same session.
+    """The exact input-token count the API reported for an earlier request of the same agent session.
 
-    A later request with the same instructions, tools, and output schema repeats that request's input items
-    (possibly with some replaced by shorter stubs) and appends new ones. Its input is then at most the reported
-    count plus the byte-bound of every item that is new or changed since; unchanged items are not re-bounded.
-    This is still a guaranteed ceiling (every token covers at least one byte, and removing or shortening an item
-    never adds tokens elsewhere), not an average: it only stops re-counting text the API has already measured."""
+    Used only when the next request has the same model, instructions, tools, and output schema; then its input is
+    bounded by that reported count plus the byte-bound of every input item that is new or changed (position by
+    position; an insertion re-bounds everything after it), plus per-item and framing margins. It is a ceiling
+    under two assumptions that the API does not document as guarantees: (1) tokenization of an unchanged item is
+    deterministic across requests, and (2) items are tokenized independently, so replacing or shortening one item
+    never adds tokens to another. Anything else (a different model, instructions, tools or schema; missing usage; a
+    new session, including after a restart) falls back to the full byte bound, which holds without those
+    assumptions because every token covers at least one byte. The smaller of the two ceilings is reserved and the
+    trace records which one (``preflight_method``). Output is always reserved at ``max_output_tokens``, reasoning
+    included; a response cut off at that cap stops the agent without acting on it."""
 
     key: str = ""
     items: list[str] = field(default_factory=list)
@@ -108,6 +114,7 @@ def estimate_request(request: dict, anchor: InputAnchor | None = None) -> Estima
     rates = rates_for(request["model"])
     output_upper = int(request["max_output_tokens"])
     items = request.get("input") or []
+    method = "byte_bound"
     # "text" carries a JSON output schema for judge requests; it costs input tokens too.
     payload = {k: request.get(k) for k in ("instructions", "input", "tools", "text")}
     n_bytes = len(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
@@ -116,9 +123,10 @@ def estimate_request(request: dict, anchor: InputAnchor | None = None) -> Estima
         changed = [i for n, i in enumerate(items) if n >= len(anchor.items) or anchor.items[n] != _hash(i)]
         anchored = (anchor.input_tokens + math.ceil(sum(_bytes(i) for i in changed) * _BYTE_INFLATION)
                     + _ITEM_MARGIN_TOKENS * len(changed) + _FRAMING_MARGIN_TOKENS // 4)
-        input_upper = min(input_upper, anchored)  # both are ceilings; use the tighter one
+        if anchored < input_upper:  # both are ceilings (the anchored one under the stated assumptions)
+            input_upper, method = anchored, "anchored"
     usd = (input_upper * rates["input"] + output_upper * rates["output"]) / 1_000_000
-    return Estimate(input_upper, output_upper, usd)
+    return Estimate(input_upper, output_upper, usd, method)
 
 
 def cost_from_usage(model: str, usage) -> float:

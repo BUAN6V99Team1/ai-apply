@@ -368,6 +368,11 @@ def run_scout(
             record["model_action_not_executed"] = [{"tool": c.name, "arguments": _safe_json(c.arguments)} for c in calls]
             trace["steps"].append(record)
             return finish("stopped", "usage_unknown", turn.detail)
+        if response.status == "incomplete":  # e.g. the max_output_tokens cap: never act on a partial answer
+            reason = getattr(response.incomplete_details, "reason", None)
+            record["model_action_not_executed"] = [c.name for c in calls]
+            trace["steps"].append(record)
+            return finish("stopped", "output_limit", f"the response was incomplete ({reason}); no tool call was executed")
         if not calls:
             trace["steps"].append(record)
             incomplete = getattr(response.incomplete_details, "reason", None)

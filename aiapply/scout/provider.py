@@ -93,9 +93,11 @@ def scripted_response(step: dict[str, Any], index: int) -> Response:
     usage = step.get("usage", _DEFAULT_USAGE)
     payload: dict[str, Any] = {
         "id": f"resp_scripted_{index}", "object": "response", "created_at": 0, "model": "scripted",
-        "status": "completed", "output": output, "parallel_tool_calls": False,
+        "status": step.get("status", "completed"), "output": output, "parallel_tool_calls": False,
         "tool_choice": "required", "tools": [],
     }
+    if step.get("incomplete_reason"):
+        payload["incomplete_details"] = {"reason": step["incomplete_reason"]}
     if usage is not None:
         payload["usage"] = {
             "input_tokens": usage["input_tokens"], "output_tokens": usage["output_tokens"],

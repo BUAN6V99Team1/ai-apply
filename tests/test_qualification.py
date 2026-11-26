@@ -175,6 +175,69 @@ class TestAnchoredCostCeiling(unittest.TestCase):
         self.assertLess(a.input_tokens_upper / b.input_tokens_upper, 0.6)
 
 
+class TestCostReview(unittest.TestCase):
+    """The anchored ceiling is used only when its assumptions hold; otherwise the full byte bound applies."""
+
+    def base(self, items, **over):
+        r = {"model": "gpt-5.4-mini", "instructions": "i" * 3000, "input": items, "max_output_tokens": 1500,
+             "tools": [{"type": "function", "name": "t", "parameters": {"type": "object", "properties": {}}}]}
+        r.update(over)
+        return r
+
+    def anchored(self, items):
+        a = InputAnchor()
+        a.record(self.base(items), 900)
+        return a
+
+    def test_any_change_to_instructions_tools_schema_or_model_falls_back(self):
+        items = [{"role": "user", "content": "x " * 2000}]
+        a = self.anchored(items)
+        more = items + [{"type": "function_call_output", "call_id": "c", "output": "y"}]
+        self.assertEqual(estimate_request(self.base(more), a).method, "anchored")
+        for change in ({"instructions": "other"}, {"tools": []}, {"text": {"format": {"type": "json_object"}}},
+                       {"model": "gpt-5.4-mini-2026-03-17"}):
+            req = self.base(more, **change)
+            try:
+                e = estimate_request(req, a)
+            except Exception:  # an unpriced model is refused outright, which is also safe
+                continue
+            self.assertEqual(e.method, "byte_bound", change)
+            self.assertEqual(e.input_tokens_upper, estimate_request(req).input_tokens_upper)
+
+    def test_trimmed_and_inserted_items_are_rebounded_and_the_label_is_truthful(self):
+        items = [{"role": "user", "content": "a " * 1500}, {"type": "function_call", "call_id": "c1", "name": "read_posting",
+                                                           "arguments": "{}"},
+                 {"type": "function_call_output", "call_id": "c1", "output": "posting " * 800}]
+        a = self.anchored(items)
+        trimmed = items[:2] + [{"type": "function_call_output", "call_id": "c1", "output": '{"elided":true}'}]
+        e = estimate_request(self.base(trimmed), a)
+        self.assertGreaterEqual(e.input_tokens_upper, 900 + len('{"elided":true}'))  # old count kept, stub re-bounded
+        inserted = [items[0], {"role": "user", "content": "new"}] + items[1:]
+        e2 = estimate_request(self.base(inserted), a)  # a shifted sequence re-bounds every item from the change on
+        self.assertGreaterEqual(e2.input_tokens_upper, 900 + len("posting " * 800))
+        tiny = [{"role": "user", "content": "hi"}]
+        a2 = InputAnchor()
+        a2.record(self.base(tiny), 50_000)  # an implausibly high report: the byte bound is tighter and is used
+        self.assertEqual(estimate_request(self.base(tiny + [{"role": "user", "content": "x"}]), a2).method, "byte_bound")
+
+    def test_restart_starts_without_an_anchor(self):
+        from aiapply.scout.agent import ScoutSession
+        self.assertEqual(ScoutSession(world=None, input_items=[], trace={}).anchor.key, "")
+
+    def test_incomplete_response_at_the_output_cap_is_not_acted_on(self):
+        from aiapply.scout.agent import run_scout
+        from aiapply.scout.budget import Budget
+        from aiapply.scout.provider import ScriptedProvider
+        prov = ScriptedProvider([{"agent": "scout", "call": "list_employers", "arguments": {"why": "x"},
+                                  "status": "incomplete", "incomplete_reason": "max_output_tokens"}])
+        scenario = {"scenario_id": "t", "mode": "discovery", "as_of": "2026-11-26", "configured_employers": ["Brightwater Home Goods"],
+                    "max_results": 10}
+        run = run_scout(scenario, prov, Budget(limit_usd=0.10), max_steps=3, profile=DANA.profile)
+        self.assertEqual((run.status, run.stop_reason), ("stopped", "output_limit"))
+        self.assertIn("max_output_tokens", run.detail)
+        self.assertNotIn("observation", run.trace["steps"][-1])  # the partial tool call was not executed
+
+
 class TestAllowanceAndRecovery(unittest.TestCase):
     def setUp(self):
         env = {k: v for k, v in os.environ.items() if not k.startswith("AIAPPLY_") and k != "OPENAI_API_KEY"}

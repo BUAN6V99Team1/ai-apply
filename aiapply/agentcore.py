@@ -101,8 +101,7 @@ def call_model(provider: ModelProvider, budget: Budget, request: dict[str, Any],
         "api_reported_model": getattr(response, "model", None),
         "preflight_upper_bound_usd": round(estimate.usd_upper, 6),
         "preflight_input_tokens_upper": estimate.input_tokens_upper,
-        "preflight_method": "anchored" if anchor is not None and anchor.key == InputAnchor.key_of(request)
-        and anchor.input_tokens and estimate.input_tokens_upper < 10**9 else "byte_bound",
+        "preflight_method": estimate.method,
     }
     usage = response.usage
     if anchor is not None:

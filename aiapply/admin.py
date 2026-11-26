@@ -74,7 +74,8 @@ def main(argv: list[str] | None = None) -> int:
     rm.add_argument("--id", required=True); rm.add_argument("--note", required=True)
     cs = sub.add_parser("continue-search", help="PAID: continue the profile's latest search once (discovery only)")
     cs.add_argument("--owner", required=True); cs.add_argument("--profile", required=True)
-    cs.add_argument("--max-usd", type=float, required=True, help="cap on this continuation's own spend")
+    cs.add_argument("--max-usd", type=float, default=None,
+                    help="optional narrower test cap for this run only; omitted: the search's remaining share applies")
     args = ap.parse_args(argv)
     app = AppStore()
 
@@ -149,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"question {rec['clar_id']} recorded" if rec else f"question not recorded: {why}")
     elif args.cmd == "continue-search":
         from aiapply.live import Workspace
-        if not 0 < args.max_usd <= 0.25:
+        if args.max_usd is not None and not 0 < args.max_usd <= 0.25:
             raise SystemExit("--max-usd must be in (0, 0.25].")
         token = app.operator_session(args.owner)
         w = Workspace(app, token)

@@ -251,6 +251,11 @@ def run_preparer(
             record["model_action_not_executed"] = [c.name for c in calls]
             trace["steps"].append(record)
             return finish("stopped", "usage_unknown", turn.detail)
+        if response.status == "incomplete":  # e.g. the max_output_tokens cap: never act on a partial answer
+            reason = getattr(response.incomplete_details, "reason", None)
+            record["model_action_not_executed"] = [c.name for c in calls]
+            trace["steps"].append(record)
+            return finish("stopped", "output_limit", f"the response was incomplete ({reason}); no tool call was executed")
         if not calls:
             trace["steps"].append(record)
             return finish("stopped", "no_valid_action", f"model returned no tool call (status={response.status})")

@@ -324,6 +324,7 @@ STOP_TEXT = {
     "technical_failure": "A technical failure stopped the search.",
     "paid_execution_off": "Paid execution was switched off.",
     "invalid_actions": "The search stopped after repeated invalid actions.",
+    "output_limit": "A model response was cut off at its output limit, so the search stopped without acting on it.",
 }
 
 
