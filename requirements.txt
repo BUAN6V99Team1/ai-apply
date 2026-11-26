@@ -10,3 +10,5 @@ pypdf==7.1.0
 streamlit==1.67.0
 # M4 live workspace: assigned-account passwords (Argon2id, RFC 9106 low-memory profile defaults).
 argon2-cffi==25.1.0
+# Local configuration: loads <repo>/.env at startup (override=False; real environment variables win).
+python-dotenv==1.2.4

@@ -26,6 +26,7 @@ class AppBase(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.root, True)
         env = {k: v for k, v in os.environ.items() if not k.startswith("AIAPPLY_") and k != "OPENAI_API_KEY"}
         env["AIAPPLY_DATA_ROOT"] = str(self.root)
+        env["AIAPPLY_NO_DOTENV"] = "1"  # a local .env key must never reach the offline tests
         if self.doubles:
             env.update(AIAPPLY_PROVIDER_FACTORY="tests.live_fixture:provider",
                        AIAPPLY_SOURCES_FACTORY="tests.live_fixture:sources")

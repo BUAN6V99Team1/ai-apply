@@ -37,6 +37,8 @@ def _password(args) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from aiapply.envfile import load_local_env
+    load_local_env()  # <repo>/.env; variables already in the environment take precedence
     ap = argparse.ArgumentParser(prog="python -m aiapply.admin", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)

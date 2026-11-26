@@ -1,6 +1,7 @@
 # Credentials and secrets
 .env
 .env.*
+*.env
 !.env.example
 *.key
 *.pem

@@ -47,9 +47,8 @@ What was built in M0 and still works:
    Share each password with its person out of band. `set-password`, `disable`/`enable`, and `allowance` manage accounts later.
 3. Optional, once: move the earlier local workspace (`runs/workspace/`) into your own account: `.venv\Scripts\python -m aiapply.admin migrate-legacy --owner sathya`. It backs up the database first (SQLite online backup, integrity-checked), copies only into that account, and is safe to repeat.
 4. Turn paid execution on when you intend to use it, and set the application-wide cap: `python -m aiapply.admin paid on`, `python -m aiapply.admin global-allowance 8.00`. `paid off` disables every model call immediately while saved work stays available.
-5. Start the app with the key only in that process's environment:
+5. Put the key in a local `.env` once (copy `.env.example` to `.env` in the project root and fill in `OPENAI_API_KEY=`). `.env` is ignored by Git. The app and the CLIs load it at startup with python-dotenv (`aiapply/envfile.py`, `override=False`), so a variable already set in the environment, for example by a host, always wins. Then start the app:
    ```powershell
-   $env:OPENAI_API_KEY = "<set it yourself; never commit or share it>"
    .venv\Scripts\python -m streamlit run streamlit_app.py --server.address 127.0.0.1
    ```
    Open http://127.0.0.1:8501 and sign in. Without a key, or with paid execution off, the app shows exactly that and runs nothing; it never substitutes scripted results. Data lives under `$AIAPPLY_DATA_ROOT` (default `runs/app`, gitignored).

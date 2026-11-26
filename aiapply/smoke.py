@@ -27,6 +27,8 @@ SMOKE_DISCOVERY_CAP_USD = 0.08
 
 
 def main(argv: list[str] | None = None) -> int:
+    from aiapply.envfile import load_local_env
+    load_local_env()  # <repo>/.env; variables already in the environment take precedence
     ap = argparse.ArgumentParser(prog="python -m aiapply.smoke", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--user", required=True)

@@ -305,6 +305,8 @@ def run_workflow(
 
 
 def main(argv: list[str] | None = None) -> int:
+    from aiapply.envfile import load_local_env
+    load_local_env()  # <repo>/.env; variables already in the environment take precedence
     parser = argparse.ArgumentParser(prog="python -m aiapply.workflow")
     parser.add_argument("--scenario", required=True)
     mode = parser.add_mutually_exclusive_group(required=True)

@@ -22,7 +22,11 @@ from pathlib import Path
 
 import streamlit as st
 
-from aiapply import activity as act
+from aiapply.envfile import load_local_env
+
+load_local_env()  # <repo>/.env before any configuration is read; real environment variables win
+
+from aiapply import activity as act  # noqa: E402
 from aiapply import explain as ex
 from aiapply import replay as rp
 from aiapply import workspace as ws
