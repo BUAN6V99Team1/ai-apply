@@ -129,13 +129,13 @@ a, b, c = st.columns([3, 4, 2])
 a.markdown("### AI Apply")
 names = [p["name"] for p in PROFILES]
 with b:
-    st.selectbox("Profile:", names, index=names.index(PROFILE["name"]), key="profile_pick", on_change=on_profile_pick)
+    # The selected profile's name appears once, in this selector (plus a short note for synthetic profiles).
+    st.selectbox("Profile", names, index=names.index(PROFILE["name"]), key="profile_pick", on_change=on_profile_pick,
+                 help=None if PROFILE["kind"] == "uploaded" else "Synthetic demonstration profile (fictional).")
 with c:
     st.markdown(f"<span class='muted'>Signed in as **{ACCOUNT.display_name}** ({ACCOUNT.username})</span>",
                 unsafe_allow_html=True)
     st.button("Sign out", key="signout", on_click=sign_out)
-st.markdown(f"**Profile: {PROFILE['name']}**" + ("" if PROFILE["kind"] == "uploaded" else
-            " <span class='muted'>(synthetic demonstration profile)</span>"), unsafe_allow_html=True)
 PROBLEMS = runtime_problems(APP)
 if test_double_active():
     st.markdown(tag("TEST DOUBLE", "scripted") + " This server uses offline verification doubles (fixture boards and "
@@ -218,12 +218,18 @@ def profile_and_upload() -> None:
         disabled = bool(PROBLEMS) or prev["available"] <= 0
         st.button("Find jobs", key="find-jobs", type="primary", disabled=disabled,
                   on_click=lambda: ss.update(pending=("find",)))
-        st.caption(f"Up to {money(prev['available'])} for this search (journey cap {money(JOURNEY_CAP_USD)} for a "
-                   f"search and one package; the search may use at most {money(DISCOVERY_SHARE_USD)}). Account balance "
-                   f"{money(prev['account'])}, application balance {money(prev['application'])}.")
+        st.caption(f"Search cost limit: {money(prev['available'])}")
+        with st.expander("Balances"):
+            st.markdown(f"- This search: up to {money(DISCOVERY_SHARE_USD)} (a search plus one package: "
+                        f"{money(JOURNEY_CAP_USD)})\n- Your account: {money(prev['account'])} left\n"
+                        f"- Whole application: {money(prev['application'])} left")
     if PROBLEMS:
-        st.error("Live execution is not available: " + " ".join(PROBLEMS) + " Saved work, documents, and history "
-                 "remain available.")
+        st.warning("Searching is not available right now. Your saved applications, documents, and history remain "
+                   "available.")
+        if ACCOUNT.is_admin:
+            with st.expander("Configuration details (administrator)"):
+                for prob in PROBLEMS:
+                    st.markdown(f"- {prob}")
     if ss.show_profile:
         with st.container(border=True):
             show_profile(cand)
@@ -367,7 +373,7 @@ def recommendations_table(recs: list[dict]) -> None:
                              + "</div>", unsafe_allow_html=True)
             reason = r.get("fit_reason", "")
             reason = reason if len(reason) <= 130 else reason[:127].rsplit(" ", 1)[0] + "…"
-            unconfirmed = r.get("required_unconfirmed") or []
+            unconfirmed = [fl["requirement"] for fl in r.get("review_flags") or []] + (r.get("required_unconfirmed") or [])
             cols[3].markdown(f"<div class='cell'>{reason}"
                              + (f"<br>{tag('Check: ' + unconfirmed[0][:60], 'warn')}" if unconfirmed else "")
                              + "</div>", unsafe_allow_html=True)
@@ -412,6 +418,8 @@ def posting_preview(data: dict) -> None:
         if row.get("disposition") == "recommended":
             st.markdown(f"**Why it fits ({row.get('fit_strength', '–')}):** {row.get('fit_reason', '')}"
                         + (f"  \n**Material gap:** {row['material_gap']}" if row.get("material_gap") else ""))
+            for fl in row.get("review_flags") or []:
+                st.warning(f"Unresolved mandatory qualification: **{fl['requirement']}**. {fl['note']}")
             brief = W.brief(ss.profile_id, row)
             if brief and brief.get("requirements"):
                 with st.expander("The Scout's requirement assessment"):
@@ -440,6 +448,11 @@ def prepare_panel(data: dict, recs: list[dict]) -> None:
         return
     prev = W.preview_preparation(ss.profile_id, data["search"]["run_id"])
     st.markdown(f"For: **{row['title']}** at **{row['employer']}**")
+    for fl in row.get("review_flags") or []:
+        st.warning(f"Unresolved mandatory qualification: **{fl['requirement']}**. {fl['note']} "
+                   f"(flagged {fl['created_at'][:10]} by {fl['source']}; the Scout's original assessment is unchanged.)")
+    for q in row.get("required_unconfirmed") or []:
+        st.warning(f"Hard requirement not confirmed by your evidence: **{q}**.")
     st.caption(prev.get("policy", "") + f" Available now: {money(prev['available'])}.")
     st.button("Prepare application", key="prepare", type="primary", disabled=bool(PROBLEMS) or prev["available"] <= 0,
               on_click=lambda r=row: ss.update(pending=("prepare", r["search_dir"], r["posting_id"])))

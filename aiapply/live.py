@@ -247,6 +247,13 @@ class Workspace:
                                     + "; ".join(f"{b.employer}: {b.error}" for b in board_status[:4]))
             pool = CandidatePool.build(sources, cand.profile, cand.role_focus,
                                        exclude=set(focus.get("decided", ())) if continuation else set())
+            if continuation and focus.get("catalog_change"):  # record the boards actually searched now
+                orig = focus["catalog_change"]["original_employers"]
+                focus["catalog_change"].update(current_employers=employers, added=[e for e in employers if e not in orig],
+                                               removed=[e for e in orig if e not in employers])
+            if continuation and not pool.candidates:
+                return {"status": "refused", "detail": "no unassessed candidates remain in the configured boards; nothing "
+                                                       "was charged", "remaining_candidates": 0}
         run_id = new_run_id("search")
         acct = space.account
         if focus is None:
@@ -273,7 +280,9 @@ class Workspace:
                             scenario_extra=extra, run_id=run_id, pool=pool, board_status=board_status,
                             pool_decided=set(focus.get("decided", ())) if continuation else None,
                             context={"account_journey": jid, "provider_mode": provider.mode, "run_kind": kind,
-                                     "reassessment_of": focus.get("search_run_id") if focus else None})
+                                     "reassessment_of": focus.get("search_run_id") if focus else None,
+                                     **({"catalog_change": focus.get("catalog_change"), "discovery_cap_usd": discovery_cap}
+                                        if continuation else {})})
         self._record_memory_uses(space, run_id, res.trace["timeline"])
         space.record_run(run_id, profile_id, kind, status=res.status, dir=res.out_dir,
                          detail=res.detail or res.stop_reason, journey_id=jid, mode=provider.mode,
@@ -310,17 +319,26 @@ class Workspace:
             avail = self.ledger.available(space.account.account_id, journey["journey_id"], "discovery",
                                           DISCOVERY_SHARE_USD)["available"]
         remaining = outcome.get("remaining_candidates")
-        can = (remaining or 0) > 0 and len(recs) < target and avail >= CONTINUE_MIN_USD and \
-            outcome.get("stop_category") not in ("target_reached", "paid_execution_off") and not runtime_problems(self.app)
+        # A search made before the candidate pool existed records no remaining count: whether candidates remain is
+        # known only after the boards are fetched again (no model call); continuing is refused then, before any
+        # spend, if nothing is left.
+        legacy = "stop_category" not in outcome
+        stop = outcome.get("stop_category") or {"search_finished": "model_finished",
+                                                "search_complete": "target_reached"}.get(outcome.get("status"),
+                                                                                         outcome.get("stop_reason"))
+        can = ((remaining or 0) > 0 or legacy) and len(recs) < target and avail >= CONTINUE_MIN_USD and \
+            stop not in ("target_reached", "paid_execution_off") and not runtime_problems(self.app)
         return {"search": base, "runs": [r["run_id"] for r in chain], "matches": len(recs),
                 "employers": len({r["employer"] for r in recs}), "target": target, "assessed": len(data["rows"]),
-                "stop_category": outcome.get("stop_category"), "remaining_candidates": remaining,
+                "stop_category": stop, "remaining_candidates": remaining, "legacy_search": legacy,
                 "discovery_available_usd": avail, "can_continue": can, "outcome": outcome,
                 "coverage": outcome.get("coverage"), "batches": outcome.get("batches")}
 
-    def continue_search(self, profile_id: str, on_event: Callable | None = None) -> dict[str, Any]:
+    def continue_search(self, profile_id: str, on_event: Callable | None = None,
+                        max_additional_usd: float | None = None) -> dict[str, Any]:
         """Explicit, paid: the Scout continues the same search from candidates not yet assessed, inside the same
-        journey (the $0.25 search share and $0.50 journey keep counting; nothing is reset)."""
+        journey (the $0.25 search share and $0.50 journey keep counting; nothing is reset). ``max_additional_usd``
+        further caps this continuation's own spend."""
         space = self._space()
         ov = self.search_overview(profile_id)
         if ov is None:
@@ -331,12 +349,22 @@ class Workspace:
         data = self.rows(profile_id)
         journey = self.ledger.search_journey(space.account.account_id, ov["search"]["run_id"])
         target = ov["target"] - ov["matches"]
+        spent = sum(ph["charged_usd"] for ph in self.ledger.journey_summary(journey["journey_id"])["phases"]
+                    if ph["phase"] == "discovery")
+        cap = DISCOVERY_SHARE_USD if max_additional_usd is None else min(DISCOVERY_SHARE_USD, spent + max_additional_usd)
+        base_trace = json.loads((space.run_dir(ov["search"]) / "trace.json").read_text(encoding="utf-8"))
+        original = base_trace.get("scenario", {}).get("configured_employers", [])
+        current = live_employers()
+        change = {"original_employers": original, "current_employers": current,
+                  "added": [e for e in current if e not in original], "removed": [e for e in original if e not in current],
+                  "note": "The original search's coverage snapshot is unchanged in its own results.json and trace.json."}
         note = (f"CONTINUED SEARCH. This is a workflow event; you did not choose it. This search already has "
                 f"{ov['matches']} recommendation(s) and {ov['assessed']} assessed posting(s); they are kept and will "
                 f"not be offered again. Target for this session: {target} more recommendation(s).")
         return self.find_jobs(profile_id, on_event, focus={
             "continuation": True, "journey_id": journey["journey_id"], "search_run_id": ov["search"]["run_id"],
-            "decided": [r["posting_id"] for r in data["rows"]], "target": target, "note": note})
+            "decided": [r["posting_id"] for r in data["rows"]], "target": target, "note": note,
+            "catalog_change": change}, discovery_cap=cap)
 
     # --- the Jobs view ------------------------------------------------------------------------------
 
@@ -366,6 +394,9 @@ class Workspace:
                     rows[r["posting_id"]] = prev  # a continuation never re-decides an assessed posting
         store, mem = space.store(profile_id), MemoryStore(space)
         dismissed = {d["posting_id"] for d in space.dismissed(profile_id)}
+        flags: dict[str, list] = {}
+        for fl in space.review_flags(profile_id):
+            flags.setdefault(fl["posting_id"], []).append(fl)
         out = []
         for pid, row in rows.items():
             r = dict(row.data)
@@ -374,6 +405,7 @@ class Workspace:
             r["dismissed"] = pid in dismissed
             r["paused"] = mem.is_paused(profile_id, pid)
             r["memory"] = mem.for_job(profile_id, pid)
+            r["review_flags"] = flags.get(pid, [])
             r["search_dir"], r["row_run_id"] = str(row.search_dir), row.search_run_id
             out.append(r)
         return {"search": base, "rows": out, "counts": results["outcome"].get("counts"),

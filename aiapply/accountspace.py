@@ -50,6 +50,10 @@ CREATE TABLE IF NOT EXISTS runs (
   status TEXT NOT NULL, detail TEXT, started_at TEXT NOT NULL, finished_at TEXT, dir TEXT, search_run_id TEXT,
   journey_id TEXT, mode TEXT, profile_version TEXT
 );
+CREATE TABLE IF NOT EXISTS review_flags (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, profile_id TEXT NOT NULL, posting_id TEXT NOT NULL, requirement TEXT NOT NULL,
+  note TEXT NOT NULL, source TEXT NOT NULL, created_at TEXT NOT NULL, resolved_at TEXT
+);
 CREATE TABLE IF NOT EXISTS dismissals (
   profile_id TEXT NOT NULL, posting_id TEXT NOT NULL, search_run_id TEXT, title TEXT, employer TEXT,
   dismissed_at TEXT NOT NULL, restored_at TEXT, PRIMARY KEY (profile_id, posting_id)
@@ -292,6 +296,23 @@ class AccountSpace:
         if not self.contains(p):
             raise PermissionError("run directory is outside this account")
         return p
+
+    # --- review flags: unresolved mandatory qualifications found after an assessment ------------------------
+    # The historical assessment is never edited; a flag is shown next to it and before preparation.
+
+    def add_review_flag(self, profile_id: str, posting_id: str, requirement: str, note: str, source: str) -> int:
+        self._require_profile(profile_id)
+        with self.conn() as c:
+            return c.execute("INSERT INTO review_flags(profile_id, posting_id, requirement, note, source, created_at) "
+                             "VALUES (?,?,?,?,?,?)", (profile_id, posting_id, requirement, note, source, _now())).lastrowid
+
+    def review_flags(self, profile_id: str, posting_id: str | None = None) -> list[dict[str, Any]]:
+        sql, args = "SELECT * FROM review_flags WHERE profile_id=? AND resolved_at IS NULL", [profile_id]
+        if posting_id:
+            sql += " AND posting_id=?"
+            args.append(posting_id)
+        with self.conn() as c:
+            return [dict(r) for r in c.execute(sql + " ORDER BY id", args)]
 
     # --- dismissals (Trash) ---------------------------------------------------------------------------
 

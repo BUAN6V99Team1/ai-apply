@@ -1,5 +1,5 @@
 {
- "description": "Employer job boards the Scout may search. 'live' boards are fetched read-only from the documented public endpoints. 'fixture' boards are fictional and served from data/sources/fixtures/responses.json (SIMULATED). Each live board records the employer's careers page and the evidence connecting the employer to the board (a link on the careers page, the Greenhouse board name, job URLs on the employer's domain, or Lever postings naming the employer), with its verification time. Add a board only with such evidence.",
+ "description": "Employer job boards the Scout may search. 'live' boards are fetched read-only from the documented public endpoints. 'fixture' boards are fictional and served from data/sources/fixtures/responses.json (SIMULATED). Each live board records the employer's careers page and the evidence connecting the employer to the board (a link on the careers page, the Greenhouse board name, job URLs on the employer's domain, or Lever postings naming the employer), with its verification time. Add a board only with such evidence. 'excluded' boards are kept with the reason they are not searched.",
  "verified_on": "2026-11-26",
  "employers": [
   {
@@ -308,13 +308,15 @@
    "employer": "Spotify",
    "provider": "lever",
    "board": "spotify",
-   "mode": "live",
+   "mode": "excluded",
    "industry": "media / technology",
    "careers_url": "https://www.lifeatspotify.com/jobs",
    "useful_for": [],
    "relevance": "media / technology; verified board with 97 postings at verification time.",
    "ownership_evidence": "Lever postings for 'spotify' describe the employer by name ('Spotify').",
-   "verified_at": "2026-11-26T20:20:21+00:00"
+   "verified_at": "2026-11-26T20:20:21+00:00",
+   "excluded_reason": "No employer-controlled evidence links Spotify to the Lever site 'spotify': on 2026-11-26 lifeatspotify.com/jobs (and spotifyjobs.com, spotify.com/us/jobs, which redirect there) contained no Lever link or mention, and a Lever posting ID returned 404 on the careers site. Lever postings naming Spotify are not enough. Excluded from searches until verified.",
+   "excluded_at": "2026-11-26"
   },
   {
    "employer": "Ginkgo Bioworks",

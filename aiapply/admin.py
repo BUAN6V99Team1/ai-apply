@@ -54,6 +54,13 @@ def main(argv: list[str] | None = None) -> int:
     g = sub.add_parser("global-allowance"); g.add_argument("usd", type=float)
     sub.add_parser("spend")
     m = sub.add_parser("migrate-legacy"); m.add_argument("--owner", required=True)
+    rf = sub.add_parser("review-flag", help="flag an unresolved mandatory qualification on an assessed job")
+    rf.add_argument("--owner", required=True); rf.add_argument("--profile", required=True)
+    rf.add_argument("--posting", required=True); rf.add_argument("--requirement", required=True)
+    rf.add_argument("--note", required=True); rf.add_argument("--source", default="operator review")
+    cs = sub.add_parser("continue-search", help="PAID: continue the profile's latest search once (discovery only)")
+    cs.add_argument("--owner", required=True); cs.add_argument("--profile", required=True)
+    cs.add_argument("--max-usd", type=float, required=True, help="cap on this continuation's own spend")
     args = ap.parse_args(argv)
     app = AppStore()
 
@@ -87,6 +94,26 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"application": Ledger(app).total(),
                           "accounts": {r["username"]: Ledger(app).total(r["account_id"]) for r in app.list_accounts()}},
                          indent=2))
+    elif args.cmd == "review-flag":
+        from aiapply.accountspace import AccountSpace
+        acct = app.account_by_username(args.owner)
+        if acct is None:
+            raise SystemExit(f"No account named {args.owner!r}.")
+        fid = AccountSpace(app, acct).add_review_flag(args.profile, args.posting, args.requirement, args.note, args.source)
+        print(f"Review flag {fid} recorded for {args.posting} ({args.profile}); the assessment itself is unchanged.")
+    elif args.cmd == "continue-search":
+        from aiapply.live import Workspace
+        if not 0 < args.max_usd <= 0.25:
+            raise SystemExit("--max-usd must be in (0, 0.25].")
+        token = app.operator_session(args.owner)
+        w = Workspace(app, token)
+        try:
+            r = w.continue_search(args.profile, max_additional_usd=args.max_usd)
+            print(json.dumps({k: r.get(k) for k in ("status", "run_id", "stop_reason", "stop_category", "detail",
+                                                     "remaining_candidates", "target", "counts", "spent", "mode")},
+                             indent=1, ensure_ascii=False, default=str))
+        finally:
+            w.sign_out()
     elif args.cmd == "migrate-legacy":
         from aiapply.accountspace import AccountSpace
         from aiapply.migrate import migrate_legacy

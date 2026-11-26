@@ -243,6 +243,18 @@ class AppStore:
                 raise AuthError("this account is disabled")
         return self.account(s["account_id"])
 
+    def operator_session(self, username: str, ttl_s: float = 900) -> str:
+        """A short-lived session for an operator command run on the server (``python -m aiapply.admin``). Not reachable
+        from the web app; the caller revokes it with ``sign_out`` when done."""
+        acct = self.account_by_username(username)
+        if acct is None:
+            raise ValueError(f"no account named {username!r}")
+        token, t = secrets.token_urlsafe(32), self.clock()
+        with self.conn() as c:
+            c.execute("INSERT INTO sessions(token_sha256, account_id, created_at, expires_at) VALUES (?,?,?,?)",
+                      (_sha(token), acct.account_id, t, t + ttl_s))
+        return token
+
     def sign_out(self, token: str | None) -> None:
         if token:
             with self.conn() as c:

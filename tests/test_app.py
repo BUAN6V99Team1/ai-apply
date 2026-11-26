@@ -76,13 +76,14 @@ class TestSignIn(AppBase):
     def test_sign_in_shows_the_profile_context_and_sign_out_clears_it(self):
         at = self.sign_in()
         self.assertEqual(self.errors(at), [])
-        self.assertIn("Profile: Dana Whitcombe", self.md(at))
+        self.assertEqual(at.selectbox(key="profile_pick").value, "Dana Whitcombe")
+        self.assertNotIn("Profile: Dana Whitcombe", self.md(at))  # the name is shown once, in the selector
         self.assertEqual(at.radio(key="page").options,
                          ["Jobs", "Scout", "Preparer", "Judge", "History & Memory", "Evaluation", "Deployment"])
         self.assertIn("TEST DOUBLE", self.md(at))
         at.button(key="signout").click().run()
         self.assertTrue(any(b.label == "Sign in" for b in at.button))
-        self.assertNotIn("Profile: Dana Whitcombe", self.md(at))
+        self.assertFalse([s for s in at.selectbox if s.key == "profile_pick"])
 
 
 class TestJourney(AppBase):
@@ -187,10 +188,16 @@ class TestWithoutLiveConfiguration(AppBase):
         at = self.sign_in()
         self.assertEqual(self.errors(at), [])
         self.assertTrue(at.button(key="find-jobs").disabled)
-        err = "\n".join(e.value for e in at.error)
-        self.assertIn("OPENAI_API_KEY", err)
-        self.assertIn("switched off", err)
+        shown = "\n".join([w.value for w in at.warning] + [m.value for m in at.markdown] + [i.value for i in at.info])
+        self.assertIn("Searching is not available right now", shown)
+        self.assertNotIn("OPENAI_API_KEY", shown)  # ordinary users never see configuration names
+        self.assertNotIn("Find jobs searches", shown)  # the empty state does not invite a disabled search
         self.assertNotIn("TEST DOUBLE", self.md(at))
+        AppStore(self.root).add_account("admin", PW, "Admin", role="admin")
+        adm = self.sign_in("admin")
+        details = "\n".join(m.value for m in adm.markdown)
+        self.assertIn("OPENAI_API_KEY", details)  # in the administrator's expandable section
+        self.assertIn("switched off", details)
         self.assertEqual(live_fixture.CALLS, [])
 
 

@@ -149,6 +149,20 @@ class MemoryStore:
             c.execute("BEGIN IMMEDIATE")
             active = [dict(r) for r in c.execute("SELECT * FROM clarifications WHERE profile_id=? AND posting_id=? AND "
                                                  "status!='deleted' ORDER BY asked_at", (profile_id, posting_id))]
+            # A profile-wide answer (or a question still pending on another job) about the same requirement is
+            # reused, never asked again per posting.
+            for r in c.execute("SELECT * FROM clarifications WHERE profile_id=? AND posting_id!=? AND status!='deleted'",
+                               (profile_id, posting_id)):
+                if _norm(r["requirement"]) != _norm(requirement) and _norm(r["question"]) != _norm(question):
+                    continue
+                if r["status"] == "answered" and r["scope"] == "profile":
+                    c.execute("COMMIT")
+                    return None, (f"the candidate already answered this for any job ({r['clar_id']}, profile scope); "
+                                  "it is in candidate_assertions from get_candidate_evidence")
+                if r["status"] == "pending":
+                    c.execute("COMMIT")
+                    return None, (f"the same question is already waiting for the candidate's answer on another job "
+                                  f"({r['clar_id']}, {r['posting_title'] or r['posting_id']})")
             for r in active:
                 if _norm(r["question"]) == _norm(question) or _norm(r["requirement"]) == _norm(requirement):
                     c.execute("COMMIT")

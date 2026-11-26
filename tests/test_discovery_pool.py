@@ -191,6 +191,126 @@ class TestSearchAndContinue(unittest.TestCase):
             self.assertIn("Requirements:", self.w.posting("dana-whitcombe", None, r["posting_id"])["text"])
         self.assertEqual(len(pool_fixture.CALLS), n)
 
+    def test_context_trimming_keeps_pairs_evidence_and_assessments(self):
+        pool_fixture.PLAN.update(batches=2, recommend_every=2, finish="other")
+        r = self.w.find_jobs("dana-whitcombe")
+        reqs = pool_fixture.CALLS[-1]["provider"].requests
+        last = reqs[-1]["input"]
+        calls = [i["call_id"] for i in last if i.get("type") == "function_call"]
+        outs = [i["call_id"] for i in last if i.get("type") == "function_call_output"]
+        self.assertEqual(calls, outs)  # every tool call is still followed by its own result, in order
+        by_id = {i["call_id"]: i for i in last if i.get("type") == "function_call_output"}
+        names = {i["call_id"]: i["name"] for i in last if i.get("type") == "function_call"}
+        ev = [by_id[c]["output"] for c, n in names.items() if n == "get_candidate_evidence"]
+        self.assertTrue(ev and '"records"' in ev[0])  # evidence is never trimmed
+        decisions = [json.loads(by_id[c]["output"]) for c, n in names.items() if n in ("recommend_posting", "skip_posting")]
+        self.assertTrue(decisions and all(d.get("accepted") for d in decisions))  # assessments stay in the conversation
+        reads = [json.loads(by_id[c]["output"]) for c, n in names.items() if n == "read_posting"]
+        self.assertTrue(reads and all(x.get("elided") for x in reads))  # only decided postings' full text was trimmed
+        batches = [json.loads(by_id[c]["output"]) for c, n in names.items() if n == "next_candidates"]
+        self.assertTrue(batches[0].get("elided") and not batches[-1].get("elided"))
+        t = self.trace(r["run_id"])
+        self.assertTrue(all(len(e["result"].get("text", "")) > 0 for e in t["timeline"]
+                            if e.get("kind") == "observation" and e.get("tool") == "read_posting"))  # trace keeps full text
+
+    def test_continuation_after_restart_keeps_results_spending_and_cursor(self):
+        pool_fixture.PLAN.update(batches=1, recommend_every=3, finish="other")
+        r1 = self.w.find_jobs("dana-whitcombe")
+        before = {r["posting_id"]: r["disposition"] for r in self.w.rows("dana-whitcombe")["rows"]}
+        ledger_rows = self.app.conn().__enter__().execute("SELECT COUNT(*) FROM spend_ledger").fetchone()[0]
+        app2 = AppStore(self.root)  # a restart: new store, new session
+        w2 = Workspace(app2, app2.sign_in("alice", PW)[0])
+        ov = w2.search_overview("dana-whitcombe")
+        self.assertTrue(ov["can_continue"])
+        self.assertEqual(ov["matches"], sum(1 for d in before.values() if d == "recommended"))
+        pool_fixture.PLAN.update(batches=1, recommend_every=1, finish="other")
+        r2 = w2.continue_search("dana-whitcombe", max_additional_usd=0.05)
+        after = {r["posting_id"]: r["disposition"] for r in w2.rows("dana-whitcombe")["rows"]}
+        self.assertTrue(all(after[k] == v for k, v in before.items()))  # earlier assessments unchanged
+        self.assertGreater(len(after), len(before))
+        self.assertEqual(r2["journey_id"], r1["journey_id"])
+        self.assertGreaterEqual(app2.conn().__enter__().execute("SELECT COUNT(*) FROM spend_ledger").fetchone()[0], ledger_rows)
+        t2 = self.trace(r2["run_id"])
+        self.assertAlmostEqual(t2["discovery_cap_usd"], 0.05)  # 0 spent so far (scripted) + 0.05 additional
+        self.assertEqual(t2["catalog_change"]["added"], [])  # same boards as the original search
+
+    def test_legacy_search_continues_against_the_current_catalog(self):
+        """A search recorded before the candidate pool (no stop category, three boards) can be continued once."""
+        pool_fixture.PLAN.update(batches=1, recommend_every=3, finish="other")
+        r1 = self.w.find_jobs("dana-whitcombe")
+        d = self.w.run(r1["run_id"])[1]
+        res = json.loads((d / "results.json").read_text(encoding="utf-8"))
+        for k in ("stop_category", "remaining_candidates", "coverage", "batches", "board_status"):
+            res["outcome"].pop(k, None)
+        (d / "results.json").write_text(json.dumps(res), encoding="utf-8")
+        tr = json.loads((d / "trace.json").read_text(encoding="utf-8"))
+        tr["scenario"]["configured_employers"] = ["Alpha Distribution (fixture)"]
+        (d / "trace.json").write_text(json.dumps(tr), encoding="utf-8")
+        ov = self.w.search_overview("dana-whitcombe")
+        self.assertTrue(ov["legacy_search"] and ov["can_continue"])
+        self.assertEqual(ov["stop_category"], "model_finished")
+        pool_fixture.PLAN.update(batches=1, recommend_every=1, finish="other")
+        r2 = self.w.continue_search("dana-whitcombe", max_additional_usd=0.10)
+        ch = self.trace(r2["run_id"])["catalog_change"]
+        self.assertEqual(ch["original_employers"], ["Alpha Distribution (fixture)"])
+        self.assertIn("Cobalt Freight (fixture)", ch["added"])
+        self.assertEqual(json.loads((d / "results.json").read_text(encoding="utf-8"))["outcome"].get("coverage"), None)
+
+
+class TestMemoryAcrossJobs(unittest.TestCase):
+    def test_profile_wide_answer_is_reused_not_asked_per_posting(self):
+        from aiapply.accountspace import AccountSpace
+        from aiapply.memory import MemoryStore
+        root = Path(tempfile.mkdtemp(prefix="aiapply-mem-"))
+        self.addCleanup(shutil.rmtree, root, True)
+        app = AppStore(root)
+        space = AccountSpace(app, app.add_account("alice", PW, "Alice"))
+        mem = MemoryStore(space)
+        kw = dict(asked_by="scout", run_id="r", profile_version="pv-x", title="T", employer="E")
+        a, _ = mem.record_question("dana-whitcombe", "job-1", requirement="Fluency in English",
+                                   question="Are you fluent in English?", **kw)
+        same_pending, why = mem.record_question("dana-whitcombe", "job-2", requirement="Fluency in English",
+                                                question="Do you speak English fluently?", **kw)
+        self.assertIsNone(same_pending)
+        self.assertIn("already waiting", why)
+        mem.answer(a["clar_id"], "dana-whitcombe", "Yes, native speaker.", "profile")
+        again, why = mem.record_question("dana-whitcombe", "job-3", requirement="fluency in english",
+                                         question="English?", **kw)
+        self.assertIsNone(again)
+        self.assertIn("profile scope", why)
+        reused = mem.applicable("dana-whitcombe", "job-3", "pv-x")
+        self.assertEqual([(x["memory_id"], x["status"], x["scope"]) for x in reused], [(a["clar_id"], "answered", "profile")])
+        self.assertIn("candidate-provided assertion", reused[0]["label"])
+        self.assertEqual(mem.applicable("dana-whitcombe", "job-3", "pv-x")[0]["about_job"], "job-1")  # provenance
+        # a job-scoped answer is not reused and does not block a question elsewhere
+        b, _ = mem.record_question("dana-whitcombe", "job-4", requirement="Forklift certification", question="Forklift?", **kw)
+        mem.answer(b["clar_id"], "dana-whitcombe", "Yes", "job")
+        c, _ = mem.record_question("dana-whitcombe", "job-5", requirement="Forklift certification", question="Forklift?", **kw)
+        self.assertIsNotNone(c)
+
+
+class TestReviewFlags(unittest.TestCase):
+    def test_flag_is_attached_to_the_row_without_changing_the_assessment(self):
+        env = {k: v for k, v in os.environ.items() if not k.startswith("AIAPPLY_") and k != "OPENAI_API_KEY"}
+        env.update(AIAPPLY_PROVIDER_FACTORY="tests.pool_fixture:provider", AIAPPLY_SOURCES_FACTORY="tests.pool_fixture:sources",
+                   AIAPPLY_NO_DOTENV="1")
+        with mock.patch.dict(os.environ, env, clear=True):
+            root = Path(tempfile.mkdtemp(prefix="aiapply-flag-"))
+            self.addCleanup(shutil.rmtree, root, True)
+            app = AppStore(root)
+            app.add_account("alice", PW, "Alice")
+            w = Workspace(app, app.sign_in("alice", PW)[0])
+            pool_fixture.PLAN.update(batches=1, recommend_every=1, finish="other")
+            w.find_jobs("dana-whitcombe")
+            row = w.recommendations("dana-whitcombe")[0]
+            brief_before = w.brief("dana-whitcombe", row)
+            from aiapply.accountspace import AccountSpace
+            AccountSpace(app, app.account_by_username("alice")).add_review_flag(
+                "dana-whitcombe", row["posting_id"], "Freight procurement economics", "Not established.", "test")
+            row2 = next(r for r in w.recommendations("dana-whitcombe") if r["posting_id"] == row["posting_id"])
+            self.assertEqual([f["requirement"] for f in row2["review_flags"]], ["Freight procurement economics"])
+            self.assertEqual(w.brief("dana-whitcombe", row2), brief_before)
+
 
 if __name__ == "__main__":
     unittest.main()
