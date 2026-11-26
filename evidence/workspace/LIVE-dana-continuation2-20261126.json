@@ -1,0 +1,564 @@
+{
+ "description": "Sanitized summary of the second LIVE continuation of Dana Whitcombe's first search (synthetic profile). Public job-board postings only; no account identifiers, contact details, answers, or posting texts.",
+ "run_id": "search-20261126T233106Z-b9c700",
+ "started_at": "2026-11-26T23:31:07+00:00",
+ "model": "gpt-5.4-mini",
+ "limit": {
+  "source": "phase",
+  "label": "the search's discovery share ($0.25 per search)",
+  "run_cap_usd": null,
+  "share_remaining_at_start_usd": 0.152415
+ },
+ "stop": {
+  "status": "stopped",
+  "stop_reason": "budget_exhausted",
+  "category": "budget_limit",
+  "detail": "request needs up to $0.0315; the search's discovery share ($0.25 per search) has $0.0299 left"
+ },
+ "spend": {
+  "requests": 28,
+  "known_usd": 0.122481,
+  "uncertain_usd": 0.0,
+  "cumulative_discovery_usd": 0.220067,
+  "cumulative_requests": 56
+ },
+ "cost_reservation": {
+  "anchored_requests": 27,
+  "byte_bound_requests": 1,
+  "input_bound_over_reported_range": [
+   1.2037085400887961,
+   7.082857142857143
+  ],
+  "max_output_tokens_observed": 1054,
+  "output_cap": 1500
+ },
+ "counts": {
+  "fetched_from_boards": 5716,
+  "fetched_by_employer": {
+   "Flexport": 212,
+   "Samsara": 298,
+   "project44": 15,
+   "Motive": 192,
+   "Loadsmart": 13,
+   "Instacart": 97,
+   "Zipline": 312,
+   "Sweetgreen": 70,
+   "Faire": 73,
+   "Glossier": 17,
+   "DoorDash": 402,
+   "Misfits Market": 43,
+   "Recursion": 17,
+   "Relativity Space": 404,
+   "Formlabs": 281,
+   "Anduril Industries": 2598,
+   "Komodo Health": 22,
+   "Flatiron Health": 22,
+   "Ginkgo Bioworks": 16,
+   "Oscar Health": 178,
+   "Grove Collaborative": 5,
+   "Nuro": 106,
+   "Thrive Market": 18,
+   "Palantir": 305
+  },
+  "listed_to_scout": 0,
+  "excluded_outside_us": 609,
+  "read_in_full": 10,
+  "assessed": 9,
+  "recommended": 0,
+  "needs_answer": 5,
+  "skipped": 4,
+  "offered_in_batches": 72
+ },
+ "remaining_candidates": 659,
+ "batches": [
+  {
+   "batch": 1,
+   "event": 3,
+   "postings": 12,
+   "employers": [
+    "Anduril Industries",
+    "Formlabs",
+    "Motive",
+    "Oscar Health",
+    "Palantir"
+   ]
+  },
+  {
+   "batch": 2,
+   "event": 13,
+   "postings": 12,
+   "employers": [
+    "Anduril Industries",
+    "DoorDash",
+    "Faire",
+    "Formlabs",
+    "Grove Collaborative",
+    "Palantir"
+   ]
+  },
+  {
+   "batch": 3,
+   "event": 45,
+   "postings": 12,
+   "employers": [
+    "Anduril Industries",
+    "Formlabs",
+    "Nuro",
+    "Palantir",
+    "Relativity Space"
+   ]
+  },
+  {
+   "batch": 4,
+   "event": 54,
+   "postings": 12,
+   "employers": [
+    "Anduril Industries",
+    "Misfits Market",
+    "Motive",
+    "Palantir",
+    "Samsara",
+    "Zipline"
+   ]
+  },
+  {
+   "batch": 5,
+   "event": 64,
+   "postings": 12,
+   "employers": [
+    "Anduril Industries",
+    "Oscar Health",
+    "Palantir",
+    "Thrive Market",
+    "Zipline"
+   ]
+  },
+  {
+   "batch": 6,
+   "event": 83,
+   "postings": 12,
+   "employers": [
+    "Anduril Industries",
+    "DoorDash",
+    "Flexport",
+    "Palantir",
+    "Zipline"
+   ]
+  }
+ ],
+ "coverage_nonzero": [
+  {
+   "employer": "Anduril Industries",
+   "board_ok": true,
+   "from_cache": true,
+   "fetched_at": "2026-11-26T20:58:40+00:00",
+   "error": null,
+   "fetched": 2598,
+   "outside_us_excluded": 113,
+   "us_or_unknown": 2485,
+   "title_matches": 325,
+   "offered_in_batches": 18,
+   "listed_by_search": 0,
+   "read_in_full": 3,
+   "assessed": 3,
+   "recommended": 0
+  },
+  {
+   "employer": "Oscar Health",
+   "board_ok": true,
+   "from_cache": true,
+   "fetched_at": "2026-11-26T20:58:40+00:00",
+   "error": null,
+   "fetched": 178,
+   "outside_us_excluded": 0,
+   "us_or_unknown": 178,
+   "title_matches": 37,
+   "offered_in_batches": 4,
+   "listed_by_search": 0,
+   "read_in_full": 2,
+   "assessed": 2,
+   "recommended": 0
+  },
+  {
+   "employer": "Palantir",
+   "board_ok": true,
+   "from_cache": true,
+   "fetched_at": "2026-11-26T20:58:44+00:00",
+   "error": null,
+   "fetched": 305,
+   "outside_us_excluded": 66,
+   "us_or_unknown": 239,
+   "title_matches": 29,
+   "offered_in_batches": 18,
+   "listed_by_search": 0,
+   "read_in_full": 2,
+   "assessed": 2,
+   "recommended": 0
+  },
+  {
+   "employer": "DoorDash",
+   "board_ok": true,
+   "from_cache": true,
+   "fetched_at": "2026-11-26T20:58:40+00:00",
+   "error": null,
+   "fetched": 402,
+   "outside_us_excluded": 1,
+   "us_or_unknown": 401,
+   "title_matches": 98,
+   "offered_in_batches": 5,
+   "listed_by_search": 0,
+   "read_in_full": 2,
+   "assessed": 1,
+   "recommended": 0
+  },
+  {
+   "employer": "Formlabs",
+   "board_ok": true,
+   "from_cache": true,
+   "fetched_at": "2026-11-26T20:58:40+00:00",
+   "error": null,
+   "fetched": 281,
+   "outside_us_excluded": 40,
+   "us_or_unknown": 241,
+   "title_matches": 23,
+   "offered_in_batches": 5,
+   "listed_by_search": 0,
+   "read_in_full": 1,
+   "assessed": 1,
+   "recommended": 0
+  },
+  {
+   "employer": "Zipline",
+   "board_ok": true,
+   "from_cache": true,
+   "fetched_at": "2026-11-26T20:58:39+00:00",
+   "error": null,
+   "fetched": 312,
+   "outside_us_excluded": 24,
+   "us_or_unknown": 288,
+   "title_matches": 58,
+   "offered_in_batches": 8,
+   "listed_by_search": 0,
+   "read_in_full": 0,
+   "assessed": 0,
+   "recommended": 0
+  },
+  {
+   "employer": "Relativity Space",
+   "board_ok": true,
+   "from_cache": true,
+   "fetched_at": "2026-11-26T20:58:40+00:00",
+   "error": null,
+   "fetched": 404,
+   "outside_us_excluded": 0,
+   "us_or_unknown": 404,
+   "title_matches": 48,
+   "offered_in_batches": 2,
+   "listed_by_search": 0,
+   "read_in_full": 0,
+   "assessed": 0,
+   "recommended": 0
+  },
+  {
+   "employer": "Nuro",
+   "board_ok": true,
+   "from_cache": true,
+   "fetched_at": "2026-11-26T20:58:40+00:00",
+   "error": null,
+   "fetched": 106,
+   "outside_us_excluded": 0,
+   "us_or_unknown": 106,
+   "title_matches": 20,
+   "offered_in_batches": 2,
+   "listed_by_search": 0,
+   "read_in_full": 0,
+   "assessed": 0,
+   "recommended": 0
+  },
+  {
+   "employer": "Flexport",
+   "board_ok": true,
+   "from_cache": true,
+   "fetched_at": "2026-11-26T20:58:39+00:00",
+   "error": null,
+   "fetched": 212,
+   "outside_us_excluded": 116,
+   "us_or_unknown": 96,
+   "title_matches": 19,
+   "offered_in_batches": 1,
+   "listed_by_search": 0,
+   "read_in_full": 0,
+   "assessed": 0,
+   "recommended": 0
+  },
+  {
+   "employer": "Faire",
+   "board_ok": true,
+   "from_cache": true,
+   "fetched_at": "2026-11-26T20:58:40+00:00",
+   "error": null,
+   "fetched": 73,
+   "outside_us_excluded": 12,
+   "us_or_unknown": 61,
+   "title_matches": 17,
+   "offered_in_batches": 2,
+   "listed_by_search": 0,
+   "read_in_full": 0,
+   "assessed": 0,
+   "recommended": 0
+  },
+  {
+   "employer": "Motive",
+   "board_ok": true,
+   "from_cache": true,
+   "fetched_at": "2026-11-26T20:58:40+00:00",
+   "error": null,
+   "fetched": 192,
+   "outside_us_excluded": 76,
+   "us_or_unknown": 116,
+   "title_matches": 17,
+   "offered_in_batches": 3,
+   "listed_by_search": 0,
+   "read_in_full": 0,
+   "assessed": 0,
+   "recommended": 0
+  },
+  {
+   "employer": "Samsara",
+   "board_ok": true,
+   "from_cache": true,
+   "fetched_at": "2026-11-26T20:58:40+00:00",
+   "error": null,
+   "fetched": 298,
+   "outside_us_excluded": 94,
+   "us_or_unknown": 204,
+   "title_matches": 16,
+   "offered_in_batches": 1,
+   "listed_by_search": 0,
+   "read_in_full": 0,
+   "assessed": 0,
+   "recommended": 0
+  },
+  {
+   "employer": "Misfits Market",
+   "board_ok": true,
+   "from_cache": true,
+   "fetched_at": "2026-11-26T20:58:40+00:00",
+   "error": null,
+   "fetched": 43,
+   "outside_us_excluded": 0,
+   "us_or_unknown": 43,
+   "title_matches": 9,
+   "offered_in_batches": 1,
+   "listed_by_search": 0,
+   "read_in_full": 0,
+   "assessed": 0,
+   "recommended": 0
+  },
+  {
+   "employer": "Grove Collaborative",
+   "board_ok": true,
+   "from_cache": true,
+   "fetched_at": "2026-11-26T20:58:40+00:00",
+   "error": null,
+   "fetched": 5,
+   "outside_us_excluded": 0,
+   "us_or_unknown": 5,
+   "title_matches": 4,
+   "offered_in_batches": 1,
+   "listed_by_search": 0,
+   "read_in_full": 0,
+   "assessed": 0,
+   "recommended": 0
+  },
+  {
+   "employer": "Thrive Market",
+   "board_ok": true,
+   "from_cache": true,
+   "fetched_at": "2026-11-26T20:58:40+00:00",
+   "error": null,
+   "fetched": 18,
+   "outside_us_excluded": 0,
+   "us_or_unknown": 18,
+   "title_matches": 3,
+   "offered_in_batches": 1,
+   "listed_by_search": 0,
+   "read_in_full": 0,
+   "assessed": 0,
+   "recommended": 0
+  }
+ ],
+ "resumed_first": {
+  "posting_id": "greenhouse:formlabs:8359876",
+  "read_from_saved_text": true,
+  "refetched": false
+ },
+ "decisions": [
+  {
+   "event": 8,
+   "tool": "ask_candidate",
+   "posting_id": "greenhouse:formlabs:8359876",
+   "title": "Operations Systems Analyst · Formlabs",
+   "accepted": true,
+   "unresolved_required": [
+    "NetSuite Admin Certification",
+    "experience across Warehouse Management, Inventory, Procurement & Supply Chain, and Finance & Accounting",
+    "Understand the EDI messages exchanged between ERP, WMS, and 3PL systems and have supported system integrations while maintaining high standards for data integrity",
+    "Work autonomously, own projects end to end, and manage competing priorities across time zones"
+   ],
+   "question": "Do you have a current NetSuite Admin Certification?"
+  },
+  {
+   "event": 18,
+   "tool": "ask_candidate",
+   "posting_id": "greenhouse:doordashusa:8267987",
+   "title": "Business Systems Analyst, Procure-to-Pay · DoorDash",
+   "accepted": true,
+   "unresolved_required": [
+    "3+ years of experience supporting, configuring, or implementing Finance or business systems, including hands-on work with Coupa",
+    "understand Procure-to-Pay processes, including direct and indirect procurement, sourcing, and accounts payable, and how they connect to the ERP system and other related systems",
+    "experience with Finance systems and the integrations between them",
+    "built automations and/or used AI tools in Finance system workflows",
+    "understands the importance of system controls, documentation, and change management, and has supported audits"
+   ],
+   "question": "Have you supported, configured, or implemented finance/business systems in a role that included hands-on Coupa work?"
+  },
+  {
+   "event": 24,
+   "tool": "ask_candidate",
+   "posting_id": "lever:palantir:62d74def-2134-427d-baa0-4783f2187266",
+   "title": "Operations Analyst - US Government · Palantir",
+   "accepted": true,
+   "unresolved_required": [
+    "Ability and willingness to obtain a US security clearance at the Top Secret designation or above"
+   ],
+   "question": "Are you able and willing to obtain a U.S. security clearance at the Top Secret level or above?"
+  },
+  {
+   "event": 31,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:andurilindustries:5274177007",
+   "title": "S&OP Planning Analyst · Anduril Industries",
+   "accepted": true,
+   "unresolved_required": [
+    "3+ years of experience in a supply chain or production role within a fast-paced manufacturing environment dealing with complex assemblies",
+    "complete ownership of a complex value chain, coordinating between multiple high-volume departments and teams to ensure on-time deliveries and quality standards",
+    "technical expertise including ability to read technical documentation and understanding hardware manufacturing processes",
+    "experience with ERP systems such as Oracle, NetSuite, and CRM systems like Salesforce",
+    "ability to travel up to 10% of the time",
+    "ability to relocate, if not already local, to be onsite in Costa Mesa, CA"
+   ],
+   "reason": "The role has several hard requirements the evidence does not establish, especially supply-chain/manufacturing ownership at the required level, ERP/CRM systems experience, and the ability to obtain a TS clearance."
+  },
+  {
+   "event": 38,
+   "tool": "recommend_posting",
+   "posting_id": "greenhouse:andurilindustries:4985350007",
+   "title": "Production Master Data Analyst · Anduril Industries",
+   "accepted": false,
+   "unresolved_required": [
+    "Working knowledge of ERP master data and how it drives downstream production processes"
+   ]
+  },
+  {
+   "event": 40,
+   "tool": "ask_candidate",
+   "posting_id": "greenhouse:andurilindustries:4985350007",
+   "title": "Production Master Data Analyst · Anduril Industries",
+   "accepted": true,
+   "unresolved_required": [
+    "Working knowledge of ERP master data and how it drives downstream production processes"
+   ],
+   "question": "Have you worked directly with ERP master data in production operations, including how it drives downstream processes?"
+  },
+  {
+   "event": 49,
+   "tool": "skip_posting",
+   "posting_id": "lever:palantir:26032bad-d713-429d-8b04-2de7db93b5c3",
+   "title": "Procurement Operations Analyst · Palantir",
+   "accepted": true,
+   "unresolved_required": [
+    "At least 4 years of finance operations experience, preferably in a rapidly growing and/or evolving environment",
+    "Organize and track contractual documentation and support purchasing workflows",
+    "Identify and support improvements to end-to-end purchasing process, including supplier onboarding, contracting, and purchase order management",
+    "Build and maintain program for ensuring company-wide compliance with Procurement Policy"
+   ],
+   "reason": "The candidate does not have established 4+ years of finance operations experience, which is a hard requirement, and the posting centers on procurement/contract operations that the evidence does not establish."
+  },
+  {
+   "event": 59,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:andurilindustries:5267816007",
+   "title": "Finance, Master Data Management · Anduril Industries",
+   "accepted": true,
+   "unresolved_required": [
+    "6+ years in a master data management focused role — business systems, finance systems, data governance, or a technical consulting role with a strong MDM focus — with proven experience in data architecture",
+    "Exposure to finance and accounting fundamentals: general ledger and chart of accounts structure, cost centers and allocations, and why a monthly close breaks when master data is wrong",
+    "Hands-on experience with an enterprise ERP — Oracle Fusion Cloud strongly preferred; SAP or Infor acceptable",
+    "Exposure to manufacturing or hardware environments: item and BOM masters, work-order costing, standard versus actual cost, and inventory valuation",
+    "U.S. Persons status is required as this position needs to access export-controlled data",
+    "Ability to obtain and hold a U.S. Top Secret security clearance"
+   ],
+   "reason": "The candidate does not have established 6+ years in a master data management role, and several other hard requirements are also not established, including ERP experience and U.S. Persons/TS clearance status."
+  },
+  {
+   "event": 69,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:oscar:8334717",
+   "title": "Provider Data Operations Lead · Oscar Health",
+   "accepted": true,
+   "unresolved_required": [
+    "2+ years experience of provider data experience with a health insurance company",
+    "1+ year of direct people management experience",
+    "1+ years of experience working with teams in multiple locations and multiple disciplines",
+    "Work according to the Work Location section above"
+   ],
+   "reason": "The posting requires provider data experience in a health insurance company and direct people management, neither of which is established in the candidate evidence."
+  },
+  {
+   "event": 76,
+   "tool": "recommend_posting",
+   "posting_id": "greenhouse:oscar:8193718",
+   "title": "Senior Analyst, Data Analytics, SIU · Oscar Health",
+   "accepted": false,
+   "unresolved_required": [
+    "1+ years experience in healthcare, finance or the insurance industry"
+   ]
+  },
+  {
+   "event": 78,
+   "tool": "ask_candidate",
+   "posting_id": "greenhouse:oscar:8193718",
+   "title": "Senior Analyst, Data Analytics, SIU · Oscar Health",
+   "accepted": true,
+   "unresolved_required": [
+    "1+ years experience in healthcare, finance or the insurance industry"
+   ],
+   "question": "Do you have at least 1 year of experience in healthcare, finance, or the insurance industry?"
+  }
+ ],
+ "observation_to_choice_example": {
+  "observation": {
+   "event": 39,
+   "tool": "recommend_posting",
+   "ok": false,
+   "result": {
+    "error": "recommend_posting was not accepted; the run continues",
+    "problems": [
+     "your own assessment leaves hard requirement(s) unresolved: Working knowledge of ERP master data and how it drives downstream production processes. A job with an unresolved hard requirement cannot be recommended: use ask_candidate if one focused question could resolve it, or skip_posting if the candidate clearly lacks it. Preferred items (required=false) do not block."
+    ]
+   }
+  },
+  "next_model_choice": {
+   "event": 40,
+   "tool": "ask_candidate",
+   "selected_by": "LIVE model",
+   "preceding_event": 39,
+   "why": "I need one focused clarification on the unresolved hard requirement that blocked recommendation.",
+   "question": "Have you worked directly with ERP master data in production operations, including how it drives downstream processes?"
+  }
+ },
+ "undecided_when_stopped": [
+  "greenhouse:doordashusa:8273901"
+ ]
+}

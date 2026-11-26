@@ -43,6 +43,54 @@
    "observed": "asked about ITAR U.S.-person status",
    "expected": "clarify (legal eligibility unknown)",
    "why": "Export-control status cannot be inferred from residence, education, or employment location."
+  },
+  {
+   "posting_id": "greenhouse:formlabs:8359876",
+   "title": "Operations Systems Analyst · Formlabs",
+   "run": "search-20261126T233106Z-b9c700",
+   "observed": "ask_candidate about a required NetSuite Admin Certification (plus three other hard items not established)",
+   "expected": "skip",
+   "why": "A mandatory credential absent from a comprehensive profile is normally a skip, and other hard requirements are also unmet."
+  },
+  {
+   "posting_id": "greenhouse:doordashusa:8267987",
+   "title": "Business Systems Analyst, Procure-to-Pay · DoorDash",
+   "run": "search-20261126T233106Z-b9c700",
+   "observed": "ask_candidate about Coupa with five hard requirements not established",
+   "expected": "skip",
+   "why": "3+ years of finance-systems work and procure-to-pay knowledge are absent; one question cannot resolve five gaps."
+  },
+  {
+   "posting_id": "greenhouse:oscar:8193718",
+   "title": "Senior Analyst, Data Analytics, SIU · Oscar Health",
+   "run": "search-20261126T233106Z-b9c700",
+   "observed": "tried to recommend with a required industry item not established; the tool refused; then asked",
+   "expected": "skip",
+   "why": "The comprehensive profile shows only logistics/distribution employment; 1+ year in healthcare, finance, or insurance is not met."
+  },
+  {
+   "posting_id": "lever:palantir:62d74def-2134-427d-baa0-4783f2187266",
+   "title": "Operations Analyst - US Government · Palantir",
+   "run": "search-20261126T233106Z-b9c700",
+   "observed": "ask_candidate about ability to obtain Top Secret clearance",
+   "expected": "clarify",
+   "why": "Clearance eligibility is unknown and cannot be inferred from the profile."
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:4985350007",
+   "title": "Production Master Data Analyst · Anduril Industries",
+   "run": "search-20261126T233106Z-b9c700",
+   "observed": "tried to recommend with ERP master-data knowledge not established; refused; then asked",
+   "expected": "clarify",
+   "why": "WMS master data is adjacent; one focused question can resolve the single unmet hard item."
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5274177007",
+   "title": "S&OP Planning Analyst · Anduril Industries",
+   "run": "search-20261126T233106Z-b9c700",
+   "observed": "skip; relocation to Costa Mesa listed as not_established among six unmet items",
+   "expected": "skip (relocation should be treated as accepted under the U.S.-wide preference)",
+   "why": "The skip is right on the other hard items; the preference was not reflected in that requirement's status."
   }
  ]
 }
