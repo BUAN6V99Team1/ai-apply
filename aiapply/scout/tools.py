@@ -31,6 +31,7 @@ the candidate evidence (via ``CandidateProfile.evidence_for_model``, never
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -38,7 +39,7 @@ from aiapply.agentcore import ClarificationLedger
 from aiapply.evidence import CandidateProfile
 from aiapply.postings import Posting
 
-STATUSES = ("met", "not_established", "contradicted")
+STATUSES = ("met", "not_established", "contradicted", "candidate_confirmed")
 TERMINAL_TOOLS = ("handoff_to_preparer", "record_rejection", "request_clarification")
 DISCOVERY_TERMINAL_TOOLS = ("finish_search",)
 DEFAULT_MAX_RESULTS = 10
@@ -58,12 +59,13 @@ _REQUIREMENTS = {
                 "enum": list(STATUSES),
                 "description": "met: cited evidence establishes it. not_established: the evidence is silent "
                 "(this does not mean the candidate lacks it). contradicted: cited evidence directly states "
-                "something incompatible with it.",
+                "something incompatible with it. candidate_confirmed: the candidate's saved answer (cite its memory_id) "
+                "says so; an assertion, not evidence.",
             },
             "evidence_refs": {
                 "type": "array",
                 "items": {"type": "string"},
-                "description": "Versioned references exactly as returned by get_candidate_evidence, e.g. 'pv-…:job-01'.",
+                "description": "Versioned references exactly as returned by get_candidate_evidence, e.g. 'pv-…:job-01'; for candidate_confirmed, the answered memory_id.",
             },
         },
         "required": ["requirement", "required", "status", "evidence_refs"],
@@ -197,7 +199,7 @@ class ToolResult:
     terminal: str | None = None  # "handoff" | "rejected" | "clarification_requested" when an accepted terminal action
 
     def as_text(self) -> str:
-        return json.dumps(self.output, ensure_ascii=False)
+        return json.dumps(self.output, ensure_ascii=False, separators=(",", ":"))  # compact: fewer input tokens
 
 
 @dataclass
@@ -230,6 +232,10 @@ class ScoutWorld:
     pool: Any = None  # aiapply.sources.pool.CandidatePool: every configured board, prefetched and locally ranked
     pool_decided: set[str] = field(default_factory=set)  # assessed in earlier sessions of this search (continuation)
     pool_errors: dict[str, str] = field(default_factory=dict)  # boards that could not be fetched this time
+    answered_memory: set[str] = field(default_factory=set)  # answered memory ids supplied to the model this session
+    search_preferences: dict[str, Any] = field(default_factory=dict)  # user-configured search scope (not evidence)
+    omission_warned: set[str] = field(default_factory=set)  # postings already told about unassessed requirements
+    prior_snapshots: dict[str, dict[str, Any]] = field(default_factory=dict)  # postings read in an earlier session
 
     def _emit(self, event: dict[str, Any]) -> None:
         if self.emit is not None:
@@ -409,6 +415,14 @@ class ScoutWorld:
         posting = self.postings.get(posting_id)
         if posting is None:
             return _error(f"no saved posting {posting_id!r}")
+        prior = self.prior_snapshots.get(posting_id)
+        if prior and prior.get("text"):  # read in an earlier session of this search: reuse, no new request
+            self.read_postings.add(posting_id)
+            out = {k: prior[k] for k in ("posting_id", "title", "employer", "location", "employment_type", "posted_date",
+                                         "text", "source", "us_location_eligibility") if k in prior}
+            out["note"] = "Saved text from an earlier session of this search (not fetched again)."
+            self.posting_snapshots[posting_id] = {**prior}
+            return ToolResult(True, out)
         if self.sources is not None and posting_id in self.sources.postings:
             from aiapply.sources.adapters import to_posting
             sp, request, error = self.sources.detail(posting_id)
@@ -448,6 +462,7 @@ class ScoutWorld:
                 out["candidate_assertions_note"] = ("Answers the candidate gave to earlier questions and marked as applying "
                                                     "to any job. They are candidate-provided assertions, not evidence "
                                                     "records, and have no refs.")
+                self.answered_memory |= {m["memory_id"] for m in mem if m.get("status") == "answered"}
                 self._emit({"actor": "database lookup", "kind": "memory_retrieval", "via": "get_candidate_evidence",
                             "posting_id": None, "memory_ids": [m["memory_id"] for m in mem], "supplied": mem})
         return ToolResult(True, out)
@@ -469,6 +484,7 @@ class ScoutWorld:
                                              "or skipped questions are not facts.")
             if "database" in out:
                 out["database"].pop("clarification", None)
+            self.answered_memory |= {m["memory_id"] for m in mem if m.get("status") == "answered"}
             self._emit({"actor": "database lookup", "kind": "memory_retrieval", "via": "check_history",
                         "posting_id": posting_id, "memory_ids": [m["memory_id"] for m in mem], "supplied": mem})
         return ToolResult(True, out)
@@ -488,6 +504,12 @@ class ScoutWorld:
             refs = req.get("evidence_refs") or []
             if req.get("status") in ("met", "contradicted") and not refs:
                 problems.append(f"{label}: status {req.get('status')!r} must cite at least one evidence reference")
+            if req.get("status") == "candidate_confirmed":
+                bad = [r for r in refs if r not in self.answered_memory]
+                if not refs or bad:
+                    problems.append(f"{label}: candidate_confirmed must cite the memory_id of an answered question "
+                                    "returned by check_history or get_candidate_evidence in this session")
+                continue
             for ref in refs:
                 try:
                     self.profile.resolve(ref)
@@ -606,6 +628,23 @@ class ScoutWorld:
             problems.append("fit_reason must not be blank")
         if fit_strength not in FIT_STRENGTHS:
             problems.append(f"fit_strength must be one of {list(FIT_STRENGTHS)}")
+        from aiapply.scout.requirements import unassessed_hard_requirements, unresolved_mandatory
+        unresolved = unresolved_mandatory(requirements)
+        if unresolved:
+            problems.append("your own assessment leaves hard requirement(s) unresolved: " + "; ".join(unresolved)
+                            + ". A job with an unresolved hard requirement cannot be recommended: use ask_candidate if one "
+                              "focused question could resolve it, or skip_posting if the candidate clearly lacks it. "
+                              "Preferred items (required=false) do not block.")
+        unassessed: list[str] = []
+        snap = self.posting_snapshots.get(posting_id) or {}
+        if not unresolved and snap.get("text"):
+            unassessed = unassessed_hard_requirements(snap["text"], requirements)
+            if unassessed and posting_id not in self.omission_warned:
+                self.omission_warned.add(posting_id)
+                problems.append("the posting states hard requirement(s) your assessment does not cover: "
+                                + " | ".join(u[:160] for u in unassessed)
+                                + ". Assess each (use the posting's wording) or mark it required=false only if the "
+                                  "posting says it is preferred.")
         # No history suppression here: recommending prepares nothing. A job already prepared for this candidate is
         # listed and the workspace offers the saved application instead of new documents.
         if self._recommended_count() >= self.max_results:
@@ -635,6 +674,8 @@ class ScoutWorld:
             brief["source"] = source
         if self.us_only:
             brief["us_location_eligibility"] = self.eligibility(posting_id)
+        if unassessed:  # still uncovered after one reminder: recorded, and the job is not eligible to prepare
+            brief["unassessed_requirements"] = unassessed
         self.dispositions[posting_id] = {"disposition": "recommended", "brief": brief}
         job = self.store.job(posting_id) if self.store is not None else None
         self._record(posting_id, "recommended", fit_reason)
@@ -669,6 +710,15 @@ class ScoutWorld:
         if problems:
             return _rejected_action("ask_candidate", problems)
         posting = self.postings[posting_id]
+        if self.search_preferences.get("us_wide") and re.search(
+                r"relocat|commut|\blocal to\b|on-?site in|in-office|in office|based in|live in|move to|city|metro",
+                f"{question} {blocking_requirement}", re.IGNORECASE):
+            return _rejected_action("ask_candidate", [
+                "the user's search preference already covers location: any U.S. location is acceptable with no relocation "
+                "restriction, so do not ask about relocating, commuting, or working on site in a U.S. city. Treat such a "
+                "requirement as acceptable for this search. The preference is not evidence and says nothing about work "
+                "authorization, citizenship, or export-control status; those remain unknown unless evidence or an "
+                "answer establishes them."])
         memory_record = None
         if self.ask_hook is not None:
             memory_record, why = self.ask_hook(posting_id, question, blocking_requirement, posting)

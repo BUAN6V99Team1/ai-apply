@@ -212,11 +212,14 @@ class LedgerBudget(Budget):
     mode: str = "live"
     model: str | None = None
     refusal: str = ""
+    limit_source: str = ""  # which balance sized this run's limit (run_cap, phase, journey, account, application)
+    limit_label: str = ""
     _pending: list[int] = field(default_factory=list)
 
     def authorize(self, estimate: Estimate) -> bool:
         if not super().authorize(estimate):
-            self.refusal = f"request needs up to ${estimate.usd_upper:.4f}; this run's limit has ${self.remaining_usd:.4f} left"
+            self.refusal = (f"request needs up to ${estimate.usd_upper:.4f}; {self.limit_label or 'this run' + chr(39) + 's limit'} "
+                            f"has ${self.remaining_usd:.4f} left")
             return False
         row, why = self.ledger.reserve(self.account_id, self.journey_id, self.run_id, self.phase, estimate.usd_upper,
                                        phase_cap=self.phase_cap, model=self.model, mode=self.mode)
@@ -247,12 +250,30 @@ class LedgerBudget(Budget):
             self.ledger.settle(self._pending.pop(0), "released", 0.0, reason)
 
 
+LIMIT_LABELS = {
+    "run_cap": "this run's own test cap (${cap:.2f} additional)",
+    "phase": "the search's discovery share (${cap:.2f} per search)",
+    "journey": "the search-plus-one-package allowance (${cap:.2f})",
+    "account": "your account allowance",
+    "application": "the application-wide allowance",
+}
+
+
 def make_budget(ledger: Ledger, *, account_id: str, journey_id: str, run_id: str | None, phase: str,
-                phase_cap: float | None, mode: str, model: str) -> LedgerBudget | None:
-    """A budget for one phase, sized to what is available now (None if nothing is)."""
+                phase_cap: float | None, mode: str, model: str, run_cap: float | None = None) -> LedgerBudget | None:
+    """A budget for one phase, sized to what is available now (None if nothing is). ``run_cap`` is an optional
+    narrower cap for this run only (a smoke test); it never widens any ledger balance."""
     b = ledger.available(account_id, journey_id, phase, phase_cap)
-    limit = min(b["available"], RUN_CEILING_USD) if mode == "live" else min(b["journey"], RUN_CEILING_USD)
+    caps = {k: b[k] for k in ("phase", "journey", "account", "application") if k in b}
+    if mode != "live":
+        caps = {"journey": b["journey"]}
+    if run_cap is not None:
+        caps["run_cap"] = run_cap
+    source = min(caps, key=lambda k: caps[k])
+    limit = min(caps[source], RUN_CEILING_USD)
     if limit <= 0:
         return None
+    cap_value = {"run_cap": run_cap, "phase": phase_cap, "journey": b.get("journey_cap")}.get(source) or 0
     return LedgerBudget(limit_usd=limit, ledger=ledger, account_id=account_id, journey_id=journey_id, run_id=run_id,
-                        phase=phase, phase_cap=phase_cap, mode=mode, model=model)
+                        phase=phase, phase_cap=phase_cap, mode=mode, model=model, limit_source=source,
+                        limit_label=LIMIT_LABELS[source].format(cap=cap_value))

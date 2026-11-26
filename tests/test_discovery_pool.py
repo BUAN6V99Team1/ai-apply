@@ -231,7 +231,8 @@ class TestSearchAndContinue(unittest.TestCase):
         self.assertEqual(r2["journey_id"], r1["journey_id"])
         self.assertGreaterEqual(app2.conn().__enter__().execute("SELECT COUNT(*) FROM spend_ledger").fetchone()[0], ledger_rows)
         t2 = self.trace(r2["run_id"])
-        self.assertAlmostEqual(t2["discovery_cap_usd"], 0.05)  # 0 spent so far (scripted) + 0.05 additional
+        self.assertAlmostEqual(t2["run_cap_usd"], 0.05)  # the narrower test cap is this run's own, kept separate
+        self.assertAlmostEqual(t2["discovery_cap_usd"], 0.25)  # the search share itself is unchanged
         self.assertEqual(t2["catalog_change"]["added"], [])  # same boards as the original search
 
     def test_legacy_search_continues_against_the_current_catalog(self):

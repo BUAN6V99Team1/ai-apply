@@ -150,4 +150,22 @@ Course requirement: the final project needs at least four genuine **induced** en
 - What changed: 25 verified boards (`data/sources/employers.json`); every board is prefetched with a cache, bounded concurrency, and retries (`aiapply/sources/pool.py::prefetch`); a locally ranked multi-employer candidate pool served in batches (`next_candidates`); `search_postings` ranks by the profile's terms and pages; an explicit target of ten in the Scout's instructions with the policy clarifications above; `finish_search` requires a reason and refuses `target_reached` below the target; explicit stop categories; an explicit "Continue search" inside the same journey.
 - How the change was verified: `tests/test_discovery_pool.py` (SCRIPTED doubles over real tool, pool, and ledger code) and the full offline suite. A live rerun has not been made yet (awaiting authorization).
 
-**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009.
+### INC-010: A live continuation recommended jobs with unresolved hard requirements and asked a relocation question
+- Date: 2026-11-26
+- Milestone: M4 live workspace
+- Discovered or induced: **Discovered** by reviewing the first live continuation (`search-20261126T205844Z-227fe9`, 12 requests, $0.045407; run once with a $0.10 test cap). Nothing was injected; the traces are unchanged.
+- Expected result: hard requirements the Scout itself marks unresolved never produce an eligible recommendation; no question whose answer the user's search scope already settles; the continuation spends close to its cap.
+- Actual result:
+  - The LIVE Scout recommended "Senior Financial Analyst, North America Sales & Operations Finance" (Flexport) while its own assessment marked "Strong financial modeling and Excel/GSheets skills" (marked required in the posting) and another hard requirement `not_established`. The app only showed a warning.
+  - Earlier, at "Analyst, Transportation & Supply Chain Strategy", it omitted the required freight-procurement / carrier-bid economics item and marked transportation economics met on adjacent evidence; English fluency was listed as a gap although written-communication evidence exists.
+  - It asked whether Dana could relocate to Costa Mesa, CA, although the project's scope is any U.S. location.
+  - It stopped at `budget_exhausted` after $0.045407: the next request reserved $0.0554 (about $0.009 of maximum output plus a 62k-token input bound) against $0.0546 left of the $0.10 test cap. The byte-based input bound was 4.7-7.6x the input tokens the API reported on every request of both live runs; the largest output was 898 tokens (341 reasoning) against a 2,000-token cap.
+- What changed:
+  - `recommend_posting` refuses a recommendation whose own assessment has an unresolved hard requirement (ask or skip instead); stated material requirements the assessment omits are pointed out once and then recorded as not yet assessed (`aiapply/scout/requirements.py`); a `candidate_confirmed` status cites an answered memory record.
+  - Preparation refuses any job with an unresolved hard requirement (`prepare_selected`, `Workspace.prepare`). Current states are computed from the historical assessment plus recorded corrections (`assessment_corrections`, `python -m aiapply.admin correct-assessment`), which never edit the original.
+  - Search preference (`search_preferences`, default U.S.-wide, no relocation restriction) is given to the Scout as a preference, not evidence; location questions are refused; legal-eligibility questions are not. Memory status `resolved_by_preference`.
+  - Cost: `InputAnchor` bounds each request by the previous request's reported input count plus the byte bound of new or changed items (never more than the byte bound); the Scout's output cap is 1,500; tool results are compact JSON; the stop message names the limit that applied, and a test cap (`run_cap`) is separate from the search's remaining share.
+  - Ranking: shared core terms capped at two; senior/lead titles ranked lower for under six years of experience; internship/early-career titles lower for experienced profiles; role-family mismatch lower. Postings read but not decided are resumed first from their saved text.
+- How the change was verified: `tests/test_qualification.py` and the full offline suite (274 tests). Corrections were applied to the live account's current states (database backed up first). No paid rerun yet.
+
+**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009, INC-010.

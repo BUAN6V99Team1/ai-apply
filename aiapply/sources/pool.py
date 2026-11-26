@@ -159,26 +159,64 @@ def prefetch(registry: Any, cache_dir: Path | None, *, refresh: bool = False, tt
 
 # --- ranking and batches ---------------------------------------------------------------------------------
 
-def profile_terms(profile: Any, role_focus: str = "") -> tuple[set[str], set[str]]:
-    """(core, supporting) stems: core from the role focus and job titles held; supporting from skills and projects."""
+ROLE_NOUNS = {"analyst", "engineer", "scientist", "programmer", "manager", "specialist", "associate", "coordinator",
+              "technician", "developer", "designer", "representative", "executive", "accountant", "planner",
+              "administrator", "consultant", "supervisor", "operator", "researcher", "statistician", "architect"}
+_SENIOR = re.compile(r"\b(senior|sr\.?|lead|staff|manager)\b", re.IGNORECASE)
+_ENTRY = re.compile(r"\b(intern|internship|early career|new grad|graduate program|apprentice)\b", re.IGNORECASE)
+_VERY_SENIOR = re.compile(r"\b(principal|director|head|vp|vice president|chief)\b", re.IGNORECASE)
+
+
+def _experience_years(profile: Any) -> int:
+    years: list[int] = []
+    end = datetime.now(timezone.utc).year
+    for r in profile.records:
+        if r.section != "work":
+            continue
+        found = [int(y) for y in re.findall(r"(?:19|20)\d\d", r.text)]
+        if found:
+            years.append(min(found))
+    return max(0, end - min(years)) if years else 0
+
+
+def profile_terms(profile: Any, role_focus: str = "") -> tuple[set[str], set[str], set[str], int]:
+    """(core stems, supporting stems, role nouns held, years of experience). Core: the role focus and job titles
+    held; supporting: skills and projects; role nouns: e.g. "analyst" from the candidate's own job titles."""
     core = stems(role_focus)
     support: set[str] = set()
+    roles = {w for w in re.findall(r"[a-z]+", role_focus.lower()) if w in ROLE_NOUNS}
     for r in profile.records:
         if r.section == "work":
-            core |= stems(r.title.split("—")[-1] if "—" in r.title else r.title)
+            title = r.title.split("—")[-1] if "—" in r.title else r.title
+            core |= stems(title)
+            roles |= {w for w in re.findall(r"[a-z]+", title.lower()) if w in ROLE_NOUNS}
         elif r.section in ("project", "certification", "skill"):
             support |= stems(r.title + " " + (r.text if r.section == "skill" else ""))
-    return core, support - core
+    return core, support - core, roles, _experience_years(profile)
 
 
-def score_title(title: str, terms: tuple[set[str], set[str]]) -> tuple[int, list[str]]:
-    """3 points per core stem in the title, 1 per supporting stem; 0 unless at least one core or two supporting hits."""
-    core, support = terms
+def score_title(title: str, terms: tuple) -> tuple[int, list[str]]:
+    """3 points per core stem in the title, 1 per supporting stem; 0 unless at least one core or two supporting hits.
+    Then, from the profile itself (no employer or title lists): -3 for a senior/lead/manager title when the profile
+    shows under six years of experience (-5 for director/principal/head titles), and -2 when the title's role noun
+    (e.g. "engineer") is not one the candidate has held (e.g. "analyst"). Ranking only; the Scout decides fit."""
+    core, support = terms[0], terms[1]
+    roles, years = (terms[2], terms[3]) if len(terms) > 2 else (set(), 99)
     t = stems(title)
     c, s = sorted(t & core), sorted(t & support)
     if not c and len(s) < 2:
         return 0, []
-    return 3 * len(c) + len(s), c + s
+    score = 3 * min(len(c), 2) + min(len(s), 2)  # two shared core terms already mean a strong title match
+    if years >= 2 and _ENTRY.search(title):
+        score -= 3  # internships and early-career programs do not fit an experienced profile
+    if years < 6 and _VERY_SENIOR.search(title):
+        score -= 5
+    elif years < 6 and _SENIOR.search(title):
+        score -= 3
+    title_roles = {w for w in re.findall(r"[a-z]+", title.lower()) if w in ROLE_NOUNS}
+    if roles and title_roles and not (title_roles & roles):
+        score -= 2
+    return max(score, 1), c + s
 
 
 @dataclass
@@ -208,7 +246,8 @@ class CandidatePool:
     batches: list[dict[str, Any]] = field(default_factory=list)
 
     @classmethod
-    def build(cls, registry: Any, profile: Any, role_focus: str, exclude: set[str] | None = None) -> "CandidatePool":
+    def build(cls, registry: Any, profile: Any, role_focus: str, exclude: set[str] | None = None,
+              priority: set[str] | None = None) -> "CandidatePool":
         terms = profile_terms(profile, role_focus)
         exclude = exclude or set()
         cands, stats = [], {}
@@ -229,7 +268,9 @@ class CandidatePool:
                     st["already_assessed"] += 1
                     continue
                 cands.append(Candidate(sp.identity, name, sp.title, sp.location, el, score, hit))
-        cands.sort(key=lambda c: (-c.score, c.eligibility == "unknown", c.employer, c.title, c.identity))
+        priority = priority or set()  # read in an earlier session but not yet decided: finish those first
+        cands.sort(key=lambda c: (c.identity not in priority, -c.score, c.eligibility == "unknown", c.employer, c.title,
+                                  c.identity))
         return cls(cands, stats)
 
     def remaining(self, decided: set[str] | None = None) -> list[Candidate]:

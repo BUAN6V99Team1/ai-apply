@@ -522,20 +522,29 @@ def report_preparation(r: dict | None) -> None:
 
 
 def needs_answer_section(data: dict) -> None:
-    rows = [r for r in data["rows"] if r["paused"] or (r["disposition"] == "needs_answer" and r["memory"])
+    rows = [r for r in data["rows"] if r["paused"] or r.get("current_disposition") in ("needs_answer", "held")
             or (r["memory"] and any(m["asked_by"] == "preparer" for m in r["memory"]) and not r["prepared"]
                 and r["disposition"] == "recommended")]
-    rows = [r for r in rows if not r["prepared"] and not r["dismissed"]]
+    rows = [r for r in rows if not r["prepared"] and not r["dismissed"] and r.get("current_disposition") != "skipped"]
     if not rows:
         return
     st.markdown("#### Needs your answer")
     for r in rows:
         with st.container(border=True):
-            st.markdown(f"**{r['title']}** · {r['employer']}")
+            st.markdown(f"**{r['title']}** · {r['employer']}"
+                        + (" · not eligible to prepare yet" if r.get("current_disposition") in ("needs_answer", "held") else ""))
+            if r.get("unresolved_mandatory"):
+                st.markdown("Unresolved hard requirement(s): " + "; ".join(r["unresolved_mandatory"]))
+            for c in r.get("corrections") or []:
+                st.caption(f"Review note ({c['created_at'][:10]}, {c['source']}): {c['note']}")
             for m in r["memory"]:
                 st.markdown(f"Question from the {m['asked_by'].title()} ({m['asked_at'][:16].replace('T', ' ')}): "
                             f"“{m['question']}”  \n<span class='muted'>About: {m['requirement']}</span>",
                             unsafe_allow_html=True)
+                if m["status"] == "resolved_by_preference":
+                    st.markdown(f"Settled by your search preference: {m.get('confirmation_note') or ''} (not an answer "
+                                "from you; never used as a document claim).")
+                    continue
                 if m["status"] == "pending":
                     ans = st.text_input("Your answer", key=f"ans-{m['clar_id']}")
                     scope = st.radio("Applies to", ["This job only", "Any job for this profile"], horizontal=True,

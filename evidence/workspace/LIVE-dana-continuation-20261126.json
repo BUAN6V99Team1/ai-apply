@@ -26,7 +26,7 @@
    "requirement": "Supply chain or network economics: freight procurement frameworks, carrier bid structures, or data-driven RFP evaluation",
    "finding": "Required ('You Should Have'); not assessed by the Scout and not established by the evidence; the related transportation-economics item was marked met on adjacent evidence (carrier-invoice reconciliation). Historical assessment preserved; flagged before preparation."
   },
-  "english_fluency_review": "Required at two Flexport roles; plainly implied by the record (U.S. degree and U.S. employment, written summaries for leadership), so it should be met rather than a gap; no question needed."
+  "english_fluency_review": "Required at two Flexport roles. Corrected 2026-11-26 (INC-010): the support is written English communication in the evidence (weekly reports Dana owns, job-01; written summaries for site leadership, skill-05), recorded as a review correction. An earlier version of this note cited U.S. degree and job locations; location alone is not evidence of language ability."
  },
  "continuation": {
   "run_id": "search-20261126T205844Z-227fe9",
@@ -611,5 +611,6 @@
   "recommended": 4,
   "assessed": 8,
   "questions_pending": 2
- }
+ },
+ "corrections_2026_11_26": "See docs/incident_log.md INC-010 and evals/live_dev_cases.json for the reviewed current states."
 }

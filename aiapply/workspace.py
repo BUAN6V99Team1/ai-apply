@@ -487,7 +487,8 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
                      on_event: Callable[[dict], None] | None = None, reservation_ttl_s: float = 900.0,
                      new_version: bool = False, budget: Budget | None = None, hooks: dict[str, Any] | None = None,
                      max_reviews: int | None = None, availability_client: Any = None,
-                     run_id: str | None = None, context: dict[str, Any] | None = None) -> PreparationResult:
+                     run_id: str | None = None, context: dict[str, Any] | None = None,
+                     effective_requirements: list[dict[str, Any]] | None = None) -> PreparationResult:
     """Prepare the one posting the candidate selected, from its saved Scout brief.
 
     Reuse comes first: a usable package for the same candidate, profile version, and posting text is returned
@@ -508,6 +509,12 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
         return PreparationResult("refused", f"the Scout did not recommend this posting ({row.get('reason', '')})")
     entry = json.loads((Path(search_dir) / row["brief_file"]).read_text(encoding="utf-8"))
     brief = entry["brief"]
+    from aiapply.scout.requirements import unresolved_mandatory
+    reqs_now = effective_requirements if effective_requirements is not None else brief.get("requirements") or []
+    unresolved = unresolved_mandatory(reqs_now, None if effective_requirements is not None
+                                      else brief.get("unassessed_requirements"))
+    if unresolved:  # consistency with the Scout's own assessment (and any recorded corrections)
+        return PreparationResult("held", "unresolved hard requirement(s): " + "; ".join(unresolved))
     if brief["profile_version"] != candidate.profile.version:
         return PreparationResult("refused", f"the profile changed after this search (search used {brief['profile_version']}, "
                                             f"current is {candidate.profile.version}); search again with the current evidence")
@@ -556,6 +563,8 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
         judge_ts_id, judge_ts = tool_set("judge", JUDGE_INSTRUCTIONS, None, REVIEW_SCHEMA)
         tool_sets[judge_ts_id] = judge_ts
         brief_for_model = {k: v for k, v in brief.items() if k != "for"}
+        if effective_requirements is not None:
+            brief_for_model["requirements"] = effective_requirements  # corrections recorded after the assessment
         brief_for_model["for"] = "Application Preparer"
         events.append({"actor": "workflow", "kind": "handoff", "at": now(), "from": "scout", "to": "preparer",
                        "handoff_number": 1, "posting_id": posting_id, "brief": brief_for_model,

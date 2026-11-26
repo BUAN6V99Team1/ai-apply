@@ -104,8 +104,9 @@ def _req(pv: str, text: str, required: bool, status: str, refs: list[str]) -> di
 
 def discovery_script(profile_version: str, focus: dict | None = None) -> list[dict[str, Any]]:
     pv = profile_version
-    met = [_req(pv, "2+ years of operations analytics", True, "met", ["job-01"]),
-           _req(pv, "Strong SQL", True, "met", ["job-01"]),
+    met = [_req(pv, "Bachelor's degree in a quantitative field", True, "met", ["edu-01"]),
+           _req(pv, "2+ years of operations or supply-chain analytics", True, "met", ["job-01"]),
+           _req(pv, "Strong SQL and Excel", True, "met", ["job-01"]),
            _req(pv, "Lean Six Sigma Green Belt", False, "not_established", [])]
     steps: list[dict[str, Any]] = []
     if focus:  # resumed after an answer: reassess the one posting
@@ -115,7 +116,11 @@ def discovery_script(profile_version: str, focus: dict | None = None) -> list[di
                   _s("check_history", "SCRIPTED: read the saved question and answer.", posting_id=focus["posting_id"]),
                   _s("read_posting", "SCRIPTED: read it again.", posting_id=focus["posting_id"]),
                   _s("recommend_posting", "SCRIPTED: the candidate's answer resolves the certification question.",
-                     posting_id=focus["posting_id"], requirements=met, unresolved_gaps=[],
+                     posting_id=focus["posting_id"],
+                     requirements=met + [{"requirement": "Tableau Desktop Specialist certification required",
+                                          "required": True, "status": "candidate_confirmed",
+                                          "evidence_refs": list(focus.get("memory_ids") or [])}],
+                     unresolved_gaps=[],
                      fit_reason="Builds weekly SQL labor-planning reports (job-01); the candidate says they hold the "
                                 "certification (candidate-provided).", material_gap="", fit_strength="moderate"),
                   _s("finish_search", "SCRIPTED: reassessed the paused job.", summary="SCRIPTED reassessment.")]

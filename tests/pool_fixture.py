@@ -77,7 +77,8 @@ def sources(employers: list[str]):
 def pool_script(pool: Any, pv: str, decided: set[str], plan: dict[str, Any], target: int) -> list[dict[str, Any]]:
     sim = copy.deepcopy(pool)
     met = [{"requirement": "2+ years of operations analytics", "required": True, "status": "met",
-            "evidence_refs": [f"{pv}:job-01"]}]
+            "evidence_refs": [f"{pv}:job-01"]},
+           {"requirement": "SQL", "required": True, "status": "met", "evidence_refs": [f"{pv}:job-01"]}]
     steps = [_s("list_employers", "SCRIPTED: see the catalog."),
              _s("get_candidate_evidence", "SCRIPTED: read the evidence.", evidence_ids=[])]
     recs = 0

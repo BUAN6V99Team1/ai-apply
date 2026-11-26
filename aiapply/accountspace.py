@@ -50,6 +50,11 @@ CREATE TABLE IF NOT EXISTS runs (
   status TEXT NOT NULL, detail TEXT, started_at TEXT NOT NULL, finished_at TEXT, dir TEXT, search_run_id TEXT,
   journey_id TEXT, mode TEXT, profile_version TEXT
 );
+CREATE TABLE IF NOT EXISTS assessment_corrections (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, profile_id TEXT NOT NULL, posting_id TEXT NOT NULL, kind TEXT NOT NULL,
+  requirement TEXT, required INTEGER, status TEXT, evidence_refs TEXT, disposition TEXT, note TEXT NOT NULL,
+  source TEXT NOT NULL, created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS review_flags (
   id INTEGER PRIMARY KEY AUTOINCREMENT, profile_id TEXT NOT NULL, posting_id TEXT NOT NULL, requirement TEXT NOT NULL,
   note TEXT NOT NULL, source TEXT NOT NULL, created_at TEXT NOT NULL, resolved_at TEXT
@@ -313,6 +318,35 @@ class AccountSpace:
             args.append(posting_id)
         with self.conn() as c:
             return [dict(r) for r in c.execute(sql + " ORDER BY id", args)]
+
+    # --- corrections: the current state of an assessment, recorded beside (never inside) the original ----------
+
+    def add_correction(self, profile_id: str, posting_id: str, *, kind: str, note: str, source: str,
+                       requirement: str | None = None, required: bool | None = None, status: str | None = None,
+                       evidence_refs: list[str] | None = None, disposition: str | None = None) -> int:
+        """kind="requirement": the current status of one requirement (an omitted one is added).
+        kind="disposition": the job's current disposition (recommended | needs_answer | skipped | held)."""
+        self._require_profile(profile_id)
+        if kind not in ("requirement", "disposition"):
+            raise ValueError("kind must be requirement or disposition")
+        if kind == "disposition" and disposition not in ("recommended", "needs_answer", "skipped", "held"):
+            raise ValueError("disposition must be recommended, needs_answer, skipped, or held")
+        with self.conn() as c:
+            return c.execute("INSERT INTO assessment_corrections(profile_id, posting_id, kind, requirement, required, "
+                             "status, evidence_refs, disposition, note, source, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                             (profile_id, posting_id, kind, requirement, None if required is None else int(required),
+                              status, json.dumps(evidence_refs or []), disposition, note, source, _now())).lastrowid
+
+    def corrections(self, profile_id: str, posting_id: str | None = None) -> list[dict[str, Any]]:
+        sql, args = "SELECT * FROM assessment_corrections WHERE profile_id=?", [profile_id]
+        if posting_id:
+            sql += " AND posting_id=?"
+            args.append(posting_id)
+        with self.conn() as c:
+            rows = [dict(r) for r in c.execute(sql + " ORDER BY id", args)]
+        for r in rows:
+            r["evidence_refs"] = json.loads(r["evidence_refs"] or "[]")
+        return rows
 
     # --- dismissals (Trash) ---------------------------------------------------------------------------
 

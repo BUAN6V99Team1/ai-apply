@@ -125,7 +125,7 @@ class ToolResult:
     artifacts: list[str] = field(default_factory=list)  # paths relative to the workflow run directory
 
     def as_text(self) -> str:
-        return json.dumps(self.output, ensure_ascii=False)
+        return json.dumps(self.output, ensure_ascii=False, separators=(",", ":"))  # compact: fewer input tokens
 
 
 @dataclass

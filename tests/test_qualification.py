@@ -1,0 +1,260 @@
+"""Qualification consistency, search preferences, the anchored cost ceiling, and recovering unfinished work (offline).
+
+Cases are built from synthetic postings modelled on the live findings recorded in docs/incident_log.md (INC-010);
+expected outcomes are written here in the tests, never read by runtime code."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from aiapply.accounts import AppStore
+from aiapply.accountspace import AccountSpace
+from aiapply.candidates import get_candidate
+from aiapply.ledger import Ledger, make_budget
+from aiapply.live import Workspace
+from aiapply.memory import MemoryStore
+from aiapply.postings import Posting
+from aiapply.scout.budget import InputAnchor, estimate_request
+from aiapply.scout.requirements import current_state, unassessed_hard_requirements
+from aiapply.scout.tools import ScoutWorld
+from tests import pool_fixture
+
+PW = "correct horse battery"
+DANA = get_candidate("dana-whitcombe")
+PV = DANA.profile.version
+STRATEGY = """We're looking for an Analyst in transportation economics.
+
+You Should Have
+- 3–6 years of experience in supply chain analytics, transportation strategy, network design, or a closely related analytical role.
+- Proficiency in SQL; experience querying large operational datasets.
+- Experience with transportation or supply chain economics: shipping cost structures, carrier rate cards, zone-based pricing, network cost modeling, or equivalent.
+- Supply chain or network economics—you have a solid understanding of freight procurement frameworks, carrier bid structures, or data-driven RFP evaluation models.
+- Excellent communication skills; you can present analysis simply.
+
+Bonus Points
+- Python or R skills for advanced modeling.
+"""
+
+
+def req(text, required=True, status="met", refs=("job-01",)):
+    return {"requirement": text, "required": required, "status": status,
+            "evidence_refs": [f"{PV}:{r}" for r in refs] if status != "not_established" else []}
+
+
+def world(text=STRATEGY, prefs=None):
+    p = Posting("job-x", "Analyst, Transportation Strategy", "Example Co", "Chicago, IL", "", "", "test", text)
+    w = ScoutWorld(profile=DANA.profile, postings={"job-x": p}, employers=["Example Co"], history={}, discovery=True,
+                   max_results=10, us_only=True)
+    if prefs:
+        w.search_preferences = prefs
+    w.execute("read_posting", json.dumps({"posting_id": "job-x"}))
+    return w
+
+
+def recommend(w, requirements):
+    return w.execute("recommend_posting", json.dumps({
+        "posting_id": "job-x", "requirements": requirements, "unresolved_gaps": [], "fit_reason": "SQL reporting (job-01).",
+        "material_gap": "", "fit_strength": "moderate"}))
+
+
+COVERED = [req("3–6 years of experience in supply chain analytics or a closely related analytical role", refs=("job-01", "job-02")),
+           req("Proficiency in SQL; experience querying large operational datasets", refs=("job-01",)),
+           req("Experience with transportation or supply chain economics: shipping cost structures, carrier rate cards"),
+           req("Supply chain or network economics: freight procurement frameworks, carrier bid structures, RFP evaluation")]
+
+
+class TestQualificationConsistency(unittest.TestCase):
+    def test_unresolved_mandatory_requirement_cannot_be_recommended(self):
+        w = world()
+        reqs = COVERED[:3] + [req(COVERED[3]["requirement"], status="not_established")]
+        out = recommend(w, reqs)
+        self.assertFalse(out.ok)
+        self.assertIn("cannot be recommended", json.dumps(out.output))
+        self.assertIn("ask_candidate", json.dumps(out.output))
+        self.assertNotIn("job-x", w.dispositions)
+
+    def test_missing_preferred_skill_does_not_block(self):
+        w = world()
+        out = recommend(w, COVERED + [req("Python or R skills for advanced modeling", required=False, status="not_established")])
+        self.assertTrue(out.ok, out.output)
+        self.assertEqual(w.dispositions["job-x"]["disposition"], "recommended")
+
+    def test_omitted_mandatory_requirement_is_detected_once_then_held(self):
+        self.assertEqual([u[:40] for u in unassessed_hard_requirements(STRATEGY, COVERED[:3])],
+                         ["Supply chain or network economics—you ha"])  # traits like "communication" are not required gaps
+        w = world()
+        first = recommend(w, COVERED[:3])
+        self.assertFalse(first.ok)
+        self.assertIn("does not cover", json.dumps(first.output))
+        second = recommend(w, COVERED[:3])  # accepted after one reminder, but recorded as not yet assessed
+        self.assertTrue(second.ok)
+        brief = w.dispositions["job-x"]["brief"]
+        self.assertTrue(brief["unassessed_requirements"])
+        st = current_state("recommended", brief["requirements"], brief["unassessed_requirements"], [])
+        self.assertEqual(st["current_disposition"], "held")
+
+    def test_corrections_are_applied_beside_the_original(self):
+        reqs = [req("Fluent in English", status="not_established"), req("SQL")]
+        held = current_state("recommended", reqs, [], [])
+        self.assertEqual(held["current_disposition"], "held")
+        fixed = current_state("recommended", reqs, [], [{"kind": "requirement", "requirement": "Fluent in English",
+                                                         "required": 1, "status": "met", "evidence_refs": [f"{PV}:skill-05"],
+                                                         "note": "written summaries", "disposition": None}])
+        self.assertEqual(fixed["current_disposition"], "recommended")
+        self.assertEqual(reqs[0]["status"], "not_established")  # the historical assessment is not modified
+        skipped = current_state("recommended", [req("SQL")], [], [{"kind": "disposition", "disposition": "skipped",
+                                                                   "requirement": None, "note": "x"}])
+        self.assertEqual(skipped["current_disposition"], "skipped")
+        pref = current_state("needs_answer", [req("Relocate to Costa Mesa", status="not_established")], [],
+                             [{"kind": "requirement", "requirement": "Relocate to Costa Mesa", "required": 1,
+                               "status": "accepted_by_preference", "evidence_refs": [], "note": "U.S.-wide"}])
+        self.assertEqual(pref["unresolved"], [])
+
+
+class TestSearchPreference(unittest.TestCase):
+    PREFS = {"us_wide": True, "relocation_restriction": "none"}
+
+    def test_us_location_is_accepted_without_a_question(self):
+        w = world(prefs=self.PREFS)
+        out = w.execute("ask_candidate", json.dumps({"posting_id": "job-x", "requirements": COVERED,
+                                                     "question": "Are you able to relocate to Costa Mesa, CA?",
+                                                     "blocking_requirement": "Ability to relocate or be local to Costa Mesa"}))
+        self.assertFalse(out.ok)
+        self.assertIn("search preference already covers location", json.dumps(out.output))
+        self.assertIn("says nothing about work authorization", json.dumps(out.output))
+
+    def test_legal_eligibility_stays_a_real_question(self):
+        w = world(prefs=self.PREFS)
+        out = w.execute("ask_candidate", json.dumps({"posting_id": "job-x", "requirements": COVERED,
+                                                     "question": "Are you a U.S. person under ITAR?",
+                                                     "blocking_requirement": "Must be a US Person as defined by ITAR"}))
+        self.assertTrue(out.ok, out.output)
+        self.assertEqual(w.dispositions["job-x"]["disposition"], "needs_answer")
+
+
+class TestAnchoredCostCeiling(unittest.TestCase):
+    def request(self, items):
+        return {"model": "gpt-5.4-mini", "instructions": "x" * 4000, "tools": [{"type": "function", "name": "t",
+                "parameters": {"type": "object", "properties": {}}, "description": "d" * 3000}],
+                "input": items, "max_output_tokens": 1500}
+
+    def test_anchor_bounds_only_new_items_and_never_exceeds_the_byte_bound(self):
+        items = [{"role": "user", "content": "w " * 3000}]
+        first = estimate_request(self.request(items))
+        anchor = InputAnchor()
+        anchor.record(self.request(items), 2100)  # the API's reported count for that request
+        items2 = items + [{"type": "function_call_output", "call_id": "c1", "output": "y" * 400}]
+        byte_bound = estimate_request(self.request(items2))
+        anchored = estimate_request(self.request(items2), anchor)
+        self.assertLess(anchored.input_tokens_upper, byte_bound.input_tokens_upper)
+        self.assertGreaterEqual(anchored.input_tokens_upper, 2100 + 400)  # reported count + the new item's bytes
+        self.assertEqual(anchored.output_tokens_upper, 1500)  # output (reasoning included) still at the maximum
+        self.assertGreater(first.usd_upper, 0)
+        anchor.record(self.request(items2), None)  # unknown usage: back to the full byte bound
+        self.assertEqual(estimate_request(self.request(items2), anchor).input_tokens_upper, byte_bound.input_tokens_upper)
+        other = self.request(items2)
+        other["instructions"] = "changed"
+        anchor.record(self.request(items2), 2500)
+        self.assertEqual(estimate_request(other, anchor).input_tokens_upper, estimate_request(other).input_tokens_upper)
+
+    def test_live_finding_ratio_is_reduced(self):
+        """INC-010: the byte bound charged 4.7-7.6x the reported input; the anchored ceiling tracks the report."""
+        items = [{"role": "user", "content": "The posting text and evidence " * 400}]
+        anchor = InputAnchor()
+        anchor.record(self.request(items), 3000)
+        items2 = items + [{"type": "function_call", "call_id": "c", "name": "read_posting", "arguments": "{}"},
+                          {"type": "function_call_output", "call_id": "c", "output": "z" * 1200}]
+        a = estimate_request(self.request(items2), anchor)
+        b = estimate_request(self.request(items2))
+        self.assertLess(a.input_tokens_upper / b.input_tokens_upper, 0.6)
+
+
+class TestAllowanceAndRecovery(unittest.TestCase):
+    def setUp(self):
+        env = {k: v for k, v in os.environ.items() if not k.startswith("AIAPPLY_") and k != "OPENAI_API_KEY"}
+        env.update(AIAPPLY_PROVIDER_FACTORY="tests.pool_fixture:provider", AIAPPLY_SOURCES_FACTORY="tests.pool_fixture:sources",
+                   AIAPPLY_NO_DOTENV="1")
+        p = mock.patch.dict(os.environ, env, clear=True)
+        p.start()
+        self.addCleanup(p.stop)
+        self.root = Path(tempfile.mkdtemp(prefix="aiapply-q-"))
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.app = AppStore(self.root)
+        self.acct = self.app.add_account("alice", PW, "Alice")
+        self.w = Workspace(self.app, self.app.sign_in("alice", PW)[0])
+
+    def test_normal_continuation_uses_the_remaining_search_share_and_a_test_cap_is_separate(self):
+        self.app.set_setting("paid_enabled", True)
+        led = Ledger(self.app)
+        j = led.open_journey(self.acct.account_id, "dana-whitcombe", "search")
+        row, _ = led.reserve(self.acct.account_id, j, "s", "discovery", 0.0976, phase_cap=0.25, model="m")
+        led.settle(row, "known", 0.0976)
+        normal = make_budget(led, account_id=self.acct.account_id, journey_id=j, run_id="c", phase="discovery",
+                             phase_cap=0.25, mode="live", model="gpt-5.4-mini")
+        self.assertAlmostEqual(normal.limit_usd, 0.1524, places=4)  # the original search's remaining share, not reset
+        self.assertEqual(normal.limit_source, "phase")
+        capped = make_budget(led, account_id=self.acct.account_id, journey_id=j, run_id="c", phase="discovery",
+                             phase_cap=0.25, mode="live", model="gpt-5.4-mini", run_cap=0.10)
+        self.assertEqual((capped.limit_usd, capped.limit_source), (0.10, "run_cap"))
+        from aiapply.scout.budget import Estimate
+        self.assertFalse(capped.authorize(Estimate(1, 1, 0.11)))
+        self.assertIn("this run's own test cap", capped.refusal)
+
+    def test_unfinished_assessment_is_resumed_first_from_its_saved_text(self):
+        pool_fixture.PLAN.update(batches=1, recommend_every=3, finish="other")
+        r1 = self.w.find_jobs("dana-whitcombe")
+        d = self.w.run(r1["run_id"])[1]
+        sess = json.loads((d / "scout_session.json").read_text(encoding="utf-8"))
+        decided = set(sess["dispositions"])
+        extra = next(pid for pid in pool_fixture_ids(self.w) if pid not in decided)  # simulate a read left undecided
+        sess["read_postings"].append(extra)
+        sess["posting_snapshots"][extra] = {"posting_id": extra, "title": "Saved", "employer": "E", "location": "",
+                                            "text": "SAVED TEXT: Requirements:\n- SQL."}
+        (d / "scout_session.json").write_text(json.dumps(sess), encoding="utf-8")
+        pool_fixture.PLAN.update(batches=1, recommend_every=1, finish="other")
+        n_before = pool_fixture.CLIENT[-1].requests if pool_fixture.CLIENT else 0
+        r2 = self.w.continue_search("dana-whitcombe")
+        t2 = json.loads((self.w.run(r2["run_id"])[1] / "trace.json").read_text(encoding="utf-8"))
+        first_batch = t2["outcome"]["batches"][0]["postings"]
+        self.assertEqual(first_batch[0], extra)  # resumed first
+        read = next(e for e in t2["timeline"] if e.get("kind") == "observation" and e.get("tool") == "read_posting"
+                    and e["result"].get("posting_id") == extra)
+        self.assertIn("SAVED TEXT", read["result"]["text"])
+        self.assertIn("not fetched again", read["result"]["note"])
+        self.assertFalse(any(e.get("kind") == "source_fetch_posting" and e.get("posting_id") == extra for e in t2["timeline"]))
+        self.assertGreaterEqual(n_before, 0)
+
+
+def pool_fixture_ids(w):
+    from aiapply.sources.pool import CandidatePool, prefetch
+    reg = pool_fixture.sources([])[0]
+    prefetch(reg, None)
+    return [c.identity for c in CandidatePool.build(reg, DANA.profile, DANA.role_focus).candidates]
+
+
+class TestMemoryPreferenceResolution(unittest.TestCase):
+    def test_resolved_by_preference_stops_pausing_and_is_not_a_candidate_answer(self):
+        root = Path(tempfile.mkdtemp(prefix="aiapply-mp-"))
+        self.addCleanup(shutil.rmtree, root, True)
+        app = AppStore(root)
+        space = AccountSpace(app, app.add_account("alice", PW, "Alice"))
+        mem = MemoryStore(space)
+        rec, _ = mem.record_question("dana-whitcombe", "job-1", requirement="Relocate to Costa Mesa",
+                                     question="Can you relocate?", asked_by="scout", run_id="r", profile_version=PV)
+        self.assertTrue(mem.is_paused("dana-whitcombe", "job-1"))
+        mem.resolve_by_preference(rec["clar_id"], "dana-whitcombe", "U.S.-wide search preference.")
+        self.assertFalse(mem.is_paused("dana-whitcombe", "job-1"))
+        item = mem.applicable("dana-whitcombe", "job-1", PV)[0]
+        self.assertEqual(item["status"], "resolved_by_preference")
+        self.assertNotIn("answer", item)
+        self.assertEqual([r["action"] for r in mem.revisions(rec["clar_id"])], ["asked", "resolved_by_preference"])
+
+
+if __name__ == "__main__":
+    unittest.main()

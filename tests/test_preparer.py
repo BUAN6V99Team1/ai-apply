@@ -99,7 +99,7 @@ class TestOverlongRevisionPath(unittest.TestCase):
         self.assertEqual((first["version"], first["measured_pages"], first["within_limit"]), ("resume-v1", 3, False))
         self.assertEqual(first["renderer"], "reportlab")
         # The next request carries that observation back to the model.
-        self.assertIn('"measured_pages": 3', self.provider.requests[2]["input"][-1]["output"])
+        self.assertIn('"measured_pages":3', self.provider.requests[2]["input"][-1]["output"])
 
     def test_overlong_version_cannot_be_queued(self):
         refused = self.obs[5]

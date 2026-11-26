@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
 
-from aiapply.scout.budget import Budget, BudgetError, estimate_request
+from aiapply.scout.budget import Budget, BudgetError, InputAnchor, estimate_request
 from aiapply.scout.provider import ModelProvider, ProviderError
 
 
@@ -70,14 +70,18 @@ class ModelTurn:
     cost: dict[str, Any]
 
 
-def call_model(provider: ModelProvider, budget: Budget, request: dict[str, Any]) -> ModelTurn:
+def call_model(provider: ModelProvider, budget: Budget, request: dict[str, Any],
+               anchor: InputAnchor | None = None) -> ModelTurn:
+    """``anchor`` (one per agent session) holds the exact input-token count of that session's previous request, so
+    the preflight ceiling re-bounds only new or changed items (``estimate_request``)."""
     requested_model = request["model"]
     try:
-        estimate = estimate_request(request)
+        estimate = estimate_request(request, anchor)
     except BudgetError as exc:
         return ModelTurn(None, "budget_config_error", str(exc), {})
     if not budget.authorize(estimate):
-        detail = getattr(budget, "refusal", "") or             f"request needs up to ${estimate.usd_upper:.4f}; ${budget.remaining_usd:.4f} remains"
+        detail = getattr(budget, "refusal", "") or (f"request needs up to ${estimate.usd_upper:.4f}; "
+                                                     f"${budget.remaining_usd:.4f} remains")
         reason = "paid_disabled" if "switched off" in detail else "budget_exhausted"
         return ModelTurn(None, reason, detail, {})
 
@@ -96,8 +100,13 @@ def call_model(provider: ModelProvider, budget: Budget, request: dict[str, Any])
         "requested_model": requested_model,
         "api_reported_model": getattr(response, "model", None),
         "preflight_upper_bound_usd": round(estimate.usd_upper, 6),
+        "preflight_input_tokens_upper": estimate.input_tokens_upper,
+        "preflight_method": "anchored" if anchor is not None and anchor.key == InputAnchor.key_of(request)
+        and anchor.input_tokens and estimate.input_tokens_upper < 10**9 else "byte_bound",
     }
     usage = response.usage
+    if anchor is not None:
+        anchor.record(request, getattr(usage, "input_tokens", None) if usage is not None else None)
     if usage is None:
         budget.record_uncertain(estimate, "response carried no usage")
         cost.update(status="uncertain", usd=None, input_tokens=None, cached_input_tokens=None, output_tokens=None)

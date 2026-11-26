@@ -112,6 +112,10 @@ class MemoryStore:
                     "asked_at": r["asked_at"], "scope": r["scope"]}
             if r["status"] == "pending":
                 item.update(status="pending", meaning="asked, not answered yet; no answer exists")
+            elif r["status"] == "resolved_by_preference":
+                item.update(status="resolved_by_preference",
+                            meaning="answered by the user's configured search preference, not by the candidate: "
+                                    + (r.get("confirmation_note") or "") + " It is not evidence and is not a candidate claim.")
             elif r["status"] == "skipped":
                 item.update(status="skipped", meaning="the candidate chose not to answer; this is not evidence either way")
             elif r["needs_confirmation"]:
@@ -208,6 +212,12 @@ class MemoryStore:
         action = "answered" if (self.get(clar_id) or {}).get("status") in ("pending", "skipped") else "corrected"
         return self._update(clar_id, profile_id, action, status="answered", answer=answer.strip(), scope=scope,
                             answered_at=_now(), needs_confirmation=0, confirmation_note=None)
+
+    def resolve_by_preference(self, clar_id: str, profile_id: str, note: str) -> dict[str, Any]:
+        """The question is settled by a search preference the user configured (not an answer from the candidate).
+        The original question and its asking stay in the record; it no longer pauses the job."""
+        return self._update(clar_id, profile_id, "resolved_by_preference", status="resolved_by_preference",
+                            answer=None, confirmation_note=note)
 
     def skip(self, clar_id: str, profile_id: str) -> dict[str, Any]:
         return self._update(clar_id, profile_id, "skipped", status="skipped", answer=None, answered_at=_now())

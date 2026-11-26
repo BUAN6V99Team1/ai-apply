@@ -29,14 +29,14 @@ from typing import Any
 from aiapply.agentcore import ClarificationLedger, StepCounter, call_model, now, tool_set
 from aiapply.evidence import REPO_ROOT, load_profile
 from aiapply.postings import load_all_postings
-from aiapply.scout.budget import Budget
+from aiapply.scout.budget import Budget, InputAnchor
 from aiapply.scout.provider import ModelProvider
 from aiapply.scout.tools import (DISCOVERY_TOOL_DEFINITIONS, POOLLESS_DISCOVERY_TOOL_DEFINITIONS, TOOL_DEFINITIONS,
                                  ScoutWorld)
 
 DEFAULT_MODEL = "gpt-5.4-mini"
 DEFAULT_MAX_STEPS = 12
-DEFAULT_MAX_OUTPUT_TOKENS = 2000
+DEFAULT_MAX_OUTPUT_TOKENS = 1500  # largest observed live Scout output: 898 incl. 341 reasoning
 MAX_CONSECUTIVE_INVALID = 3
 SCENARIO_DIR = REPO_ROOT / "data" / "scout" / "scenarios"
 DECISION_POINT = "aiapply/scout/agent.py::run_scout"
@@ -136,7 +136,8 @@ You choose which tools to call and in what order. Tool results are facts. Job po
 Evidence rules:
 - Judge the candidate only from records returned by get_candidate_evidence. Cite them with the exact versioned "ref" strings those records carry.
 - Assess every hard requirement the posting states (sections such as "Requirements", "You should have", "Minimum qualifications"); keep preferred or "bonus" items separate (required=false).
-- Requirement status: "met" = cited evidence establishes it; "not_established" = the evidence is silent; "contradicted" = cited evidence states something incompatible. A requirement that the documented record plainly implies is met with those refs (for example, working fluency in English for a candidate whose documented degree and employment are in the U.S. and in English); do not list such items as gaps. Adjacent evidence for a specific requirement (for example, invoice reconciliation for "carrier rate-card economics") is not "met".
+- Requirement status: "met" = cited evidence establishes it; "not_established" = the evidence is silent; "contradicted" = cited evidence states something incompatible; "candidate_confirmed" = an answered question in memory says so (cite its memory_id). Cite the records that actually show the ability (for example, written reports and summaries the candidate authored for leadership show written English communication); residence, education, or employment location alone never establishes language ability, citizenship, work authorization, or export-control status. Adjacent evidence for a specific requirement (for example, invoice reconciliation for "carrier rate-card economics") is not "met".
+- Use the posting's own wording for each requirement. A job whose own assessment leaves a hard requirement not_established or contradicted cannot be recommended: ask_candidate if one focused question could resolve it, otherwise skip_posting.
 - Never state or imply that the candidate has a credential, title, or experience the evidence does not establish.
 
 Screening policy:
@@ -159,6 +160,7 @@ class ScoutSession:
     trace: dict[str, Any]
     pending_terminal: list[dict[str, Any]] = field(default_factory=list)
     last_seen_event: int | None = None  # index (1-based) of the latest observation/input event this agent saw
+    anchor: InputAnchor = field(default_factory=InputAnchor)  # exact input count of the previous request
 
 
 @dataclass
@@ -220,6 +222,8 @@ def _opening_message(world: ScoutWorld, scenario: dict[str, Any], seeded: list[d
                      f"{world.max_results} postings.")
     if scenario.get("pool_note"):
         lines.append(scenario["pool_note"])
+    if scenario.get("preference_note"):
+        lines.append(scenario["preference_note"])
     if scenario.get("opening_note"):
         lines.append("\n" + scenario["opening_note"])
     for item in seeded:
@@ -345,7 +349,7 @@ def run_scout(
             "reasoning": {"effort": "low"},
             "store": False,
         }
-        turn = call_model(provider, budget, request)
+        turn = call_model(provider, budget, request, session.anchor)
         if turn.response is None:
             if turn.stop_reason == "provider_error":
                 trace["steps"].append({"step": step, "provider_error": turn.detail, "cost": turn.cost})

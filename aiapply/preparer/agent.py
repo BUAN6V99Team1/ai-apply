@@ -32,7 +32,7 @@ from aiapply.evidence import load_profile
 from aiapply.postings import load_posting
 from aiapply.preparer.render import PAGE_LIMITS, Renderer, ReportLabRenderer
 from aiapply.preparer.tools import TOOL_DEFINITIONS, PreparerWorld
-from aiapply.scout.budget import Budget
+from aiapply.scout.budget import Budget, InputAnchor
 from aiapply.scout.provider import ModelProvider
 
 DEFAULT_MODEL = "gpt-5.4-mini"
@@ -203,6 +203,7 @@ def run_preparer(
         "renderer": world.renderer.name, "seeded_drafts": seeded, "steps": [],
     }
     taken = 0
+    anchor = InputAnchor()  # exact input count of the previous Preparer request (preflight ceiling)
 
     def finish(status: str, stop_reason: str, detail: str, result: dict[str, Any] | None = None) -> PreparerRun:
         trace["terminal"] = {"status": status, "stop_reason": stop_reason, "detail": detail}
@@ -234,7 +235,7 @@ def run_preparer(
             "tool_choice": "required", "parallel_tool_calls": False, "max_output_tokens": max_output_tokens,
             "reasoning": {"effort": "low"}, "store": False,
         }
-        turn = call_model(provider, budget, request)
+        turn = call_model(provider, budget, request, anchor)
         if turn.response is None:
             trace["steps"].append({"step": step, "stopped_before_action": turn.stop_reason, "cost": turn.cost})
             return finish("stopped", turn.stop_reason, turn.detail)

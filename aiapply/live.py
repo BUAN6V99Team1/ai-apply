@@ -37,6 +37,20 @@ from aiapply.scout.agent import DEFAULT_MODEL, new_run_id
 MAX_REVIEWS = 3
 MAX_RECOMMENDATIONS = 30  # hard cap on one session's recommendations
 DEFAULT_SEARCH_TARGET = 10  # the Scout's target per search (operator setting "search_target")
+# Operator setting "search_preferences". Initial project scope chosen by Sathya (2026-11-26): U.S.-wide, no
+# relocation restriction. A search preference only: never evidence, never a document claim, and silent on work
+# authorization, citizenship, or export-control status.
+DEFAULT_SEARCH_PREFERENCES = {"us_wide": True, "relocation_restriction": "none",
+                              "source": "initial project scope selected by the operator (2026-11-26)"}
+
+
+def preference_note(prefs: dict[str, Any]) -> str:
+    if not prefs.get("us_wide"):
+        return ""
+    return ("Search preference set by the user for this search (not evidence): any U.S. location is acceptable and there "
+            "is no relocation restriction, so do not ask whether a U.S. city, relocation, commuting, or on-site work is "
+            "acceptable. Never state this preference in documents. It says nothing about work authorization, "
+            "citizenship, or export-control status; those stay unknown unless evidence or an answer establishes them.")
 CONTINUE_MIN_USD = 0.01  # below this remaining discovery balance, "Continue search" is not offered
 DISCOVERY_MAX_STEPS = 70  # bounded in practice by the $0.25 discovery share
 REASSESS_MAX_STEPS = 8
@@ -205,6 +219,8 @@ class Workspace:
                                        run_id=run_id, profile_version=ver, title=posting.title, employer=posting.employer)
         hooks = {"memory": lambda posting_id: mem.applicable(pid, posting_id, ver), "ask_hook": ask}
         if asked_by == "scout":
+            hooks["search_preferences"] = self.app.setting("search_preferences", DEFAULT_SEARCH_PREFERENCES)
+        if asked_by == "scout":
             hooks["profile_memory"] = lambda: mem.applicable(pid, "\x00no job\x00", ver)
         return hooks
 
@@ -220,6 +236,7 @@ class Workspace:
     def find_jobs(self, profile_id: str, on_event: Callable | None = None, *, employers: list[str] | None = None,
                   focus: dict[str, Any] | None = None, journey_cap: float = JOURNEY_CAP_USD,
                   discovery_cap: float = DISCOVERY_SHARE_USD, max_recommendations: int | None = None,
+                  run_cap: float | None = None,
                   refresh_listings: bool = False) -> dict[str, Any]:
         """Run the Scout over the configured job boards. Opens a new $0.50 journey. With ``focus``: a reassessment of
         one paused job, or (``focus["continuation"]``) a continuation of the same search inside its journey.
@@ -246,7 +263,8 @@ class Workspace:
                 raise ConfigProblem("No job board could be read right now, so nothing was searched or charged: "
                                     + "; ".join(f"{b.employer}: {b.error}" for b in board_status[:4]))
             pool = CandidatePool.build(sources, cand.profile, cand.role_focus,
-                                       exclude=set(focus.get("decided", ())) if continuation else set())
+                                       exclude=set(focus.get("decided", ())) if continuation else set(),
+                                       priority=set(focus.get("priority", ())) if continuation else set())
             if continuation and focus.get("catalog_change"):  # record the boards actually searched now
                 orig = focus["catalog_change"]["original_employers"]
                 focus["catalog_change"].update(current_employers=employers, added=[e for e in employers if e not in orig],
@@ -263,26 +281,30 @@ class Workspace:
             jid = focus["journey_id"]
         provider = make_provider("discovery", {"profile_id": profile_id, "focus": focus, "run_id": run_id, "pool": pool})
         budget = make_budget(self.ledger, account_id=acct.account_id, journey_id=jid, run_id=run_id, phase="discovery",
-                             phase_cap=discovery_cap, mode=provider.mode, model=DEFAULT_MODEL)
+                             phase_cap=discovery_cap, mode=provider.mode, model=DEFAULT_MODEL, run_cap=run_cap)
         if budget is None:
             raise ConfigProblem("No balance is available for a search: "
                                 + json.dumps(self.ledger.available(acct.account_id, jid, "discovery", discovery_cap)))
-        extra = {}
+        extra = {"preference_note": preference_note(self.app.setting("search_preferences", DEFAULT_SEARCH_PREFERENCES))}
         if focus and not continuation:
-            extra = {"focus_postings": [focus["posting_id"]], "opening_note": focus["note"]}
+            extra.update(focus_postings=[focus["posting_id"]], opening_note=focus["note"])
         elif continuation:
-            extra = {"opening_note": focus["note"]}
+            extra.update(opening_note=focus["note"])
         kind = "continuation" if continuation else ("reassessment" if focus else "search")
         res = run_discovery(cand, provider, store=space.store(profile_id), sources=sources, employers=employers,
                             out_root=space.runs_root, max_results=1 if focus and not continuation else target,
                             max_steps=REASSESS_MAX_STEPS if focus and not continuation else DISCOVERY_MAX_STEPS,
-                            on_event=on_event, budget=budget, hooks=self._hooks(space, cand, "scout", run_id), us_only=True,
+                            on_event=on_event, budget=budget, us_only=True,
+                            hooks={**self._hooks(space, cand, "scout", run_id),
+                                   **({"prior_snapshots": focus.get("prior_snapshots") or {}} if continuation else {})},
                             scenario_extra=extra, run_id=run_id, pool=pool, board_status=board_status,
                             pool_decided=set(focus.get("decided", ())) if continuation else None,
                             context={"account_journey": jid, "provider_mode": provider.mode, "run_kind": kind,
                                      "reassessment_of": focus.get("search_run_id") if focus else None,
-                                     **({"catalog_change": focus.get("catalog_change"), "discovery_cap_usd": discovery_cap}
-                                        if continuation else {})})
+                                     "limit_source": getattr(budget, "limit_source", None),
+                                     "limit_label": getattr(budget, "limit_label", None),
+                                     "run_cap_usd": run_cap, "discovery_cap_usd": discovery_cap,
+                                     **({"catalog_change": focus.get("catalog_change")} if continuation else {})})
         self._record_memory_uses(space, run_id, res.trace["timeline"])
         space.record_run(run_id, profile_id, kind, status=res.status, dir=res.out_dir,
                          detail=res.detail or res.stop_reason, journey_id=jid, mode=provider.mode,
@@ -311,7 +333,7 @@ class Workspace:
         last = chain[-1]
         d = space.run_dir(last)
         outcome = json.loads((d / "results.json").read_text(encoding="utf-8"))["outcome"] if d else {}
-        recs = [r for r in data["rows"] if r["disposition"] == "recommended"]
+        recs = [r for r in data["rows"] if r.get("current_disposition") == "recommended"]  # current, not historical
         target = self.search_target()
         journey = self.ledger.search_journey(space.account.account_id, base["run_id"])
         avail = 0.0
@@ -349,22 +371,31 @@ class Workspace:
         data = self.rows(profile_id)
         journey = self.ledger.search_journey(space.account.account_id, ov["search"]["run_id"])
         target = ov["target"] - ov["matches"]
-        spent = sum(ph["charged_usd"] for ph in self.ledger.journey_summary(journey["journey_id"])["phases"]
-                    if ph["phase"] == "discovery")
-        cap = DISCOVERY_SHARE_USD if max_additional_usd is None else min(DISCOVERY_SHARE_USD, spent + max_additional_usd)
         base_trace = json.loads((space.run_dir(ov["search"]) / "trace.json").read_text(encoding="utf-8"))
         original = base_trace.get("scenario", {}).get("configured_employers", [])
         current = live_employers()
         change = {"original_employers": original, "current_employers": current,
                   "added": [e for e in current if e not in original], "removed": [e for e in original if e not in current],
                   "note": "The original search's coverage snapshot is unchanged in its own results.json and trace.json."}
+        decided = {r["posting_id"] for r in data["rows"]}
+        snapshots: dict[str, Any] = {}
+        for run in [ov["search"]] + [space.run(x) for x in ov["runs"][1:]]:
+            sess = space.run_dir(run) / "scout_session.json" if run else None
+            if sess is not None and sess.exists():
+                saved = json.loads(sess.read_text(encoding="utf-8"))
+                for pid in saved.get("read_postings", []):
+                    if pid not in decided and pid in saved.get("posting_snapshots", {}):
+                        snapshots[pid] = saved["posting_snapshots"][pid]  # read before, not yet decided
         note = (f"CONTINUED SEARCH. This is a workflow event; you did not choose it. This search already has "
                 f"{ov['matches']} recommendation(s) and {ov['assessed']} assessed posting(s); they are kept and will "
-                f"not be offered again. Target for this session: {target} more recommendation(s).")
+                f"not be offered again. Target for this session: {target} more recommendation(s)."
+                + (f" {len(snapshots)} posting(s) were read in an earlier session but not decided; they come first in "
+                   "the next batch and read_posting returns their saved text." if snapshots else ""))
         return self.find_jobs(profile_id, on_event, focus={
             "continuation": True, "journey_id": journey["journey_id"], "search_run_id": ov["search"]["run_id"],
             "decided": [r["posting_id"] for r in data["rows"]], "target": target, "note": note,
-            "catalog_change": change}, discovery_cap=cap)
+            "catalog_change": change, "priority": sorted(snapshots), "prior_snapshots": snapshots},
+            run_cap=max_additional_usd)
 
     # --- the Jobs view ------------------------------------------------------------------------------
 
@@ -407,6 +438,7 @@ class Workspace:
             r["memory"] = mem.for_job(profile_id, pid)
             r["review_flags"] = flags.get(pid, [])
             r["search_dir"], r["row_run_id"] = str(row.search_dir), row.search_run_id
+            self._apply_current_state(space, profile_id, r, row.search_dir)
             out.append(r)
         return {"search": base, "rows": out, "counts": results["outcome"].get("counts"),
                 "outcome": results["outcome"]}
@@ -415,8 +447,23 @@ class Workspace:
         """Recommended, not dismissed, not prepared, not paused, in the Scout's order (prepared/dismissed ones leave
         the list, so the next assessed match fills the slot)."""
         data = self.rows(profile_id, search_run_id)
-        return [r for r in data["rows"] if r["disposition"] == "recommended" and not r["prepared"]
+        return [r for r in data["rows"] if r["current_disposition"] == "recommended" and not r["prepared"]
                 and not r["dismissed"] and not r["paused"]]
+
+    @staticmethod
+    def _apply_current_state(space: AccountSpace, profile_id: str, r: dict[str, Any], search_dir: Path) -> None:
+        """The historical disposition stays in r["disposition"]; r["current_disposition"] applies later corrections and
+        the consistency rule (an unresolved hard requirement is never a normal eligible recommendation)."""
+        from aiapply.scout.requirements import current_state
+        reqs, unassessed = [], []
+        if r.get("brief_file") and (Path(search_dir) / r["brief_file"]).exists():
+            brief = json.loads((Path(search_dir) / r["brief_file"]).read_text(encoding="utf-8")).get("brief") or {}
+            reqs, unassessed = brief.get("requirements") or [], brief.get("unassessed_requirements") or []
+        st = current_state(r["disposition"], reqs, unassessed, space.corrections(profile_id, r["posting_id"]))
+        r["current_disposition"] = st["current_disposition"]
+        r["unresolved_mandatory"] = st["unresolved"]
+        r["effective_requirements"] = st["requirements"]
+        r["corrections"] = st["corrections"]
 
     def posting(self, profile_id: str, search_run_id: str, posting_id: str) -> dict[str, Any] | None:
         """The full normalized posting text the Scout read (saved snapshot). No network, no model."""
@@ -479,6 +526,14 @@ class Workspace:
         row = next((r for r in search["results"]["results"] if r["posting_id"] == posting_id), None)
         if row is None or row.get("disposition") != "recommended":
             return {"status": "refused", "detail": "this job is not a current recommendation", "requests": 0}
+        cur = next((r for r in self.rows(profile_id)["rows"] if r["posting_id"] == posting_id), None) or row
+        if "current_disposition" not in cur:
+            self._apply_current_state(space, profile_id, cur, sd)
+        if cur["current_disposition"] != "recommended":
+            return {"status": "held" if cur["current_disposition"] == "held" else cur["current_disposition"],
+                    "requests": 0,
+                    "detail": "this job is not eligible to prepare: unresolved hard requirement(s): "
+                              + ("; ".join(cur["unresolved_mandatory"]) or cur["current_disposition"])}
         if MemoryStore(space).is_paused(profile_id, posting_id):
             return {"status": "needs_answer", "detail": "answer the saved question for this job first", "requests": 0}
         # Reuse before anything paid (no provider is built for a reuse).
@@ -505,6 +560,7 @@ class Workspace:
         if (entry["brief"].get("source")):
             _reg, client = make_sources([entry["brief"]["employer"]])
         res = prepare_selected(sd, posting_id, cand, provider, store=store, budget=budget,
+                               effective_requirements=cur.get("effective_requirements"),
                                hooks=self._hooks(space, cand, "preparer", run_id), max_reviews=MAX_REVIEWS,
                                availability_client=client, on_event=on_event, new_version=new_version, run_id=run_id,
                                context={"account_journey": journey["journey_id"], "journey_kind": jkind,
@@ -549,6 +605,7 @@ class Workspace:
                 f"({last['clar_id']}) is now {status}; check_history shows the saved question and answer. Record one "
                 "disposition for this posting, then finish_search.")
         return self.find_jobs(profile_id, on_event, focus={
+            "memory_ids": [r["clar_id"] for r in recs if r["status"] == "answered"],
             "journey_id": journey["journey_id"], "employers": [row.get("employer")], "posting_id": posting_id,
             "note": note, "search_run_id": base["run_id"], "title": row.get("title"), "employer": row.get("employer")})
 

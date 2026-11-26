@@ -65,13 +65,58 @@ class Estimate:
     usd_upper: float
 
 
-def estimate_request(request: dict) -> Estimate:
+_ITEM_MARGIN_TOKENS = 64  # per new or changed input item (role and boundary formatting)
+
+
+def _bytes(obj) -> int:
+    return len(json.dumps(obj, ensure_ascii=False, sort_keys=True).encode("utf-8"))
+
+
+def _hash(obj) -> str:
+    import hashlib
+    return hashlib.sha256(json.dumps(obj, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+@dataclass
+class InputAnchor:
+    """The exact input-token count the API reported for an earlier request of the same session.
+
+    A later request with the same instructions, tools, and output schema repeats that request's input items
+    (possibly with some replaced by shorter stubs) and appends new ones. Its input is then at most the reported
+    count plus the byte-bound of every item that is new or changed since; unchanged items are not re-bounded.
+    This is still a guaranteed ceiling (every token covers at least one byte, and removing or shortening an item
+    never adds tokens elsewhere), not an average: it only stops re-counting text the API has already measured."""
+
+    key: str = ""
+    items: list[str] = field(default_factory=list)
+    input_tokens: int = 0
+
+    @staticmethod
+    def key_of(request: dict) -> str:
+        return _hash({k: request.get(k) for k in ("model", "instructions", "tools", "text")})
+
+    def record(self, request: dict, input_tokens: int | None) -> None:
+        if input_tokens is None:
+            self.key = ""  # unknown: the next estimate falls back to the full byte bound
+            return
+        self.key = self.key_of(request)
+        self.items = [_hash(i) for i in request.get("input") or []]
+        self.input_tokens = int(input_tokens)
+
+
+def estimate_request(request: dict, anchor: InputAnchor | None = None) -> Estimate:
     rates = rates_for(request["model"])
+    output_upper = int(request["max_output_tokens"])
+    items = request.get("input") or []
     # "text" carries a JSON output schema for judge requests; it costs input tokens too.
     payload = {k: request.get(k) for k in ("instructions", "input", "tools", "text")}
     n_bytes = len(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
-    input_upper = math.ceil(n_bytes * _BYTE_INFLATION) + _FRAMING_MARGIN_TOKENS
-    output_upper = int(request["max_output_tokens"])
+    input_upper = math.ceil(n_bytes * _BYTE_INFLATION) + _FRAMING_MARGIN_TOKENS  # always a valid ceiling
+    if anchor is not None and anchor.key and anchor.key == InputAnchor.key_of(request) and isinstance(items, list):
+        changed = [i for n, i in enumerate(items) if n >= len(anchor.items) or anchor.items[n] != _hash(i)]
+        anchored = (anchor.input_tokens + math.ceil(sum(_bytes(i) for i in changed) * _BYTE_INFLATION)
+                    + _ITEM_MARGIN_TOKENS * len(changed) + _FRAMING_MARGIN_TOKENS // 4)
+        input_upper = min(input_upper, anchored)  # both are ceilings; use the tighter one
     usd = (input_upper * rates["input"] + output_upper * rates["output"]) / 1_000_000
     return Estimate(input_upper, output_upper, usd)
 

@@ -58,6 +58,20 @@ def main(argv: list[str] | None = None) -> int:
     rf.add_argument("--owner", required=True); rf.add_argument("--profile", required=True)
     rf.add_argument("--posting", required=True); rf.add_argument("--requirement", required=True)
     rf.add_argument("--note", required=True); rf.add_argument("--source", default="operator review")
+    ca = sub.add_parser("correct-assessment", help="record a job's current requirement status or disposition (the "
+                                                   "original assessment is kept)")
+    ca.add_argument("--owner", required=True); ca.add_argument("--profile", required=True)
+    ca.add_argument("--posting", required=True); ca.add_argument("--note", required=True)
+    ca.add_argument("--source", default="operator review")
+    ca.add_argument("--requirement")
+    ca.add_argument("--status", choices=["met", "not_established", "contradicted", "accepted_by_preference"])
+    ca.add_argument("--preferred", action="store_true", help="the requirement is preferred, not required")
+    ca.add_argument("--refs", default="", help="comma-separated evidence IDs, e.g. job-01,skill-05")
+    ca.add_argument("--disposition", choices=["recommended", "needs_answer", "skipped", "held"])
+    ca.add_argument("--question", help="with --disposition needs_answer: the one focused question to record")
+    rm = sub.add_parser("resolve-memory", help="mark a saved question as settled by the configured search preference")
+    rm.add_argument("--owner", required=True); rm.add_argument("--profile", required=True)
+    rm.add_argument("--id", required=True); rm.add_argument("--note", required=True)
     cs = sub.add_parser("continue-search", help="PAID: continue the profile's latest search once (discovery only)")
     cs.add_argument("--owner", required=True); cs.add_argument("--profile", required=True)
     cs.add_argument("--max-usd", type=float, required=True, help="cap on this continuation's own spend")
@@ -101,6 +115,38 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit(f"No account named {args.owner!r}.")
         fid = AccountSpace(app, acct).add_review_flag(args.profile, args.posting, args.requirement, args.note, args.source)
         print(f"Review flag {fid} recorded for {args.posting} ({args.profile}); the assessment itself is unchanged.")
+    elif args.cmd in ("correct-assessment", "resolve-memory"):
+        from aiapply.accountspace import AccountSpace
+        from aiapply.memory import MemoryStore
+        acct = app.account_by_username(args.owner)
+        if acct is None:
+            raise SystemExit(f"No account named {args.owner!r}.")
+        space = AccountSpace(app, acct)
+        if args.cmd == "resolve-memory":
+            r = MemoryStore(space).resolve_by_preference(args.id, args.profile, args.note)
+            print(f"{r['clar_id']}: {r['status']} (question kept; it no longer pauses the job)")
+        else:
+            pv = space.profile_row(args.profile)["current_version"]
+            if args.requirement:
+                refs = [f"{pv}:{x.strip()}" for x in args.refs.split(",") if x.strip()]
+                cid = space.add_correction(args.profile, args.posting, kind="requirement", requirement=args.requirement,
+                                           required=not args.preferred, status=args.status, evidence_refs=refs,
+                                           note=args.note, source=args.source)
+                print(f"correction {cid}: requirement status recorded")
+            if args.disposition:
+                cid = space.add_correction(args.profile, args.posting, kind="disposition", disposition=args.disposition,
+                                           note=args.note, source=args.source)
+                print(f"correction {cid}: current disposition {args.disposition}")
+                if args.disposition == "needs_answer" and args.question:
+                    title = employer = ""
+                    for res in sorted((space.runs_root / args.profile).glob("*/results.json")):
+                        for row in json.loads(res.read_text(encoding="utf-8"))["results"]:
+                            if row["posting_id"] == args.posting:
+                                title, employer = row.get("title") or "", row.get("employer") or ""
+                    rec, why = MemoryStore(space).record_question(
+                        args.profile, args.posting, requirement=args.requirement or args.note, question=args.question,
+                        asked_by="review", run_id=None, profile_version=pv, title=title, employer=employer)
+                    print(f"question {rec['clar_id']} recorded" if rec else f"question not recorded: {why}")
     elif args.cmd == "continue-search":
         from aiapply.live import Workspace
         if not 0 < args.max_usd <= 0.25:
