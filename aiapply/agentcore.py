@@ -77,14 +77,17 @@ def call_model(provider: ModelProvider, budget: Budget, request: dict[str, Any])
     except BudgetError as exc:
         return ModelTurn(None, "budget_config_error", str(exc), {})
     if not budget.authorize(estimate):
-        return ModelTurn(None, "budget_exhausted",
-                         f"request needs up to ${estimate.usd_upper:.4f}; ${budget.remaining_usd:.4f} remains", {})
+        detail = getattr(budget, "refusal", "") or             f"request needs up to ${estimate.usd_upper:.4f}; ${budget.remaining_usd:.4f} remains"
+        reason = "paid_disabled" if "switched off" in detail else "budget_exhausted"
+        return ModelTurn(None, reason, detail, {})
 
     try:
         response = provider.create(request)
     except ProviderError as exc:
         if exc.possibly_billed:
             budget.record_uncertain(estimate, str(exc))
+        elif hasattr(budget, "release"):
+            budget.release(estimate, str(exc))  # certainly never sent: free the ledger reservation
         cost = {"status": "uncertain" if exc.possibly_billed else "not_sent",
                 "preflight_upper_bound_usd": round(estimate.usd_upper, 6), "requested_model": requested_model}
         return ModelTurn(None, "provider_error", str(exc), cost)

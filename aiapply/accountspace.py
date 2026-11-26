@@ -1,0 +1,325 @@
+"""One signed-in account's durable workspace: profiles, job history, runs, documents, and dismissals.
+
+Layout (``<data root>`` is ``$AIAPPLY_DATA_ROOT`` or ``runs/app``; both are outside Git)::
+
+    <data root>/app.sqlite3                          accounts, sessions, settings, spending ledger
+    <data root>/accounts/<account_id>/workspace.sqlite3
+        profiles, profile_versions, runs, dismissals, clarifications (aiapply/memory.py),
+        and the job-history tables of aiapply/history.py (candidate column = profile ID)
+    <data root>/accounts/<account_id>/runs/<profile_id>/<search run>/...   traces, briefs, packages
+
+Account isolation is structural: an ``AccountSpace`` is built only from an ``Account`` returned by
+``AppStore.authorize`` and can open only its own directory and database. Two accounts that pick the
+same synthetic profile have separate copies (same profile ID, different databases and directories).
+
+**Profiles.** Each has a stable internal ``profile_id`` (synthetic ones keep their candidate IDs,
+e.g. ``dana-whitcombe``; uploads get ``prof-…``) and a visible name that is unique within the account
+(case and surrounding whitespace ignored). Renaming keeps the ID, so history and memory follow.
+Every distinct content is a kept ``profile_versions`` row, keyed by the evidence version hash
+(``pv-…``), so historical runs can always reload the inputs they used. Identical content is detected
+by that hash, never by file name.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import secrets
+import sqlite3
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from aiapply.accounts import Account, AppStore, _Closing
+from aiapply.candidates import Candidate, list_candidates, validate_upload
+from aiapply.evidence import REPO_ROOT, CandidateProfile, parse_profile
+from aiapply.history import HistoryStore
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS profiles (
+  profile_id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE, kind TEXT NOT NULL,
+  role_focus TEXT, current_version TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS profile_versions (
+  profile_id TEXT NOT NULL, version TEXT NOT NULL, content_sha256 TEXT NOT NULL, text TEXT NOT NULL, filename TEXT,
+  created_at TEXT NOT NULL, note TEXT, PRIMARY KEY (profile_id, content_sha256)
+);
+CREATE TABLE IF NOT EXISTS runs (
+  run_id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, kind TEXT NOT NULL, posting_id TEXT, title TEXT, employer TEXT,
+  status TEXT NOT NULL, detail TEXT, started_at TEXT NOT NULL, finished_at TEXT, dir TEXT, search_run_id TEXT,
+  journey_id TEXT, mode TEXT, profile_version TEXT
+);
+CREATE TABLE IF NOT EXISTS dismissals (
+  profile_id TEXT NOT NULL, posting_id TEXT NOT NULL, search_run_id TEXT, title TEXT, employer TEXT,
+  dismissed_at TEXT NOT NULL, restored_at TEXT, PRIMARY KEY (profile_id, posting_id)
+)
+"""
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def content_sha(text: str) -> str:
+    """Identity of the whole uploaded content (contact block included), independent of the file name."""
+    import hashlib
+    lines = text.replace(chr(13) + chr(10), chr(10)).replace(chr(13), chr(10)).strip().split(chr(10))
+    norm = chr(10).join(line.rstrip() for line in lines)
+    return hashlib.sha256(norm.encode("utf-8")).hexdigest()
+
+
+def name_key(name: str) -> str:
+    return re.sub(r"\s+", " ", (name or "").strip()).casefold()
+
+
+@dataclass
+class UploadCheck:
+    status: str  # invalid | identical | new
+    errors: tuple[str, ...] = ()
+    warnings: tuple[str, ...] = ()
+    profile_id: str | None = None  # identical: the existing profile holding this exact content
+    version: str | None = None
+    text: str | None = None
+    suggested_name: str | None = None
+    profile: CandidateProfile | None = None
+
+
+class AccountSpace:
+    def __init__(self, app: AppStore, account: Account) -> None:
+        if not re.fullmatch(r"acct-[0-9a-f]{12}", account.account_id):
+            raise PermissionError("invalid account id")
+        self.app, self.account = app, account
+        self.root = app.root / "accounts" / account.account_id
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.db_path = str(self.root / "workspace.sqlite3")
+        with self.conn() as c:
+            for stmt in [s for s in SCHEMA.split(";") if s.strip()]:
+                c.execute(stmt)
+        from aiapply.memory import ensure_schema
+        ensure_schema(self)
+        self._provision_synthetic()
+
+    def conn(self):
+        c = sqlite3.connect(self.db_path, timeout=30, isolation_level=None)
+        c.row_factory = sqlite3.Row
+        return _Closing(c)
+
+    @property
+    def runs_root(self) -> Path:
+        return self.root / "runs"
+
+    def store(self, profile_id: str) -> HistoryStore:
+        self._require_profile(profile_id)
+        return HistoryStore(self.db_path, candidate=profile_id, base_dir=self.root)
+
+    def contains(self, path: Path | str) -> bool:
+        """True only for paths inside this account's own directory (artifact access check)."""
+        p, root = Path(path).resolve(), self.root.resolve()
+        return p == root or root in p.parents
+
+    # --- profiles ----------------------------------------------------------------------------------
+
+    def _provision_synthetic(self) -> None:
+        for cand in list_candidates():
+            text = (REPO_ROOT / cand.source).read_text(encoding="utf-8")
+            with self.conn() as c:
+                row = c.execute("SELECT * FROM profiles WHERE profile_id=?", (cand.candidate_id,)).fetchone()
+                if row is None:
+                    key = name_key(cand.name)
+                    if c.execute("SELECT 1 FROM profiles WHERE name_key=?", (key,)).fetchone():
+                        key = name_key(f"{cand.name} (synthetic)")
+                    c.execute("INSERT INTO profiles VALUES (?,?,?,?,?,?,?,?)",
+                              (cand.candidate_id, cand.name if key == name_key(cand.name) else f"{cand.name} (synthetic)",
+                               key, "synthetic", cand.role_focus, cand.profile.version, _now(), _now()))
+                if c.execute("SELECT 1 FROM profile_versions WHERE profile_id=? AND content_sha256=?",
+                             (cand.candidate_id, content_sha(text))).fetchone() is None:
+                    c.execute("INSERT INTO profile_versions VALUES (?,?,?,?,?,?,?)",
+                              (cand.candidate_id, cand.profile.version, content_sha(text), text, cand.source, _now(),
+                               "synthetic profile"))
+                    c.execute("UPDATE profiles SET current_version=?, updated_at=? WHERE profile_id=?",
+                              (cand.profile.version, _now(), cand.candidate_id))
+
+    def profiles(self) -> list[dict[str, Any]]:
+        with self.conn() as c:
+            return [dict(r) for r in c.execute("SELECT * FROM profiles ORDER BY kind DESC, created_at, name")]
+
+    def profile_row(self, profile_id: str) -> dict[str, Any] | None:
+        with self.conn() as c:
+            r = c.execute("SELECT * FROM profiles WHERE profile_id=?", (profile_id,)).fetchone()
+        return dict(r) if r else None
+
+    def _require_profile(self, profile_id: str) -> dict[str, Any]:
+        row = self.profile_row(profile_id)
+        if row is None:
+            raise PermissionError("that profile is not in this account")
+        return row
+
+    def versions(self, profile_id: str) -> list[dict[str, Any]]:
+        self._require_profile(profile_id)
+        with self.conn() as c:
+            return [dict(r) for r in c.execute("SELECT profile_id, version, filename, created_at, note FROM "
+                                               "profile_versions WHERE profile_id=? ORDER BY created_at, rowid", (profile_id,))]
+
+    def version_text(self, profile_id: str, version: str) -> str:
+        with self.conn() as c:
+            r = c.execute("SELECT text FROM profile_versions WHERE profile_id=? AND version=? ORDER BY created_at DESC, rowid DESC",
+                          (profile_id, version)).fetchone()
+        if r is None:
+            raise KeyError(f"profile version {version} is not saved for this profile")
+        return r["text"]
+
+    def candidate(self, profile_id: str, version: str | None = None) -> Candidate:
+        row = self._require_profile(profile_id)
+        version = version or row["current_version"]
+        profile = parse_profile(self.version_text(profile_id, version))
+        return Candidate(profile_id, row["name"], row["role_focus"] or "Uploaded profile", profile,
+                         uploaded=row["kind"] == "uploaded", source=row["kind"])
+
+    def check_upload(self, filename: str, data: bytes) -> UploadCheck:
+        res = validate_upload(filename, data)
+        if not res.ok:
+            return UploadCheck("invalid", res.errors, res.warnings)
+        text = data.decode("utf-8-sig")
+        version = res.candidate.profile.version
+        with self.conn() as c:
+            hit = c.execute("SELECT profile_id FROM profile_versions WHERE content_sha256=? ORDER BY created_at",
+                            (content_sha(text),)).fetchone()
+        if hit:
+            return UploadCheck("identical", (), res.warnings, hit["profile_id"], version, text,
+                               profile=res.candidate.profile)
+        return UploadCheck("new", (), res.warnings, None, version, text, res.candidate.name, res.candidate.profile)
+
+    def name_available(self, name: str, except_profile: str | None = None) -> str | None:
+        """None if usable, else the reason."""
+        key = name_key(name)
+        if not key:
+            return "Give the profile a name."
+        if len(key) > 80:
+            return "Use a name of at most 80 characters."
+        with self.conn() as c:
+            r = c.execute("SELECT profile_id, name FROM profiles WHERE name_key=?", (key,)).fetchone()
+        if r and r["profile_id"] != except_profile:
+            return f"This account already has a profile named “{r['name']}”. Choose another name or update that profile."
+        return None
+
+    def create_profile(self, name: str, text: str, filename: str) -> str:
+        why = self.name_available(name)
+        if why:
+            raise ValueError(why)
+        profile = parse_profile(text)
+        pid = f"prof-{secrets.token_hex(6)}"
+        with self.conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            try:
+                c.execute("INSERT INTO profiles VALUES (?,?,?,?,?,?,?,?)",
+                          (pid, re.sub(r"\s+", " ", name.strip()), name_key(name), "uploaded", "Uploaded profile",
+                           profile.version, _now(), _now()))
+                c.execute("INSERT INTO profile_versions VALUES (?,?,?,?,?,?,?)",
+                          (pid, profile.version, content_sha(text), text, filename, _now(), "uploaded"))
+                c.execute("COMMIT")
+            except sqlite3.IntegrityError:
+                c.execute("ROLLBACK")
+                raise ValueError("A profile with that name was just created. Choose another name.") from None
+        return pid
+
+    def update_profile(self, profile_id: str, text: str, filename: str) -> dict[str, Any]:
+        """Add a new version and make it current; earlier versions are kept for historical runs."""
+        row = self._require_profile(profile_id)
+        if row["kind"] == "synthetic":
+            raise PermissionError("synthetic profiles are read-only; upload your edit as a new profile")
+        profile = parse_profile(text)
+        old = row["current_version"]
+        with self.conn() as c:
+            if c.execute("SELECT 1 FROM profile_versions WHERE profile_id=? AND content_sha256=?",
+                         (profile_id, content_sha(text))).fetchone() is None:
+                c.execute("INSERT INTO profile_versions VALUES (?,?,?,?,?,?,?)",
+                          (profile_id, profile.version, content_sha(text), text, filename, _now(), f"update of {old}"))
+            c.execute("UPDATE profiles SET current_version=?, updated_at=? WHERE profile_id=?",
+                      (profile.version, _now(), profile_id))
+        from aiapply.memory import MemoryStore
+        flagged = MemoryStore(self).flag_after_profile_update(profile_id, old, profile.version)
+        return {"old_version": old, "new_version": profile.version, "memory_needing_confirmation": flagged}
+
+    def rename_profile(self, profile_id: str, new_name: str) -> None:
+        self._require_profile(profile_id)
+        why = self.name_available(new_name, except_profile=profile_id)
+        if why:
+            raise ValueError(why)
+        with self.conn() as c:
+            c.execute("UPDATE profiles SET name=?, name_key=?, updated_at=? WHERE profile_id=?",
+                      (re.sub(r"\s+", " ", new_name.strip()), name_key(new_name), _now(), profile_id))
+
+    # --- runs index ---------------------------------------------------------------------------------
+
+    def record_run(self, run_id: str, profile_id: str, kind: str, *, status: str, dir: Path | None,
+                   posting_id: str | None = None, title: str | None = None, employer: str | None = None,
+                   detail: str = "", search_run_id: str | None = None, journey_id: str | None = None,
+                   mode: str | None = None, profile_version: str | None = None, started_at: str | None = None) -> None:
+        rel = Path(dir).resolve().relative_to(self.root.resolve()).as_posix() if dir is not None else None
+        with self.conn() as c:
+            c.execute("INSERT OR REPLACE INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                      (run_id, profile_id, kind, posting_id, title, employer, status, detail, started_at or _now(),
+                       _now(), rel, search_run_id, journey_id, mode, profile_version))
+
+    def runs(self, profile_id: str | None = None, *, kind: str | None = None, query: str = "",
+             status: str | None = None, limit: int = 500) -> list[dict[str, Any]]:
+        sql, args = "SELECT * FROM runs WHERE 1=1", []
+        if profile_id:
+            sql += " AND profile_id=?"; args.append(profile_id)
+        if kind:
+            sql += " AND kind=?"; args.append(kind)
+        if status:
+            sql += " AND status=?"; args.append(status)
+        if query.strip():
+            q = f"%{query.strip()}%"
+            sql += " AND (title LIKE ? OR employer LIKE ? OR started_at LIKE ? OR status LIKE ? OR run_id LIKE ?)"
+            args += [q] * 5
+        sql += " ORDER BY started_at DESC, run_id DESC LIMIT ?"
+        args.append(limit)
+        with self.conn() as c:
+            return [dict(r) for r in c.execute(sql, args)]
+
+    def run(self, run_id: str) -> dict[str, Any] | None:
+        with self.conn() as c:
+            r = c.execute("SELECT * FROM runs WHERE run_id=?", (run_id,)).fetchone()
+        return dict(r) if r else None
+
+    def run_dir(self, run: dict[str, Any]) -> Path | None:
+        if not run or not run.get("dir"):
+            return None
+        p = (self.root / run["dir"]).resolve()
+        if not self.contains(p):
+            raise PermissionError("run directory is outside this account")
+        return p
+
+    # --- dismissals (Trash) ---------------------------------------------------------------------------
+
+    def dismiss(self, profile_id: str, posting_id: str, search_run_id: str | None, title: str, employer: str) -> None:
+        self._require_profile(profile_id)
+        with self.conn() as c:
+            c.execute("INSERT OR REPLACE INTO dismissals VALUES (?,?,?,?,?,?,NULL)",
+                      (profile_id, posting_id, search_run_id, title, employer, _now()))
+
+    def restore(self, profile_id: str, posting_id: str) -> None:
+        with self.conn() as c:
+            c.execute("UPDATE dismissals SET restored_at=? WHERE profile_id=? AND posting_id=?",
+                      (_now(), profile_id, posting_id))
+
+    def dismissed(self, profile_id: str) -> list[dict[str, Any]]:
+        with self.conn() as c:
+            return [dict(r) for r in c.execute("SELECT * FROM dismissals WHERE profile_id=? AND restored_at IS NULL "
+                                               "ORDER BY dismissed_at DESC", (profile_id,))]
+
+
+def resolve_artifact(space: AccountSpace, path: Path | str) -> Path:
+    """The only way the UI opens a file for download: it must exist inside the signed-in account's directory."""
+    p = Path(path).resolve()
+    if not space.contains(p) or not p.is_file():
+        raise PermissionError("that file is not part of this account's workspace")
+    return p
+
+
+def save_json(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")

@@ -1,0 +1,258 @@
+"""Server-side spending ledger: one reservation/reconciliation path for every model request.
+
+Every paid request (Scout step, Preparer step, nested judge review) goes through
+``aiapply.agentcore.call_model``, which calls ``Budget.authorize(estimate)`` before sending. A
+``LedgerBudget`` turns that into an atomic reservation in ``app.sqlite3`` (``BEGIN IMMEDIATE``):
+
+* the request's worst-case cost (``estimate_request``: whole input + tools + max_output_tokens) is
+  reserved before sending, and only if it fits **all** of these at once:
+  - the journey cap ($0.50 for a search plus its first selected package; see below);
+  - the phase cap (discovery may use at most $0.25 of a journey, so a package stays fundable);
+  - the account allowance (``accounts.allowance_usd``);
+  - the application-wide allowance (``settings.global_allowance_usd``);
+  - the administrator's paid-execution switch (``settings.paid_enabled``);
+* after the response, the reservation is reconciled to the cost computed from ``usage`` (``known``);
+* if the request may have been billed but its cost is unknown (timeout, missing usage), the full
+  upper bound stays charged (``uncertain``); if it was certainly never sent, it is ``released``;
+* a reservation left by a crashed process stays charged at its upper bound (conservative).
+
+Because the check and the insert happen in one immediate transaction, two browser sessions of the same
+account (or two accounts near the global cap) can never both spend the same remaining balance.
+
+**Journeys.** "Find jobs" opens a journey with a $0.50 cap covering that search and preparation of
+the selected job until one package from it is queued. Preparing a *further* job from the same search
+opens a new ``additional_preparation`` journey with its own $0.25 cap; it never recharges or resets the
+search, and it still needs account and global balance. A Scout reassessment after the candidate
+answers a question is a discovery phase of the search's own journey. Spending rows are never deleted
+(deleting an application refunds nothing).
+
+SCRIPTED test providers are charged $0 and the ledger records them with ``mode='scripted'``.
+"""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Any
+
+from aiapply.scout.budget import RUN_CEILING_USD, Budget, Estimate
+
+JOURNEY_CAP_USD = 0.50
+DISCOVERY_SHARE_USD = 0.25
+ADDITIONAL_PREPARATION_CAP_USD = 0.25
+STALE_RESERVATION_S = 30 * 60
+
+LEDGER_SCHEMA = """
+CREATE TABLE IF NOT EXISTS journeys (
+  journey_id TEXT PRIMARY KEY, account_id TEXT NOT NULL, profile_id TEXT NOT NULL, kind TEXT NOT NULL,
+  cap_usd REAL NOT NULL, search_run_id TEXT, created_at TEXT NOT NULL, note TEXT
+);
+CREATE TABLE IF NOT EXISTS spend_ledger (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, account_id TEXT NOT NULL, journey_id TEXT NOT NULL, run_id TEXT,
+  phase TEXT NOT NULL, mode TEXT NOT NULL, model TEXT, status TEXT NOT NULL, reserved_usd REAL NOT NULL,
+  actual_usd REAL, at TEXT NOT NULL, settled_at TEXT, reason TEXT
+)
+"""
+
+# What a row counts against the balances.
+_CHARGE = ("CASE status WHEN 'known' THEN actual_usd WHEN 'released' THEN 0 ELSE reserved_usd END")
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+class Ledger:
+    def __init__(self, app: Any) -> None:
+        self.app = app  # aiapply.accounts.AppStore
+
+    # --- journeys -----------------------------------------------------------------------------------
+
+    def open_journey(self, account_id: str, profile_id: str, kind: str, *, cap_usd: float = JOURNEY_CAP_USD,
+                     search_run_id: str | None = None, note: str = "") -> str:
+        if not 0 < cap_usd <= RUN_CEILING_USD:
+            raise ValueError(f"journey cap must be in (0, {RUN_CEILING_USD}]")
+        jid = f"jrn-{uuid.uuid4().hex[:12]}"
+        with self.app.conn() as c:
+            c.execute("INSERT INTO journeys(journey_id, account_id, profile_id, kind, cap_usd, search_run_id, created_at, "
+                      "note) VALUES (?,?,?,?,?,?,?,?)", (jid, account_id, profile_id, kind, cap_usd, search_run_id,
+                                                        _now(), note))
+        return jid
+
+    def attach_search(self, journey_id: str, search_run_id: str) -> None:
+        with self.app.conn() as c:
+            c.execute("UPDATE journeys SET search_run_id=? WHERE journey_id=?", (search_run_id, journey_id))
+
+    def journey(self, journey_id: str) -> dict[str, Any] | None:
+        with self.app.conn() as c:
+            r = c.execute("SELECT * FROM journeys WHERE journey_id=?", (journey_id,)).fetchone()
+        return dict(r) if r else None
+
+    def search_journey(self, account_id: str, search_run_id: str) -> dict[str, Any] | None:
+        with self.app.conn() as c:
+            r = c.execute("SELECT * FROM journeys WHERE account_id=? AND search_run_id=? AND kind='search'",
+                          (account_id, search_run_id)).fetchone()
+        return dict(r) if r else None
+
+    # --- balances ------------------------------------------------------------------------------------
+
+    @staticmethod
+    def _sum(c, where: str, args: tuple) -> float:
+        return float(c.execute(f"SELECT COALESCE(SUM({_CHARGE}), 0) FROM spend_ledger WHERE {where}", args).fetchone()[0])
+
+    def _balances(self, c, account_id: str, journey_id: str, phase: str, phase_cap: float | None) -> dict[str, Any]:
+        j = c.execute("SELECT * FROM journeys WHERE journey_id=?", (journey_id,)).fetchone()
+        if j is None or j["account_id"] != account_id:
+            raise PermissionError("this spending journey belongs to another account")
+        acct = c.execute("SELECT allowance_usd FROM accounts WHERE account_id=?", (account_id,)).fetchone()
+        g = c.execute("SELECT value FROM settings WHERE key='global_allowance_usd'").fetchone()
+        from aiapply.accounts import DEFAULT_GLOBAL_ALLOWANCE_USD
+        import json
+        global_cap = float(json.loads(g["value"])) if g else DEFAULT_GLOBAL_ALLOWANCE_USD
+        out = {
+            "journey": round(j["cap_usd"] - self._sum(c, "journey_id=?", (journey_id,)), 6),
+            "account": round((acct["allowance_usd"] if acct else 0) - self._sum(c, "account_id=?", (account_id,)), 6),
+            "application": round(global_cap - self._sum(c, "1=1", ()), 6),
+        }
+        if phase_cap is not None:
+            out["phase"] = round(phase_cap - self._sum(c, "journey_id=? AND phase=?", (journey_id, phase)), 6)
+        out["available"] = round(max(0.0, min(out.values())), 6)
+        out["journey_cap"] = j["cap_usd"]
+        return out
+
+    def available(self, account_id: str, journey_id: str, phase: str = "preparation",
+                  phase_cap: float | None = None) -> dict[str, Any]:
+        with self.app.conn() as c:
+            return self._balances(c, account_id, journey_id, phase, phase_cap)
+
+    def preview(self, account_id: str, *, journey_cap: float, phase_cap: float | None = None) -> dict[str, Any]:
+        """What a new journey could spend right now (shown before a paid action)."""
+        with self.app.conn() as c:
+            acct = c.execute("SELECT allowance_usd FROM accounts WHERE account_id=?", (account_id,)).fetchone()
+            account = round((acct["allowance_usd"] if acct else 0) - self._sum(c, "account_id=?", (account_id,)), 6)
+        application = round(self.app.global_allowance_usd() - self.total()["charged_usd"], 6)
+        caps = [journey_cap, account, application] + ([phase_cap] if phase_cap is not None else [])
+        return {"journey_cap": journey_cap, "phase_cap": phase_cap, "account": account, "application": application,
+                "available": round(max(0.0, min(caps)), 6), "paid_enabled": self.app.paid_enabled()}
+
+    # --- reservation and reconciliation ---------------------------------------------------------
+
+    def reserve(self, account_id: str, journey_id: str, run_id: str | None, phase: str, usd: float, *,
+                phase_cap: float | None, model: str | None, mode: str = "live") -> tuple[int | None, str]:
+        with self.app.conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            try:
+                if mode == "live":
+                    p = c.execute("SELECT value FROM settings WHERE key='paid_enabled'").fetchone()
+                    if p is None or p["value"] != "true":
+                        c.execute("COMMIT")
+                        return None, "paid execution is switched off by the administrator"
+                b = self._balances(c, account_id, journey_id, phase, phase_cap)
+                charge = usd if mode == "live" else 0.0
+                if charge > b["available"]:
+                    limiting = min((k for k in ("phase", "journey", "account", "application") if k in b),
+                                   key=lambda k: b[k])
+                    c.execute("COMMIT")
+                    return None, (f"request needs up to ${charge:.4f}; the {limiting} balance has ${max(b[limiting], 0):.4f} "
+                                  "left")
+                cur = c.execute("INSERT INTO spend_ledger(account_id, journey_id, run_id, phase, mode, model, status, "
+                                "reserved_usd, at) VALUES (?,?,?,?,?,?,?,?,?)",
+                                (account_id, journey_id, run_id, phase, mode, model, "reserved", charge, _now()))
+                c.execute("COMMIT")
+                return cur.lastrowid, ""
+            except Exception:
+                c.execute("ROLLBACK")
+                raise
+
+    def settle(self, row_id: int, status: str, actual_usd: float | None, reason: str = "") -> None:
+        assert status in ("known", "uncertain", "released")
+        with self.app.conn() as c:
+            c.execute("UPDATE spend_ledger SET status=?, actual_usd=?, settled_at=?, reason=? WHERE id=? AND "
+                      "status='reserved'", (status, actual_usd, _now(), reason, row_id))
+
+    # --- reports ---------------------------------------------------------------------------------------
+
+    def total(self, account_id: str | None = None) -> dict[str, Any]:
+        where, args = ("account_id=?", (account_id,)) if account_id else ("1=1", ())
+        with self.app.conn() as c:
+            r = c.execute(f"SELECT COUNT(*) n, COALESCE(SUM({_CHARGE}),0) ch, "
+                          "COALESCE(SUM(CASE status WHEN 'known' THEN actual_usd ELSE 0 END),0) k, "
+                          "COALESCE(SUM(CASE WHEN status IN ('uncertain','reserved') THEN reserved_usd ELSE 0 END),0) u, "
+                          f"COALESCE(SUM(CASE WHEN mode='live' AND status!='released' THEN 1 ELSE 0 END),0) live "
+                          f"FROM spend_ledger WHERE {where}", args).fetchone()
+        return {"requests": r["n"], "live_requests": r["live"], "charged_usd": round(r["ch"], 6),
+                "known_usd": round(r["k"], 6), "uncertain_usd": round(r["u"], 6)}
+
+    def journey_summary(self, journey_id: str) -> dict[str, Any]:
+        with self.app.conn() as c:
+            rows = [dict(r) for r in c.execute(
+                f"SELECT phase, mode, COUNT(*) n, COALESCE(SUM({_CHARGE}),0) ch, "
+                "COALESCE(SUM(CASE WHEN status IN ('uncertain','reserved') THEN reserved_usd ELSE 0 END),0) u "
+                "FROM spend_ledger WHERE journey_id=? GROUP BY phase, mode", (journey_id,))]
+        return {"journey": self.journey(journey_id), "phases": [
+            {"phase": r["phase"], "mode": r["mode"], "requests": r["n"], "charged_usd": round(r["ch"], 6),
+             "uncertain_usd": round(r["u"], 6)} for r in rows]}
+
+    def stale_reservations(self) -> list[dict[str, Any]]:
+        with self.app.conn() as c:
+            return [dict(r) for r in c.execute("SELECT * FROM spend_ledger WHERE status='reserved' ORDER BY id")]
+
+
+@dataclass
+class LedgerBudget(Budget):
+    """A ``Budget`` whose every authorization is an atomic ledger reservation (see module docstring)."""
+
+    ledger: Any = None
+    account_id: str = ""
+    journey_id: str = ""
+    run_id: str | None = None
+    phase: str = "preparation"
+    phase_cap: float | None = None
+    mode: str = "live"
+    model: str | None = None
+    refusal: str = ""
+    _pending: list[int] = field(default_factory=list)
+
+    def authorize(self, estimate: Estimate) -> bool:
+        if not super().authorize(estimate):
+            self.refusal = f"request needs up to ${estimate.usd_upper:.4f}; this run's limit has ${self.remaining_usd:.4f} left"
+            return False
+        row, why = self.ledger.reserve(self.account_id, self.journey_id, self.run_id, self.phase, estimate.usd_upper,
+                                       phase_cap=self.phase_cap, model=self.model, mode=self.mode)
+        if row is None:
+            self.refusal = why
+            return False
+        self._pending.append(row)
+        return True
+
+    def record_usage(self, model: str, usage, estimate: Estimate) -> float:
+        cost = super().record_usage(model, usage, estimate)
+        if self.mode != "live":
+            cost_charged = 0.0
+        else:
+            cost_charged = cost
+        if self._pending:
+            self.ledger.settle(self._pending.pop(0), "known", cost_charged)
+        return cost
+
+    def record_uncertain(self, estimate: Estimate, reason: str) -> None:
+        super().record_uncertain(estimate, reason)
+        if self._pending:
+            self.ledger.settle(self._pending.pop(0), "uncertain", estimate.usd_upper if self.mode == "live" else 0.0,
+                               reason)
+
+    def release(self, estimate: Estimate, reason: str) -> None:
+        if self._pending:
+            self.ledger.settle(self._pending.pop(0), "released", 0.0, reason)
+
+
+def make_budget(ledger: Ledger, *, account_id: str, journey_id: str, run_id: str | None, phase: str,
+                phase_cap: float | None, mode: str, model: str) -> LedgerBudget | None:
+    """A budget for one phase, sized to what is available now (None if nothing is)."""
+    b = ledger.available(account_id, journey_id, phase, phase_cap)
+    limit = min(b["available"], RUN_CEILING_USD) if mode == "live" else min(b["journey"], RUN_CEILING_USD)
+    if limit <= 0:
+        return None
+    return LedgerBudget(limit_usd=limit, ledger=ledger, account_id=account_id, journey_id=journey_id, run_id=run_id,
+                        phase=phase, phase_cap=phase_cap, mode=mode, model=model)

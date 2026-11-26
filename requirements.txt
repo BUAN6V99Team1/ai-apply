@@ -8,3 +8,5 @@ reportlab==5.1.0
 pypdf==7.1.0
 # M4a: public read-only demo (streamlit_app.py). Streamlit pulls in its own dependencies (pandas, pyarrow, tornado, ...).
 streamlit==1.67.0
+# M4 live workspace: assigned-account passwords (Argon2id, RFC 9106 low-memory profile defaults).
+argon2-cffi==25.1.0

@@ -147,9 +147,10 @@ def file_sha256(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def portable(path: Path) -> str:
-    path = Path(path).resolve()
-    return path.relative_to(REPO_ROOT).as_posix() if path.is_relative_to(REPO_ROOT) else path.as_posix()
+def portable(path: Path, base: Path | None = None) -> str:
+    """Relative to ``base`` (an account workspace root) or the repository, so a moved data root still resolves."""
+    path, base = Path(path).resolve(), Path(base or REPO_ROOT).resolve()
+    return path.relative_to(base).as_posix() if path.is_relative_to(base) else path.as_posix()
 
 
 def _statements(sql: str) -> list[str]:
@@ -157,8 +158,10 @@ def _statements(sql: str) -> list[str]:
 
 
 class HistoryStore:
-    def __init__(self, path: str | Path | None = None, clock: Any = None, candidate: str = LEGACY_CANDIDATE_ID) -> None:
+    def __init__(self, path: str | Path | None = None, clock: Any = None, candidate: str = LEGACY_CANDIDATE_ID,
+                 base_dir: str | Path | None = None) -> None:
         self.candidate = candidate
+        self.base_dir = Path(base_dir) if base_dir is not None else REPO_ROOT  # package paths are stored relative to it
         self.path = str(path or default_db_path())
         self.clock = clock or time.time  # injectable for expiry tests
         self._memory = self.path == ":memory:"
@@ -313,7 +316,8 @@ class HistoryStore:
         entry = dict(row)
         entry["availability"] = json.loads(entry["availability"]) if entry["availability"] else None
         pkg = Path(entry["package_dir"])
-        pkg = pkg if pkg.is_absolute() else REPO_ROOT / pkg
+        pkg = pkg if pkg.is_absolute() else self.base_dir / pkg
+        entry["package_path"] = str(pkg)
         manifest = pkg / "manifest.json"
         entry["package_usable"] = manifest.exists() and file_sha256(manifest) == entry["manifest_sha256"]
         return entry
@@ -394,7 +398,7 @@ class HistoryStore:
         with self._conn() as c:
             c.execute("BEGIN IMMEDIATE")
             if c.execute("SELECT 1 FROM queue WHERE candidate=? AND identity=?", (self.candidate, identity)).fetchone():
-                self._event(c, identity, run_id, "duplicate_queue_refused", {"package_dir": portable(package_dir)})
+                self._event(c, identity, run_id, "duplicate_queue_refused", {"package_dir": portable(package_dir, self.base_dir)})
                 c.execute("COMMIT")
                 return "duplicate", self.queue_entry(identity)
             if reservation is not None:
@@ -411,13 +415,13 @@ class HistoryStore:
             c.execute("""INSERT INTO queue(candidate, identity, run_id, package_dir, manifest_sha256, resume_version,
                          cover_letter_version, queued_at, availability, profile_version, posting_text_sha256)
                          VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
-                      (self.candidate, identity, run_id, portable(package_dir), sha, resume_version, cover_letter_version,
+                      (self.candidate, identity, run_id, portable(package_dir, self.base_dir), sha, resume_version, cover_letter_version,
                        now(), json.dumps(availability) if availability else None, profile_version, posting_text_sha256))
             c.execute("UPDATE jobs SET state='awaiting_review', state_reason=?, state_at=?, state_run_id=? "
                       "WHERE candidate=? AND identity=?",
                       (f"package queued for human review ({resume_version}, {cover_letter_version})", now(), run_id,
                        self.candidate, identity))
-            self._event(c, identity, run_id, "awaiting_review", {"package_dir": portable(package_dir), "manifest_sha256": sha})
+            self._event(c, identity, run_id, "awaiting_review", {"package_dir": portable(package_dir, self.base_dir), "manifest_sha256": sha})
             c.execute("COMMIT")
         return "queued", self.queue_entry(identity)
 

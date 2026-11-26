@@ -1,0 +1,99 @@
+"""Operator commands (run on the server; nothing here is reachable from the web app).
+
+    python -m aiapply.admin add-user USERNAME --name "Display Name" [--admin] [--allowance 2.00]
+    python -m aiapply.admin set-password USERNAME
+    python -m aiapply.admin disable USERNAME | enable USERNAME
+    python -m aiapply.admin allowance USERNAME 1.50
+    python -m aiapply.admin list
+    python -m aiapply.admin paid on|off|status
+    python -m aiapply.admin global-allowance 8.00
+    python -m aiapply.admin spend
+    python -m aiapply.admin migrate-legacy --owner USERNAME
+
+Passwords are read with ``getpass`` (not echoed, not stored in shell history). For scripted setup,
+``--password-stdin`` reads one line from standard input. Passwords and hashes are never printed.
+The data root is ``$AIAPPLY_DATA_ROOT`` or ``runs/app``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import getpass
+import json
+import sys
+
+from aiapply.accounts import AppStore
+from aiapply.ledger import Ledger
+
+
+def _password(args) -> str:
+    if args.password_stdin:
+        return sys.stdin.readline().rstrip("\r\n")
+    p1 = getpass.getpass("New password: ")
+    p2 = getpass.getpass("Repeat password: ")
+    if p1 != p2:
+        raise SystemExit("The passwords do not match; nothing was changed.")
+    return p1
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m aiapply.admin", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    a = sub.add_parser("add-user"); a.add_argument("username"); a.add_argument("--name", default="")
+    a.add_argument("--admin", action="store_true"); a.add_argument("--allowance", type=float, default=2.00)
+    a.add_argument("--password-stdin", action="store_true")
+    s = sub.add_parser("set-password"); s.add_argument("username"); s.add_argument("--password-stdin", action="store_true")
+    for name in ("disable", "enable"):
+        sub.add_parser(name).add_argument("username")
+    al = sub.add_parser("allowance"); al.add_argument("username"); al.add_argument("usd", type=float)
+    sub.add_parser("list")
+    p = sub.add_parser("paid"); p.add_argument("state", choices=["on", "off", "status"])
+    g = sub.add_parser("global-allowance"); g.add_argument("usd", type=float)
+    sub.add_parser("spend")
+    m = sub.add_parser("migrate-legacy"); m.add_argument("--owner", required=True)
+    args = ap.parse_args(argv)
+    app = AppStore()
+
+    if args.cmd == "add-user":
+        acct = app.add_account(args.username, _password(args), args.name or args.username,
+                               role="admin" if args.admin else "user", allowance_usd=args.allowance)
+        print(f"Created {acct.username} ({acct.role}, allowance ${acct.allowance_usd:.2f}) in {app.root}")
+    elif args.cmd == "set-password":
+        app.set_password(args.username, _password(args))
+        print(f"Password changed for {args.username}; its open sessions were signed out.")
+    elif args.cmd in ("disable", "enable"):
+        app.update_account(args.username, disabled=args.cmd == "disable")
+        print(f"{args.username}: {args.cmd}d")
+    elif args.cmd == "allowance":
+        acct = app.update_account(args.username, allowance_usd=args.usd)
+        print(f"{acct.username}: allowance ${acct.allowance_usd:.2f}")
+    elif args.cmd == "list":
+        for r in app.list_accounts():
+            print(f"{r['username']:<16} {r['role']:<6} ${r['allowance_usd']:.2f} {'DISABLED' if r['disabled'] else ''}")
+    elif args.cmd == "paid":
+        if args.state != "status":
+            app.set_setting("paid_enabled", args.state == "on")
+        print(f"Paid execution is {'ON' if app.paid_enabled() else 'OFF'}; application allowance "
+              f"${app.global_allowance_usd():.2f}")
+    elif args.cmd == "global-allowance":
+        if not 0 <= args.usd <= 10:
+            raise SystemExit("The application allowance must be between $0 and $10 (project budget).")
+        app.set_setting("global_allowance_usd", args.usd)
+        print(f"Application allowance ${args.usd:.2f}")
+    elif args.cmd == "spend":
+        print(json.dumps({"application": Ledger(app).total(),
+                          "accounts": {r["username"]: Ledger(app).total(r["account_id"]) for r in app.list_accounts()}},
+                         indent=2))
+    elif args.cmd == "migrate-legacy":
+        from aiapply.accountspace import AccountSpace
+        from aiapply.migrate import migrate_legacy
+        acct = app.account_by_username(args.owner)
+        if acct is None:
+            raise SystemExit(f"No account named {args.owner!r}; create it first with add-user.")
+        print(json.dumps(migrate_legacy(AccountSpace(app, acct)), indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

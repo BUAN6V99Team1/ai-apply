@@ -544,6 +544,8 @@ def combined_timeline(search_dir: Path, prep_dir: Path | None) -> tuple[list[dic
 def package_path(entry: dict[str, Any] | None) -> Path | None:
     if not entry:
         return None
+    if entry.get("package_path"):
+        return Path(entry["package_path"])
     p = Path(entry["package_dir"])
     return p if p.is_absolute() else REPO_ROOT / p
 
