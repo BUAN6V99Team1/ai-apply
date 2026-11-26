@@ -126,12 +126,42 @@ def fetch_greenhouse(client: HttpClient, board: str, employer: str) -> BoardFetc
     return BoardFetch(True, "greenhouse", board, employer, resp.summary(), postings)
 
 
+LEVER_PAGE = 100
+LEVER_MAX_PAGES = 30
+
+
+def _lever_pages(client: HttpClient, board: str) -> tuple[list | None, HttpResponse, str | None]:
+    """Documented ``skip``/``limit`` paging, used only when the whole listing exceeds the response-size cap."""
+    items: list = []
+    resp = None
+    for page in range(LEVER_MAX_PAGES):
+        resp = client.get(f"{LEVER_API}/{board}?mode=json&skip={page * LEVER_PAGE}&limit={LEVER_PAGE}")
+        if resp.status != 200 or resp.error:
+            return None, resp, resp.error or f"HTTP {resp.status}"
+        try:
+            chunk = resp.json()
+        except ValueError as exc:
+            return None, resp, f"unexpected response shape: {exc}"
+        if not isinstance(chunk, list):
+            return None, resp, "unexpected response shape: expected a JSON list"
+        items += chunk
+        if len(chunk) < LEVER_PAGE:
+            return items, resp, None
+    return items, resp, None  # capped at LEVER_MAX_PAGES pages
+
+
 def fetch_lever(client: HttpClient, board: str, employer: str) -> BoardFetch:
     resp = client.get(lever_list_url(board))
-    if resp.status != 200 or resp.error:
+    items = None
+    if resp.status == 200 and resp.error and "larger than" in resp.error:
+        items, resp, err = _lever_pages(client, board)  # INC-006 pattern: never parse a truncated body
+        if items is None:
+            return _fail("lever", board, employer, resp, err)
+    elif resp.status != 200 or resp.error:
         return _fail("lever", board, employer, resp, resp.error or f"HTTP {resp.status}")
     try:
-        items = resp.json()
+        if items is None:
+            items = resp.json()
         if not isinstance(items, list):
             raise TypeError("expected a JSON list")
     except (ValueError, TypeError) as exc:

@@ -1,62 +1,394 @@
 {
-  "description": "Employer job boards the Scout may search. 'live' boards are fetched read-only from the documented public endpoints (only with --allow-network). 'fixture' boards are fictional and served from data/sources/fixtures/responses.json (SIMULATED). Ownership evidence was gathered on 2026-11-16 with one read-only GET per page.",
-  "verified_on": "2026-11-16",
-  "employers": [
-    {
-      "employer": "Flexport",
-      "provider": "greenhouse",
-      "board": "flexport",
-      "mode": "live",
-      "relevance": "Freight forwarding and logistics; operations and fulfillment analytics roles.",
-      "ownership_evidence": "https://www.flexport.com/careers/ (HTTP 200) links directly to https://job-boards.greenhouse.io/flexport/jobs/<id>. The Greenhouse board endpoint https://boards-api.greenhouse.io/v1/boards/flexport returns name 'Flexport'."
-    },
-    {
-      "employer": "Samsara",
-      "provider": "greenhouse",
-      "board": "samsara",
-      "mode": "live",
-      "relevance": "Connected operations and fleet software; operations and analytics roles.",
-      "ownership_evidence": "The Greenhouse board endpoint returns name 'Samsara', and every absolute_url on the board points to https://www.samsara.com/company/careers/roles/<id>?gh_jid=<id>: the employer's own site delegates to the same Greenhouse posting IDs. The careers landing page is script-rendered, so no static link to the board was found."
-    },
-    {
-      "employer": "Loadsmart",
-      "provider": "lever",
-      "board": "loadsmart",
-      "mode": "live",
-      "relevance": "Freight logistics; load operations and warehouse roles.",
-      "ownership_evidence": "https://loadsmart.com/careers/ (HTTP 200) links to https://jobs.lever.co/loadsmart/. The Lever postings endpoint https://api.lever.co/v0/postings/loadsmart?mode=json returns published postings whose hostedUrl is on jobs.lever.co/loadsmart."
-    },
-    {
-      "employer": "Northwind Logistics (fixture)",
-      "provider": "greenhouse",
-      "board": "northwind-logistics",
-      "mode": "fixture",
-      "relevance": "Fictional fixture board (same-title openings, tracking parameter in the link).",
-      "ownership_evidence": "Fictional fixture; not a real employer."
-    },
-    {
-      "employer": "Harborline Freight (fixture)",
-      "provider": "lever",
-      "board": "harborline-freight",
-      "mode": "fixture",
-      "relevance": "Fictional fixture board (Lever shape).",
-      "ownership_evidence": "Fictional fixture; not a real employer."
-    },
-    {
-      "employer": "Quiet Pines Supply (fixture)",
-      "provider": "greenhouse",
-      "board": "quiet-pines-supply",
-      "mode": "fixture",
-      "relevance": "Fictional fixture: an accessible board with zero postings.",
-      "ownership_evidence": "Fictional fixture; not a real employer."
-    },
-    {
-      "employer": "Stalled Board Co (fixture)",
-      "provider": "lever",
-      "board": "stalled-board",
-      "mode": "fixture",
-      "relevance": "Fictional fixture: the board times out.",
-      "ownership_evidence": "Fictional fixture; not a real employer."
-    }
-  ]
+ "description": "Employer job boards the Scout may search. 'live' boards are fetched read-only from the documented public endpoints. 'fixture' boards are fictional and served from data/sources/fixtures/responses.json (SIMULATED). Each live board records the employer's careers page and the evidence connecting the employer to the board (a link on the careers page, the Greenhouse board name, job URLs on the employer's domain, or Lever postings naming the employer), with its verification time. Add a board only with such evidence.",
+ "verified_on": "2026-11-26",
+ "employers": [
+  {
+   "employer": "Flexport",
+   "provider": "greenhouse",
+   "board": "flexport",
+   "mode": "live",
+   "relevance": "Freight forwarding and logistics; operations and fulfillment analytics roles.",
+   "ownership_evidence": "https://www.flexport.com/careers/ (HTTP 200) links directly to https://job-boards.greenhouse.io/flexport/jobs/<id>. The Greenhouse board endpoint https://boards-api.greenhouse.io/v1/boards/flexport returns name 'Flexport'.",
+   "industry": "freight forwarding / logistics",
+   "careers_url": "https://www.flexport.com/careers/",
+   "verified_at": "2026-11-16",
+   "useful_for": [
+    "dana"
+   ]
+  },
+  {
+   "employer": "Samsara",
+   "provider": "greenhouse",
+   "board": "samsara",
+   "mode": "live",
+   "relevance": "Connected operations and fleet software; operations and analytics roles.",
+   "ownership_evidence": "The Greenhouse board endpoint returns name 'Samsara', and every absolute_url on the board points to https://www.samsara.com/company/careers/roles/<id>?gh_jid=<id>: the employer's own site delegates to the same Greenhouse posting IDs. The careers landing page is script-rendered, so no static link to the board was found.",
+   "industry": "connected operations / fleet software",
+   "careers_url": "https://www.samsara.com/company/careers",
+   "verified_at": "2026-11-16",
+   "useful_for": [
+    "dana"
+   ]
+  },
+  {
+   "employer": "Loadsmart",
+   "provider": "lever",
+   "board": "loadsmart",
+   "mode": "live",
+   "relevance": "Freight logistics; load operations and warehouse roles.",
+   "ownership_evidence": "https://loadsmart.com/careers/ (HTTP 200) links to https://jobs.lever.co/loadsmart/. The Lever postings endpoint https://api.lever.co/v0/postings/loadsmart?mode=json returns published postings whose hostedUrl is on jobs.lever.co/loadsmart.",
+   "industry": "freight brokerage / logistics",
+   "careers_url": "https://loadsmart.com/careers/",
+   "verified_at": "2026-11-16",
+   "useful_for": [
+    "dana"
+   ]
+  },
+  {
+   "employer": "Northwind Logistics (fixture)",
+   "provider": "greenhouse",
+   "board": "northwind-logistics",
+   "mode": "fixture",
+   "relevance": "Fictional fixture board (same-title openings, tracking parameter in the link).",
+   "ownership_evidence": "Fictional fixture; not a real employer."
+  },
+  {
+   "employer": "Harborline Freight (fixture)",
+   "provider": "lever",
+   "board": "harborline-freight",
+   "mode": "fixture",
+   "relevance": "Fictional fixture board (Lever shape).",
+   "ownership_evidence": "Fictional fixture; not a real employer."
+  },
+  {
+   "employer": "Quiet Pines Supply (fixture)",
+   "provider": "greenhouse",
+   "board": "quiet-pines-supply",
+   "mode": "fixture",
+   "relevance": "Fictional fixture: an accessible board with zero postings.",
+   "ownership_evidence": "Fictional fixture; not a real employer."
+  },
+  {
+   "employer": "Stalled Board Co (fixture)",
+   "provider": "lever",
+   "board": "stalled-board",
+   "mode": "fixture",
+   "relevance": "Fictional fixture: the board times out.",
+   "ownership_evidence": "Fictional fixture; not a real employer."
+  },
+  {
+   "employer": "project44",
+   "provider": "greenhouse",
+   "board": "project44",
+   "mode": "live",
+   "industry": "logistics software / visibility",
+   "careers_url": "https://www.project44.com/careers",
+   "useful_for": [
+    "dana"
+   ],
+   "relevance": "logistics software / visibility; verified board with 15 postings at verification time.",
+   "ownership_evidence": "Greenhouse board API GET /v1/boards/project44 returns name 'project44'.",
+   "verified_at": "2026-11-26T20:20:17+00:00"
+  },
+  {
+   "employer": "Motive",
+   "provider": "greenhouse",
+   "board": "gomotive",
+   "mode": "live",
+   "industry": "fleet operations software",
+   "careers_url": "https://gomotive.com/company/careers/",
+   "useful_for": [
+    "dana"
+   ],
+   "relevance": "fleet operations software; verified board with 192 postings at verification time.",
+   "ownership_evidence": "Greenhouse board API GET /v1/boards/gomotive returns name 'Motive'.",
+   "verified_at": "2026-11-26T20:20:16+00:00"
+  },
+  {
+   "employer": "Zipline",
+   "provider": "greenhouse",
+   "board": "flyzipline",
+   "mode": "live",
+   "industry": "drone delivery / logistics",
+   "careers_url": "https://www.flyzipline.com/careers",
+   "useful_for": [
+    "dana",
+    "priya"
+   ],
+   "relevance": "drone delivery / logistics; verified board with 312 postings at verification time.",
+   "ownership_evidence": "Greenhouse board API GET /v1/boards/flyzipline returns name 'Zipline '.",
+   "verified_at": "2026-11-26T20:20:17+00:00"
+  },
+  {
+   "employer": "Instacart",
+   "provider": "greenhouse",
+   "board": "instacart",
+   "mode": "live",
+   "industry": "grocery delivery / retail",
+   "careers_url": "https://instacart.careers/",
+   "useful_for": [
+    "dana"
+   ],
+   "relevance": "grocery delivery / retail; verified board with 97 postings at verification time.",
+   "ownership_evidence": "Greenhouse board API GET /v1/boards/instacart returns name 'Instacart'. job absolute_url hosts on the employer's domain: instacart.careers.",
+   "verified_at": "2026-11-26T20:20:17+00:00"
+  },
+  {
+   "employer": "DoorDash",
+   "provider": "greenhouse",
+   "board": "doordashusa",
+   "mode": "live",
+   "industry": "delivery / marketplace",
+   "careers_url": "https://careersatdoordash.com/",
+   "useful_for": [
+    "dana"
+   ],
+   "relevance": "delivery / marketplace; verified board with 402 postings at verification time.",
+   "ownership_evidence": "Greenhouse board API GET /v1/boards/doordashusa returns name 'DoorDash USA'.",
+   "verified_at": "2026-11-26T20:20:17+00:00"
+  },
+  {
+   "employer": "Faire",
+   "provider": "greenhouse",
+   "board": "faire",
+   "mode": "live",
+   "industry": "wholesale marketplace",
+   "careers_url": "https://www.faire.com/careers",
+   "useful_for": [
+    "dana"
+   ],
+   "relevance": "wholesale marketplace; verified board with 72 postings at verification time.",
+   "ownership_evidence": "Greenhouse board API GET /v1/boards/faire returns name 'Faire'.",
+   "verified_at": "2026-11-26T20:20:17+00:00"
+  },
+  {
+   "employer": "Glossier",
+   "provider": "greenhouse",
+   "board": "glossier",
+   "mode": "live",
+   "industry": "consumer products / retail",
+   "careers_url": "https://www.glossier.com/careers",
+   "useful_for": [
+    "dana",
+    "priya"
+   ],
+   "relevance": "consumer products / retail; verified board with 17 postings at verification time.",
+   "ownership_evidence": "Greenhouse board API GET /v1/boards/glossier returns name 'Glossier'.",
+   "verified_at": "2026-11-26T20:20:18+00:00"
+  },
+  {
+   "employer": "Sweetgreen",
+   "provider": "greenhouse",
+   "board": "sweetgreen",
+   "mode": "live",
+   "industry": "food / restaurants",
+   "careers_url": "https://careers.sweetgreen.com/",
+   "useful_for": [
+    "priya",
+    "dana"
+   ],
+   "relevance": "food / restaurants; verified board with 70 postings at verification time.",
+   "ownership_evidence": "Greenhouse board API GET /v1/boards/sweetgreen returns name ' sweetgreen'. job absolute_url hosts on the employer's domain: careers.sweetgreen.com.",
+   "verified_at": "2026-11-26T20:20:19+00:00"
+  },
+  {
+   "employer": "Misfits Market",
+   "provider": "greenhouse",
+   "board": "misfitsmarket",
+   "mode": "live",
+   "industry": "grocery / food supply chain",
+   "careers_url": "https://www.misfitsmarket.com/careers",
+   "useful_for": [
+    "dana",
+    "priya"
+   ],
+   "relevance": "grocery / food supply chain; verified board with 43 postings at verification time.",
+   "ownership_evidence": "careers page https://www.misfitsmarket.com/careers (HTTP 200) links to the Greenhouse board 'misfitsmarket'. Greenhouse board API GET /v1/boards/misfitsmarket returns name 'Misfits Market'.",
+   "verified_at": "2026-11-26T20:20:18+00:00"
+  },
+  {
+   "employer": "Relativity Space",
+   "provider": "greenhouse",
+   "board": "relativity",
+   "mode": "live",
+   "industry": "aerospace manufacturing",
+   "careers_url": "https://www.relativityspace.com/careers",
+   "useful_for": [
+    "priya"
+   ],
+   "relevance": "aerospace manufacturing; verified board with 404 postings at verification time.",
+   "ownership_evidence": "Greenhouse board API GET /v1/boards/relativity returns name 'Relativity Space'.",
+   "verified_at": "2026-11-26T20:20:18+00:00"
+  },
+  {
+   "employer": "Anduril Industries",
+   "provider": "greenhouse",
+   "board": "andurilindustries",
+   "mode": "live",
+   "industry": "defense manufacturing",
+   "careers_url": "https://www.anduril.com/careers",
+   "useful_for": [
+    "priya"
+   ],
+   "relevance": "defense manufacturing; verified board with 2598 postings at verification time.",
+   "ownership_evidence": "Greenhouse board API GET /v1/boards/andurilindustries returns name 'Anduril Industries'.",
+   "verified_at": "2026-11-26T20:20:19+00:00"
+  },
+  {
+   "employer": "Formlabs",
+   "provider": "greenhouse",
+   "board": "formlabs",
+   "mode": "live",
+   "industry": "hardware manufacturing",
+   "careers_url": "https://formlabs.com/company/careers/",
+   "useful_for": [
+    "priya"
+   ],
+   "relevance": "hardware manufacturing; verified board with 281 postings at verification time.",
+   "ownership_evidence": "Greenhouse board API GET /v1/boards/formlabs returns name 'Formlabs'. job absolute_url hosts on the employer's domain: careers.formlabs.com.",
+   "verified_at": "2026-11-26T20:20:19+00:00"
+  },
+  {
+   "employer": "Recursion",
+   "provider": "greenhouse",
+   "board": "recursionpharmaceuticals",
+   "mode": "live",
+   "industry": "biotech / drug discovery",
+   "careers_url": "https://www.recursion.com/careers",
+   "useful_for": [
+    "marcus"
+   ],
+   "relevance": "biotech / drug discovery; verified board with 17 postings at verification time.",
+   "ownership_evidence": "careers page https://www.recursion.com/careers (HTTP 200) links to the Greenhouse board 'recursionpharmaceuticals'. Greenhouse board API GET /v1/boards/recursionpharmaceuticals returns name 'Recursion'.",
+   "verified_at": "2026-11-26T20:20:19+00:00"
+  },
+  {
+   "employer": "Flatiron Health",
+   "provider": "greenhouse",
+   "board": "flatironhealth",
+   "mode": "live",
+   "industry": "oncology real-world data",
+   "careers_url": "https://flatiron.com/careers",
+   "useful_for": [
+    "marcus"
+   ],
+   "relevance": "oncology real-world data; verified board with 22 postings at verification time.",
+   "ownership_evidence": "Greenhouse board API GET /v1/boards/flatironhealth returns name 'Flatiron Health'. job absolute_url hosts on the employer's domain: flatiron.com.",
+   "verified_at": "2026-11-26T20:20:19+00:00"
+  },
+  {
+   "employer": "Komodo Health",
+   "provider": "greenhouse",
+   "board": "komodohealth",
+   "mode": "live",
+   "industry": "healthcare data",
+   "careers_url": "https://www.komodohealth.com/careers",
+   "useful_for": [
+    "marcus"
+   ],
+   "relevance": "healthcare data; verified board with 22 postings at verification time.",
+   "ownership_evidence": "careers page https://www.komodohealth.com/careers (HTTP 200) links to the Greenhouse board 'komodohealth'. Greenhouse board API GET /v1/boards/komodohealth returns name 'Komodo Health'.",
+   "verified_at": "2026-11-26T20:20:21+00:00"
+  },
+  {
+   "employer": "Oscar Health",
+   "provider": "greenhouse",
+   "board": "oscar",
+   "mode": "live",
+   "industry": "health insurance",
+   "careers_url": "https://www.hioscar.com/careers",
+   "useful_for": [
+    "marcus"
+   ],
+   "relevance": "health insurance; verified board with 178 postings at verification time.",
+   "ownership_evidence": "Greenhouse board API GET /v1/boards/oscar returns name 'Oscar Health'.",
+   "verified_at": "2026-11-26T20:20:20+00:00"
+  },
+  {
+   "employer": "Spotify",
+   "provider": "lever",
+   "board": "spotify",
+   "mode": "live",
+   "industry": "media / technology",
+   "careers_url": "https://www.lifeatspotify.com/jobs",
+   "useful_for": [],
+   "relevance": "media / technology; verified board with 97 postings at verification time.",
+   "ownership_evidence": "Lever postings for 'spotify' describe the employer by name ('Spotify').",
+   "verified_at": "2026-11-26T20:20:21+00:00"
+  },
+  {
+   "employer": "Ginkgo Bioworks",
+   "provider": "greenhouse",
+   "board": "ginkgobioworks",
+   "mode": "live",
+   "industry": "biotech manufacturing",
+   "careers_url": "https://www.ginkgobioworks.com/careers/",
+   "useful_for": [
+    "marcus",
+    "priya"
+   ],
+   "relevance": "biotech manufacturing; verified board with 16 postings at verification time.",
+   "ownership_evidence": "Greenhouse board API GET /v1/boards/ginkgobioworks returns name 'Ginkgo Bioworks Inc.'.",
+   "verified_at": "2026-11-26T20:20:21+00:00"
+  },
+  {
+   "employer": "Nuro",
+   "provider": "greenhouse",
+   "board": "nuro",
+   "mode": "live",
+   "industry": "autonomous delivery",
+   "careers_url": "https://www.nuro.ai/careers",
+   "useful_for": [
+    "dana"
+   ],
+   "relevance": "autonomous delivery; verified board with 106 postings at verification time.",
+   "ownership_evidence": "Greenhouse board API GET /v1/boards/nuro returns name 'Nuro'. job absolute_url hosts on the employer's domain: nuro.ai.",
+   "verified_at": "2026-11-26T20:20:21+00:00"
+  },
+  {
+   "employer": "Thrive Market",
+   "provider": "greenhouse",
+   "board": "thrivemarket",
+   "mode": "live",
+   "industry": "grocery / e-commerce",
+   "careers_url": "https://thrivemarket.com/careers",
+   "useful_for": [
+    "dana",
+    "priya"
+   ],
+   "relevance": "grocery / e-commerce; verified board with 18 postings at verification time.",
+   "ownership_evidence": "careers page https://thrivemarket.com/careers (HTTP 200) links to the Greenhouse board 'thrivemarket'. Greenhouse board API GET /v1/boards/thrivemarket returns name 'Thrive Market'.",
+   "verified_at": "2026-11-26T20:20:22+00:00"
+  },
+  {
+   "employer": "Grove Collaborative",
+   "provider": "greenhouse",
+   "board": "grovecollaborative",
+   "mode": "live",
+   "industry": "consumer products / DTC",
+   "careers_url": "https://www.grove.co/careers",
+   "useful_for": [
+    "dana",
+    "priya"
+   ],
+   "relevance": "consumer products / DTC; verified board with 5 postings at verification time.",
+   "ownership_evidence": "careers page https://www.grove.co/careers (HTTP 200) links to the Greenhouse board 'grovecollaborative'. Greenhouse board API GET /v1/boards/grovecollaborative returns name 'Grove Collaborative'.",
+   "verified_at": "2026-11-26T20:20:22+00:00"
+  },
+  {
+   "employer": "Palantir",
+   "provider": "lever",
+   "board": "palantir",
+   "mode": "live",
+   "industry": "data platforms / defense and government software",
+   "careers_url": "https://www.palantir.com/careers/",
+   "useful_for": [
+    "dana",
+    "marcus"
+   ],
+   "relevance": "data platforms / defense and government software; verified board with 305 postings at verification time.",
+   "ownership_evidence": "careers page https://www.palantir.com/careers/ (HTTP 200) links to the Lever site 'palantir'. Lever postings for 'palantir' (fetched with documented skip/limit paging; 305 postings) describe the employer by name.",
+   "verified_at": "2026-11-26T21:10:00+00:00"
+  }
+ ]
 }

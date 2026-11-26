@@ -1,0 +1,595 @@
+{
+ "description": "LIVE read-only verification of candidate employer boards (2026-11-26). One GET of each careers page and of the board API endpoints; no model call; no job descriptions stored. Candidates without a verified board were not added to data/sources/employers.json.",
+ "client": "aiapply.sources.http.UrllibClient (generic User-Agent, 12 s timeout, no retries)",
+ "candidates": [
+  {
+   "employer": "project44",
+   "industry": "logistics software / visibility",
+   "careers_url": "https://www.project44.com/careers",
+   "careers_status": 200,
+   "careers_links": [],
+   "provider": "greenhouse",
+   "board": "project44",
+   "api_status": 200,
+   "board_name": "project44",
+   "postings": 15,
+   "job_hosts": [
+    "job-boards.greenhouse.io"
+   ],
+   "evidence": [
+    "Greenhouse board API GET /v1/boards/project44 returns name 'project44'"
+   ],
+   "verified_at": "2026-11-26T20:20:17+00:00"
+  },
+  {
+   "employer": "FourKites",
+   "industry": "logistics software / visibility",
+   "careers_url": "https://www.fourkites.com/careers/",
+   "careers_status": 200,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Stord",
+   "industry": "3PL / fulfillment",
+   "careers_url": "https://www.stord.com/careers",
+   "careers_status": 200,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "ShipBob",
+   "industry": "3PL / fulfillment",
+   "careers_url": "https://www.shipbob.com/careers/",
+   "careers_status": 200,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Flock Freight",
+   "industry": "freight / trucking",
+   "careers_url": "https://www.flockfreight.com/careers",
+   "careers_status": 200,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Motive",
+   "industry": "fleet operations software",
+   "careers_url": "https://gomotive.com/company/careers/",
+   "careers_status": 200,
+   "careers_links": [],
+   "provider": "greenhouse",
+   "board": "gomotive",
+   "api_status": 200,
+   "board_name": "Motive",
+   "postings": 192,
+   "job_hosts": [
+    "job-boards.greenhouse.io"
+   ],
+   "evidence": [
+    "Greenhouse board API GET /v1/boards/gomotive returns name 'Motive'"
+   ],
+   "verified_at": "2026-11-26T20:20:16+00:00"
+  },
+  {
+   "employer": "Zipline",
+   "industry": "drone delivery / logistics",
+   "careers_url": "https://www.flyzipline.com/careers",
+   "careers_status": 200,
+   "careers_links": [],
+   "provider": "greenhouse",
+   "board": "flyzipline",
+   "api_status": 200,
+   "board_name": "Zipline ",
+   "postings": 312,
+   "job_hosts": [
+    "www.zipline.com"
+   ],
+   "evidence": [
+    "Greenhouse board API GET /v1/boards/flyzipline returns name 'Zipline '"
+   ],
+   "verified_at": "2026-11-26T20:20:17+00:00"
+  },
+  {
+   "employer": "Instacart",
+   "industry": "grocery delivery / retail",
+   "careers_url": "https://instacart.careers/",
+   "careers_status": 200,
+   "careers_links": [],
+   "provider": "greenhouse",
+   "board": "instacart",
+   "api_status": 200,
+   "board_name": "Instacart",
+   "postings": 97,
+   "job_hosts": [
+    "instacart.careers"
+   ],
+   "evidence": [
+    "Greenhouse board API GET /v1/boards/instacart returns name 'Instacart'",
+    "job absolute_url hosts on the employer's domain: instacart.careers"
+   ],
+   "verified_at": "2026-11-26T20:20:17+00:00"
+  },
+  {
+   "employer": "DoorDash",
+   "industry": "delivery / marketplace",
+   "careers_url": "https://careersatdoordash.com/",
+   "careers_status": 403,
+   "careers_links": [],
+   "provider": "greenhouse",
+   "board": "doordashusa",
+   "api_status": 200,
+   "board_name": "DoorDash USA",
+   "postings": 402,
+   "job_hosts": [
+    "job-boards.greenhouse.io"
+   ],
+   "evidence": [
+    "Greenhouse board API GET /v1/boards/doordashusa returns name 'DoorDash USA'"
+   ],
+   "verified_at": "2026-11-26T20:20:17+00:00"
+  },
+  {
+   "employer": "Gopuff",
+   "industry": "quick commerce / fulfillment",
+   "careers_url": "https://www.gopuff.com/go/careers",
+   "careers_status": 403,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Faire",
+   "industry": "wholesale marketplace",
+   "careers_url": "https://www.faire.com/careers",
+   "careers_status": 200,
+   "careers_links": [],
+   "provider": "greenhouse",
+   "board": "faire",
+   "api_status": 200,
+   "board_name": "Faire",
+   "postings": 72,
+   "job_hosts": [
+    "boards.greenhouse.io"
+   ],
+   "evidence": [
+    "Greenhouse board API GET /v1/boards/faire returns name 'Faire'"
+   ],
+   "verified_at": "2026-11-26T20:20:17+00:00"
+  },
+  {
+   "employer": "Warby Parker",
+   "industry": "retail / eyewear manufacturing",
+   "careers_url": "https://www.warbyparker.com/jobs",
+   "careers_status": 403,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Glossier",
+   "industry": "consumer products / retail",
+   "careers_url": "https://www.glossier.com/careers",
+   "careers_status": 200,
+   "careers_links": [],
+   "provider": "greenhouse",
+   "board": "glossier",
+   "api_status": 200,
+   "board_name": "Glossier",
+   "postings": 17,
+   "job_hosts": [
+    "boards.greenhouse.io"
+   ],
+   "evidence": [
+    "Greenhouse board API GET /v1/boards/glossier returns name 'Glossier'"
+   ],
+   "verified_at": "2026-11-26T20:20:18+00:00"
+  },
+  {
+   "employer": "Allbirds",
+   "industry": "consumer products / retail",
+   "careers_url": "https://www.allbirds.com/pages/careers",
+   "careers_status": 200,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Away",
+   "industry": "consumer products / retail",
+   "careers_url": "https://www.awaytravel.com/careers",
+   "careers_status": 200,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Impossible Foods",
+   "industry": "food manufacturing",
+   "careers_url": "https://impossiblefoods.com/careers",
+   "careers_status": 200,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Sweetgreen",
+   "industry": "food / restaurants",
+   "careers_url": "https://careers.sweetgreen.com/",
+   "careers_status": 200,
+   "careers_links": [],
+   "provider": "greenhouse",
+   "board": "sweetgreen",
+   "api_status": 200,
+   "board_name": " sweetgreen",
+   "postings": 70,
+   "job_hosts": [
+    "careers.sweetgreen.com"
+   ],
+   "evidence": [
+    "Greenhouse board API GET /v1/boards/sweetgreen returns name ' sweetgreen'",
+    "job absolute_url hosts on the employer's domain: careers.sweetgreen.com"
+   ],
+   "verified_at": "2026-11-26T20:20:19+00:00"
+  },
+  {
+   "employer": "Misfits Market",
+   "industry": "grocery / food supply chain",
+   "careers_url": "https://www.misfitsmarket.com/careers",
+   "careers_status": 200,
+   "careers_links": [
+    "greenhouse:misfitsmarket"
+   ],
+   "provider": "greenhouse",
+   "board": "misfitsmarket",
+   "api_status": 200,
+   "board_name": "Misfits Market",
+   "postings": 43,
+   "job_hosts": [
+    "job-boards.greenhouse.io"
+   ],
+   "evidence": [
+    "careers page https://www.misfitsmarket.com/careers (HTTP 200) links to the Greenhouse board 'misfitsmarket'",
+    "Greenhouse board API GET /v1/boards/misfitsmarket returns name 'Misfits Market'"
+   ],
+   "verified_at": "2026-11-26T20:20:18+00:00"
+  },
+  {
+   "employer": "Daily Harvest",
+   "industry": "food manufacturing / DTC",
+   "careers_url": "https://www.daily-harvest.com/careers",
+   "careers_status": 404,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Relativity Space",
+   "industry": "aerospace manufacturing",
+   "careers_url": "https://www.relativityspace.com/careers",
+   "careers_status": 200,
+   "careers_links": [],
+   "provider": "greenhouse",
+   "board": "relativity",
+   "api_status": 200,
+   "board_name": "Relativity Space",
+   "postings": 404,
+   "job_hosts": [
+    "boards.greenhouse.io"
+   ],
+   "evidence": [
+    "Greenhouse board API GET /v1/boards/relativity returns name 'Relativity Space'"
+   ],
+   "verified_at": "2026-11-26T20:20:18+00:00"
+  },
+  {
+   "employer": "Anduril",
+   "industry": "defense manufacturing",
+   "careers_url": "https://www.anduril.com/careers",
+   "careers_status": 200,
+   "careers_links": [],
+   "provider": "greenhouse",
+   "board": "andurilindustries",
+   "api_status": 200,
+   "board_name": "Anduril Industries",
+   "postings": 2598,
+   "job_hosts": [
+    "boards.greenhouse.io"
+   ],
+   "evidence": [
+    "Greenhouse board API GET /v1/boards/andurilindustries returns name 'Anduril Industries'"
+   ],
+   "verified_at": "2026-11-26T20:20:19+00:00"
+  },
+  {
+   "employer": "Formlabs",
+   "industry": "hardware manufacturing",
+   "careers_url": "https://formlabs.com/company/careers/",
+   "careers_status": 200,
+   "careers_links": [],
+   "provider": "greenhouse",
+   "board": "formlabs",
+   "api_status": 200,
+   "board_name": "Formlabs",
+   "postings": 281,
+   "job_hosts": [
+    "careers.formlabs.com"
+   ],
+   "evidence": [
+    "Greenhouse board API GET /v1/boards/formlabs returns name 'Formlabs'",
+    "job absolute_url hosts on the employer's domain: careers.formlabs.com"
+   ],
+   "verified_at": "2026-11-26T20:20:19+00:00"
+  },
+  {
+   "employer": "Carbon",
+   "industry": "hardware manufacturing",
+   "careers_url": "https://www.carbon3d.com/careers",
+   "careers_status": 200,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Recursion",
+   "industry": "biotech / drug discovery",
+   "careers_url": "https://www.recursion.com/careers",
+   "careers_status": 200,
+   "careers_links": [
+    "greenhouse:recursionpharmaceuticals"
+   ],
+   "provider": "greenhouse",
+   "board": "recursionpharmaceuticals",
+   "api_status": 200,
+   "board_name": "Recursion",
+   "postings": 17,
+   "job_hosts": [
+    "job-boards.greenhouse.io"
+   ],
+   "evidence": [
+    "careers page https://www.recursion.com/careers (HTTP 200) links to the Greenhouse board 'recursionpharmaceuticals'",
+    "Greenhouse board API GET /v1/boards/recursionpharmaceuticals returns name 'Recursion'"
+   ],
+   "verified_at": "2026-11-26T20:20:19+00:00"
+  },
+  {
+   "employer": "Benchling",
+   "industry": "life-sciences software",
+   "careers_url": "https://www.benchling.com/careers",
+   "careers_status": 200,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Flatiron Health",
+   "industry": "oncology real-world data",
+   "careers_url": "https://flatiron.com/careers",
+   "careers_status": 200,
+   "careers_links": [],
+   "provider": "greenhouse",
+   "board": "flatironhealth",
+   "api_status": 200,
+   "board_name": "Flatiron Health",
+   "postings": 22,
+   "job_hosts": [
+    "flatiron.com"
+   ],
+   "evidence": [
+    "Greenhouse board API GET /v1/boards/flatironhealth returns name 'Flatiron Health'",
+    "job absolute_url hosts on the employer's domain: flatiron.com"
+   ],
+   "verified_at": "2026-11-26T20:20:19+00:00"
+  },
+  {
+   "employer": "Tempus",
+   "industry": "precision medicine / clinical data",
+   "careers_url": "https://www.tempus.com/careers/",
+   "careers_status": 429,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Komodo Health",
+   "industry": "healthcare data",
+   "careers_url": "https://www.komodohealth.com/careers",
+   "careers_status": 200,
+   "careers_links": [
+    "greenhouse:komodohealth"
+   ],
+   "provider": "greenhouse",
+   "board": "komodohealth",
+   "api_status": 200,
+   "board_name": "Komodo Health",
+   "postings": 22,
+   "job_hosts": [
+    "job-boards.greenhouse.io"
+   ],
+   "evidence": [
+    "careers page https://www.komodohealth.com/careers (HTTP 200) links to the Greenhouse board 'komodohealth'",
+    "Greenhouse board API GET /v1/boards/komodohealth returns name 'Komodo Health'"
+   ],
+   "verified_at": "2026-11-26T20:20:21+00:00"
+  },
+  {
+   "employer": "insitro",
+   "industry": "biotech / drug discovery",
+   "careers_url": "https://www.insitro.com/careers",
+   "careers_status": 200,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "23andMe",
+   "industry": "genomics / health",
+   "careers_url": "https://www.23andme.com/careers/",
+   "careers_status": 200,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Veeva Systems",
+   "industry": "clinical / life-sciences software",
+   "careers_url": "https://careers.veeva.com/",
+   "careers_status": 200,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Medable",
+   "industry": "decentralized clinical trials",
+   "careers_url": "https://www.medable.com/careers",
+   "careers_status": 404,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Oscar Health",
+   "industry": "health insurance",
+   "careers_url": "https://www.hioscar.com/careers",
+   "careers_status": 200,
+   "careers_links": [],
+   "provider": "greenhouse",
+   "board": "oscar",
+   "api_status": 200,
+   "board_name": "Oscar Health",
+   "postings": 178,
+   "job_hosts": [
+    "oscarhealth.com"
+   ],
+   "evidence": [
+    "Greenhouse board API GET /v1/boards/oscar returns name 'Oscar Health'"
+   ],
+   "verified_at": "2026-11-26T20:20:20+00:00"
+  },
+  {
+   "employer": "Headway",
+   "industry": "healthcare services",
+   "careers_url": "https://headway.co/careers",
+   "careers_status": 403,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Spotify",
+   "industry": "media / technology",
+   "careers_url": "https://www.lifeatspotify.com/jobs",
+   "careers_status": 200,
+   "careers_links": [],
+   "provider": "lever",
+   "board": "spotify",
+   "api_status": 200,
+   "postings": 97,
+   "evidence": [
+    "Lever postings for 'spotify' describe the employer by name ('Spotify')"
+   ],
+   "verified_at": "2026-11-26T20:20:21+00:00"
+  },
+  {
+   "employer": "Palantir",
+   "industry": "data platforms",
+   "careers_url": "https://www.palantir.com/careers/",
+   "careers_status": 200,
+   "careers_links": [
+    "lever:palantir"
+   ],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Ginkgo Bioworks",
+   "industry": "biotech manufacturing",
+   "careers_url": "https://www.ginkgobioworks.com/careers/",
+   "careers_status": 404,
+   "careers_links": [],
+   "provider": "greenhouse",
+   "board": "ginkgobioworks",
+   "api_status": 200,
+   "board_name": "Ginkgo Bioworks Inc.",
+   "postings": 16,
+   "job_hosts": [
+    "job-boards.greenhouse.io"
+   ],
+   "evidence": [
+    "Greenhouse board API GET /v1/boards/ginkgobioworks returns name 'Ginkgo Bioworks Inc.'"
+   ],
+   "verified_at": "2026-11-26T20:20:21+00:00"
+  },
+  {
+   "employer": "Abridge",
+   "industry": "clinical AI",
+   "careers_url": "https://www.abridge.com/careers",
+   "careers_status": 200,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Nuro",
+   "industry": "autonomous delivery",
+   "careers_url": "https://www.nuro.ai/careers",
+   "careers_status": 200,
+   "careers_links": [],
+   "provider": "greenhouse",
+   "board": "nuro",
+   "api_status": 200,
+   "board_name": "Nuro",
+   "postings": 106,
+   "job_hosts": [
+    "nuro.ai"
+   ],
+   "evidence": [
+    "Greenhouse board API GET /v1/boards/nuro returns name 'Nuro'",
+    "job absolute_url hosts on the employer's domain: nuro.ai"
+   ],
+   "verified_at": "2026-11-26T20:20:21+00:00"
+  },
+  {
+   "employer": "Thrive Market",
+   "industry": "grocery / e-commerce",
+   "careers_url": "https://thrivemarket.com/careers",
+   "careers_status": 200,
+   "careers_links": [
+    "greenhouse:thrivemarket"
+   ],
+   "provider": "greenhouse",
+   "board": "thrivemarket",
+   "api_status": 200,
+   "board_name": "Thrive Market",
+   "postings": 18,
+   "job_hosts": [
+    "thrivemarketjobs.com"
+   ],
+   "evidence": [
+    "careers page https://thrivemarket.com/careers (HTTP 200) links to the Greenhouse board 'thrivemarket'",
+    "Greenhouse board API GET /v1/boards/thrivemarket returns name 'Thrive Market'"
+   ],
+   "verified_at": "2026-11-26T20:20:22+00:00"
+  },
+  {
+   "employer": "Chewy",
+   "industry": "pet e-commerce / fulfillment",
+   "careers_url": "https://careers.chewy.com/",
+   "careers_status": 200,
+   "careers_links": [],
+   "api_status": "no verified board"
+  },
+  {
+   "employer": "Grove Collaborative",
+   "industry": "consumer products / DTC",
+   "careers_url": "https://www.grove.co/careers",
+   "careers_status": 200,
+   "careers_links": [
+    "greenhouse:grovecollaborative"
+   ],
+   "provider": "greenhouse",
+   "board": "grovecollaborative",
+   "api_status": 200,
+   "board_name": "Grove Collaborative",
+   "postings": 5,
+   "job_hosts": [
+    "job-boards.greenhouse.io"
+   ],
+   "evidence": [
+    "careers page https://www.grove.co/careers (HTTP 200) links to the Greenhouse board 'grovecollaborative'",
+    "Greenhouse board API GET /v1/boards/grovecollaborative returns name 'Grove Collaborative'"
+   ],
+   "verified_at": "2026-11-26T20:20:22+00:00"
+  }
+ ],
+ "palantir_followup": {
+  "note": "The whole Lever listing exceeded the 3,000,000-byte cap; re-fetched with the documented skip/limit paging (aiapply/sources/adapters.py::_lever_pages): 305 postings; the careers page links to jobs.lever.co/palantir; postings name the employer.",
+  "verified_at": "2026-11-26T21:10:00+00:00"
+ }
+}
