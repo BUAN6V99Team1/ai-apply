@@ -73,6 +73,11 @@
   - UI: `streamlit_app.py` (Jobs, Scout, Preparer, Judge, History & Memory, Evaluation, Deployment) and `aiapply/explain.py` (deterministic Decision / Input / Comparison).
   - Bounded paid smoke test: `python -m aiapply.smoke --user USERNAME` ($0.15 total, synthetic profile). **Not run yet:** no key was available to Claude Code. No paid model call has been made in this milestone.
   - Verified: 242 offline tests (no key); real browser 41/41 (desktop + Pixel 5) against a verification server with offline doubles; real legacy data migrated into a verification account (52 files, repeatable, source unchanged); read-only live board check on 2026-11-26 (Flexport 212, Samsara 299, Loadsmart 13 postings; availability "open" on a sample of each).
+  - **Pending UI corrections (requested by Sathya 2026-11-26; next focused change, not yet implemented):**
+    - When search is disabled, the empty state must not tell the user to click Find jobs.
+    - Ordinary users see a concise availability message; environment-variable names and administrator commands go in an admin-only expandable section.
+    - Replace the long spending paragraph under Find jobs with a short search-cost limit plus an expandable balance explanation.
+    - Show the selected profile name once in the page header (today it appears in the selector and again in a "Profile:" line).
   - Gaps: hosting (Linux, HTTPS) and Linux verification; hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.
