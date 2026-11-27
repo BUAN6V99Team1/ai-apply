@@ -770,20 +770,17 @@ def _words(t: str) -> set[str]:
 
 
 def _item_preferred(line: str) -> bool:
-    """True when the item as a whole is marked preferred: its first sentence ends with the marker. A marker inside a
-    longer parenthesis or a later sentence ("... is a plus.") qualifies only part of the item and does not count."""
-    first = re.split(r"(?<=[.!?])\s+", line.strip(), maxsplit=1)[0]
-    first = re.sub(r"\([^)]*\s[^)]*\)", "", first)  # drop multi-word parentheses
-    ends = re.search(r"\(?\b(preferred|is a plus|are a plus|a plus|nice to have)\)?\W*$", first, re.I)
-    starts = re.match(r"^\W*(preferred|nice to have|bonus)\b", first, re.I)
-    return bool(ends or starts)
+    """The gate's rule (``requirements.item_preferred``), so the display cannot read an item differently."""
+    from aiapply.scout.requirements import item_preferred
+    return item_preferred(line)
 
 
 def posting_sections(text: str) -> list[tuple[str | None, str, str]]:
     """(kind, heading, line) for each item of the saved posting text. The walk and the heading kinds are the ones
-    preparation gating uses (``aiapply.scout.requirements.posting_items``). Items under an unrecognised heading are
-    kept with kind None, so a requirement matches its own line (and makes no claim) instead of a weaker line in
-    another section."""
+    preparation gating uses (``aiapply.scout.requirements.posting_items``): a neutral sub-heading such as "Hard
+    Skills" keeps its section's type, and an unclear heading after a required section gives kind "review". Items
+    under an unrecognised heading elsewhere are kept with kind None, so a requirement matches its own line (and
+    makes no claim) instead of a weaker line in another section."""
     from aiapply.scout.requirements import posting_items
     return list(posting_items(text))
 
@@ -825,6 +822,19 @@ def requirement_review(req: dict[str, Any], source: dict[str, Any]) -> str | Non
     if cat != "required" and listed_required:
         return f"Listed under “{heading}”; the assessment records it as {SECTION_LABEL[cat].lower()}."
     return None
+
+
+def uncovered_lines(state: dict[str, Any] | None, posting_text: str | None) -> tuple[list[str], list[tuple[str, str]]]:
+    """Posting lines the current assessment does not cover, taken from the job's current state (the one preparation
+    gates on): stated hard requirements not yet assessed (they hold the job), and lines under an ambiguous heading
+    after a required section, with that heading (shown for review; not counted)."""
+    if not state:
+        return [], []
+    prefix = "not yet assessed: "
+    unassessed = [u[len(prefix):] for u in state.get("unresolved_mandatory") or [] if u.startswith(prefix)]
+    heads = {line: heading for kind, heading, line in posting_sections(posting_text or "") if kind == "review"}
+    review = [(line, heads.get(line, "an unclassified heading")) for line in state.get("review_lines") or []]
+    return unassessed, review
 
 
 def group_requirements(reqs: list[dict[str, Any]], posting_text: str | None) -> dict[str, list[tuple[dict, str | None]]]:

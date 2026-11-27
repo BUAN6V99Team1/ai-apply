@@ -211,9 +211,9 @@ Preferred qualifications:
         self.assertEqual(ui["Own the dock schedule"], "duty")
         self.assertEqual(ui["Tableau certification"], "preferred")
 
-    def test_an_unrecognised_sub_heading_makes_no_claim_instead_of_borrowing_another_section(self):
-        # Shape of a saved Flexport posting: "Hard Skills" under "You Should Have" is not a recognised heading, and a
-        # duty line shares most of the requirement's words. The requirement must match its own line (no claim).
+    def test_a_neutral_sub_heading_keeps_its_section_instead_of_borrowing_another_section(self):
+        # Shape of a saved Flexport posting: "Hard Skills" under "You Should Have", and a duty line shares most of
+        # the requirement's words. The requirement matches its own line, which keeps the required section's type.
         text = """You Will:
 - Partner with Data Analytics on KPIs for Sales and Operations business leaders.
 
@@ -223,8 +223,8 @@ Hard Skills
 """
         req = {"requirement": "3-5 years of experience in FP&A, Business Operations, or Data Analytics", "required": True}
         src = sy.requirement_source(req["requirement"], sy.posting_sections(text))
-        self.assertIsNone(src["kind"])
-        self.assertIsNone(sy.requirement_review(req, src))
+        self.assertEqual(src["heading"], "You Should Have > Hard Skills")
+        self.assertIsNone(sy.requirement_review(req, src))  # the posting's line says "is a plus" only for logistics
 
     def test_category_falls_back_to_the_recorded_flag(self):
         self.assertEqual(requirement_category({"required": True}), "required")

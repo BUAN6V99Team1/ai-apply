@@ -474,15 +474,18 @@ class Workspace:
         """The historical disposition stays in r["disposition"]; r["current_disposition"] applies later corrections and
         the consistency rule (an unresolved hard requirement is never a normal eligible recommendation)."""
         from aiapply.scout.requirements import current_state
-        reqs, unassessed = [], []
+        reqs, unassessed, text = [], [], None
         if r.get("brief_file") and (Path(search_dir) / r["brief_file"]).exists():
-            brief = json.loads((Path(search_dir) / r["brief_file"]).read_text(encoding="utf-8")).get("brief") or {}
+            entry = json.loads((Path(search_dir) / r["brief_file"]).read_text(encoding="utf-8"))
+            brief = entry.get("brief") or {}
             reqs, unassessed = brief.get("requirements") or [], brief.get("unassessed_requirements") or []
-        st = current_state(r["disposition"], reqs, unassessed, space.corrections(profile_id, r["posting_id"]))
+            text = (entry.get("posting_snapshot") or {}).get("text")  # re-read with the walk the display uses
+        st = current_state(r["disposition"], reqs, unassessed, space.corrections(profile_id, r["posting_id"]), text)
         r["current_disposition"] = st["current_disposition"]
         r["unresolved_mandatory"] = st["unresolved"]
         r["effective_requirements"] = st["requirements"]
         r["corrections"] = st["corrections"]
+        r["review_lines"] = st["review"]
 
     def posting(self, profile_id: str, search_run_id: str, posting_id: str) -> dict[str, Any] | None:
         """The full normalized posting text the Scout read (saved snapshot). No network, no model."""

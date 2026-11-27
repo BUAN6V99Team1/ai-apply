@@ -23,7 +23,7 @@ UNRESOLVED = ("not_established", "contradicted")
 STATUS_PREFERENCE = "accepted_by_preference"  # a location condition covered by the user's U.S.-wide search scope
 _REQ_HEAD = re.compile(r"(qualification|requirement|you should have|you will need|you'll need|you’ll need|what you need|"
                        r"must[- ]have|what we're looking for|what we’re looking for|who you are|about you|you have|"
-                       r"^you\s*:$|what you bring)",
+                       r"^you\s*:$|what you bring|what we require|we require)",
                        re.IGNORECASE)
 LOCATION = re.compile(r"relocat|commut|\blocal to\b|on-?site|onsite|in-office|in office|based in|work location|"
                       r"located in|live in|reside", re.IGNORECASE)
@@ -67,6 +67,16 @@ def bare_evidence_ids(ids: list[str], version: str) -> tuple[list[str], str]:
     return out, ""
 
 
+def item_preferred(line: str) -> bool:
+    """True when a posting item as a whole is marked preferred: the marker is in its first sentence (outside a
+    multi-word parenthesis). A marker in a later sentence ("... Logistics experience is a plus.") or inside a longer
+    parenthesis ("(Snowflake preferred)") qualifies only part of the item, which stays as listed. Used by both the
+    gate and the display."""
+    first = re.split(r"(?<=[.!?])\s+", (line or "").strip(), maxsplit=1)[0]
+    first = re.sub(r"\([^)]*\s[^)]*\)", "", first)
+    return bool(_PREF.search(first))
+
+
 def is_material(bullet: str) -> bool:
     """A concrete qualification (experience, knowledge, credential, condition), not a trait or attitude."""
     return bool(_CONCRETE.search(bullet)) and not _SOFT.search(bullet)
@@ -78,30 +88,69 @@ def _kw(text: str) -> set[str]:
 
 _DUTY_HEAD = ("you will", "you'll", "what you will do", "what you'll do", "responsibilities", "in this role",
               "the role", "day to day", "day-to-day", "your impact", "duties", "what you'll be doing",
-              "what you will be doing")
+              "what you will be doing", "core responsibilities", "key responsibilities", "job responsibilities",
+              "primary responsibilities")
 _BULLET = re.compile(r"^(?:[-*•·]|\d+[.)])\s+(.*)$")
 CATEGORIES = ("required", "preferred", "duty")
+# A neutral sub-heading names a topic, not a requirement type ("Hard Skills", "Technical skills", "Education",
+# "Tools & systems"). Under a typed section it keeps the parent's type; on its own it states no type.
+_NEUTRAL_HEAD = re.compile(
+    r"^(?:(?:hard|soft|technical|tech|core|key|functional|interpersonal|people|leadership|domain|analytical|business|"
+    r"communication|professional|personal|general|other|additional)\s+)?"
+    r"(?:skills?|skill ?set|competenc(?:y|ies)|abilities|knowledge|tools?|tools (?:and|&) (?:systems|technologies)|"
+    r"systems|software|technolog(?:y|ies)|tech stack|education|certifications?|licen[cs]es?|languages?|experience|"
+    r"background|traits|attributes|qualities)$", re.IGNORECASE)
+# A heading that clearly closes the qualification part of a posting (company, pay, benefits, legal notices).
+_END_HEAD = re.compile(
+    r"^(?:about\b|who we are|why\b|life at|our\b|benefits|perks|compensation|salary|pay\b|total rewards|"
+    r"(?:the )?annual base|us salary|equal|commitment to|accommodation|data privacy|global data privacy|"
+    r"protecting yourself|fraudulent|belonging|flexible working|diversity|this is an authentic|to learn more|"
+    r"see below|we expect this position|li-|[-$])", re.IGNORECASE)
+# A neutral sub-heading that names traits ("Soft Skills", "Interpersonal skills"): its bullets keep the section's type
+# but are traits, which the existing materiality policy never treats as hard requirements (see is_material).
+_TRAIT_HEAD = re.compile(r"(?:^|> )(?:soft|interpersonal|people|personal)\s+skills?\b|(?:^|> )(?:traits|attributes|qualities)$",
+                         re.IGNORECASE)
+# Kinds an item can have: "required", "preferred", "duty"; "review" (under a heading the code cannot classify that
+# follows a required section, so it may still be a requirement: shown for review, never silently dropped); None.
+ITEM_KINDS = ("required", "preferred", "duty", "review")
+
+
+def _clean_heading(line: str) -> str:
+    return re.sub(r"[#*_:]+", " ", line or "").strip()
 
 
 def heading_kind(line: str) -> str | None:
-    """The kind of a posting heading: "required" (exactly the headings whose bullets gate preparation as stated hard
-    requirements), else "preferred", else "duty" (what the job involves, not a qualification), else None."""
-    h = re.sub(r"[#*_:]+", " ", line or "").strip().lower().replace("’", "'")
+    """The kind a posting heading states: "required" (the headings whose bullets gate preparation as stated hard
+    requirements), else "preferred", else "duty" (what the job involves, not a qualification), else "neutral" (a
+    topic sub-heading such as "Hard Skills"), else "end" (company, pay, benefits, notices), else None (unknown)."""
+    h = _clean_heading(line).lower().replace("’", "'")
     if _REQ_HEAD.search(line or "") and not _PREF.search(line or ""):
         return "required"
     if _PREF.search(line or ""):
         return "preferred"
     if any(h.startswith(k) for k in _DUTY_HEAD):
         return "duty"
+    if _NEUTRAL_HEAD.match(h):
+        return "neutral"
+    if _END_HEAD.match(h):
+        return "end"
     return None
 
 
 def posting_items(text: str) -> list[tuple[str | None, str, str]]:
-    """(heading kind, heading, item) for every bullet of the posting text. A non-bullet line of up to 70 characters
-    is a heading and switches the section. This one walk is used both for the gate (stated_hard_requirements) and
-    for the UI's grouping hints, so the two cannot place an item under different headings."""
+    """(item kind, heading, item) for every bullet of the posting text. A non-bullet line of up to 70 characters
+    is a heading. This one walk is used both for the gate (stated_hard_requirements) and for the UI's grouping
+    hints, so the two cannot place an item under different headings.
+
+    * A typed heading (required, preferred, duty) starts a section of that type.
+    * A neutral sub-heading ("Hard Skills", "Soft Skills", "Education") keeps the enclosing section's type, so
+      "Requirements > Hard Skills > bullets" stays required and "Preferred qualifications > Hard Skills" preferred.
+    * A closing heading (About us, Benefits, Salary, notices) ends the section.
+    * Any other heading after a required section is ambiguous: its bullets get kind "review" (they may be
+      requirements; they are shown and reported, not dropped). Elsewhere an unknown heading states no type (None).
+    The reported heading is the parent's followed by the sub-heading ("Requirements > Hard Skills")."""
     out: list[tuple[str | None, str, str]] = []
-    kind, heading = None, ""
+    section, parent, kind, heading = None, "", None, ""
     for raw in (text or "").splitlines():
         line = raw.strip()
         if not line:
@@ -109,7 +158,19 @@ def posting_items(text: str) -> list[tuple[str | None, str, str]]:
         bullet = _BULLET.match(line)
         if not bullet:
             if len(line) <= 70:
-                kind, heading = heading_kind(line), re.sub(r"[#*_:]+", " ", line).strip()
+                hk, name = heading_kind(line), _clean_heading(line)
+                if hk in CATEGORIES:
+                    section, parent, kind, heading = hk, name, hk, name
+                elif hk == "neutral":
+                    kind = section
+                    heading = f"{parent} > {name}" if section else name
+                elif hk == "end":
+                    section, parent, kind, heading = None, "", None, name
+                else:  # unknown heading
+                    kind = "review" if section == "required" else None
+                    heading = f"{parent} > {name}" if kind == "review" else name
+                    if section != "required":
+                        section, parent = None, ""
             continue
         out.append((kind, heading, bullet.group(1).strip()))
     return out
@@ -118,7 +179,15 @@ def posting_items(text: str) -> list[tuple[str | None, str, str]]:
 def stated_hard_requirements(text: str) -> list[str]:
     """Bullet lines stated as required in the posting text."""
     return [item for kind, _, item in posting_items(text)
-            if "(required)" in item.lower() or (kind == "required" and not _PREF.search(item))]
+            if "(required)" in item.lower() or (kind == "required" and not item_preferred(item))]
+
+
+def review_lines(text: str) -> list[str]:
+    """Material bullet lines under an ambiguous heading after a required section (kind "review"): possibly
+    requirements, so they must be classified by a person or covered by the assessment, never silently ignored."""
+    return [item for kind, heading, item in posting_items(text)
+            if kind == "review" and "(required)" not in item.lower() and not item_preferred(item) and is_material(item)
+            and not _TRAIT_HEAD.search(heading)]
 
 
 def requirement_category(req: dict[str, Any]) -> str:
@@ -130,8 +199,25 @@ def requirement_category(req: dict[str, Any]) -> str:
     return "required" if req.get("required") else "preferred"
 
 
+def material_hard_requirements(text: str) -> list[str]:
+    """Stated hard requirements that are concrete qualifications: not traits (is_material), and not listed under a
+    trait sub-heading such as "Requirements > Soft Skills"."""
+    return [item for kind, heading, item in posting_items(text)
+            if ("(required)" in item.lower() or (kind == "required" and not item_preferred(item)))
+            and is_material(item) and not _TRAIT_HEAD.search(heading)]
+
+
 def unassessed_hard_requirements(text: str, requirements: list[dict[str, Any]]) -> list[str]:
-    bullets = stated_hard_requirements(text)
+    material = set(material_hard_requirements(text))
+    return [b for b in _uncovered(stated_hard_requirements(text), requirements) if b in material]
+
+
+def unassessed_review_lines(text: str, requirements: list[dict[str, Any]]) -> list[str]:
+    """Review lines (see review_lines) that no assessed requirement covers."""
+    return _uncovered(review_lines(text), requirements)
+
+
+def _uncovered(bullets: list[str], requirements: list[dict[str, Any]]) -> list[str]:
     reqs = [(i, _kw(r.get("requirement", ""))) for i, r in enumerate(requirements or [])]
     pairs = []
     for b, bt in enumerate(bullets):
@@ -145,7 +231,7 @@ def unassessed_hard_requirements(text: str, requirements: list[dict[str, Any]]) 
         if b not in used_b and i not in used_r:
             used_b.add(b)
             used_r.add(i)
-    return [bt for b, bt in enumerate(bullets) if b not in used_b and is_material(bt)]
+    return [bt for b, bt in enumerate(bullets) if b not in used_b]
 
 
 def unresolved_mandatory(requirements: list[dict[str, Any]], unassessed: list[str] | None = None) -> list[str]:
@@ -158,13 +244,22 @@ def _norm(text: str) -> str:
 
 
 def current_state(disposition: str, requirements: list[dict[str, Any]], unassessed: list[str] | None,
-                  corrections: list[dict[str, Any]]) -> dict[str, Any]:
+                  corrections: list[dict[str, Any]], posting_text: str | None = None) -> dict[str, Any]:
     """A job's current state: the historical assessment with later corrections applied (the original is unchanged).
+
+    With the saved posting text, stated hard requirements are re-read with the current heading walk (the same one the
+    display uses) and added to the recorded "not yet assessed" list; recorded items are never dropped. Lines under an
+    ambiguous heading after a required section are returned as "review" (shown for a person to classify; they do
+    not gate, because the posting does not state that they are required).
 
     A recommended job with an unresolved hard requirement is not eligible ("held") unless a correction records
     another disposition (needs_answer when a focused question could resolve it, skipped when clearly unqualified)."""
     reqs = [dict(r) for r in requirements or []]
     pending_unassessed = list(unassessed or [])
+    review: list[str] = []
+    if posting_text:
+        pending_unassessed += [u for u in unassessed_hard_requirements(posting_text, reqs) if u not in pending_unassessed]
+        review = unassessed_review_lines(posting_text, reqs)
     for c in corrections:
         if c["kind"] != "requirement":
             continue
@@ -178,8 +273,10 @@ def current_state(disposition: str, requirements: list[dict[str, Any]], unassess
             hit.update({k: v for k, v in new.items() if v is not None})
         else:
             reqs.append(new)
-            pending_unassessed = [u for u in pending_unassessed if _norm(u)[:40] != _norm(c["requirement"])[:40]
-                                  and not (_kw(u) & _kw(c["requirement"]) and len(_kw(u) & _kw(c["requirement"])) >= 3)]
+            covered = lambda u: (_norm(u)[:40] == _norm(c["requirement"])[:40]  # noqa: E731
+                                 or len(_kw(u) & _kw(c["requirement"])) >= 3)
+            pending_unassessed = [u for u in pending_unassessed if not covered(u)]
+            review = [u for u in review if not covered(u)]
     unresolved = unresolved_mandatory(reqs, pending_unassessed)
     current = disposition
     disp = [c for c in corrections if c["kind"] == "disposition"]
@@ -190,4 +287,4 @@ def current_state(disposition: str, requirements: list[dict[str, Any]], unassess
     if current == "recommended" and unresolved:
         current = "held"  # Python keeps the state consistent with the assessment
     return {"requirements": reqs, "unresolved": unresolved, "current_disposition": current,
-            "corrections": corrections}
+            "corrections": corrections, "review": review}

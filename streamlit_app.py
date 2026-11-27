@@ -280,7 +280,7 @@ from aiapply.scout.requirements import requirement_category  # noqa: E402
 
 
 def requirements_html(reqs: list[dict], titles: dict[str, str], posting_text: str | None,
-                      original: dict[str, dict] | None = None) -> tuple[str, list[str]]:
+                      original: dict[str, dict] | None = None, state: dict | None = None) -> tuple[str, list[str]]:
     """Requirements grouped by the classification preparation uses (required, preferred, job duty; see
     ``requirement_category``), with status and evidence. The posting's headings never move an item between groups:
     when they disagree, the item keeps its group and gets a "Check type" note. Returns the HTML and the notes."""
@@ -315,6 +315,18 @@ def requirements_html(reqs: list[dict], titles: dict[str, str], posting_text: st
             "duty": "Job duties (what the job involves; not counted as qualifications)"}
     out = "".join(table(["Requirement", "Status", "Evidence"], rows, caption=f"{caps[g]} ({len(rows)})")
                   for g, rows in groups.items() if rows)
+    # Posting lines the assessment does not cover, from the same current state preparation gates on.
+    unassessed, review = sy.uncovered_lines(state, posting_text)
+    if unassessed:
+        out += table(["Posting line", "Status", "Effect"],
+                     [[E(u), chip("Not assessed", "bad"), "Stated as required; holds the job until it is assessed."]
+                      for u in unassessed], caption=f"Stated requirements not assessed ({len(unassessed)})")
+    if review:
+        out += table(["Posting line", "Status", "Why"],
+                     [[E(line), chip("Needs review", "warn"),
+                       f"Listed under “{E(head)}”, after the required qualifications. The heading does not say whether "
+                       "it is required, so it is not counted toward eligibility."] for line, head in review],
+                     caption=f"Posting lines to review ({len(review)})")
     return out, notes
 
 
@@ -712,7 +724,7 @@ def match_detail(data: dict, row: dict) -> None:
         titles = record_titles(W.candidate(ss.profile_id).profile)
         reqs = row.get("effective_requirements") or []
         if reqs:
-            body, notes = requirements_html(reqs, titles, text)
+            body, notes = requirements_html(reqs, titles, text, state=row)
             hard = [q for q in reqs if requirement_category(q) == "required"]
             met = sum(1 for q in hard if q.get("status") in ("met", "candidate_confirmed", "accepted_by_preference"))
             if notes:
@@ -1309,7 +1321,7 @@ def scout_job(ctx: dict, res_row: dict, cur: dict | None) -> int | None:
         corrections = (cur or {}).get("corrections") or []
         if current:
             orig = {q["requirement"]: q for q in original}
-            body, notes = requirements_html(current, titles, text, orig if corrections else None)
+            body, notes = requirements_html(current, titles, text, orig if corrections else None, state=cur)
             st.markdown("**Current qualification status**" + (f" (after {sy.plural(len(corrections), 'later review')})"
                                                             if corrections else ""))
             if notes:

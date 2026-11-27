@@ -159,7 +159,7 @@ year of relevant experience is only preferred, and new graduates are encouraged 
     'You will' … the assessment treats it as a required qualification, so it counts toward eligibility."
   - Headings are read by one shared walk (`requirements.posting_items` / `heading_kind`). The gate's
     required-heading results are unchanged.
-  - Lines under an unrecognised sub-heading (for example "Hard Skills") stay as match candidates, so a requirement
+  - (Superseded by the nested-heading follow-up below.) Lines under an unrecognised sub-heading (for example "Hard Skills") stay as match candidates, so a requirement
     matches its own line and makes no claim. Before, it could match a weaker line in another section.
   - The match count reads "N of M required met".
 - **Storage:** `assessment_corrections.category` (added in place to older databases; older rows read as before).
@@ -193,3 +193,50 @@ year of relevant experience is only preferred, and new graduates are encouraged 
   - Copy of the saved data, 11/11 at phone and 11/11 at desktop width. The Specialist shows "2 of 2 required met",
     Required (2), Preferred (1) and Job duties (3), with no Check type note. Prepare is disabled with its reason.
   - No spending, reservation, or journey row changed.
+
+## Follow-up (2026-11-27): nested headings in the requirement check
+
+- **What was wrong:** any short non-bullet line reset the section. In the saved Flexport Senior Financial Analyst
+  posting, "Hard Skills" and "Soft Skills" under "You Should Have" therefore dropped their bullets from the gate.
+  Only the items that said "(required)" stayed. The check that finds stated hard requirements the assessment
+  omits never saw the rest. "What We Require" (Palantir) was not recognised as a required heading, and "Core
+  Responsibilities" was not recognised as duties. The gate also treated a whole bullet as optional when "is a
+  plus" appeared in a later sentence of it. The display used a stricter rule.
+- **Now (one walk, `requirements.posting_items`, used by the gate, the current state and the display):**
+  - Typed headings (required, preferred, duties) start a section of that type.
+  - Neutral sub-headings ("Hard Skills", "Technical skills", "Education", ...) keep the enclosing type. "Requirements
+    > Hard Skills" bullets are required and checked. "Preferred qualifications > Hard Skills" stays preferred, and
+    "Hard Skills" under duties stays a duty.
+  - Bullets under a trait sub-heading ("Soft Skills", "Interpersonal skills") are listed but are traits. That is the
+    existing materiality policy, applied by heading because "Excellent time management" matches the word-level
+    `excel` pattern.
+  - Closing headings (About, Benefits, Salary, legal notices) end the section.
+  - Any other heading after a required section (for example Samsara's "An ideal candidate also has") gives kind
+    `review`. Its material bullets are shown as "Posting lines to review" with the heading. They are not counted
+    toward eligibility, because the posting does not say they are required. They clear when assessed or corrected.
+  - One item-level rule (`item_preferred`): a marker in the first sentence makes the item preferred; a marker in a
+    later sentence or inside a longer parenthesis does not.
+  - `current_state` re-reads the saved posting text and adds newly found unassessed hard requirements to the
+    recorded list. Recorded items are never dropped. The display's "Stated requirements not assessed" table is
+    built from that same state.
+- **Saved assessments checked (18 saved posting snapshots, 4 recommended assessments):**
+  - Item types changed in 4 postings: Senior Financial Analyst (11 stated required, was 2), the two Palantir postings
+    ("What We Require", "Core Responsibilities"), and Samsara (4 review lines). The Palantir and Samsara rows are
+    questions or skips with no assessment brief, so no gate applies to them.
+  - **No eligibility change:** Global Operations Associate and Specialist stay recommended; Transportation Strategy
+    stays awaiting an answer; Senior Financial Analyst stays skipped. Its new Hard Skills items are all covered by
+    the assessment, and its Soft Skills items are traits. No display note, no not-assessed line, and no review line
+    appears for the current states.
+  - No live disposition, correction, trace or spending record was modified, and no database write was needed.
+- **Tests:** `tests/test_nested_headings.py` (14) covers:
+  - Requirements > Hard Skills;
+  - Requirements > Soft Skills;
+  - Preferred > Hard Skills;
+  - requirements to duties;
+  - ambiguous headings;
+  - gate/display agreement;
+  - the partial preference marker.
+  The earlier UI test that pinned the limitation now expects the matching "You Should Have > Hard Skills" line.
+- **Not changed:** the Scout's one-time omission reminder lists only stated hard requirements, not review lines.
+  The word-level `excel` pattern still matches "Excellent". Both would change paid-agent observations or
+  materiality more broadly.
