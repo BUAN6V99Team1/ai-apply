@@ -39,7 +39,7 @@ from aiapply.agentcore import ClarificationLedger
 from aiapply.evidence import CandidateProfile
 from aiapply.postings import Posting
 
-STATUSES = ("met", "not_established", "contradicted", "candidate_confirmed")
+STATUSES = ("met", "not_established", "contradicted", "candidate_confirmed", "accepted_by_preference")
 TERMINAL_TOOLS = ("handoff_to_preparer", "record_rejection", "request_clarification")
 DISCOVERY_TERMINAL_TOOLS = ("finish_search",)
 DEFAULT_MAX_RESULTS = 10
@@ -60,7 +60,8 @@ _REQUIREMENTS = {
                 "description": "met: cited evidence establishes it. not_established: the evidence is silent "
                 "(this does not mean the candidate lacks it). contradicted: cited evidence directly states "
                 "something incompatible with it. candidate_confirmed: the candidate's saved answer (cite its memory_id) "
-                "says so; an assertion, not evidence.",
+                "says so; an assertion, not evidence. accepted_by_preference: a location condition (relocation, "
+                "commuting, on-site in a U.S. city) covered by the user's U.S.-wide search preference; no refs.",
             },
             "evidence_refs": {
                 "type": "array",
@@ -504,6 +505,12 @@ class ScoutWorld:
             refs = req.get("evidence_refs") or []
             if req.get("status") in ("met", "contradicted") and not refs:
                 problems.append(f"{label}: status {req.get('status')!r} must cite at least one evidence reference")
+            if req.get("status") == "accepted_by_preference":
+                from aiapply.scout.requirements import LOCATION
+                if not self.search_preferences.get("us_wide") or not LOCATION.search(req.get("requirement", "")):
+                    problems.append(f"{label}: accepted_by_preference applies only to a location condition (relocation, "
+                                    "commuting, on-site work) under the user's U.S.-wide search preference")
+                continue
             if req.get("status") == "candidate_confirmed":
                 bad = [r for r in refs if r not in self.answered_memory]
                 if not refs or bad:
@@ -631,10 +638,9 @@ class ScoutWorld:
         from aiapply.scout.requirements import unassessed_hard_requirements, unresolved_mandatory
         unresolved = unresolved_mandatory(requirements)
         if unresolved:
-            problems.append("your own assessment leaves hard requirement(s) unresolved: " + "; ".join(unresolved)
-                            + ". A job with an unresolved hard requirement cannot be recommended: use ask_candidate if one "
-                              "focused question could resolve it, or skip_posting if the candidate clearly lacks it. "
-                              "Preferred items (required=false) do not block.")
+            problems.append("inconsistent with your own assessment: it marks hard requirement(s) not established or "
+                            "contradicted (" + "; ".join(unresolved) + "), and a recommendation requires every hard "
+                            "requirement to be met. Preferred items (required=false) do not count.")
         unassessed: list[str] = []
         snap = self.posting_snapshots.get(posting_id) or {}
         if not unresolved and snap.get("text"):
@@ -709,6 +715,17 @@ class ScoutWorld:
             problems.append("blocking_requirement must not be blank")
         if problems:
             return _rejected_action("ask_candidate", problems)
+        from aiapply.scout.requirements import UNRESOLVED
+        hard_open = [r["requirement"] for r in requirements if r.get("required") and r.get("status") in UNRESOLVED]
+        contradicted = [r["requirement"] for r in requirements if r.get("required") and r.get("status") == "contradicted"]
+        if contradicted:
+            return _rejected_action("ask_candidate", [
+                "inconsistent with your own assessment: the evidence contradicts hard requirement(s) "
+                + "; ".join(contradicted) + ", so no answer can make this job eligible"])
+        if len(hard_open) > 1:
+            return _rejected_action("ask_candidate", [
+                f"inconsistent with your own assessment: {len(hard_open)} hard requirements are not established ("
+                + "; ".join(hard_open) + "). Eligibility needs all of them, so one answer cannot establish it."])
         posting = self.postings[posting_id]
         if self.search_preferences.get("us_wide") and re.search(
                 r"relocat|commut|\blocal to\b|on-?site in|in-office|in office|based in|live in|move to|city|metro",

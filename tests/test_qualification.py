@@ -75,8 +75,7 @@ class TestQualificationConsistency(unittest.TestCase):
         reqs = COVERED[:3] + [req(COVERED[3]["requirement"], status="not_established")]
         out = recommend(w, reqs)
         self.assertFalse(out.ok)
-        self.assertIn("cannot be recommended", json.dumps(out.output))
-        self.assertIn("ask_candidate", json.dumps(out.output))
+        self.assertIn("requires every hard requirement to be met", json.dumps(out.output))  # the fact, not a suggested action
         self.assertNotIn("job-x", w.dispositions)
 
     def test_missing_preferred_skill_does_not_block(self):
@@ -115,6 +114,82 @@ class TestQualificationConsistency(unittest.TestCase):
                              [{"kind": "requirement", "requirement": "Relocate to Costa Mesa", "required": 1,
                                "status": "accepted_by_preference", "evidence_refs": [], "note": "U.S.-wide"}])
         self.assertEqual(pref["unresolved"], [])
+
+
+class TestClarificationPolicy(unittest.TestCase):
+    """Development regressions from the second live continuation (evals/live_dev_cases.json), with contrasts."""
+
+    PREFS = {"us_wide": True}
+
+    def ask(self, w, requirements, question="Q?", blocking="B"):
+        return w.execute("ask_candidate", json.dumps({"posting_id": "job-x", "requirements": requirements,
+                                                     "question": question, "blocking_requirement": blocking}))
+
+    def test_absent_certification_with_other_gaps_is_not_a_question(self):
+        """Formlabs-like: NetSuite Admin Certification plus three other hard items not established."""
+        w = world()
+        reqs = [req("NetSuite Admin Certification", status="not_established"),
+                req("Experience across Warehouse Management, Inventory, Procurement, and Finance", status="not_established"),
+                req("Understand EDI messages between ERP, WMS, and 3PL systems", status="not_established"),
+                req("SQL skills", refs=("job-01",))]
+        out = self.ask(w, reqs, "Do you have a NetSuite Admin Certification?", "NetSuite Admin Certification")
+        self.assertFalse(out.ok)
+        self.assertIn("one answer cannot establish it", json.dumps(out.output))
+        self.assertNotIn("ask_candidate if", json.dumps(out.output))
+        self.assertTrue(w.execute("skip_posting", json.dumps({"posting_id": "job-x", "requirements": reqs,
+                                                              "reason": "mandatory certification absent"})).ok)
+
+    def test_many_missing_requirements_are_a_skip_not_a_question(self):
+        """Coupa-like: five hard requirements not established."""
+        w = world()
+        reqs = [req(f"Finance systems requirement {i}", status="not_established") for i in range(5)]
+        self.assertFalse(self.ask(w, reqs).ok)
+
+    def test_contradicted_requirement_is_not_a_question(self):
+        w = world()
+        out = self.ask(w, [req("Must hold a CPA license", status="contradicted", refs=("edu-01",))])
+        self.assertFalse(out.ok)
+        self.assertIn("contradicts", json.dumps(out.output))
+
+    def test_absent_industry_experience_is_skipped_by_policy(self):
+        """Oscar-like: one concrete qualification the comprehensive profile never mentions. Python cannot tell absent
+        from ambiguous; the instructions say absent means absent, so the policy is a skip."""
+        from aiapply.scout.agent import POOL_DISCOVERY_INSTRUCTIONS
+        self.assertIn("is absent, not unknown", POOL_DISCOVERY_INSTRUCTIONS)
+        self.assertIn("never inferred from residence, education, or employment", POOL_DISCOVERY_INSTRUCTIONS)
+
+    def test_one_ambiguous_item_or_legal_eligibility_may_be_asked(self):
+        """Contrasts: adjacent evidence for a single hard item (ERP master data vs WMS data), or unknown clearance."""
+        w = world()
+        reqs = COVERED + [req("Working knowledge of ERP master data", status="not_established")]
+        self.assertTrue(self.ask(w, reqs, "Have you worked with ERP master data?", "ERP master data").ok)
+        w2 = world(prefs=self.PREFS)
+        self.assertTrue(self.ask(w2, COVERED + [req("Ability to obtain a Top Secret clearance", status="not_established")],
+                                 "Can you obtain a Top Secret clearance?", "Top Secret clearance").ok)
+
+    def test_relocation_is_recorded_as_accepted_by_the_preference(self):
+        w = world(prefs=self.PREFS)
+        reloc = {"requirement": "Ability to relocate to be onsite in Costa Mesa, CA", "required": True,
+                 "status": "accepted_by_preference", "evidence_refs": []}
+        self.assertTrue(recommend(w, COVERED + [reloc]).ok)
+        st = current_state("recommended", COVERED + [reloc], [], [])
+        self.assertEqual((st["current_disposition"], st["unresolved"]), ("recommended", []))
+        w2 = world()  # without the preference the status is refused
+        self.assertFalse(recommend(w2, COVERED + [reloc]).ok)
+        w3 = world(prefs=self.PREFS)  # and it never covers a non-location requirement
+        self.assertFalse(recommend(w3, COVERED + [{**reloc, "requirement": "NetSuite Admin Certification"}]).ok)
+
+    def test_refusal_states_the_inconsistency_only(self):
+        w = world()
+        out = recommend(w, COVERED[:3] + [req(COVERED[3]["requirement"], status="not_established")])
+        msg = json.dumps(out.output)
+        self.assertIn("inconsistent with your own assessment", msg)
+        self.assertNotIn("ask_candidate", msg)
+
+    def test_bare_you_heading_is_a_requirements_section(self):
+        from aiapply.scout.requirements import stated_hard_requirements
+        text = "You:\n\n- 2 to 3 years of experience in operations systems.\n- NetSuite Admin Certification.\n"
+        self.assertEqual(len(stated_hard_requirements(text)), 2)
 
 
 class TestSearchPreference(unittest.TestCase):

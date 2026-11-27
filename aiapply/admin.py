@@ -72,6 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     rm = sub.add_parser("resolve-memory", help="mark a saved question as settled by the configured search preference")
     rm.add_argument("--owner", required=True); rm.add_argument("--profile", required=True)
     rm.add_argument("--id", required=True); rm.add_argument("--note", required=True)
+    rm.add_argument("--status", choices=["resolved_by_preference", "superseded"], default="resolved_by_preference")
     cs = sub.add_parser("continue-search", help="PAID: continue the profile's latest search once (discovery only)")
     cs.add_argument("--owner", required=True); cs.add_argument("--profile", required=True)
     cs.add_argument("--max-usd", type=float, default=None,
@@ -124,7 +125,8 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit(f"No account named {args.owner!r}.")
         space = AccountSpace(app, acct)
         if args.cmd == "resolve-memory":
-            r = MemoryStore(space).resolve_by_preference(args.id, args.profile, args.note)
+            store = MemoryStore(space)
+            r = (store.supersede if args.status == "superseded" else store.resolve_by_preference)(args.id, args.profile, args.note)
             print(f"{r['clar_id']}: {r['status']} (question kept; it no longer pauses the job)")
         else:
             pv = space.profile_row(args.profile)["current_version"]

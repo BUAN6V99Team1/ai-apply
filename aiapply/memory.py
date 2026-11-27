@@ -112,6 +112,9 @@ class MemoryStore:
                     "asked_at": r["asked_at"], "scope": r["scope"]}
             if r["status"] == "pending":
                 item.update(status="pending", meaning="asked, not answered yet; no answer exists")
+            elif r["status"] == "superseded":
+                item.update(status="superseded", meaning="withdrawn after review (" + (r.get("confirmation_note") or "")
+                            + "); no answer exists and nothing is implied")
             elif r["status"] == "resolved_by_preference":
                 item.update(status="resolved_by_preference",
                             meaning="answered by the user's configured search preference, not by the candidate: "
@@ -218,6 +221,11 @@ class MemoryStore:
         The original question and its asking stay in the record; it no longer pauses the job."""
         return self._update(clar_id, profile_id, "resolved_by_preference", status="resolved_by_preference",
                             answer=None, confirmation_note=note)
+
+    def supersede(self, clar_id: str, profile_id: str, note: str) -> dict[str, Any]:
+        """Withdraw an unanswered question after review (for example, the job is now skipped because a mandatory
+        qualification is absent). The question stays in the history; it leaves the active list."""
+        return self._update(clar_id, profile_id, "superseded", status="superseded", confirmation_note=note)
 
     def skip(self, clar_id: str, profile_id: str) -> dict[str, Any]:
         return self._update(clar_id, profile_id, "skipped", status="skipped", answer=None, answered_at=_now())

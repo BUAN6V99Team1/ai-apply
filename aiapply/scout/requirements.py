@@ -18,9 +18,13 @@ import re
 from typing import Any
 
 UNRESOLVED = ("not_established", "contradicted")
+STATUS_PREFERENCE = "accepted_by_preference"  # a location condition covered by the user's U.S.-wide search scope
 _REQ_HEAD = re.compile(r"(qualification|requirement|you should have|you will need|you'll need|you’ll need|what you need|"
-                       r"must[- ]have|what we're looking for|what we’re looking for|who you are|about you|you have)",
+                       r"must[- ]have|what we're looking for|what we’re looking for|who you are|about you|you have|"
+                       r"^you\s*:$|what you bring)",
                        re.IGNORECASE)
+LOCATION = re.compile(r"relocat|commut|\blocal to\b|on-?site|onsite|in-office|in office|based in|work location|"
+                      r"located in|live in|reside", re.IGNORECASE)
 _PREF = re.compile(r"(preferred|bonus|nice[- ]to[- ]have|a plus|is a plus|desired|plusses|pluses|optional)", re.IGNORECASE)
 _STOP = {"and", "the", "for", "with", "you", "your", "our", "are", "have", "has", "will", "can", "who", "that", "this",
          "from", "into", "such", "including", "include", "etc", "other", "related", "able", "ability", "strong", "years",
