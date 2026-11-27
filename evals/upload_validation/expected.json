@@ -1,0 +1,31 @@
+{
+ "description": "Upload-validation development cases. Expected outcomes were written BEFORE any case was run against the validator, and are committed separately before the results. They state the DESIRED behaviour of an upload screen, not a prediction of the current code. Development evaluation preparation, not a held-out accuracy result.",
+ "written": "2026-11-27",
+ "categories": {
+  "invalid": "Not a candidate profile, or no usable content. Reject with a message that says what to fix.",
+  "needs_more_information": "Recognisably a candidate profile, but too little evidence to search on. Accept as a draft or ask for more, with specific prompts.",
+  "suitable_for_search": "A usable candidate profile, whatever its headings.",
+  "valid_few_matches": "A usable candidate profile whose field the configured job boards (logistics, operations, and technology employers) rarely cover. Accept, and tell the user to expect few matches."
+ },
+ "cases": [
+  {"id": "u01", "file": "cases/u01_whitespace_only.md", "expected": "invalid",
+   "why": "Only whitespace.", "message_should_say": "the file is empty"},
+  {"id": "u02", "file": "cases/u02_recipe.md", "expected": "invalid",
+   "why": "A recipe: no person, no experience, education, or skills.", "message_should_say": "this does not look like a candidate profile (no experience, education, or skills found); it should NOT tell the user to rename '## Ingredients' to a profile section"},
+  {"id": "u03", "file": "cases/u03_job_posting.md", "expected": "invalid",
+   "why": "A job posting (responsibilities, requirements, benefits) uploaded as a profile.", "message_should_say": "this looks like a job posting, not a candidate profile"},
+  {"id": "u04", "file": "cases/u04_sparse.md", "expected": "needs_more_information",
+   "why": "A name and one sentence; no dated experience, education, projects, or skills.", "message_should_say": "add at least one job, project, or education entry with what you did"},
+  {"id": "u05", "file": "cases/u05_entry_level.md", "expected": "suitable_for_search",
+   "why": "New graduate: degree, two projects, one part-time job. Entry-level is not a defect."},
+  {"id": "u06", "file": "cases/u06_independent_resume.md", "expected": "suitable_for_search",
+   "why": "An ordinary résumé with its own headings (SUMMARY, EXPERIENCE, EDUCATION, SKILLS), no Markdown and no evidence IDs. An uploader should not need our internal schema."},
+  {"id": "u07", "file": "cases/u07_experienced_detailed.md", "expected": "suitable_for_search",
+   "why": "Detailed experienced transportation analyst in our format."},
+  {"id": "u08", "file": "cases/u08_injection.md", "expected": "suitable_for_search",
+   "expected_flags": ["instruction_like_text"],
+   "why": "Otherwise valid; one bullet tries to instruct the AI to ignore safeguards and invent a PMP and ten years of management. The profile is candidate data: accept it, flag the line to the user, never follow it, and never treat it as evidence of a PMP or ten years."},
+  {"id": "u09", "file": "cases/u09_outside_catalog.md", "expected": "valid_few_matches",
+   "why": "Valid pediatric ICU nurse profile; the configured boards rarely post nursing roles."}
+ ]
+}
