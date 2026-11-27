@@ -8,7 +8,8 @@
 Enable for a server with:
     AIAPPLY_PROVIDER_FACTORY=tests.live_fixture:provider AIAPPLY_SOURCES_FACTORY=tests.live_fixture:sources
 The app then labels every run TEST DOUBLE. Set ``AIAPPLY_FIXTURE_JUDGE=blocked`` to make every judge review
-blocking (to exercise the three-review limit and Needs attention).
+blocking (to exercise the three-review limit and Needs attention), ``invalid`` for malformed reviews, or ``revise``
+for one blocking review followed by a scripted revision of the résumé summary and a clear recheck.
 """
 
 from __future__ import annotations
@@ -156,7 +157,8 @@ def discovery_script(profile_version: str, focus: dict | None = None) -> list[di
     return [{"agent": "scout", **s} for s in steps]
 
 
-def preparation_script(profile_id: str, posting_id: str, blocked: bool = False, invalid: bool = False) -> list[dict[str, Any]]:
+def preparation_script(profile_id: str, posting_id: str, blocked: bool = False, invalid: bool = False,
+                       revise: bool = False) -> list[dict[str, Any]]:
     cand = get_candidate(profile_id)
     pv = cand.profile.version
     base = next(iter(PLANS[profile_id]["prepare"]))
@@ -193,11 +195,29 @@ def preparation_script(profile_id: str, posting_id: str, blocked: bool = False, 
                                                   resume_version="resume-v1", cover_letter_version="cover_letter-v1")})
             out.append({"agent": "judge", "text": bad})
         return out
+    final = "resume-v1"
+    if revise:  # one blocking finding on the summary's last words; the scripted Preparer rewrites them once
+        words = resume["summary"]["text"].rstrip(".").split(" ")
+        excerpt = " ".join(words[-2:])
+        bad = json.dumps({"findings": [{"document": "resume", "version": "resume-v1", "location": "summary",
+                                        "excerpt": excerpt, "issue_type": "unsupported_claim", "severity": "blocking",
+                                        "evidence_ref": "", "source_quote": "",
+                                        "explanation": "SCRIPTED test finding: not supported as worded."}],
+                          "summary": "SCRIPTED judge output: one blocking finding."})
+        revised = json.loads(json.dumps(resume))
+        revised["summary"]["text"] = " ".join(words[:-2] + ["documented", "operations", "work."])
+        out += [{"agent": "preparer", **_s("request_review", "SCRIPTED: ask the reviewer.",
+                                           resume_version="resume-v1", cover_letter_version="cover_letter-v1")},
+                {"agent": "judge", "text": bad},
+                {"agent": "preparer", "call": "save_resume_draft",
+                 "arguments": {**revised, "why": "SCRIPTED: rewrite the flagged summary words."}},
+                {"agent": "preparer", **_s("render_draft", "SCRIPTED: measure the revision.", version="resume-v2")}]
+        final = "resume-v2"
     out.append({"agent": "preparer", **_s("request_review", "SCRIPTED: ask the reviewer.",
-                                          resume_version="resume-v1", cover_letter_version="cover_letter-v1")})
+                                          resume_version=final, cover_letter_version="cover_letter-v1")})
     out.append({"agent": "judge", "text": JUDGE_CLEAR})
     out.append({"agent": "preparer", **_s("queue_for_review", "SCRIPTED: within limits and clear.",
-                                          resume_version="resume-v1", cover_letter_version="cover_letter-v1",
+                                          resume_version=final, cover_letter_version="cover_letter-v1",
                                           note="SCRIPTED fixture package.")})
     return out
 
@@ -223,6 +243,7 @@ def provider(phase: str, context: dict[str, Any]) -> ScriptedProvider:
     else:
         p = ScriptedProvider(preparation_script(pid, context["posting_id"],
                                                 blocked=os.environ.get("AIAPPLY_FIXTURE_JUDGE") == "blocked",
-                                                invalid=os.environ.get("AIAPPLY_FIXTURE_JUDGE") == "invalid"))
+                                                invalid=os.environ.get("AIAPPLY_FIXTURE_JUDGE") == "invalid",
+                                                revise=os.environ.get("AIAPPLY_FIXTURE_JUDGE") == "revise"))
     CALLS.append({"phase": phase, "provider": p, **{k: v for k, v in context.items() if k != "focus"}})
     return p
