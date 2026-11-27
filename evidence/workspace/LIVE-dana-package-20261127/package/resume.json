@@ -1,0 +1,231 @@
+{
+  "version": "resume-v2",
+  "content_hash": "9b8dfd49a3323e2f",
+  "saved_by": "model",
+  "profile_version": "pv-5f521747eb3980cd",
+  "content": {
+    "summary": {
+      "text": "Operations analyst with 3+ years across distribution and freight operations, combining SQL/Python analysis, KPI reporting, and cross-functional problem solving to improve throughput, labor planning, and logistics operations.",
+      "evidence_refs": [
+        "pv-5f521747eb3980cd:job-01",
+        "pv-5f521747eb3980cd:job-02",
+        "pv-5f521747eb3980cd:skill-05"
+      ]
+    },
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "heading": "Operations Analyst, Northgate Regional Distribution",
+            "subheading": "Columbus, OH | Aug 2023–Present",
+            "source_ref": "pv-5f521747eb3980cd:job-01",
+            "bullets": [
+              {
+                "text": "Own the weekly labor-planning and throughput report for a 410,000-square-foot grocery distribution center that supplies 140 stores, using SQL extracts from the WMS and labor-management system.",
+                "evidence_refs": [
+                  "pv-5f521747eb3980cd:job-01",
+                  "pv-5f521747eb3980cd:skill-04"
+                ]
+              },
+              {
+                "text": "Analyzed 14 months of WMS pick and slotting data in SQL and Python and proposed moving the 300 fastest-moving SKUs closer to outbound docks; after the re-slot, average picks per labor hour rose from 118 to 131 over the following 12 weeks.",
+                "evidence_refs": [
+                  "pv-5f521747eb3980cd:job-01",
+                  "pv-5f521747eb3980cd:skill-01",
+                  "pv-5f521747eb3980cd:skill-03"
+                ]
+              },
+              {
+                "text": "Built and maintain three Power BI dashboards used by shift supervisors in daily start-up meetings.",
+                "evidence_refs": [
+                  "pv-5f521747eb3980cd:job-01",
+                  "pv-5f521747eb3980cd:skill-02"
+                ]
+              },
+              {
+                "text": "Investigate cycle-count variances with the inventory control team by tracing adjustments back to receiving and picking transactions and documenting the root cause of each variance above the site threshold.",
+                "evidence_refs": [
+                  "pv-5f521747eb3980cd:job-01",
+                  "pv-5f521747eb3980cd:skill-03",
+                  "pv-5f521747eb3980cd:skill-05"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Junior Data Analyst, Tidewater Freight Services",
+            "subheading": "Dayton, OH | Jun 2021–Jul 2023",
+            "source_ref": "pv-5f521747eb3980cd:job-02",
+            "bullets": [
+              {
+                "text": "Reconciled carrier invoices against shipment records in Excel and SQL Server and flagged billing exceptions for the freight audit team.",
+                "evidence_refs": [
+                  "pv-5f521747eb3980cd:job-02",
+                  "pv-5f521747eb3980cd:skill-01"
+                ]
+              },
+              {
+                "text": "Maintained the weekly on-time delivery KPI report for six regional lanes.",
+                "evidence_refs": [
+                  "pv-5f521747eb3980cd:job-02",
+                  "pv-5f521747eb3980cd:skill-02"
+                ]
+              },
+              {
+                "text": "Rewrote a manual weekly Excel report as a Python (pandas) script, reducing preparation time from about four hours to about 45 minutes.",
+                "evidence_refs": [
+                  "pv-5f521747eb3980cd:job-02",
+                  "pv-5f521747eb3980cd:skill-01"
+                ]
+              },
+              {
+                "text": "Answered ad hoc data requests from dispatch and customer-service managers.",
+                "evidence_refs": [
+                  "pv-5f521747eb3980cd:job-02",
+                  "pv-5f521747eb3980cd:skill-05"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Projects",
+        "entries": [
+          {
+            "heading": "Cross-Dock Trailer Dwell-Time Study",
+            "subheading": "Northgate Regional Distribution | Oct 2024–Feb 2025",
+            "source_ref": "pv-5f521747eb3980cd:proj-01",
+            "bullets": [
+              {
+                "text": "Wrote the SQL extract that joined yard-management gate timestamps to receiving records and prepared baseline dwell-time distributions for carrier and appointment-window comparisons.",
+                "evidence_refs": [
+                  "pv-5f521747eb3980cd:proj-01",
+                  "pv-5f521747eb3980cd:skill-01",
+                  "pv-5f521747eb3980cd:skill-04"
+                ]
+              },
+              {
+                "text": "The team recommended narrower appointment windows for the two highest-volume carriers, and the pilot results were presented to site leadership.",
+                "evidence_refs": [
+                  "pv-5f521747eb3980cd:proj-01",
+                  "pv-5f521747eb3980cd:skill-05"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Senior Capstone: Pick-Area Layout Simulation",
+            "subheading": "Lakeshore State University | Senior capstone",
+            "source_ref": "pv-5f521747eb3980cd:proj-02",
+            "bullets": [
+              {
+                "text": "Built the order-arrival and picker-travel components of a SimPy model and ran sensitivity cases for order volume.",
+                "evidence_refs": [
+                  "pv-5f521747eb3980cd:proj-02",
+                  "pv-5f521747eb3980cd:skill-01",
+                  "pv-5f521747eb3980cd:skill-03"
+                ]
+              },
+              {
+                "text": "The team’s report recommended the U-shaped layout, which reduced simulated average travel distance per order by 17% relative to the straight-aisle layout.",
+                "evidence_refs": [
+                  "pv-5f521747eb3980cd:proj-02"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Education",
+        "entries": [
+          {
+            "heading": "B.S. in Industrial and Systems Engineering",
+            "subheading": "Lakeshore State University | Completed May 2021",
+            "source_ref": "pv-5f521747eb3980cd:edu-01",
+            "bullets": [
+              {
+                "text": "Relevant coursework included Operations Research, Engineering Statistics, Facilities Planning and Material Handling, Database Systems, Quality Engineering, and Discrete-Event Simulation.",
+                "evidence_refs": [
+                  "pv-5f521747eb3980cd:edu-01"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Skills",
+        "entries": [
+          {
+            "heading": "Data and analysis",
+            "subheading": "",
+            "source_ref": "pv-5f521747eb3980cd:skill-01",
+            "bullets": [
+              {
+                "text": "SQL (SQL Server, PostgreSQL), Python (pandas, NumPy, matplotlib, SimPy), Excel (pivot tables, Power Query, XLOOKUP).",
+                "evidence_refs": [
+                  "pv-5f521747eb3980cd:skill-01"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Reporting and visualization",
+            "subheading": "",
+            "source_ref": "pv-5f521747eb3980cd:skill-02",
+            "bullets": [
+              {
+                "text": "Power BI (workplace use), Tableau (coursework only), KPI reporting, dashboard design for shift supervisors.",
+                "evidence_refs": [
+                  "pv-5f521747eb3980cd:skill-02"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Operations methods",
+            "subheading": "",
+            "source_ref": "pv-5f521747eb3980cd:skill-03",
+            "bullets": [
+              {
+                "text": "Labor planning, slotting analysis, statistical process control, root-cause analysis, cycle-count variance investigation, safety-stock estimation, discrete-event simulation.",
+                "evidence_refs": [
+                  "pv-5f521747eb3980cd:skill-03"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Operations data sources",
+            "subheading": "",
+            "source_ref": "pv-5f521747eb3980cd:skill-04",
+            "bullets": [
+              {
+                "text": "Warehouse management system (WMS), labor-management system, yard-management system, and carrier invoice data.",
+                "evidence_refs": [
+                  "pv-5f521747eb3980cd:skill-04"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Collaboration",
+            "subheading": "",
+            "source_ref": "pv-5f521747eb3980cd:skill-05",
+            "bullets": [
+              {
+                "text": "Cross-functional project work with operations, inventory control, and freight audit teams; written summaries for site leadership.",
+                "evidence_refs": [
+                  "pv-5f521747eb3980cd:skill-05"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

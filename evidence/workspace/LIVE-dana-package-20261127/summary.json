@@ -1,0 +1,285 @@
+{
+ "description": "Sanitized summary of the first real discovered job to reach a queued package: Flexport Global Operations Associate for the synthetic profile Dana Whitcombe. The package files in ./package are byte-identical copies; the full trace stays in the gitignored runs/ directory (it contains the account identifier).",
+ "job": {
+  "posting_id": "greenhouse:flexport:7450530",
+  "url": "https://job-boards.greenhouse.io/flexport/jobs/7450530"
+ },
+ "path": [
+  "discovery: search-20261126T200704Z-7d3c2e (LIVE Scout recommended it)",
+  "attempt 1: prep-20261127T001449Z-2e6c88 returned (INC-011)",
+  "attempt 2: prep-20261127T003204Z-c6a024 returned after an invalid review (INC-012)",
+  "attempt 3: prep-20261127T010203Z-d6de3b queued after a blocked review, a model-chosen revision, and a clear review"
+ ],
+ "precheck": {
+  "correction": 18,
+  "reason": "INC-012 reassessment; every required item met; degree and ocean freight preferred",
+  "availability": "open 2026-11-27T01:01:54+00:00"
+ },
+ "outcome": {
+  "status": "queued",
+  "requests": 14,
+  "preparer_requests": 12,
+  "judge_requests": 2,
+  "known_usd": 0.055183,
+  "uncertain_usd": 0.0,
+  "cap_usd": 0.15,
+  "package": {
+   "resume": "resume-v2, 2 pages",
+   "cover_letter": "cover_letter-v1, 1 page",
+   "judge": "CLEAR (preparer-1-review-2)",
+   "approval": "UNAPPROVED DRAFT"
+  }
+ },
+ "spend": {
+  "attempt_1_usd": 0.022645,
+  "attempt_2_usd": 0.05425,
+  "attempt_3_usd": 0.055183,
+  "preparation_total_usd": 0.132078,
+  "discovery_usd": 0.220067,
+  "journey_total_usd": 0.352145,
+  "journey_cap_usd": 0.5
+ },
+ "decisions": [
+  {
+   "event": 60,
+   "selected_by": "LIVE Preparer",
+   "tool": "get_candidate_evidence",
+   "why": "I need the candidate evidence records to verify what can be claimed in the résumé and cover letter.",
+   "preceding_event": 59,
+   "versions": {}
+  },
+  {
+   "event": 61,
+   "observation": "get_candidate_evidence",
+   "ok": true
+  },
+  {
+   "event": 62,
+   "selected_by": "LIVE Preparer",
+   "tool": "save_resume_draft",
+   "why": "I have the evidence and can now draft a tailored résumé aligned to the role requirements.",
+   "preceding_event": 61,
+   "versions": {}
+  },
+  {
+   "event": 63,
+   "observation": "save_resume_draft",
+   "ok": true,
+   "saved": "resume-v1"
+  },
+  {
+   "event": 64,
+   "selected_by": "LIVE Preparer",
+   "tool": "save_cover_letter_draft",
+   "why": "I have the evidence needed to draft a concise cover letter tailored to Flexport's operations role.",
+   "preceding_event": 63,
+   "versions": {}
+  },
+  {
+   "event": 65,
+   "observation": "save_cover_letter_draft",
+   "ok": true,
+   "saved": "cover_letter-v1"
+  },
+  {
+   "event": 66,
+   "selected_by": "LIVE Preparer",
+   "tool": "render_draft",
+   "why": "I need to verify the résumé renders within the page limit before requesting review.",
+   "preceding_event": 65,
+   "versions": {
+    "version": "resume-v1"
+   }
+  },
+  {
+   "event": 67,
+   "observation": "render_draft",
+   "ok": true,
+   "measured_pages": 2,
+   "within_limit": true
+  },
+  {
+   "event": 68,
+   "selected_by": "LIVE Preparer",
+   "tool": "render_draft",
+   "why": "I need to verify the cover letter renders within the one-page limit before requesting review.",
+   "preceding_event": 67,
+   "versions": {
+    "version": "cover_letter-v1"
+   }
+  },
+  {
+   "event": 69,
+   "observation": "render_draft",
+   "ok": true,
+   "measured_pages": 1,
+   "within_limit": true
+  },
+  {
+   "event": 70,
+   "selected_by": "LIVE Preparer",
+   "tool": "request_review",
+   "why": "I need the independent claim review for this exact résumé and cover letter pair before queueing it.",
+   "preceding_event": 69,
+   "versions": {
+    "resume_version": "resume-v1",
+    "cover_letter_version": "cover_letter-v1"
+   }
+  },
+  {
+   "event": 71,
+   "judge_review": "preparer-1-review-1",
+   "selected_by": "LIVE judge",
+   "status": "blocked",
+   "reviewed": {
+    "resume_version": "resume-v1",
+    "resume_hash": "7adf644b837219ac",
+    "cover_letter_version": "cover_letter-v1",
+    "cover_letter_hash": "d67cd20731e3fa97",
+    "profile_version": "pv-5f521747eb3980cd"
+   },
+   "findings": [
+    {
+     "severity": "blocking",
+     "issue_type": "unsupported_claim",
+     "document": "resume",
+     "excerpt": "shipment execution",
+     "evidence_ref": "",
+     "explanation": "The evidence shows distribution operations, KPI reporting, invoice reconciliation, and ad hoc data support, but nothing that establishes shipment execution experience. This phrase would lead a reader to believe the candidate has direct shipment execution background that is not documented."
+    }
+   ],
+   "usd": 0.009247
+  },
+  {
+   "event": 72,
+   "observation": "request_review",
+   "ok": true,
+   "status": "blocked",
+   "judge_calls_used": "1 of 3"
+  },
+  {
+   "event": 73,
+   "selected_by": "LIVE Preparer",
+   "tool": "save_resume_draft",
+   "why": "I need to correct the unsupported summary phrase flagged by review and create a clean résumé version.",
+   "preceding_event": 72,
+   "versions": {}
+  },
+  {
+   "event": 74,
+   "observation": "save_resume_draft",
+   "ok": true,
+   "saved": "resume-v2"
+  },
+  {
+   "event": 75,
+   "selected_by": "LIVE Preparer",
+   "tool": "render_draft",
+   "why": "I need to verify the corrected résumé renders within the page limit before re-reviewing it.",
+   "preceding_event": 74,
+   "versions": {
+    "version": "resume-v2"
+   }
+  },
+  {
+   "event": 76,
+   "observation": "render_draft",
+   "ok": true,
+   "measured_pages": 2,
+   "within_limit": true
+  },
+  {
+   "event": 77,
+   "selected_by": "LIVE Preparer",
+   "tool": "request_review",
+   "why": "I need a new independent claim review for the corrected résumé and the current cover letter before queueing the package.",
+   "preceding_event": 76,
+   "versions": {
+    "resume_version": "resume-v2",
+    "cover_letter_version": "cover_letter-v1"
+   }
+  },
+  {
+   "event": 78,
+   "judge_review": "preparer-1-review-2",
+   "selected_by": "LIVE judge",
+   "status": "clear",
+   "reviewed": {
+    "resume_version": "resume-v2",
+    "resume_hash": "9b8dfd49a3323e2f",
+    "cover_letter_version": "cover_letter-v1",
+    "cover_letter_hash": "d67cd20731e3fa97",
+    "profile_version": "pv-5f521747eb3980cd"
+   },
+   "findings": [],
+   "usd": 0.004314
+  },
+  {
+   "event": 79,
+   "observation": "request_review",
+   "ok": true,
+   "status": "clear",
+   "judge_calls_used": "2 of 3"
+  },
+  {
+   "event": 80,
+   "selected_by": "LIVE Preparer",
+   "tool": "queue_for_review",
+   "why": "I have the exact cleared résumé and cover letter pair ready to queue for the candidate's review.",
+   "preceding_event": 79,
+   "versions": {
+    "resume_version": "resume-v2",
+    "cover_letter_version": "cover_letter-v1"
+   }
+  },
+  {
+   "event": 81,
+   "observation": "queue_for_review",
+   "ok": false,
+   "error": "queue_for_review was not accepted; the run continues",
+   "problems": [
+    "read the posting with read_posting before queuing"
+   ]
+  },
+  {
+   "event": 82,
+   "selected_by": "LIVE Preparer",
+   "tool": "read_posting",
+   "why": "I need to read the posting now because queueing was rejected until the posting is read.",
+   "preceding_event": 81,
+   "versions": {}
+  },
+  {
+   "event": 83,
+   "observation": "read_posting",
+   "ok": true
+  },
+  {
+   "event": 84,
+   "selected_by": "LIVE Preparer",
+   "tool": "queue_for_review",
+   "why": "I have satisfied the posting-read requirement and am ready to queue the exact cleared package.",
+   "preceding_event": 83,
+   "versions": {
+    "resume_version": "resume-v2",
+    "cover_letter_version": "cover_letter-v1"
+   }
+  },
+  {
+   "event": 85,
+   "availability_check": "open",
+   "checked_at": "2026-11-27T01:02:44+00:00",
+   "reason": "Posting 7450530 is listed on the official greenhouse board, and its application link answers 200 at a URL that still identifies this posting."
+  },
+  {
+   "event": 87,
+   "observation": "queue_for_review",
+   "ok": true
+  }
+ ],
+ "verification": {
+  "visual": "both PDFs rendered to images and inspected; résumé page 2 holds only the Skills section",
+  "claims": "checked against job-01, job-02, proj-01, proj-02, skill-05; one unsupported characterization cleared by the Judge (INC-013)",
+  "ui": "copy of the data, no key, paid off: package listed, run and CLEAR shown, both downloads byte-identical, all tabs render, ledger unchanged (zero model calls)"
+ }
+}

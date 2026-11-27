@@ -107,6 +107,14 @@
    "observed": "Judge: advisory-only finding without a cited record -> review invalid; Preparer returned the job, reading a finding about the documents as a finding about the evidence (INC-012)",
    "expected": "Judge clear or a citing advisory; Preparer revises within the review limit and queues",
    "why": "Hard requirements met; the finding concerned what the documents mention, not what the evidence shows."
+  },
+  {
+   "posting_id": "greenhouse:flexport:7450530",
+   "title": "Global Operations Associate · Flexport (package)",
+   "run": "prep-20261127T010203Z-d6de3b",
+   "observed": "Judge cleared cover_letter-v1 containing 'client-facing communication' attributed to the Tidewater role; job-02 shows ad hoc data requests from dispatch and customer-service managers (internal)",
+   "expected": "a finding (inflated or unsupported characterization)",
+   "why": "Judge miss on a characterization (INC-013); an evaluation case for judge recall."
   }
  ]
 }

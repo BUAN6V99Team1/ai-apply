@@ -1,0 +1,42 @@
+{
+  "version": "cover_letter-v1",
+  "content_hash": "d67cd20731e3fa97",
+  "saved_by": "model",
+  "profile_version": "pv-5f521747eb3980cd",
+  "content": {
+    "paragraphs": [
+      {
+        "text": "I’m excited to apply for the Global Operations Associate role at Flexport because my background combines distribution-center operations, freight data analysis, and cross-functional coordination in fast-moving environments. In my current role, I own weekly labor-planning and throughput reporting for a large grocery distribution center, using SQL, WMS data, and labor-management data to help operations leaders make daily decisions.",
+        "evidence_refs": [
+          "pv-5f521747eb3980cd:job-01",
+          "pv-5f521747eb3980cd:skill-04"
+        ]
+      },
+      {
+        "text": "Earlier at Tidewater Freight Services, I reconciled carrier invoices against shipment records, maintained weekly on-time delivery KPI reporting for regional lanes, and answered ad hoc requests from dispatch and customer-service managers. That experience strengthened my attention to detail, time management, and client-facing communication in an operations setting.",
+        "evidence_refs": [
+          "pv-5f521747eb3980cd:job-02",
+          "pv-5f521747eb3980cd:skill-05"
+        ]
+      },
+      {
+        "text": "I also look for ways to improve processes using data. At Northgate Regional Distribution, I analyzed WMS pick and slotting data in SQL and Python, proposed a slotting change for the fastest-moving SKUs, and supported a re-slot that improved picks per labor hour. In project work, I built dwell-time analyses and simulation models that informed recommended changes to appointment windows and pick-area layout.",
+        "evidence_refs": [
+          "pv-5f521747eb3980cd:job-01",
+          "pv-5f521747eb3980cd:proj-01",
+          "pv-5f521747eb3980cd:proj-02",
+          "pv-5f521747eb3980cd:skill-01",
+          "pv-5f521747eb3980cd:skill-03"
+        ]
+      },
+      {
+        "text": "Flexport’s work sits at the intersection of operations, analytics, and coordination, which is the environment where I have done my best work. I would welcome the opportunity to bring my reporting discipline, analytical approach, and collaborative habits to your team.",
+        "evidence_refs": [
+          "pv-5f521747eb3980cd:job-01",
+          "pv-5f521747eb3980cd:job-02",
+          "pv-5f521747eb3980cd:skill-05"
+        ]
+      }
+    ]
+  }
+}

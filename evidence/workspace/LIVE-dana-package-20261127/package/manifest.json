@@ -1,0 +1,121 @@
+{
+  "package_format": "aiapply-package-v1",
+  "status": "queued_for_human_review",
+  "approval": "UNAPPROVED DRAFT. The candidate must review it; nothing is submitted.",
+  "independent_judge": {
+    "status": "CLEAR",
+    "review_id": "preparer-1-review-2",
+    "reviewed": {
+      "resume_version": "resume-v2",
+      "resume_hash": "9b8dfd49a3323e2f",
+      "cover_letter_version": "cover_letter-v1",
+      "cover_letter_hash": "d67cd20731e3fa97",
+      "posting_id": "greenhouse:flexport:7450530",
+      "posting_text_sha256": "e211c815e1b0748e",
+      "profile_version": "pv-5f521747eb3980cd",
+      "judge_instructions_sha256": "a81f712f5a4c328c"
+    },
+    "advisory_findings": [],
+    "judge_model": "gpt-5.4-mini-2026-03-17",
+    "note": "No blocking findings for exactly these versions. LLM review is not human approval."
+  },
+  "mode": "LIVE",
+  "workflow_run_id": "prep-20261127T010203Z-d6de3b",
+  "queued_at": "2026-11-27T01:02:45+00:00",
+  "posting": {
+    "posting_id": "greenhouse:flexport:7450530",
+    "title": "Global Operations Associate",
+    "employer": "Flexport",
+    "source_type": "greenhouse job board posting (LIVE provider response)",
+    "job_board": {
+      "identity": "greenhouse:flexport:7450530",
+      "provider": "greenhouse",
+      "board": "flexport",
+      "source_posting_id": "7450530",
+      "employer": "Flexport",
+      "posting_url": "https://job-boards.greenhouse.io/flexport/jobs/7450530",
+      "application_url": "https://job-boards.greenhouse.io/flexport/jobs/7450530",
+      "retrieved_at": "2026-11-26T20:07:10+00:00",
+      "retrieval": "LIVE provider response"
+    }
+  },
+  "profile_version": "pv-5f521747eb3980cd",
+  "documents": {
+    "resume": {
+      "version": "resume-v2",
+      "content_hash": "9b8dfd49a3323e2f",
+      "measured_pages": 2,
+      "page_limit": "1-2",
+      "pdf": "resume.pdf",
+      "draft": "resume.json",
+      "saved_by": "model",
+      "evidence_refs": [
+        "pv-5f521747eb3980cd:job-01",
+        "pv-5f521747eb3980cd:job-02",
+        "pv-5f521747eb3980cd:skill-05",
+        "pv-5f521747eb3980cd:skill-04",
+        "pv-5f521747eb3980cd:skill-01",
+        "pv-5f521747eb3980cd:skill-03",
+        "pv-5f521747eb3980cd:skill-02",
+        "pv-5f521747eb3980cd:proj-01",
+        "pv-5f521747eb3980cd:proj-02",
+        "pv-5f521747eb3980cd:edu-01"
+      ]
+    },
+    "cover_letter": {
+      "version": "cover_letter-v1",
+      "content_hash": "d67cd20731e3fa97",
+      "measured_pages": 1,
+      "page_limit": "1-1",
+      "pdf": "cover_letter.pdf",
+      "draft": "cover_letter.json",
+      "saved_by": "model",
+      "evidence_refs": [
+        "pv-5f521747eb3980cd:job-01",
+        "pv-5f521747eb3980cd:skill-04",
+        "pv-5f521747eb3980cd:job-02",
+        "pv-5f521747eb3980cd:skill-05",
+        "pv-5f521747eb3980cd:proj-01",
+        "pv-5f521747eb3980cd:proj-02",
+        "pv-5f521747eb3980cd:skill-01",
+        "pv-5f521747eb3980cd:skill-03"
+      ]
+    }
+  },
+  "evidence_brief": "evidence_brief.md",
+  "preparer_note": "Tailored package for Flexport Global Operations Associate; résumé and cover letter rendered successfully, cleared independent claim review, and the posting has now been read.",
+  "availability": {
+    "identity": "greenhouse:flexport:7450530",
+    "provider": "greenhouse",
+    "board": "flexport",
+    "source_posting_id": "7450530",
+    "application_url": "https://job-boards.greenhouse.io/flexport/jobs/7450530",
+    "checked_at": "2026-11-27T01:02:44+00:00",
+    "mode": "LIVE (read-only HTTP)",
+    "checks": [
+      {
+        "step": "official board: posting-specific endpoint",
+        "url": "https://boards-api.greenhouse.io/v1/boards/flexport/jobs/7450530",
+        "status": 200,
+        "final_url": "https://boards-api.greenhouse.io/v1/boards/flexport/jobs/7450530",
+        "redirects": [],
+        "error": null,
+        "bytes": 11665,
+        "finding": "listed"
+      },
+      {
+        "step": "application link (provider's own)",
+        "url": "https://job-boards.greenhouse.io/flexport/jobs/7450530",
+        "status": 200,
+        "final_url": "https://job-boards.greenhouse.io/flexport/jobs/7450530",
+        "redirects": [],
+        "error": null,
+        "bytes": 77804,
+        "finding": "posting-specific page"
+      }
+    ],
+    "result": "open",
+    "reason": "Posting 7450530 is listed on the official greenhouse board, and its application link answers 200 at a URL that still identifies this posting.",
+    "corroboration": "Both checks rely on greenhouse: the application link is the provider-hosted page (job-boards.greenhouse.io). This is not independent corroboration."
+  }
+}
