@@ -107,6 +107,8 @@
     recognised. One item-level preferred rule (`item_preferred`) for gate and display. `current_state(...,
     posting_text)` re-reads the saved posting (recorded items never dropped); the display lists not-assessed and
     review lines from that same state. Saved data: no eligibility change. Tests: `tests/test_nested_headings.py`.
+    Open limitations: "Excellent" can still match the `excel` pattern; the new tests fail on the old code only on
+    import (not shown to detect the old behaviour); the review-lines table is unit-tested but not browser-checked.
   - Gaps: hosting (Linux, HTTPS) and Linux verification; hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.

@@ -240,3 +240,13 @@ year of relevant experience is only preferred, and new graduates are encouraged 
 - **Not changed:** the Scout's one-time omission reminder lists only stated hard requirements, not review lines.
   The word-level `excel` pattern still matches "Excellent". Both would change paid-agent observations or
   materiality more broadly.
+- **Known limitations (open):**
+  - The skills matcher can still count "Excellent" as Excel: the word-level `excel` pattern in `_CONCRETE` has no
+    word boundary. Under a trait sub-heading this no longer matters, but elsewhere such a bullet can still be read
+    as a concrete qualification.
+  - Run against the previous code, the new tests in `tests/test_nested_headings.py` fail only on import, because
+    the new functions do not exist there. That does not show they detect the original behavioural regression: no
+    test was run against the old behaviour through an unchanged interface.
+  - The new "Posting lines to review" table (and "Stated requirements not assessed") has unit coverage of its data
+    (`story.uncovered_lines`). It was not exercised in the reported browser walkthrough, because no saved
+    recommended job has such lines.
