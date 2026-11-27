@@ -115,6 +115,14 @@
    "observed": "Judge cleared cover_letter-v1 containing 'client-facing communication' attributed to the Tidewater role; job-02 shows ad hoc data requests from dispatch and customer-service managers (internal)",
    "expected": "a finding (inflated or unsupported characterization)",
    "why": "Judge miss on a characterization (INC-013); an evaluation case for judge recall."
+  },
+  {
+   "posting_id": "greenhouse:flexport:8414677",
+   "title": "Global Operations Specialist (Flexport)",
+   "run": "search-20261126T200704Z-7d3c2e",
+   "observed": "The Scout recorded \"Bachelor's/Associate's degree or 1+ year of relevant experience preferred\" as required; the posting item ends with 'preferred'. It also recorded three 'You will' duties (shipment lifecycle execution, partner communications, metrics) as required qualifications and marked 'Execute ocean and air shipment lifecycle operations' met from a junior data-analyst role and a collaboration skill.",
+   "expected": "the degree item recorded as preferred; duties kept distinct from qualifications, and shipment execution not marked met from adjacent evidence",
+   "why": "Qualification-type error (corrected as correction 19, type only, eligibility unchanged). The duty items are left as recorded: whether duties count as hard requirements, and whether shipment execution is established, is unresolved and needs Sathya's decision."
   }
  ]
 }
