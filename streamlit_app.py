@@ -4,19 +4,24 @@ Run (from the repository root; set the key only in this process's environment):
 
     .venv\\Scripts\\python -m streamlit run streamlit_app.py --server.address 127.0.0.1
 
-Journey: sign in → select or upload a named profile → Find jobs (real Greenhouse/Lever boards, the Scout)
-→ open a U.S. match → Prepare résumé & cover letter (the Preparer and the independent Judge) → preview and
-download the documents.
+Journey: sign in → choose a profile → browse jobs → open one → Prepare résumé & cover letter (the Preparer and the
+independent Judge) → open and download the documents.
 
-Every page call goes through ``aiapply.live.Workspace``, which re-checks the session in the database before
-each operation. There is no sample mode and no silent substitution: if live execution is not configured, the
-page says what is missing (configuration names only for administrators). Explanations are built from recorded
-events by ``aiapply.story``; no model is called to explain anything. Pages: Jobs, Scout, Preparer, Judge,
-History & Memory, Evaluation, Deployment.
+Every page call goes through ``aiapply.live.Workspace``, which re-checks the session in the database before each
+operation. There is no sample mode and no silent substitution: if live execution is not configured, the page says
+so (configuration names only for administrators). Explanations are built from recorded events by
+``aiapply.story``; no model is called to explain anything. Pages: Jobs, Scout, Preparer, Judge, History & Memory,
+Evaluation, Deployment.
+
+Layout conventions (docs/review/ui_audit_2026-11-27.md, design/mockups/): one blue primary action per view, real
+navigation tabs, compact rows that open a detail view, wrapped tables (never cut-off cells), and technical
+identifiers only under "Technical details". Containers whose key starts with ``desk-`` are hidden on phones and
+``mob-`` ones on wider screens, so a phone gets a focused view instead of a squeezed side panel.
 """
 
 from __future__ import annotations
 
+import html
 import json
 import os
 from pathlib import Path
@@ -29,7 +34,6 @@ load_local_env()  # <repo>/.env before any configuration is read; real environme
 
 from aiapply import replay as rp  # noqa: E402
 from aiapply import story as sy
-from aiapply import workspace as ws
 from aiapply.accounts import AppStore, AuthError
 from aiapply.candidates import EXAMPLE, FORMAT_HELP, TEMPLATE
 from aiapply.evidence import REPO_ROOT
@@ -41,26 +45,56 @@ from aiapply.sources.pool import concise_location
 st.set_page_config(page_title="AI Apply", page_icon="📄", layout="wide")
 st.markdown(
     """<style>
+    :root { --ink:#1f2328; --muted:#59636e; --line:#d8dee4; --soft:#f6f8fa; --accent:#1f4f8f; --accent-soft:#e8eef7;
+            --ok:#1a7f37; --ok-soft:#dafbe1; --warn:#9a6700; --warn-soft:#fff8c5; --bad:#cf222e; --bad-soft:#ffebe9; }
     html, body, [class*="css"] { font-size: 16px; }
-    .block-container { max-width: 1180px; padding-top: 2.4rem; padding-bottom: 4rem; }
-    h3 { margin-top: 0.4rem; }
-    .eyebrow { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-               color: #5f6368; margin: 1.4rem 0 0.2rem 0; }
-    .muted { color: #5f6368; font-size: 0.92rem; }
-    .chip { display:inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
-            margin: 2px 4px 2px 0; background:#eef1f5; color:#263238; }
-    .chip.ok { background:#e3f4e8; color:#145a2a; } .chip.warn { background:#fdecea; color:#8a1c1c; }
-    .chip.note { background:#fff4dc; color:#6b4500; } .chip.info { background:#e8eef7; color:#1f3d66; }
-    .chip.pick { background:#1f3d66; color:#fff; }
-    .steps { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin: 0.3rem 0 0.8rem 0; }
-    .steps .arrow { color:#9aa0a6; }
-    .quote { border-left: 3px solid #c5cbd3; padding: 2px 0 2px 12px; margin: 4px 0 8px 0; }
-    .del { background:#fdecea; text-decoration: line-through; padding: 0 2px; }
-    .ins { background:#e3f4e8; padding: 0 2px; }
-    .row-info { color:#3c4043; font-size:0.92rem; padding: 2px 0 2px 6px; }
-    div[data-testid="stButton"] button[kind="tertiary"] { justify-content: flex-start; text-align: left; }
-    div[data-testid="stButton"] button p { white-space: normal; text-align: left; }
-    @media (max-width: 640px) { .block-container { padding-left: 1rem; padding-right: 1rem; } }
+    .block-container { max-width: 1180px; padding-top: 2.6rem; padding-bottom: 3rem; }
+    h3 { margin-top: 0.2rem; }
+    .sec { font-size: 1.12rem; font-weight: 700; margin: 1.1rem 0 0.15rem 0; color: var(--ink); }
+    .muted { color: var(--muted); font-size: 0.92rem; }
+    .chip { display:inline-block; padding: 1px 9px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+            margin: 2px 4px 2px 0; background: var(--soft); color: var(--ink); white-space: nowrap; }
+    .chip.ok { background: var(--ok-soft); color: var(--ok); } .chip.bad { background: var(--bad-soft); color: var(--bad); }
+    .chip.warn { background: var(--warn-soft); color: var(--warn); } .chip.info { background: var(--accent-soft); color: var(--accent); }
+    .chip.pick { background: var(--accent); color: #fff; }
+    .quote { border-left: 3px solid var(--line); padding: 4px 12px; margin: 6px 0 8px 0; }
+    .diff del { background: var(--bad-soft); color: #82071e; }
+    .diff ins { background: var(--ok-soft); color: #116329; text-decoration: none; }
+    table.tbl { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 2px 0 10px 0; }
+    table.tbl th, table.tbl td { text-align: left; vertical-align: top; padding: 6px 8px; border-top: 1px solid var(--line);
+            white-space: normal; overflow-wrap: anywhere; }
+    table.tbl th { color: var(--muted); font-weight: 600; border-top: none; }
+    table.tbl caption { caption-side: top; text-align: left; font-weight: 700; padding: 6px 0 2px 0; color: var(--ink); }
+    .tl-row { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0 3px 4px; margin-bottom: 1rem;
+              font-size: 0.92rem; color: #3c4043; }
+    .badge { flex: 0 0 auto; border-radius: 6px; font-size: 0.72rem; font-weight: 700; padding: 1px 6px; margin-top: 2px; }
+    .badge.info { background: #eef1f5; color: #3c4043; } .badge.rule { background: var(--warn-soft); color: var(--warn); }
+    .badge.choice { background: var(--accent); color: #fff; }
+    [class*="st-key-tl-"] button, [class*="st-key-tlsel-"] button, [class*="st-key-row-"] button {
+        justify-content: flex-start !important; text-align: left !important; }
+    [class*="st-key-tl-"] button > div, [class*="st-key-tlsel-"] button > div, [class*="st-key-row-"] button > div {
+        justify-content: flex-start !important; }
+    [class*="st-key-tl-"] button p, [class*="st-key-tlsel-"] button p, [class*="st-key-row-"] button p {
+        text-align: left !important; white-space: normal; }
+    [class*="st-key-tlsel-"] button { background: var(--accent-soft) !important; border: 1px solid var(--accent) !important; }
+    [class*="st-key-tl-"] { gap: 0.15rem !important; }
+    [class*="st-key-tl-"] button, [class*="st-key-tlsel-"] button { min-height: 1.9rem; padding: 2px 8px !important; }
+    [class*="st-key-row-"] button p { font-weight: 600; color: var(--accent); text-decoration: underline; }
+    @media (max-width: 640px) {
+      .block-container { padding-left: 1rem; padding-right: 1rem; padding-top: 3.4rem; }
+      [class*="st-key-desk-"] { display: none !important; }
+      .stTabs [role="tablist"] { flex-wrap: wrap !important; overflow: visible !important; row-gap: 2px; }
+      .stTabs [role="tablist"] [role="tab"] { padding-left: 2px; padding-right: 10px; }
+      .st-key-hdr [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; gap: 0.5rem; }
+      .st-key-hdr [data-testid="stColumn"] { min-width: 0 !important; width: auto !important; flex: 1 1 0 !important; }
+      .st-key-hdr [data-testid="stColumn"]:first-child { flex: 0 0 auto !important; }
+      .st-key-hdr h3 { font-size: 1.15rem; }
+      table.stack thead { display: none; }
+      table.stack tr { display: block; border-top: 1px solid var(--line); padding: 6px 0; }
+      table.stack td { display: block; border: none; padding: 1px 0; }
+      table.stack td[data-l]::before { content: attr(data-l) ": "; font-weight: 600; color: var(--muted); }
+    }
+    @media (min-width: 641px) { [class*="st-key-mob-"] { display: none !important; } }
     </style>""",
     unsafe_allow_html=True,
 )
@@ -69,18 +103,31 @@ PAGES = ["Jobs", "Scout", "Preparer", "Judge", "History & Memory", "Evaluation",
 JOB_TABS = ["Matches", "Needs your answer", "Prepared", "Dismissed"]
 ss = st.session_state
 APP = AppStore()
+E = lambda s: html.escape(str(s), quote=False)  # text content; attributes use html.escape
 
 
 def chip(text: str, kind: str = "") -> str:
-    return f'<span class="chip {kind}">{text}</span>'
+    return f'<span class="chip {kind}">{E(str(text))}</span>'
 
 
-def eyebrow(text: str) -> None:
-    st.markdown(f'<div class="eyebrow">{text}</div>', unsafe_allow_html=True)
+def sec(text: str) -> None:
+    st.markdown(f'<div class="sec">{E(text)}</div>', unsafe_allow_html=True)
+
+
+def muted(text: str) -> None:
+    st.markdown(f'<span class="muted">{E(text)}</span>', unsafe_allow_html=True)
 
 
 def money(x: float) -> str:
     return f"${x:.2f}" if x >= 0.01 or x == 0 else f"${x:.4f}"
+
+
+def table(head: list[str], rows: list[list[str]], caption: str = "", stack: bool = True) -> str:
+    """A wrapped HTML table (cells are already-escaped HTML). On phones a ``stack`` table shows one item per block."""
+    th = "".join(f"<th>{E(h)}</th>" for h in head)
+    body = "".join("<tr>" + "".join(f'<td data-l="{html.escape(h)}">{c}</td>' for h, c in zip(head, r)) + "</tr>" for r in rows)
+    cap = f"<caption>{E(caption)}</caption>" if caption else ""
+    return f'<table class="tbl{" stack" if stack else ""}">{cap}<thead><tr>{th}</tr></thead><tbody>{body}</tbody></table>'
 
 
 # =========================================================================================================
@@ -133,6 +180,8 @@ PROFILES = W.profiles()
 if ss.profile_id not in {p["profile_id"] for p in PROFILES}:
     ss.profile_id = PROFILES[0]["profile_id"]
 PROFILE = next(p for p in PROFILES if p["profile_id"] == ss.profile_id)
+PROBLEMS = runtime_problems(APP)
+UNAVAILABLE = "Unavailable right now: paid runs are switched off or not configured."
 
 
 def reset_selection() -> None:
@@ -160,22 +209,32 @@ def go_jobs(sub: str, **state) -> None:
     ss.page = "Jobs"
 
 
-# --- header -----------------------------------------------------------------------------------------------
+# --- compact header: name, profile selector, account menu --------------------------------------------------
 
-h1, h2, h3 = st.columns([2, 3, 2], vertical_alignment="center")
+_hdr = st.container(key="hdr")
+h1, h2, h3 = _hdr.columns([1.3, 3, 1.4], vertical_alignment="center")
 h1.markdown("### AI Apply")
 names = [p["name"] for p in PROFILES]
 with h2:
-    # The selected profile's name appears once, in this selector.
     st.selectbox("Profile", names, index=names.index(PROFILE["name"]), key="profile_pick", on_change=on_profile_pick,
+                 label_visibility="collapsed",
                  help=None if PROFILE["kind"] == "uploaded" else "A synthetic demonstration profile (fictional person).")
 with h3:
     with st.popover(f"{ACCOUNT.display_name}", icon=":material/account_circle:", width="stretch"):
-        st.markdown(f"Signed in as **{ACCOUNT.display_name}** ({ACCOUNT.username})")
+        st.markdown(f"Signed in as **{E(ACCOUNT.display_name)}** ({E(ACCOUNT.username)})")
+        prev_s = W.preview_search()
+        st.markdown(f"**Balances**  \nYour account: {money(prev_s['account'])} left  \nWhole application: "
+                    f"{money(prev_s['application'])} left")
+        st.caption(f"A search may use up to {money(DISCOVERY_SHARE_USD)}; a search plus one prepared application is "
+                   f"limited to {money(JOURNEY_CAP_USD)}. Browsing, opening, downloading, and deleting never call a "
+                   "model and cost nothing.")
+        if ACCOUNT.is_admin and PROBLEMS:
+            st.markdown("**Configuration (administrator)**")
+            for prob in PROBLEMS:
+                st.markdown(f"- {E(prob)}")
         st.button("Sign out", key="signout", on_click=sign_out)
-PROBLEMS = runtime_problems(APP)
 if test_double_active():
-    st.markdown(chip("TEST DOUBLE", "note") + " This server uses offline verification doubles (fixture boards and "
+    st.markdown(chip("TEST DOUBLE", "warn") + " This server uses offline verification doubles (fixture boards and "
                 "scripted model outputs). Results are not real jobs or model decisions.", unsafe_allow_html=True)
 
 
@@ -203,20 +262,51 @@ def evidence_words(refs: list[str], titles: dict[str, str]) -> str:
             out.append("your saved answer")
         else:
             out.append(titles.get(eid, eid))
-    return "; ".join(dict.fromkeys(out)) or "—"
+    return "; ".join(dict.fromkeys(out))
 
 
-def requirement_rows(reqs: list[dict], titles: dict[str, str], original: dict[str, dict] | None = None) -> list[dict]:
-    rows = []
+STATUS_CHIP = {"met": "ok", "candidate_confirmed": "info", "accepted_by_preference": "info"}
+SHORT_STATUS = {"met": "Met", "not_established": "Not established", "contradicted": "Contradicted",
+                "candidate_confirmed": "Confirmed by your answer", "accepted_by_preference": "Accepted by your preference"}
+
+
+def requirements_html(reqs: list[dict], titles: dict[str, str], posting_text: str | None,
+                      original: dict[str, dict] | None = None) -> tuple[str, list[str]]:
+    """Requirements grouped as the posting lists them (required, preferred, job duties) with status and evidence.
+    Returns the HTML and the assessment-review notes (recorded type disagrees with the posting's own wording)."""
+    sections = sy.posting_sections(posting_text or "")
+    groups: dict[str, list[list[str]]] = {"required": [], "preferred": [], "duty": []}
+    notes: list[str] = []
     for q in reqs:
-        row = {"Requirement": q["requirement"], "Type": "Required" if q.get("required") else "Preferred",
-               "Status": sy.requirement_status(q.get("status")), "Supporting evidence": evidence_words(q.get("evidence_refs"), titles)}
+        src = sy.requirement_source(q["requirement"], sections) if sections else {"kind": None}
+        note = sy.requirement_review(q, src) if sections else None
+        if note:
+            notes.append(f"“{q['requirement']}”: {note}")
+        group = "duty" if src.get("kind") == "duty" else ("required" if q.get("required") else "preferred")
+        status = q.get("status")
+        ev = evidence_words(q.get("evidence_refs"), titles)
+        if status in ("met", "candidate_confirmed", "accepted_by_preference"):
+            ev_html = E(ev) if ev else '<span class="muted">none cited</span>'
+        else:
+            ev_html = "No evidence record establishes it." + (f' <span class="muted">Looked at: {E(ev)}</span>' if ev else "")
+        req_html = E(q["requirement"])
+        if group == "duty" and q.get("required"):
+            req_html += ' <span class="muted">(assessed as a required qualification)</span>'
+        if note:
+            req_html += " " + chip("Check type", "warn")
+        changed = ""
         if original is not None:
             o = original.get(q["requirement"])
-            row["Changed later"] = ("Yes: " + (q.get("corrected") or "corrected")[:140]) if q.get("corrected") or \
-                (o is not None and (o.get("status") != q.get("status") or bool(o.get("required")) != bool(q.get("required")))) else ""
-        rows.append(row)
-    return rows
+            if q.get("corrected") or (o is not None and (o.get("status") != q.get("status")
+                                                         or bool(o.get("required")) != bool(q.get("required")))):
+                changed = " " + chip("Updated later", "info")
+        groups[group].append([req_html, chip(SHORT_STATUS.get(status, sy.requirement_status(status)),
+                                             STATUS_CHIP.get(status, "bad")) + changed, ev_html])
+    caps = {"required": "Required qualifications", "preferred": "Preferred qualifications",
+            "duty": "Job duties (listed under the posting's duties heading)"}
+    out = "".join(table(["Requirement", "Status", "Evidence"], rows, caption=f"{caps[g]} ({len(rows)})")
+                  for g, rows in groups.items() if rows)
+    return out, notes
 
 
 def show_profile(cand) -> None:
@@ -234,7 +324,7 @@ def show_profile(cand) -> None:
     with st.expander("Contact (printed on your documents only; never sent to the model)"):
         for k, v in prof.contact.items():
             st.write(f"{k}: {v}")
-    with st.expander("Technical details"):
+    with tech():
         st.markdown(f"Profile version `{prof.version}` · evidence IDs: " + ", ".join(f"`{r.evidence_id}`" for r in prof.records))
 
 
@@ -242,7 +332,6 @@ def run_with_progress(label: str, fn):
     with st.status(label, expanded=True) as status:
         box = st.empty()
         shown: list[str] = []
-
         names: dict[str, str] = {}
 
         def on_event(e):
@@ -266,17 +355,35 @@ def tech(label: str = "Technical details"):
     return st.expander(label, icon=":material/code:")
 
 
+def package_docs(pkg_dir: Path) -> tuple[dict, list[tuple[str, str, Path, dict]]]:
+    manifest = json.loads((pkg_dir / "manifest.json").read_text(encoding="utf-8"))
+    docs = []
+    for doc, label in (("resume", "Résumé"), ("cover_letter", "Cover letter")):
+        d = manifest["documents"][doc]
+        docs.append((doc, label, W.document(ss.profile_id, pkg_dir / d["pdf"]), d))
+    return manifest, docs
+
+
+def download_buttons(row, pkg_dir: Path, key: str) -> None:
+    """The two document downloads of a released package (reading files only; no model call)."""
+    manifest, docs = package_docs(pkg_dir)
+    safe = "".join(ch if ch.isalnum() else "_" for ch in f"{PROFILE['name']}_{manifest['posting']['employer']}")[:60]
+    for doc, label, path, d in docs:
+        row.download_button(f"Download {label.lower()} ({sy.plural(d['measured_pages'], 'page')})", path.read_bytes(),
+                            file_name=f"{doc}_{safe}.pdf", mime="application/pdf", key=f"dl-{doc}-{key}",
+                            on_click="ignore", icon=":material/download:")
+
+
 # =========================================================================================================
 # Jobs
 # =========================================================================================================
 
-def profile_section() -> None:
-    eyebrow("Your profile")
+def profile_actions() -> None:
     cand = W.candidate(ss.profile_id)
-    row = st.container(horizontal=True)
+    row = st.container(horizontal=True, vertical_alignment="center")
     row.button("Hide profile" if ss.show_profile else "View profile", key="btn-view", icon=":material/person:",
                on_click=lambda: ss.update(show_profile=not ss.show_profile, show_upload=False))
-    row.button("Upload profile", key="btn-upload", icon=":material/upload:",
+    row.button("Hide upload" if ss.show_upload else "Upload profile", key="btn-upload", icon=":material/upload:",
                on_click=lambda: ss.update(show_upload=not ss.show_upload, show_profile=False))
     if PROFILE["kind"] != "uploaded":
         row.markdown('<span class="muted">Synthetic demonstration profile</span>', unsafe_allow_html=True)
@@ -303,7 +410,7 @@ def upload_panel() -> None:
                     "Certifications, Skills. " + FORMAT_HELP)
         a, b = st.columns(2)
         a.download_button("Download the template", TEMPLATE, file_name="profile_template.md", key="tpl",
-                            on_click="ignore")
+                          on_click="ignore")
         with b.expander("Short example"):
             st.code(EXAMPLE, language="markdown")
         st.warning("When you search or prepare with an uploaded profile, its career evidence (not your contact "
@@ -362,46 +469,39 @@ def upload_panel() -> None:
                 st.rerun()
 
 
-def find_section(data: dict) -> dict | None:
-    eyebrow("Find jobs")
+def find_section(data: dict) -> None:
     ov = W.search_overview(ss.profile_id) if data["search"] else None
     prev = W.preview_search()
-    if not data["search"]:
-        st.markdown(f"No search yet for {PROFILE['name']}."
-                    + ("" if PROBLEMS else " A search reads the configured employers' job boards for U.S. roles and "
-                       "assesses the promising ones against this profile."))
-    elif not (data.get("counts") or {}):
-        st.markdown(f"Earlier search on {sy.day(data['search']['started_at'])} (details were not recorded then).")
-    else:
-        rem = ov.get("remaining_candidates")
-        st.markdown(f"Latest search: **{sy.day(data['search']['started_at'])}** · "
-                    f"{sy.plural(ov['assessed'], 'job')} assessed"
-                    + (f" · {rem} more candidate{'s' if rem != 1 else ''} not assessed yet" if rem else "")
-                    + ". The Scout page shows how it decided.")
-    row = st.container(horizontal=True, vertical_alignment="center")
-    disabled = bool(PROBLEMS) or prev["available"] <= 0
-    row.button("Find jobs", key="find-jobs", type="primary", icon=":material/search:", disabled=disabled,
-               on_click=lambda: ss.update(pending=("find",)))
-    if ov and ov["can_continue"]:
-        row.button("Continue this search", key="continue-search", icon=":material/playlist_add:",
-                   on_click=lambda: ss.update(pending=("continue",)))
-    row.markdown(f'<span class="muted">Search cost limit: {money(min(prev["available"], DISCOVERY_SHARE_USD))}</span>',
-                 unsafe_allow_html=True)
-    with st.expander("Spending details"):
-        st.markdown(f"- A search may use up to {money(DISCOVERY_SHARE_USD)}; a search plus one prepared application "
-                    f"is limited to {money(JOURNEY_CAP_USD)}.\n- Your account has {money(prev['account'])} left.\n"
-                    f"- The whole application has {money(prev['application'])} left.\n- Browsing, opening, downloading, "
-                    "and deleting never call a model and cost nothing.")
+    with st.container(border=True):
+        st.markdown("**Find jobs**")
+        if not data["search"]:
+            muted(f"No search yet for {PROFILE['name']}."
+                  + ("" if PROBLEMS else " A search reads employers' job boards for U.S. roles and assesses the "
+                     "promising postings against this profile."))
+        elif not (data.get("counts") or {}):
+            muted(f"Earlier search on {sy.day(data['search']['started_at'])} (details were not recorded then).")
+        else:
+            rem = ov.get("remaining_candidates")
+            runs = len(ov["runs"])
+            muted(f"Latest search {sy.day(data['search']['started_at'])} · "
+                  f"{sy.plural(ov['assessed'], 'job posting')} assessed"
+                  + (f" across {runs} runs" if runs > 1 else "")
+                  + (f" · {rem} more listing{'s' if rem != 1 else ''} not reviewed yet" if rem else ""))
+        row = st.container(horizontal=True, vertical_alignment="center")
+        disabled = bool(PROBLEMS) or prev["available"] <= 0
+        row.button("Find jobs", key="find-jobs", type="primary", icon=":material/search:", disabled=disabled,
+                   on_click=lambda: ss.update(pending=("find",)))
         if ov and ov["can_continue"]:
-            st.markdown(f"- Continuing this search may use up to {money(ov['discovery_available_usd'])}.")
-    if PROBLEMS:
-        st.warning("Searching is not available right now. Your saved applications, documents, and history remain "
-                   "available.")
-        if ACCOUNT.is_admin:
-            with st.expander("Configuration details (administrator)"):
-                for prob in PROBLEMS:
-                    st.markdown(f"- {prob}")
-    return ov
+            row.button("Continue this search", key="continue-search", icon=":material/playlist_add:",
+                       on_click=lambda: ss.update(pending=("continue",)))
+        if PROBLEMS:
+            row.markdown(f'<span class="muted">{E(UNAVAILABLE)} Saved jobs, documents, and history stay available.'
+                         "</span>", unsafe_allow_html=True)
+        elif prev["available"] <= 0:
+            row.markdown('<span class="muted">No search balance left.</span>', unsafe_allow_html=True)
+        else:
+            row.markdown(f'<span class="muted">Cost limit: up to {money(min(prev["available"], DISCOVERY_SHARE_USD))} per '
+                         "search</span>", unsafe_allow_html=True)
 
 
 def job_lists(data: dict) -> dict:
@@ -429,18 +529,19 @@ def job_lists(data: dict) -> dict:
 
 
 def jobs_section(data: dict) -> None:
-    eyebrow("Your jobs")
     L = job_lists(data)
+    sec("Your jobs")
     if ss.msg:
         getattr(st, ss.msg[0])(ss.msg[1])
     counts = {"Matches": len(L["matches"]), "Needs your answer": len(L["waiting"]), "Prepared": len(L["prepared"]),
               "Dismissed": len(L["dismissed"])}
-    parts = [sy.plural(counts["Matches"], "available match", "available matches"),
-             f"{counts['Needs your answer']} waiting for your answer or another look",
-             sy.plural(counts["Prepared"], "prepared application")]
-    st.markdown(" · ".join(parts) + (f'<br><span class="muted">{sy.plural(len(L["others"]), "assessed job")} '
-                                     f'{"was" if len(L["others"]) == 1 else "were"} not a match (see the Scout page).</span>'
-                                     if L["others"] else ""), unsafe_allow_html=True)
+    parts = [sy.plural(counts["Matches"], "match", "matches") + " ready to prepare",
+             f"{counts['Needs your answer']} need{'s' if counts['Needs your answer'] == 1 else ''} your answer or another look",
+             sy.plural(counts["Prepared"], "application") + " ready for review"]
+    if L["others"]:
+        parts.append(f"{sy.plural(len(L['others']), 'assessed job')} {'was' if len(L['others']) == 1 else 'were'} "
+                     "not a match")
+    muted(" · ".join(parts))
     labels = [f"{k} ({counts[k]})" for k in JOB_TABS]
     key = f"jobs_tab_{'_'.join(str(counts[k]) for k in JOB_TABS)}"
     if key not in ss or ss.pop("jobs_force", False):  # programmatic switches go through session state, not `default`
@@ -451,6 +552,14 @@ def jobs_section(data: dict) -> None:
             with t:
                 {"Matches": matches_tab, "Needs your answer": waiting_tab, "Prepared": prepared_tab,
                  "Dismissed": dismissed_tab}[name](data, L)
+
+
+FIT = {"strong": ("Strong fit", "ok"), "moderate": ("Moderate fit", "info"), "partial": ("Partial fit", "warn")}
+
+
+def fit_chip(r: dict) -> str:
+    label, kind = FIT.get(r.get("fit_strength") or "", ("Fit not rated", ""))
+    return chip(label, kind)
 
 
 def matches_tab(data: dict, L: dict) -> None:
@@ -467,38 +576,41 @@ def matches_tab(data: dict, L: dict) -> None:
     ss.page_no = min(ss.page_no, pages - 1)
     start = ss.page_no * PAGE_SIZE
     page = recs[start:start + PAGE_SIZE]
-    st.caption(f"Showing {start + 1}–{start + len(page)} of {sy.plural(n, 'match', 'matches')}. Each was assessed by "
-               "the Scout against your evidence.")
+    selected = next((r for r in recs if r["posting_id"] == ss.sel), None)
+    if selected is None:
+        ss.sel = None
+        match_list(page, start, n, pages)
+        return
+    left, right = st.columns([2, 3], gap="medium")
+    with left:
+        with st.container(key="desk-matchlist"):  # on a phone the open job replaces the list
+            match_list(page, start, n, pages)
+    with right:
+        with st.container(key="jobdetail"):
+            match_detail(data, selected)
+
+
+def match_list(page: list[dict], start: int, n: int, pages: int) -> None:
+    st.caption(f"Showing {start + 1}–{start + len(page)} of {sy.plural(n, 'match', 'matches')}, ordered by fit.")
     for r in page:
-        match_card(data, r)
+        pid = r["posting_id"]
+        loc, _n = concise_location(r.get("location"))
+        opened = ss.sel == pid
+        with st.container(border=True):
+            st.markdown(f"**{E(r['title'])}**  \n{E(r['employer'])} · {E(loc)}  \n" + fit_chip(r)
+                        + (chip("U.S. eligibility unknown", "warn") if r.get("us_location_eligibility") == "unknown" else "")
+                        + (chip("Open", "pick") if opened else ""), unsafe_allow_html=True)
+            row = st.container(horizontal=True)
+            row.button("View job", key=f"pv-{pid}", type="secondary",
+                       on_click=lambda p=pid: ss.update(sel=p, msg=None), disabled=opened)
+            row.button("Dismiss", key=f"dis-{pid}", type="tertiary", on_click=dismiss, args=(r,))
     if pages > 1:
         nav = st.container(horizontal=True, horizontal_alignment="center", vertical_alignment="center")
         nav.button("Previous page", key="pg-prev", icon=":material/chevron_left:", disabled=ss.page_no == 0,
-                   on_click=lambda: ss.update(page_no=ss.page_no - 1))
+                   on_click=lambda: ss.update(page_no=ss.page_no - 1, sel=None))
         nav.markdown(f"Page {ss.page_no + 1} of {pages}")
         nav.button("Next page", key="pg-next", icon=":material/chevron_right:", icon_position="right",
-                   disabled=ss.page_no >= pages - 1, on_click=lambda: ss.update(page_no=ss.page_no + 1))
-
-
-def match_card(data: dict, r: dict) -> None:
-    pid = r["posting_id"]
-    loc, _n = concise_location(r.get("location"))
-    reason = r.get("fit_reason", "")
-    short = reason if len(reason) <= 150 else reason[:147].rsplit(" ", 1)[0] + "…"
-    opened = ss.sel == pid
-    with st.container(border=True):
-        st.markdown(f"**{r['title']}**  \n{r['employer']} · {loc}"
-                    + (" · " + chip("U.S. eligibility unknown", "note") if r.get("us_location_eligibility") == "unknown" else ""),
-                    unsafe_allow_html=True)
-        st.markdown(f'<span class="muted">{short}</span>', unsafe_allow_html=True)
-        row = st.container(horizontal=True)
-        if r.get("posting_url"):
-            row.link_button("Open posting", r["posting_url"], icon=":material/open_in_new:")
-        row.button("Hide details" if opened else "View details", key=f"pv-{pid}", type="primary" if not opened else "secondary",
-                   on_click=lambda p=pid: ss.update(sel=None if ss.sel == p else p, msg=None))
-        row.button("Dismiss", key=f"dis-{pid}", on_click=dismiss, args=(r,))
-        if opened:
-            match_detail(data, r)
+                   disabled=ss.page_no >= pages - 1, on_click=lambda: ss.update(page_no=ss.page_no + 1, sel=None))
 
 
 def dismiss(row: dict) -> None:
@@ -508,31 +620,56 @@ def dismiss(row: dict) -> None:
 
 
 def match_detail(data: dict, row: dict) -> None:
-    st.divider()
-    prev = W.preview_preparation(ss.profile_id, data["search"]["run_id"])
-    blocked = bool(PROBLEMS) or prev["available"] <= 0
-    st.button("Prepare résumé & cover letter", key="prepare", type="primary", icon=":material/description:",
-              disabled=blocked, on_click=lambda r=row: ss.update(pending=("prepare", r["search_dir"], r["posting_id"])))
-    st.caption(f"Uses up to {money(prev['available'])} of the remaining allowance. The Preparer writes both documents, "
-               "the Judge checks them, and nothing is ever submitted. Opening and reading cost nothing.")
-    st.markdown(f"**Why it fits** ({row.get('fit_strength') or 'strength not recorded'}): {row.get('fit_reason', '')}")
-    for fl in row.get("review_flags") or []:
-        st.warning(f"Check before preparing: **{fl['requirement']}**. {fl['note']}")
-    titles = record_titles(W.candidate(ss.profile_id).profile)
-    if row.get("effective_requirements"):
-        st.markdown("**Requirements and your evidence** (current assessment)")
-        st.dataframe(requirement_rows(row["effective_requirements"], titles), hide_index=True, width="stretch")
-    snap = W.posting(ss.profile_id, data["search"]["run_id"], row["posting_id"])
-    if snap:
-        src = snap.get("source") or {}
-        locs = [x.strip() for x in (snap.get("location") or "").replace("|", ";").split(";") if x.strip()]
-        st.markdown(f"**Location{'s' if len(locs) > 1 else ''}:** " + ("; ".join(locs) or "not stated")
-                    + f" · {ELIGIBILITY.get(snap.get('us_location_eligibility') or row.get('us_location_eligibility'), '')}")
-        with st.expander("Full job description"):
-            st.caption(f"As read by the Scout{' on ' + sy.when(src['retrieved_at']) if src.get('retrieved_at') else ''}.")
-            st.markdown(snap.get("text", ""))
+    with st.container(key="mob-back"):
+        st.button("Back to matches", key="back-matches", icon=":material/arrow_back:",
+                  on_click=lambda: ss.update(sel=None))
+    loc, _n = concise_location(row.get("location"))
+    with st.container(border=True):
+        st.markdown(f"#### {E(row['title'])}")
+        st.markdown(f"{E(row['employer'])} · {E(loc)}  \n" + fit_chip(row), unsafe_allow_html=True)
+        prev = W.preview_preparation(ss.profile_id, data["search"]["run_id"])
+        blocked = bool(PROBLEMS) or prev["available"] <= 0
+        act = st.container(horizontal=True, vertical_alignment="center")
+        act.button("Prepare résumé & cover letter", key="prepare", type="primary", icon=":material/description:",
+                   disabled=blocked,
+                   on_click=lambda r=row: ss.update(pending=("prepare", r["search_dir"], r["posting_id"])))
+        act.markdown('<span class="muted">' + (E(UNAVAILABLE) if PROBLEMS else "No balance left for preparing."
+                                              if blocked else f"May cost up to {money(prev['available'])}. Nothing is "
+                                              "ever submitted.") + "</span>", unsafe_allow_html=True)
+        st.markdown(f"**Why it fits:** {E(row.get('fit_reason', ''))}", unsafe_allow_html=True)
+        for fl in row.get("review_flags") or []:
+            st.warning(f"Check before preparing: **{fl['requirement']}**. {fl['note']}")
+        snap = W.posting(ss.profile_id, data["search"]["run_id"], row["posting_id"])
+        text = (snap or {}).get("text")
+        links = st.container(horizontal=True)
+        if row.get("posting_url"):
+            links.link_button("Open posting", row["posting_url"], icon=":material/open_in_new:")
+        src = (snap or {}).get("source") or {}
         if src.get("application_url") and src.get("application_url") != src.get("posting_url"):
-            st.link_button("Application page", src["application_url"], icon=":material/open_in_new:")
+            links.link_button("Application page", src["application_url"], icon=":material/open_in_new:")
+        titles = record_titles(W.candidate(ss.profile_id).profile)
+        reqs = row.get("effective_requirements") or []
+        if reqs:
+            body, notes = requirements_html(reqs, titles, text)
+            met = sum(1 for q in reqs if q.get("status") in ("met", "candidate_confirmed", "accepted_by_preference"))
+            if notes:
+                st.warning("Assessment review: " + " ".join(notes) + " Eligibility is not changed by this note.")
+            with st.expander(f"Requirements and your evidence ({met} of {len(reqs)} met)"):
+                st.markdown(body, unsafe_allow_html=True)
+                st.caption("Current assessment, including any later reviews. Grouped by where the saved posting lists "
+                           "each item, when its headings show that.")
+        if snap:
+            with st.expander("Full job description"):
+                locs = [x.strip() for x in (snap.get("location") or "").replace("|", ";").split(";") if x.strip()]
+                st.caption(f"As read by the Scout{' on ' + sy.when(src['retrieved_at']) if src.get('retrieved_at') else ''}"
+                           f" · {'; '.join(locs) or 'location not stated'} · "
+                           f"{ELIGIBILITY.get(snap.get('us_location_eligibility') or row.get('us_location_eligibility'), '')}")
+                st.markdown(text or "")
+
+
+def question_topic(m: dict | None) -> str:
+    req = (m or {}).get("requirement") or ""
+    return req if len(req) <= 70 else req[:67].rsplit(" ", 1)[0] + "…"
 
 
 def waiting_tab(data: dict, L: dict) -> None:
@@ -546,15 +683,21 @@ def waiting_tab(data: dict, L: dict) -> None:
         r = it["row"]
         pid = r["posting_id"]
         opened = ss.ans_sel == pid
-        status = "Question waiting" if it["kind"] == "question" else "Needs another look"
-        if it["kind"] == "question" and not r.get("paused"):
-            status = "Answered — ready to resume"
+        mem = [m for m in r.get("memory") or [] if m["status"] in ("pending", "answered", "skipped")]
+        cur = next((x for x in mem if x["status"] == "pending"), mem[0] if mem else None)
+        if it["kind"] == "question":
+            status, kind = ("Question waiting", "warn") if r.get("paused") else ("Answered: ready to resume", "ok")
+            topic = f"about {question_topic(cur)}" if cur else "question"
+        else:
+            status, kind, topic = "Needs another look", "warn", "the last preparation did not finish"
         with st.container(border=True):
-            st.markdown(f"**{r.get('title')}** · {r.get('employer')}  \n" + chip(status, "note" if "waiting" in status or
-                                                                                  "look" in status else "ok"),
-                        unsafe_allow_html=True)
-            st.button("Close" if opened else "Open", key=f"ans-open-{pid}", type="secondary" if opened else "primary",
-                      on_click=lambda p=pid: ss.update(ans_sel=None if ss.ans_sel == p else p))
+            a, b = st.columns([4, 1.4], vertical_alignment="center")
+            with a:
+                with st.container(key=f"row-ans-{pid}"):
+                    st.button(f"{r.get('title')}", key=f"ans-open-{pid}", type="tertiary",
+                              on_click=lambda p=pid: ss.update(ans_sel=None if ss.ans_sel == p else p))
+                muted(f"{r.get('employer')} · {topic}")
+            b.markdown(chip(status, kind), unsafe_allow_html=True)
             if opened and it["kind"] == "question":
                 question_panel(r)
             elif opened:
@@ -565,17 +708,18 @@ def _keep_draft(cid: str) -> None:
     ss.drafts[cid] = ss.get(f"ans-{cid}", "")
 
 
+ASKED_BY = {"scout": "Asked by the Scout", "preparer": "Asked by the Preparer"}
+
+
 def question_panel(r: dict) -> None:
     mem = [m for m in r["memory"] if m["status"] in ("pending", "answered", "skipped")]
     m = next((x for x in mem if x["status"] == "pending"), mem[0] if mem else None)
     if m is None:
         st.markdown("No open question is recorded for this job.")
         return
-    who = {"scout": "the Scout", "preparer": "the Preparer"}.get(m["asked_by"], "a review of the Scout's assessment")
-    st.markdown(f"**Question** (asked by {who}, {sy.day(m['asked_at'])})")
-    st.markdown(f'<div class="quote">{m["question"]}</div>', unsafe_allow_html=True)
-    st.markdown(f"**Why it matters:** it decides whether this requirement is met — “{m['requirement']}”. "
-                "Until then the job cannot be prepared.")
+    who = ASKED_BY.get(m["asked_by"], "Added when the assessment was reviewed (not asked by an agent)")
+    st.markdown(f'<div class="quote">{E(m["question"])}</div>', unsafe_allow_html=True)
+    muted(f"{who}, {sy.day(m['asked_at'])}. Until it is settled, this job cannot be prepared.")
     cid = m["clar_id"]
     if m["status"] == "pending":
         st.text_input("Your answer", key=f"ans-{cid}", value=ss.drafts.get(cid, ""), on_change=_keep_draft, args=(cid,))
@@ -594,9 +738,11 @@ def question_panel(r: dict) -> None:
         shown = f"“{m['answer']}”" if m["status"] == "answered" else "Skipped (not used as a fact)"
         st.markdown(f"**Your answer:** {shown} · applies to {'this job' if m['scope'] == 'job' else 'any job for this profile'}. "
                     "Edit it in History & Memory.")
-        st.button("Resume this job", key=f"resume-{r['posting_id']}", type="primary", disabled=bool(PROBLEMS),
-                  on_click=lambda p=r["posting_id"]: ss.update(pending=("resume", p)))
-        st.caption("Resuming is a paid step: the agent that asked reassesses this job with your answer.")
+        row = st.container(horizontal=True, vertical_alignment="center")
+        row.button("Resume this job", key=f"resume-{r['posting_id']}", type="primary", disabled=bool(PROBLEMS),
+                   on_click=lambda p=r["posting_id"]: ss.update(pending=("resume", p)))
+        row.markdown('<span class="muted">' + (E(UNAVAILABLE) if PROBLEMS else "A paid step: the agent that asked "
+                                              "reassesses this job with your answer.") + "</span>", unsafe_allow_html=True)
 
 
 def another_look_panel(r: dict, a: dict | None) -> None:
@@ -615,7 +761,7 @@ def another_look_panel(r: dict, a: dict | None) -> None:
                         f"{sy.ISSUES.get(x.get('issue_type'), 'a concern')}. {sy.humanize(x.get('explanation'))}")
         st.caption("If your profile is missing evidence, update it; otherwise you can try again.")
     elif status == "technical_failure":
-        st.markdown("**Stopped by a technical problem** — not a problem with your evidence. You can try again.")
+        st.markdown("**Stopped by a technical problem**, not a problem with your evidence. You can try again.")
     elif status == "held":
         st.markdown(f"**Held when saving:** {sy.humanize(o.get('held_reason'))}")
     elif ret:
@@ -625,7 +771,7 @@ def another_look_panel(r: dict, a: dict | None) -> None:
         st.markdown("**On hold:** a required qualification is not established yet: " + "; ".join(r["unresolved_mandatory"]))
     kept = o.get("drafts_kept") or []
     if kept:
-        st.caption("Unreleased drafts kept: " + ", ".join(sy.doc_version(k) for k in sorted(kept)) + " (in the Preparer page).")
+        st.caption("Unreleased drafts kept: " + ", ".join(sy.doc_version(k) for k in sorted(kept)) + " (on the Preparer page).")
     run_id = (a or {}).get("run_id") or (ret or {}).get("run_id")
     if run_id:
         st.button("See what happened", key=f"att-open-{run_id}", icon=":material/visibility:",
@@ -641,19 +787,27 @@ def prepared_tab(data: dict, L: dict) -> None:
     for p in items:
         pid = p["identity"]
         opened = ss.open_docs == pid
-        status = {"awaiting_review": "Ready for your review", "approved": "Approved by you",
-                  "applied_confirmed": "You recorded applying"}.get(p.get("state"), "Saved")
+        state = {"awaiting_review": ("Ready for your review", "ok"), "approved": ("Approved by you", "ok"),
+                 "applied_confirmed": ("You recorded applying", "info")}.get(p.get("state"), ("Saved", ""))
         with st.container(border=True):
-            st.markdown(f"**{p.get('title') or 'Application'}** · {p.get('employer') or ''}  \n"
-                        f'<span class="muted">Prepared {sy.when(p["queued_at"])}</span> ' + chip(status, "ok"),
+            st.markdown(f"**{E(p.get('title') or 'Application')}** · {E(p.get('employer') or '')}  \n"
+                        + (chip(*state) if p.get("state") != "awaiting_review" else "")
+                        + f'<span class="muted">Prepared {E(sy.when(p["queued_at"]))}</span>',
                         unsafe_allow_html=True)
+            if not p.get("package_usable"):
+                st.warning("The files of this application are missing; it cannot be opened.")
+                continue
+            st.markdown("Ready for your review. Nothing has been submitted.")
             row = st.container(horizontal=True)
-            row.button("Close" if opened else "Open application", key=f"open-{pid}", type="secondary" if opened else "primary",
-                       icon=":material/folder_open:", on_click=lambda x=pid: ss.update(open_docs=None if ss.open_docs == x else x))
-            row.button("Mark as applied", key=f"applied-{pid}", disabled=p.get("state") == "applied_confirmed",
-                       on_click=lambda x=pid: ss.update(confirm_applied=x))
-            row.button("Delete application", key=f"del-{pid}", icon=":material/delete:",
-                       on_click=lambda x=pid: ss.update(confirm_delete=x))
+            row.button("Close application" if opened else "Open application", key=f"open-{pid}",
+                       type="secondary" if opened else "primary", icon=":material/folder_open:",
+                       on_click=lambda x=pid: ss.update(open_docs=None if ss.open_docs == x else x))
+            download_buttons(row, Path(p["package_path"]), pid)
+            more = st.container(horizontal=True)
+            more.button("Mark as applied", key=f"applied-{pid}", type="tertiary",
+                        disabled=p.get("state") == "applied_confirmed", on_click=lambda x=pid: ss.update(confirm_applied=x))
+            more.button("Delete application", key=f"del-{pid}", type="tertiary", icon=":material/delete:",
+                        on_click=lambda x=pid: ss.update(confirm_delete=x))
             if ss.confirm_applied == pid:
                 with st.container(border=True):
                     st.markdown(f"Record that you applied to **{p.get('title')}** at **{p.get('employer')}** yourself, "
@@ -668,30 +822,20 @@ def prepared_tab(data: dict, L: dict) -> None:
                         st.rerun()
             if ss.confirm_delete == pid:
                 delete_confirmation(pid)
-            if opened and p.get("package_usable"):
+            if opened:
                 documents_panel(Path(p["package_path"]), p)
 
 
 def documents_panel(pkg_dir: Path, item: dict) -> None:
-    manifest = json.loads((pkg_dir / "manifest.json").read_text(encoding="utf-8"))
-    post = manifest["posting"]
+    manifest, docs = package_docs(pkg_dir)
     judge = manifest["independent_judge"]
     jstat = (judge.get("status") if isinstance(judge, dict) else str(judge)) or ""
-    st.success("Ready for your review. Nothing has been submitted.", icon=":material/task_alt:")
-    st.markdown(chip("Passed the Judge's review", "ok") if jstat.upper() == "CLEAR" else chip("Judge: " + jstat.title(), "note"),
+    st.markdown(chip("Passed the Judge's review", "ok") if jstat.upper() == "CLEAR" else chip("Judge: " + jstat.title(), "warn"),
                 unsafe_allow_html=True)
-    for doc, label in (("resume", "Résumé"), ("cover_letter", "Cover letter")):
-        d = manifest["documents"][doc]
-        path = W.document(ss.profile_id, pkg_dir / d["pdf"])
-        with st.container(border=True):
-            row = st.container(horizontal=True, vertical_alignment="center")
-            row.markdown(f"**{label}** · {sy.plural(d['measured_pages'], 'page')}")
-            safe = "".join(ch if ch.isalnum() else "_" for ch in f"{PROFILE['name']}_{post['employer']}")[:60]
-            row.download_button(f"Download {label.lower()} (PDF)", path.read_bytes(), file_name=f"{doc}_{safe}.pdf",
-                                mime="application/pdf", key=f"dl-{doc}-{item['identity']}", on_click="ignore",
-                                icon=":material/download:")
-            if st.toggle("Show text preview", key=f"pvdoc-{doc}-{item['identity']}"):
-                pdf_text_preview(path, f"pp-{doc}-{item['identity']}")
+    for doc, label, path, d in docs:
+        if st.toggle(f"Show the {label.lower()} text ({sy.plural(d['measured_pages'], 'page')})",
+                     key=f"pvdoc-{doc}-{item['identity']}"):
+            pdf_text_preview(path, f"pp-{doc}-{item['identity']}")
     st.button("See how it was made", key=f"how-{item['identity']}", icon=":material/timeline:",
               on_click=lambda: go("Preparer", view_run=manifest["workflow_run_id"]))
     with tech():
@@ -733,7 +877,7 @@ def dismissed_tab(data: dict, L: dict) -> None:
     for t in items:
         with st.container(border=True):
             row = st.container(horizontal=True, vertical_alignment="center")
-            row.markdown(f"**{t['title']}** · {t['employer']} <span class='muted'>dismissed {sy.day(t['dismissed_at'])}</span>",
+            row.markdown(f"**{E(t['title'])}** · {E(t['employer'])} <span class='muted'>dismissed {E(sy.day(t['dismissed_at']))}</span>",
                          unsafe_allow_html=True)
             row.button("Restore", key=f"restore-{t['posting_id']}",
                        on_click=lambda p=t["posting_id"]: W.restore(ss.profile_id, p))
@@ -757,7 +901,7 @@ def handle_pending() -> None:
                               lambda cb: W.continue_search(ss.profile_id, on_event=cb))
         if r:
             ss.msg = ("warning", sy.humanize(r["detail"])) if r.get("status") == "refused" else \
-                ("success", "Search continued with candidates not assessed before; earlier results are kept.")
+                ("success", "Search continued with postings not assessed before; earlier results are kept.")
     elif p[0] == "prepare":
         r = run_with_progress("Preparing your résumé and cover letter",
                               lambda cb: W.prepare(ss.profile_id, p[1], p[2], on_event=cb))
@@ -791,7 +935,7 @@ def report_preparation(r: dict | None) -> None:
         ss.jobs_sub = "Prepared"
     else:
         ss.jobs_sub = "Needs your answer"
-        ss.ans_sel = o.get("posting_id")
+        ss.ans_sel, ss.sel = o.get("posting_id"), None
         if st_ == "returned_to_scout":
             back = o.get("return") or {}
             ss.msg = ("warning", "Needs another look: the Preparer sent the job back without making an application. "
@@ -815,7 +959,7 @@ def report_preparation(r: dict | None) -> None:
 
 def page_jobs() -> None:
     handle_pending()
-    profile_section()
+    profile_actions()
     data = W.rows(ss.profile_id)
     find_section(data)
     jobs_section(data)
@@ -875,26 +1019,29 @@ def load_run(run: dict) -> dict:
 
 def mode_note(ctx: dict) -> None:
     if not ctx["live"]:
-        st.markdown(chip("TEST DOUBLE", "note") + " The choices in this run were written by a script for verification, "
+        st.markdown(chip("TEST DOUBLE", "warn") + " The choices in this run were written by a script for verification, "
                     "not made by a live model.", unsafe_allow_html=True)
 
 
-def run_header(title: str, subtitle: str, runs: list[dict], current: dict, page: str, kinds=None) -> None:
+def page_title(title: str, subtitle: str) -> None:
     st.markdown(f"### {title}")
-    st.markdown(f'<span class="muted">{subtitle}</span>', unsafe_allow_html=True)
-    with st.container(border=True):
-        a, b = st.columns([3, 2], vertical_alignment="center")
-        with a:
-            what = f"**{current['title']}** at **{current['employer']}**" if current.get("title") else "**Job search**"
-            st.markdown(f"{what}  \n{sy.RUN_KIND.get(current['kind'], current['kind'])} · {sy.when(current['started_at'])} · "
-                        f"{sy.run_outcome(current)}")
-        with b:
-            run_picker(runs, current, page, kinds=kinds)
+    muted(subtitle)
 
 
-# --- the decision view (Scout and Preparer) ---------------------------------------------------------------------
+def run_bar(runs: list[dict], current: dict, page: str, kinds=None) -> None:
+    """The selected job (or search) and the run selector, in one compact bar."""
+    a, b = st.columns([3, 2], vertical_alignment="center")
+    with a:
+        what = f"**{E(current['title'])}** · {E(current['employer'])}" if current.get("title") else "**Job search**"
+        st.markdown(f"{what}  \n" + f'<span class="muted">{E(sy.RUN_KIND.get(current["kind"], current["kind"]))} · '
+                    f"{E(sy.when(current['started_at']))}</span>", unsafe_allow_html=True)
+    with b:
+        run_picker(runs, current, page, kinds=kinds)
 
-ICON = {sy.CHOICE: ":material/psychology:", sy.INFO: ":material/move_to_inbox:", sy.RULE: ":material/shield:"}
+
+# --- the decision explorer (Scout and Preparer) ---------------------------------------------------------------
+
+BADGE = {sy.INFO: ("info", "Returned"), sy.RULE: ("rule", "Check")}
 
 
 def decision_explorer(ctx: dict, agent: str, ds: list, featured_seq: int | None, word: str) -> None:
@@ -907,60 +1054,70 @@ def decision_explorer(ctx: dict, agent: str, ds: list, featured_seq: int | None,
     if idx is None or idx >= len(ds):
         idx = next((i for i, d in enumerate(ds) if featured_seq is not None and
                     (d.seq == featured_seq or (d.result or {}).get("seq") == featured_seq)), 0)
-    st.markdown("#### What happened, step by step")
-    st.markdown(f"{chip('Model choice', 'pick')} the {word} chose an action (select one to inspect) · "
-                f"{chip('Information returned', 'info')} a tool or the Judge reported back · "
-                f"{chip('Software rule', 'note')} a check enforced by code", unsafe_allow_html=True)
-    left, right = st.columns([1, 1.25], gap="large")
+    st.markdown(f'<span class="badge choice">1</span> numbered rows are the {E(word)}\'s own choices (select one) · '
+                f'<span class="badge info">Returned</span> what a tool or the Judge reported · '
+                f'<span class="badge rule">Check</span> a software rule, not a model decision',
+                unsafe_allow_html=True)
+    left, right = st.columns([1, 1.15], gap="large")
     with left:
-        n = 0
-        for it in items:
-            if it["kind"] == sy.CHOICE:
-                n += 1
-                st.button(f"{n}. {it['text']}", key=f"tl-{fkey}-{it['seq']}", icon=ICON[sy.CHOICE], width="stretch",
-                          type="primary" if it["index"] == idx else "tertiary",
-                          on_click=lambda i=it["index"]: ss.focus.update({fkey: i}))
-            else:
-                prefix = "Information returned" if it["kind"] == sy.INFO else "Software rule"
-                st.markdown(f'<div class="row-info">{ICON[it["kind"]]} <b>{prefix}:</b> {it["text"]}</div>',
-                            unsafe_allow_html=True)
+        with st.container(key=f"tl-{agent}"):
+            n = 0
+            for it in items:
+                if it["kind"] == sy.CHOICE:
+                    n += 1
+                    label = f"{n} · {it['text']}"
+                    if it["index"] == idx:
+                        with st.container(key=f"tlsel-{agent}"):
+                            st.button(label, key=f"tl-{fkey}-{it['seq']}", width="stretch", type="secondary")
+                        with st.container(key=f"mob-detail-{agent}"):  # on a phone the details sit under the step
+                            decision_panel(ctx, ds, idx, fkey, "m")
+                    else:
+                        st.button(label, key=f"tl-{fkey}-{it['seq']}", width="stretch", type="tertiary",
+                                  on_click=lambda i=it["index"]: ss.focus.update({fkey: i}))
+                else:
+                    cls, tag = BADGE[it["kind"]]
+                    st.markdown(f'<div class="tl-row"><span class="badge {cls}">{tag}</span><span>{E(it["text"])}'
+                                "</span></div>", unsafe_allow_html=True)
     with right:
-        d = ds[idx]
-        v = sy.decision_view(d, ctx["events"])
-        with st.container(border=True):
-            st.markdown(f"**Decision {idx + 1} of {len(ds)}** · {v['chose']}")
-            nav = st.container(horizontal=True)
-            nav.button("Earlier decision", key=f"prev-{fkey}", icon=":material/chevron_left:", disabled=idx == 0,
-                       on_click=lambda: ss.focus.update({fkey: idx - 1}))
-            nav.button("Next decision", key=f"next-{fkey}", icon=":material/chevron_right:", icon_position="right",
-                       disabled=idx == len(ds) - 1, on_click=lambda: ss.focus.update({fkey: idx + 1}))
-            st.markdown("**What it learned**")
-            st.markdown(v["learned"])
-            st.markdown("**Options available**")
-            if v["options"]:
-                st.markdown(" ".join(chip(o, "pick" if o == sy.action(d.tool) else "") for o in v["options"]),
-                            unsafe_allow_html=True)
-                st.caption("The actions offered to the model on this turn, as recorded.")
-            else:
-                st.markdown(sy.NOT_RECORDED)
-            st.markdown("**What it chose**")
-            st.markdown(v["chose"] + (f"  \nRecorded reason: “{v['reason']}”" if v["reason"] else ""))
-            st.markdown("**What happened next**")
-            st.markdown("\n".join(f"- {x}" for x in v["next"]))
-            with tech():
-                st.markdown(f"Tool `{d.tool}` · chosen by {'the live model' if d.selected_by == 'LIVE' else 'a script'} · "
-                            f"events: saw #{(d.preceding or {}).get('seq', '–')} → chose #{d.seq} → result "
-                            f"#{(d.result or {}).get('seq', '–')} · decision point `{d.loop}`")
-                st.markdown("Offered tools: " + (", ".join(f"`{t}`" for t in d.offered) if d.offered else "not recorded")
-                            + f" ({d.offered_source})")
-                st.json({"arguments": d.arguments}, expanded=False)
-                if d.result:
-                    st.json({"result": d.result.get("raw")}, expanded=False)
-                for i, ref in enumerate(d.artifacts):
-                    path = ctx["resolve"](ref)
-                    if path:
-                        st.download_button(f"Download {Path(ref).name}", path.read_bytes(), file_name=path.name,
-                                           key=f"art-{fkey}-{d.id}-{i}", on_click="ignore")
+        with st.container(key=f"desk-detail-{agent}"):
+            decision_panel(ctx, ds, idx, fkey, "d")
+
+
+def decision_panel(ctx: dict, ds: list, idx: int, fkey: str, where: str) -> None:
+    d = ds[idx]
+    v = sy.decision_view(d, ctx["events"])
+    with st.container(border=True):
+        st.markdown(f"**Decision {idx + 1} of {len(ds)}** · {E(v['chose'])}", unsafe_allow_html=True)
+        nav = st.container(horizontal=True)
+        nav.button("Previous decision", key=f"prev-{fkey}-{where}", icon=":material/chevron_left:", disabled=idx == 0,
+                   on_click=lambda: ss.focus.update({fkey: idx - 1}))
+        nav.button("Next decision", key=f"next-{fkey}-{where}", icon=":material/chevron_right:", icon_position="right",
+                   disabled=idx == len(ds) - 1, on_click=lambda: ss.focus.update({fkey: idx + 1}))
+        st.markdown(f"**What it learned**  \n{E(v['learned'])}", unsafe_allow_html=True)
+        st.markdown("**Options available**")
+        if v["options"]:
+            st.markdown(" ".join(chip(o, "pick" if o == v["chosen_option"] else "") for o in v["options"]),
+                        unsafe_allow_html=True)
+            st.caption("The actions offered to the model on this turn, as recorded. Highlighted: the one it chose.")
+        else:
+            st.markdown(sy.NOT_RECORDED)
+        st.markdown(f"**What it chose**  \n{E(v['chose'])}"
+                    + (f"  \nRecorded reason: “{E(v['reason'])}”" if v["reason"] else ""), unsafe_allow_html=True)
+        st.markdown("**What happened next**  \n" + "  \n".join(E(x) for x in v["next"]), unsafe_allow_html=True)
+        with tech():
+            st.markdown(f"Tool `{d.tool}` · chosen by {'the live model' if d.selected_by == 'LIVE' else 'a script'} · "
+                        f"events: saw #{(d.preceding or {}).get('seq', '–')} → chose #{d.seq} → result "
+                        f"#{(d.result or {}).get('seq', '–')} · decision point `{d.loop}`")
+            st.markdown("Offered tools: " + (", ".join(f"`{t}`" for t in d.offered) if d.offered else "not recorded")
+                        + f" ({d.offered_source})")
+            st.json({"arguments": d.arguments}, expanded=False)
+            if d.result:
+                st.json({"result": d.result.get("raw")}, expanded=False)
+            for i, ref in enumerate(d.artifacts):
+                path = ctx["resolve"](ref)
+                if path:
+                    st.download_button(f"Download {Path(ref).name}", path.read_bytes(), file_name=path.name,
+                                       key=f"art-{fkey}-{d.id}-{i}-{where}", on_click="ignore")
 
 
 # =========================================================================================================
@@ -975,8 +1132,8 @@ def scout_source(run: dict) -> tuple[dict | None, str | None, str]:
     row = next((r for r in rows if r["posting_id"] == run.get("posting_id")), None)
     src_id = (row or {}).get("row_run_id") or run.get("search_run_id")
     src, _d = W.run(src_id) if src_id else (None, None)
-    note = (f"You selected a preparation run. This page shows how the Scout assessed **{run.get('title')}** in the "
-            f"search of {sy.day((src or {}).get('started_at'))}; the Preparer's own steps are on the Preparer page.")
+    note = (f"You selected a preparation run. This page shows how the Scout assessed this job in the search of "
+            f"{sy.day((src or {}).get('started_at'))}; the Preparer's own steps are on the Preparer page.")
     return src, run.get("posting_id"), note
 
 
@@ -995,17 +1152,17 @@ def availability_for(posting_id: str) -> dict | None:
 
 
 def page_scout() -> None:
+    page_title("Scout", "Finds U.S. jobs on employers' boards and decides, job by job, whether to recommend, skip, or "
+               "ask you a question. One of the two tool-selecting agents.")
     runs = profile_runs()
     current = selected_run(runs)
     if current is None:
-        st.markdown("### Scout")
         st.info(f"No run yet for {PROFILE['name']}. Find jobs on the Jobs page; the Scout's decisions then appear here.")
         return
-    run_header("Scout", "Finds U.S. jobs on employers' boards and decides, job by job, whether to recommend, skip, or "
-               "ask you a question.", runs, current, "scout")
+    run_bar(runs, current, "scout")
     src, focus_pid, note = scout_source(current)
     if note:
-        st.markdown(note)
+        muted(note)
     if src is None:
         st.info("The search behind this run is not available.")
         return
@@ -1016,95 +1173,107 @@ def page_scout() -> None:
     results = json.loads((ctx["dir"] / "results.json").read_text(encoding="utf-8")) if (ctx["dir"] / "results.json").exists() else {}
     outcome = results.get("outcome") or ctx["trace"].get("outcome") or {}
     sm = sy.search_summary(outcome, W.search_target(), ev)
-    eyebrow("This search")
-    m = st.columns(4)
-    m[0].metric("Jobs assessed", sm["assessed"])
-    m[1].metric("Recommended", sm["matches"])
-    m[2].metric("Questions", sm["questions"])
-    m[3].metric("Skipped", sm["skipped"])
-    st.markdown(f"**Why it stopped:** {sm['stop']}")
-    st.caption((f"{sm['fetched']} listings were fetched from the job boards (no model involved); the Scout read "
+    root = src.get("search_run_id") or src["run_id"]
+    all_rows = {r["posting_id"]: r for r in W.rows(ss.profile_id, root)["rows"]}
+    sec("Outcome of this run")
+    total = len(all_rows)
+    scope = (f"{sy.plural(sm['assessed'], 'job posting')} assessed in this run"
+             + (f", of {total} in this search so far" if total > sm["assessed"] else "")
+             + f" ({sy.RUN_KIND.get(src['kind'], src['kind']).lower()}, {sy.when(src['started_at'])}).")
+    st.markdown(E(scope) + "  \n" + chip(f"{sm['matches']} recommended", "ok") + chip(f"{sm['questions']} questions", "warn")
+                + chip(f"{sm['skipped']} skipped"), unsafe_allow_html=True)
+    st.markdown(f"**Why it stopped:** {E(sm['stop'])}", unsafe_allow_html=True)
+    issue = sy.run_issue(src["run_id"])
+    if issue:
+        st.warning(issue["text"])
+    st.caption((f"{sm['fetched']} listings were fetched from the job boards without any model call; the Scout read "
                 f"{sm['read']} in full." if sm["fetched"] is not None else "")
-               + (f" {sm['remaining']} promising candidates were not assessed." if sm["remaining"] else "")
-               + " Numbers for this run only; current statuses are on the Jobs page.")
+               + (f" {sm['remaining']} promising listings were not reviewed." if sm["remaining"] else "")
+               + " Counts are for this run; current statuses are on the Jobs page.")
     if outcome.get("coverage"):
         with st.expander("Coverage by employer"):
-            st.dataframe([{"Employer": r["employer"], "Board": "ok" if r["board_ok"] else "failed",
-                           "Fetched": r["fetched"], "Outside U.S.": r["outside_us_excluded"],
-                           "Offered to the Scout": r["offered_in_batches"] + r["listed_by_search"],
-                           "Read": r["read_in_full"], "Assessed": r["assessed"], "Recommended": r["recommended"]}
-                          for r in outcome["coverage"]], hide_index=True, width="stretch")
+            st.markdown(table(["Employer", "Board", "Fetched", "Outside U.S.", "Offered", "Read", "Assessed", "Recommended"],
+                              [[E(r["employer"]), "read" if r["board_ok"] else "failed", str(r["fetched"]),
+                                str(r["outside_us_excluded"]), str(r["offered_in_batches"] + r["listed_by_search"]),
+                                str(r["read_in_full"]), str(r["assessed"]), str(r["recommended"])]
+                               for r in outcome["coverage"]]), unsafe_allow_html=True)
 
     assessed = results.get("results") or []
     featured = None
     if assessed:
-        eyebrow("Selected job")
-        all_rows = {r["posting_id"]: r for r in W.rows(ss.profile_id, src.get("search_run_id") or src["run_id"])["rows"]}
+        sec("A job from this run")
         pids = [r["posting_id"] for r in assessed]
         key = f"scoutjob-{src['run_id']}"
         default = focus_pid if focus_pid in pids else ss.get(key) if ss.get(key) in pids else \
             next((r["posting_id"] for r in assessed if r.get("disposition") == "recommended"), pids[0])
         lab = {r["posting_id"]: f"{r.get('title')} · {r.get('employer')} — "
                                 f"{sy.DISPOSITION.get(r.get('disposition'), r.get('disposition'))}" for r in assessed}
-        pid = st.selectbox("Job assessed in this search", pids, index=pids.index(default), format_func=lambda x: lab[x],
+        pid = st.selectbox("Job assessed in this run", pids, index=pids.index(default), format_func=lambda x: lab[x],
                            key=key + (f"-{focus_pid}" if focus_pid else ""))
-        featured = scout_job(ctx, next(r for r in assessed if r["posting_id"] == pid), all_rows.get(pid), sm)
+        featured = scout_job(ctx, next(r for r in assessed if r["posting_id"] == pid), all_rows.get(pid))
+    sec("Explore the decisions")
     decision_explorer(ctx, "scout", ds, featured, "Scout")
 
 
-def scout_job(ctx: dict, res_row: dict, cur: dict | None, sm: dict) -> int | None:
+def scout_job(ctx: dict, res_row: dict, cur: dict | None) -> int | None:
     ev = ctx["events"]
     pid = res_row["posting_id"]
     job = sy.job_decision(ev, pid)
     titles = record_titles(W.candidate(ss.profile_id, ctx["run"].get("profile_version")).profile)
-    brief = None
+    brief = snap = None
     if res_row.get("brief_file") and (ctx["dir"] / res_row["brief_file"]).exists():
-        brief = json.loads((ctx["dir"] / res_row["brief_file"]).read_text(encoding="utf-8")).get("brief")
+        saved = json.loads((ctx["dir"] / res_row["brief_file"]).read_text(encoding="utf-8"))
+        brief, snap = saved.get("brief"), saved.get("posting_snapshot")
+    if snap is None:
+        root = ctx["run"].get("search_run_id") or ctx["run"]["run_id"]
+        snap = W.posting(ss.profile_id, root, pid)
+    text = (snap or {}).get("text")
     original = (brief or {}).get("requirements") or (job or {}).get("record", {}).get("requirements") or []
     with st.container(border=True):
-        st.markdown(f"#### {res_row.get('title')} · {res_row.get('employer')}")
+        st.markdown(f"#### {E(res_row.get('title') or '')} · {E(res_row.get('employer') or '')}")
+        disp = (cur or {}).get("current_disposition") or res_row.get("disposition")
         row = st.container(horizontal=True, vertical_alignment="center")
+        row.markdown("Current status: " + chip(sy.DISPOSITION.get(disp, disp), "ok" if disp == "recommended" else "warn")
+                     + (chip("Application prepared", "ok") if (cur or {}).get("prepared") else ""),
+                     unsafe_allow_html=True)
         if res_row.get("posting_url"):
             row.link_button("Open posting", res_row["posting_url"], icon=":material/open_in_new:")
-        disp = (cur or {}).get("current_disposition") or res_row.get("disposition")
-        row.markdown("Current status: " + chip(sy.DISPOSITION.get(disp, disp), "ok" if disp == "recommended" else "note")
-                     + (" " + chip("Application prepared", "ok") if (cur or {}).get("prepared") else ""),
-                     unsafe_allow_html=True)
         chk = availability_for(pid)
-        if chk:
-            st.markdown(f"{ICON[sy.RULE]} {sy.availability_text(chk)} " + '<span class="muted">This is a software check at '
-                        "the moment an application is saved, not a model decision.</span>", unsafe_allow_html=True)
-        else:
-            st.markdown(f"{ICON[sy.RULE]} Posting availability check: not run yet. "
-                        '<span class="muted">It runs when an application is saved.</span>', unsafe_allow_html=True)
-        st.markdown("**Original Scout assessment**" + (f" ({sy.day(ctx['run'].get('started_at'))})"))
+        muted(("Software check: " + sy.availability_text(chk)[0].lower() + sy.availability_text(chk)[1:]
+               + " It runs when an application is saved; it is not a model decision.") if chk else
+              "Posting availability: not checked yet (a software check runs when an application is saved).")
+        current = (cur or {}).get("effective_requirements") or []
+        corrections = (cur or {}).get("corrections") or []
+        if current:
+            orig = {q["requirement"]: q for q in original}
+            body, notes = requirements_html(current, titles, text, orig if corrections else None)
+            st.markdown("**Current qualification status**" + (f" (after {sy.plural(len(corrections), 'later review')})"
+                                                            if corrections else ""))
+            if notes:
+                st.warning("Assessment review: " + " ".join(notes))
+            st.markdown(body, unsafe_allow_html=True)
+            if (cur or {}).get("unresolved_mandatory"):
+                st.markdown("Still unresolved: " + "; ".join(E(x) for x in cur["unresolved_mandatory"]))
+        st.markdown("**Original Scout assessment**" + f" ({sy.day(ctx['run'].get('started_at'))})")
         if job:
-            st.markdown(f"The Scout {job['verb']} this job"
-                        + (" after reading the full posting." if job["read"] else ".")
-                        + (f"  \nRecorded reason: “{sy.humanize(job['reason'])}”" if job["reason"] else ""))
+            st.markdown(f"The Scout {job['verb']} this job" + (" after reading the full posting." if job["read"] else ".")
+                        + (f"  \nRecorded reason: “{E(sy.humanize(job['reason']))}”" if job["reason"] else ""),
+                        unsafe_allow_html=True)
+            basis = sy.scout_basis(job, original)
+            if basis:
+                muted(basis)
         else:
             st.markdown("The Scout's decision for this job is not recorded in this run.")
-        corrections = (cur or {}).get("corrections") or []
         if res_row.get("material_gap"):
-            st.markdown(f"Gap noted then: {res_row['material_gap']}"
-                        + ("  \n" + chip("Later reviewed — see the current assessment", "note") if corrections else ""),
-                        unsafe_allow_html=True)
+            muted(f"Gap noted then: {res_row['material_gap']}")
         if original:
             with st.expander(f"Original requirement notes ({len(original)})"):
-                st.dataframe(requirement_rows(original, titles), hide_index=True, width="stretch")
-        current = (cur or {}).get("effective_requirements") or []
-        if current:
-            st.markdown("**Current assessment**" + (f" (after {sy.plural(len(corrections), 'later review')})" if corrections else ""))
-            orig = {q["requirement"]: q for q in original}
-            st.dataframe(requirement_rows(current, titles, orig if corrections else None), hide_index=True, width="stretch")
-            if (cur or {}).get("unresolved_mandatory"):
-                st.markdown("Still unresolved: " + "; ".join(cur["unresolved_mandatory"]))
+                body, _n = requirements_html(original, titles, text)
+                st.markdown(body, unsafe_allow_html=True)
         if corrections:
             with st.expander(f"Later reviews of this assessment ({len(corrections)})"):
                 for c in corrections:
                     st.markdown(f"- {sy.day(c['created_at'])} · {sy.humanize(c['note'])}")
-        st.markdown("**Why an agent helps here**")
-        st.markdown(sy.why_scout(ev, sm, job, original))
     return job["event"]["seq"] if job else None
 
 
@@ -1119,99 +1288,158 @@ def prep_run_for(runs: list[dict], current: dict) -> dict | None:
     return next((r for r in runs if r["kind"] == "preparation" and r.get("search_run_id") == root), None)
 
 
+def outcome_statement(prep: dict, story: dict) -> tuple[str, str]:
+    st_ = prep.get("status")
+    ret = story.get("returned")
+    if st_ == "queued":
+        return "Ready for your review", "Both documents passed the Judge's review and were saved as an application. " \
+                                        "Nothing has been submitted."
+    if st_ == "returned_to_scout":
+        why = sy.humanize((ret or {}).get("return", {}).get("reason")) if ret else sy.humanize(prep.get("detail"))
+        return "Needs another look", f"The Preparer sent the job back without saving an application: {why}"
+    if st_ == "needs_attention":
+        return "Needs another look", "No application was saved: after the last allowed review some claims were still " \
+                                     "unsupported, or the review could not be validated."
+    if st_ == "held":
+        return "Held when saving", f"No application was saved: {sy.humanize(prep.get('detail'))}"
+    if st_ == "technical_failure":
+        return "Stopped by a technical problem", "No application was saved. This is not a problem with your evidence."
+    return sy.run_outcome(prep), f"No application was saved. {sy.humanize(prep.get('detail') or '')}".strip()
+
+
+def revision_block(v: dict, titles: dict[str, str], key: str, review_summary: str | None = None) -> None:
+    """One Judge finding and the Preparer's change to it: the shared display on the Preparer and Judge pages."""
+    f = v["finding"]
+    rc = v.get("recheck")
+    where = (v.get("original") or {}).get("where")
+    st.markdown(chip("Changes needed", "bad") + chip(sy.ISSUES.get(f.get("issue_type"), "Concern"))
+                + f'<span class="muted">{E(sy.doc_version(f.get("version")))} → {E(sy.doc_version(v["revised_version"]))}'
+                + (f" · {E(where)}" if where else "") + "</span>", unsafe_allow_html=True)
+    if v.get("original") and v.get("revised"):
+        a, rem, add, z = sy.word_diff(v["original"]["text"], v["revised"]["text"])
+        st.markdown(f'<div class="quote diff">{E(a)} <del>{E(rem)}</del> <ins>{E(add)}</ins> {E(z)}</div>',
+                    unsafe_allow_html=True)
+    elif v.get("removed"):
+        st.markdown(f'<div class="quote diff"><del>{E(v["original"]["text"])}</del></div>', unsafe_allow_html=True)
+        muted("The Preparer removed the sentence in the revision.")
+    else:
+        muted("The exact sentences could not be matched in the saved drafts.")
+    st.markdown(f"**The Judge's concern:** {E(sy.humanize(f.get('explanation')))}", unsafe_allow_html=True)
+    st.markdown("**Recheck:** " + (chip(sy.REVIEW.get(rc.get("status")), "ok" if rc.get("status") == "clear" else "warn")
+                                   + E(sy.pair(rc["reviewed"]["resume_version"], rc["reviewed"]["cover_letter_version"]))
+                                   if rc else "no later review is recorded."), unsafe_allow_html=True)
+    with st.expander("Evidence and full review"):
+        ev_line = (f"Cited record: {evidence_words([f['evidence_ref']], titles)} — “{f.get('source_quote')}”"
+                   if f.get("evidence_ref") else "No record was cited: the Judge found none that establishes this phrase.")
+        st.markdown(ev_line)
+        if v.get("original"):
+            st.markdown(f"The original sentence cited: {evidence_words(v['original']['refs'], titles) or 'no record'}.")
+        if v.get("original") and v.get("revised"):
+            st.markdown(f"**Original sentence:** {v['original']['text']}  \n**Revised sentence:** {v['revised']['text']}")
+        if review_summary:
+            st.markdown(f"**The Judge's summary of that review:** {sy.humanize(review_summary)}")
+
+
 def page_preparer() -> None:
+    page_title("Preparer", "Writes the résumé and cover letter from your evidence, checks their length, asks the Judge "
+               "for a review, and decides how to respond. One of the two tool-selecting agents.")
     runs = profile_runs()
     current = selected_run(runs)
-    st_title = "Writes the résumé and cover letter from your evidence, checks their length, asks the Judge for a " \
-               "review, and decides how to respond."
     prep = prep_run_for(runs, current) if current else None
     if prep is None:
-        st.markdown("### Preparer")
-        st.markdown(f'<span class="muted">{st_title}</span>', unsafe_allow_html=True)
         st.info("No application has been prepared from this search yet. Open a match on the Jobs page and choose "
                 "“Prepare résumé & cover letter”.")
         return
-    run_header("Preparer", st_title, runs, prep, "preparer", kinds=("preparation",))
+    run_bar(runs, prep, "preparer", kinds=("preparation",))
     ctx = load_run(prep)
     mode_note(ctx)
     ev = ctx["events"]
     drafts = sy.draft_contents(ev, ctx["load_json"])
     story = sy.preparer_story(ev, prep.get("status"), drafts)
-    eyebrow("Outcome")
-    st.markdown(f"**{story['headline']}**")
-    if story["milestones"]:
-        st.markdown('<div class="steps">' + '<span class="arrow">→</span>'.join(
-            chip(m, "ok" if m in ("Passed review", "Saved application") else "warn" if "feedback" in m or "not" in m
-                 else "info") for m in story["milestones"]) + "</div>", unsafe_allow_html=True)
     titles = record_titles(W.candidate(ss.profile_id, prep.get("profile_version")).profile)
-    for v in [x for x in story["revisions"] if x["revised_version"]]:
-        revision_card(v, titles)
-    if story["loops"]:
-        eyebrow("Feedback loops in this run")
-        for lp in story["loops"]:
-            st.markdown(f"- **{lp['name']}** — {lp['text']}")
-        st.caption("Only loops that actually happened in this run are listed.")
-    eyebrow("Why an agent helps here")
-    st.markdown(sy.why_preparer(story))
+
+    sec("Application result")
+    label, statement = outcome_statement(prep, story)
+    with st.container(border=True):
+        st.markdown(chip(label, "ok" if prep.get("status") == "queued" else "warn") + " " + E(statement),
+                    unsafe_allow_html=True)
+        pkg = next((p for p in W.prepared(ss.profile_id) if p.get("run_id") == prep["run_id"] and p.get("package_usable")), None)
+        if pkg:
+            row = st.container(horizontal=True)
+            row.button("Open application", key="prep-open-app", type="primary", icon=":material/folder_open:",
+                       on_click=lambda x=pkg["identity"]: go_jobs("Prepared", open_docs=x))
+            download_buttons(row, Path(pkg["package_path"]), f"prep-{prep['run_id']}")
+        elif story["renders"]:
+            muted("The unreleased drafts are kept for inspection under Draft versions below; they are not an application.")
+
+    sec("Feedback and revision")
+    real = [v for v in story["revisions"] if v["revised_version"] and not v["unchanged"]]
+    reviews = story["reviews"]
+    if real:
+        st.markdown(E(sy.repair_explanation(story, ctx["live"])), unsafe_allow_html=True)
+        for i, v in enumerate(real):
+            with st.container(border=True):
+                revision_block(v, titles, f"prep-{i}", v["review"].get("summary"))
+    elif reviews:
+        for rv in reviews:
+            rvd = rv.get("reviewed") or {}
+            st.markdown(f"- The Judge reviewed {E(sy.pair(rvd.get('resume_version'), rvd.get('cover_letter_version')))}: "
+                        f"**{E(sy.REVIEW.get(rv.get('status'), rv.get('status')))}**"
+                        + (" — it established nothing about the documents." if rv.get("status") == "invalid" else ""),
+                        unsafe_allow_html=True)
+        if all(rv.get("status") == "clear" for rv in reviews):
+            muted("No revision was needed in this run.")
+        else:
+            muted("No revision was saved after this feedback in this run.")
+    else:
+        muted("No Judge review happened in this run.")
+    fixes = [lp for lp in story["loops"] if lp["name"].startswith("Software check")]
+    for lp in fixes:
+        muted("Also in this run: a software check refused a step. " + lp["text"])
+    checks = [e for e in ev if e.get("kind") == "availability_check"]
+    if checks:
+        st.markdown("**Final checks**  \n" + "  \n".join(E(sy.availability_text(e)) for e in checks)
+                    + '  \n<span class="muted">A software check before saving, not a model decision.</span>',
+                    unsafe_allow_html=True)
+
+    sec("Explore the decisions")
     ds = [d for d in ctx["decisions"] if d.agent == "preparer"]
-    featured = next((d.seq for d in ds if d.preceding and (d.preceding.get("raw") or {}).get("tool") == "request_review"
-                     and ((d.preceding.get("raw") or {}).get("result") or {}).get("status") in ("blocked", "invalid")), None)
+
+    def after_feedback(d) -> bool:
+        raw = (d.preceding or {}).get("raw") or {}
+        if raw.get("kind") == "review":
+            return raw.get("status") in ("blocked", "invalid")
+        return raw.get("tool") == "request_review" and (raw.get("result") or {}).get("status") in ("blocked", "invalid")
+    featured = next((d.seq for d in ds if after_feedback(d)), None)
     if featured is None:
         featured = next((d.seq for d in ds if d.result and not d.result.get("ok", True)), ds[0].seq if ds else None)
     decision_explorer(ctx, "preparer", ds, featured, "Preparer")
     drafts_section(ctx, story, prep)
 
 
-def revision_card(v: dict, titles: dict[str, str]) -> None:
-    f = v["finding"]
-    with st.container(border=True):
-        st.markdown(f"#### Revision after Judge feedback · {sy.doc_version(f.get('version'))} → {sy.doc_version(v['revised_version'])}")
-        st.markdown(f"**The Judge's concern** ({sy.ISSUES.get(f.get('issue_type'), 'a concern')}): “{f.get('excerpt')}”  \n"
-                    f"{sy.humanize(f.get('explanation'))}")
-        ev_line = (f"Cited record: {evidence_words([f['evidence_ref']], titles)} — “{f.get('source_quote')}”"
-                   if f.get("evidence_ref") else "No record was cited: the Judge found none that establishes this phrase.")
-        if v.get("original"):
-            ev_line += f"  \nThe original sentence cited: {evidence_words(v['original']['refs'], titles)}."
-        st.markdown("**Relevant evidence**  \n" + ev_line)
-        if v.get("original") and v.get("revised"):
-            a, rem, add, z = sy.word_diff(v["original"]["text"], v["revised"]["text"])
-            st.markdown(f"**Original sentence** ({v['original']['where']})")
-            st.markdown(f'<div class="quote">{a} <span class="del">{rem}</span> {z}</div>', unsafe_allow_html=True)
-            st.markdown("**Revised sentence** (chosen by the Preparer)")
-            st.markdown(f'<div class="quote">{a} <span class="ins">{add}</span> {z}</div>', unsafe_allow_html=True)
-        elif v.get("removed"):
-            st.markdown("The Preparer removed the sentence in the revision.")
-        else:
-            st.markdown("The exact sentences could not be matched in the saved drafts.")
-        rc = v.get("recheck")
-        st.markdown("**Next review:** " + (f"{sy.REVIEW.get(rc.get('status'))} for "
-                                           f"{sy.pair(rc['reviewed']['resume_version'], rc['reviewed']['cover_letter_version'])}."
-                                           if rc else "no later review is recorded."))
-
-
 def drafts_section(ctx: dict, story: dict, prep: dict) -> None:
     renders = story["renders"]
     if not renders:
         return
-    eyebrow("Draft versions and page counts")
-    if prep.get("status") != "queued":
-        st.caption("These drafts were not released: no passed review covers them. They are kept for inspection only; "
-                   "they are not an application package.")
-    final = set()
-    for e in ev_queue(ctx["events"]):
-        final |= {x["version"] for x in (((e.get("result") or {}).get("package") or {}).get("documents") or {}).values()}
-    for e in renders:
-        r = e["result"]
-        row = st.container(horizontal=True, vertical_alignment="center")
-        row.markdown(f"**{sy.doc_version(r['version'])}** · {sy.plural(r['measured_pages'], 'page')} · "
-                     + ("within the limit" if r["within_limit"] else "over the limit")
-                     + (" · " + chip("in your application", "ok") if r["version"] in final else ""), unsafe_allow_html=True)
-        path = next((ctx["resolve"](a) for a in e.get("artifacts") or [] if str(a).endswith(".pdf")), None)
-        if path is not None:
-            row.download_button(f"Draft {sy.doc_version(r['version'])} (PDF)", path.read_bytes(),
-                                file_name=f"DRAFT-{r['version']}.pdf", mime="application/pdf",
-                                key=f"draft-{ctx['run']['run_id']}-{e['seq']}", on_click="ignore", type="tertiary",
-                                icon=":material/download:")
+    with st.expander(f"Draft versions and page counts ({sy.plural(len(renders), 'draft')})"):
+        if prep.get("status") != "queued":
+            st.caption("These drafts were not released: no passed review covers them. They are kept for inspection "
+                       "only; they are not an application package.")
+        final = set()
+        for e in ev_queue(ctx["events"]):
+            final |= {x["version"] for x in (((e.get("result") or {}).get("package") or {}).get("documents") or {}).values()}
+        for e in renders:
+            r = e["result"]
+            row = st.container(horizontal=True, vertical_alignment="center")
+            row.markdown(f"**{sy.doc_version(r['version'])}** · {sy.plural(r['measured_pages'], 'page')} · "
+                         + ("within the limit" if r["within_limit"] else "over the limit")
+                         + (" " + chip("in your application", "ok") if r["version"] in final else ""), unsafe_allow_html=True)
+            path = next((ctx["resolve"](a) for a in e.get("artifacts") or [] if str(a).endswith(".pdf")), None)
+            if path is not None:
+                row.download_button(f"Draft {sy.doc_version(r['version'])} (PDF)", path.read_bytes(),
+                                    file_name=f"DRAFT-{r['version']}.pdf", mime="application/pdf",
+                                    key=f"draft-{ctx['run']['run_id']}-{e['seq']}", on_click="ignore", type="tertiary",
+                                    icon=":material/download:")
 
 
 def ev_queue(events: list[dict]) -> list[dict]:
@@ -1219,49 +1447,49 @@ def ev_queue(events: list[dict]) -> list[dict]:
 
 
 def page_judge() -> None:
+    page_title("Judge", "An independent reviewer that checks document claims against the candidate's evidence. It does "
+               "not choose tools or edit documents.")
     runs = profile_runs()
     current = selected_run(runs)
-    sub = "Checks document claims against the candidate's evidence."
     prep = prep_run_for(runs, current) if current else None
     if prep is None:
-        st.markdown("### Judge")
-        st.markdown(f'<span class="muted">{sub}</span>', unsafe_allow_html=True)
         st.info("The Judge reviews documents during preparation. No application has been prepared from this search yet.")
         return
-    run_header("Judge", sub, runs, prep, "judge", kinds=("preparation",))
-    st.caption("An independent reviewer: a separate model call with fresh input (the posting, the evidence records, and "
-               "the exact documents). It does not choose tools or edit documents; software validates its output, and "
-               "only a passed review lets the Preparer save the application.")
+    run_bar(runs, prep, "judge", kinds=("preparation",))
+    st.caption("A separate model call with fresh input (the posting, the evidence records, and the exact documents). "
+               "Software validates its output, and only a passed review lets the Preparer save the application.")
     ctx = load_run(prep)
     mode_note(ctx)
     ev = ctx["events"]
     drafts = sy.draft_contents(ev, ctx["load_json"])
     revs = sy.revisions(ev, drafts)
     rounds = sy.judge_rounds(ev, revs)
+    sec("Review rounds")
     if not rounds:
         st.info("The Judge did not review anything in this run.")
     titles = record_titles(W.candidate(ss.profile_id, prep.get("profile_version")).profile)
     for rd in rounds:
         e = rd["event"]
-        kind = "ok" if rd["status"] == "clear" else "warn" if rd["status"] == "blocked" else "note"
+        kind = "ok" if rd["status"] == "clear" else "bad" if rd["status"] == "blocked" else "warn"
         with st.container(border=True):
-            st.markdown(f"#### {rd['title']}")
-            st.markdown(chip(rd["pair"], "info") + (" " + chip("Correction request", "note") if rd["correction_of"] else ""),
-                        unsafe_allow_html=True)
-            st.markdown(rd["summary"])
+            st.markdown(f"#### Review {rd['n']}")
+            st.markdown(chip(sy.REVIEW.get(rd["status"], rd["status"]), kind) + chip(rd["pair"], "info")
+                        + (chip("Correction request", "warn") if rd["correction_of"] else ""), unsafe_allow_html=True)
+            st.markdown(E(rd["summary"]), unsafe_allow_html=True)
             if rd["status"] == "invalid":
-                st.markdown("What broke the rules:\n" + "\n".join(f"- {x}" for x in rd["errors"]))
+                st.markdown("What broke the review rules:\n" + "\n".join(f"- {x}" for x in rd["errors"]))
                 if rd["unaccepted"]:
                     with st.expander("Unaccepted reviewer output (not findings)"):
                         for f in rd["unaccepted"]:
                             st.markdown(f"- {sy.ISSUES.get(f.get('issue_type'), 'note')}: {sy.humanize(f.get('explanation'))}")
-            for it in rd["items"]:
-                finding_chain(it, ev, rounds, titles)
+            for i, it in enumerate(rd["items"]):
+                finding_chain(it, titles, f"j{rd['n']}-{i}")
             if rd["status"] == "clear" and not rd["items"]:
-                st.markdown("No claim needed changing.")
+                muted("No claim needed changing.")
             if rd["response"] is not None and rd["status"] != "clear":
-                st.markdown(f"**The Preparer's next choice:** {sy.action(rd['response'].get('tool'))}"
-                            + (f" — “{sy.humanize(rd['response'].get('why'))}”" if rd['response'].get('why') else ""))
+                st.markdown(f"**The Preparer's next choice:** {E(sy.action(rd['response'].get('tool')))}"
+                            + (f" — “{E(sy.humanize(rd['response'].get('why')))}”" if rd['response'].get('why') else ""),
+                            unsafe_allow_html=True)
             with tech():
                 rv = e.get("reviewed") or {}
                 cv = e.get("code_validation") or {}
@@ -1274,36 +1502,33 @@ def page_judge() -> None:
                 if e.get("correction_of"):
                     st.markdown(f"Correction of `{e['correction_of']}`; input: "
                                 + json.dumps(e.get("correction_input") or {}, ensure_ascii=False))
-    eyebrow("Known limitations")
+    sec("Known limitations")
     st.markdown("A passed review does not guarantee that every claim is correct. Documented misses:")
     for m in sy.KNOWN_JUDGE_MISSES:
         here = " " + chip("this run", "warn") if m["run"] in prep["run_id"] else ""
-        st.markdown(f"- **{m['incident']}**{here}: {m['text']}", unsafe_allow_html=True)
+        st.markdown(f"- **{m['incident']}**{here}: {E(m['text'])}", unsafe_allow_html=True)
     st.caption("Agreement with independent human labels is not measured yet (see Evaluation).")
 
 
-def finding_chain(it: dict, events: list[dict], rounds: list[dict], titles: dict[str, str]) -> None:
+def finding_chain(it: dict, titles: dict[str, str], key: str) -> None:
+    """Claim → Evidence → Feedback → Preparer response → Recheck, stacked (no narrow columns)."""
     f, v = it["finding"], it.get("revision")
     sev = "Must change" if f.get("severity") == "blocking" else "Suggestion"
     with st.container(border=True):
-        st.markdown(chip(sev, "warn" if sev == "Must change" else "info") + " "
-                    + chip(sy.ISSUES.get(f.get("issue_type"), "Concern"), ""), unsafe_allow_html=True)
-        cols = st.columns(5)
-        cols[0].markdown(f"**Claim**  \n“{f.get('excerpt') or '(whole document)'}”  \n"
-                         f'<span class="muted">{sy.doc_version(f.get("version"))}</span>', unsafe_allow_html=True)
-        cols[1].markdown("**Evidence**  \n" + (f"{evidence_words([f['evidence_ref']], titles)}: “{f.get('source_quote')}”"
-                                               if f.get("evidence_ref") else "No record cited; none establishes it."))
-        cols[2].markdown(f"**Feedback**  \n{sy.humanize(f.get('explanation'))}")
-        if v and v.get("revised_version"):
-            resp = f"Wrote {sy.doc_version(v['revised_version'])}" + (
-                f": “{sy._short(v['revised']['text'], 110)}”" if v.get("revised") else "")
-        elif f.get("severity") == "blocking":
-            resp = "No revision of this claim is recorded."
-        else:
-            resp = "Not required (a suggestion)."
-        cols[3].markdown(f"**Preparer's response**  \n{resp}")
-        rc = (v or {}).get("recheck")
-        cols[4].markdown("**Recheck**  \n" + (sy.REVIEW.get(rc.get("status")) if rc else "No recheck recorded."))
+        if v and v.get("revised_version") and not v.get("unchanged"):
+            revision_block(v, titles, key)
+            return
+        st.markdown(chip(sev, "bad" if sev == "Must change" else "info") + chip(sy.ISSUES.get(f.get("issue_type"), "Concern")),
+                    unsafe_allow_html=True)
+        st.markdown(f"**Claim:** “{E(f.get('excerpt') or '(whole document)')}” "
+                    f'<span class="muted">{E(sy.doc_version(f.get("version")))}</span>', unsafe_allow_html=True)
+        st.markdown("**Evidence:** " + (E(f"{evidence_words([f['evidence_ref']], titles)}: “{f.get('source_quote')}”")
+                                        if f.get("evidence_ref") else "No record cited; no evidence record establishes it."),
+                    unsafe_allow_html=True)
+        st.markdown(f"**Feedback:** {E(sy.humanize(f.get('explanation')))}", unsafe_allow_html=True)
+        resp = ("No revision of this claim is recorded." if f.get("severity") == "blocking"
+                else "Not required (a suggestion).")
+        st.markdown(f"**Preparer response:** {resp}")
 
 
 # =========================================================================================================
@@ -1316,7 +1541,7 @@ STATUS_FILTER = {"Any outcome": None, "Ready for your review": "queued", "Needs 
 
 
 def page_history() -> None:
-    st.markdown("### History & Memory")
+    page_title("History & Memory", "Every saved run, and the questions the agents asked with your answers.")
     labels = ["History", "Memory"]
     key = "hist_tab"
     if key not in ss or ss.pop("hist_force", False):
@@ -1343,15 +1568,16 @@ def history_tab() -> None:
     for r in runs:
         with st.container(border=True):
             a, b = st.columns([3, 2], vertical_alignment="center")
-            what = f"**{r['title']}** at {r['employer']}" if r.get("title") else "**Job search**"
-            a.markdown(f"{what}  \n{sy.RUN_KIND.get(r['kind'], r['kind'])} · {sy.when(r['started_at'])}"
-                       + (f" · {names.get(r['profile_id'], 'another profile')}" if scope != "This profile" else "")
-                       + "  \n" + chip(sy.run_outcome(r), "ok" if r["status"] in ("queued", "search_finished") else "note"),
+            what = f"**{E(r['title'])}** · {E(r['employer'])}" if r.get("title") else "**Job search**"
+            a.markdown(f"{what}  \n" + f'<span class="muted">{E(sy.RUN_KIND.get(r["kind"], r["kind"]))} · '
+                       f"{E(sy.when(r['started_at']))}"
+                       + (f" · {E(names.get(r['profile_id'], 'another profile'))}" if scope != "This profile" else "")
+                       + "</span>  \n" + chip(sy.run_outcome(r), "ok" if r["status"] in ("queued", "search_finished") else "warn"),
                        unsafe_allow_html=True)
             with b:
                 btns = st.container(horizontal=True)
                 btns.button("Open run", key=f"h-open-{r['run_id']}", disabled=r["status"] == "deleted" or not r.get("dir"),
-                            on_click=open_run, args=(r,), help=f"Run {r['run_id']}")
+                            on_click=open_run, args=(r,))
                 if r["run_id"] in prepared:
                     btns.button("Open application", key=f"h-app-{r['run_id']}", type="primary",
                                 on_click=lambda x=prepared[r["run_id"]]["identity"]: go_jobs("Prepared", open_docs=x))
@@ -1366,7 +1592,7 @@ def open_run(r: dict) -> None:
     ss.page = "Preparer" if r["kind"] == "preparation" else "Scout"
 
 
-MEM_STATUS = {"pending": "Waiting for your answer", "answered": "Answered", "skipped": "Skipped — not used as a fact",
+MEM_STATUS = {"pending": "Waiting for your answer", "answered": "Answered", "skipped": "Skipped: not used as a fact",
               "superseded": "No longer needed", "resolved_by_preference": "Settled by your search preference",
               "deleted": "Deleted"}
 
@@ -1384,8 +1610,12 @@ def memory_tab() -> None:
     if pending:
         st.markdown(f"#### Waiting for your answer ({len(pending)})")
         for m in pending:
-            memory_card(m, editable=False)
-        st.caption("Answer these on the Jobs page under Needs your answer.")
+            row = st.container(horizontal=True, vertical_alignment="center")
+            row.markdown(f"**{E(m.get('posting_title') or 'A job')}** · {E(m.get('posting_employer') or '')} "
+                         f'<span class="muted">about {E(question_topic(m))}</span>', unsafe_allow_html=True)
+            row.button("Answer on Jobs", key=f"m-go-{m['clar_id']}", icon=":material/arrow_forward:", type="tertiary",
+                       icon_position="right",
+                       on_click=lambda p=m.get("posting_id"): go_jobs("Needs your answer", ans_sel=p))
     if answered:
         st.markdown(f"#### Saved answers ({len(answered)})")
         for m in answered:
@@ -1403,17 +1633,17 @@ def memory_tab() -> None:
 
 def memory_card(m: dict, editable: bool) -> None:
     cid = m["clar_id"]
-    who = {"scout": "the Scout", "preparer": "the Preparer"}.get(m["asked_by"], "a review of the Scout's assessment")
+    who = ASKED_BY.get(m["asked_by"], "Added when the assessment was reviewed (not asked by an agent)")
     with st.container(border=True):
-        st.markdown(f"**{m.get('posting_title') or 'A job'}** · {m.get('posting_employer') or ''}  \n"
-                    f'<span class="muted">Asked by {who} · {sy.day(m["asked_at"])}</span>', unsafe_allow_html=True)
+        st.markdown(f"**{E(m.get('posting_title') or 'A job')}** · {E(m.get('posting_employer') or '')}  \n"
+                    f'<span class="muted">{E(who)} · {E(sy.day(m["asked_at"]))}</span>', unsafe_allow_html=True)
         st.markdown(f"“{m['question']}”  \nAbout: {m['requirement']}")
         scope = "this job" if m["scope"] == "job" else "any job for this profile"
         if m["status"] == "answered":
             st.markdown(f"**Your answer:** “{m['answer']}” · applies to {scope}")
         uses = m["uses"]
-        st.markdown(chip(MEM_STATUS.get(m["status"], m["status"]), "ok" if m["status"] == "answered" else "note") + " "
-                    + chip(f"Reused {sy.plural(len(uses), 'time')}" if uses else "Not reused yet", "info"),
+        st.markdown(chip(MEM_STATUS.get(m["status"], m["status"]), "ok" if m["status"] == "answered" else "warn")
+                    + (chip(f"Used in {sy.plural(len(uses), 'later decision')}", "info") if uses else ""),
                     unsafe_allow_html=True)
         if m["needs_confirmation"]:
             st.warning(sy.humanize(m["confirmation_note"]))
@@ -1451,6 +1681,8 @@ INCIDENTS = [("INC-004", "Induced", "A mutation experiment found that no test ca
                                     "drafts are kept."),
              ("INC-008", "Induced", "Two processes prepare the same posting: duplicate saving prevented; duplicate "
                                     "spending fixed with a preparation reservation."),
+             ("INC-009", "Discovered", "The first real search stopped after 4 assessments while results were cut off "
+                                       "at 25 per employer; paging and a shared candidate pool added."),
              ("INC-011", "Discovered", "First real preparation returned the job on stale gap notes; fixed."),
              ("INC-012", "Discovered", "A malformed Judge review was treated as a finding; review validity is now "
                                        "separate, with a bounded correction."),
@@ -1468,59 +1700,70 @@ LIVE_COSTS = [("M1a Scout smoke test", "5", "$0.009108", "fixture postings"),
               ("Preparation attempt 3", "14", "$0.055183", "ready for review: first real job end to end")]
 
 
-def _requests(path: Path) -> dict:
+def _before_fix(path: Path) -> dict:
     t = json.loads(path.read_text(encoding="utf-8"))
     tl = t.get("timeline", [])
-    return {"Preparer": sum(1 for e in tl if e.get("kind") == "tool_call" and e.get("actor") == "preparer model"),
-            "Judge": sum(1 for e in tl if e.get("kind") == "review"), "outcome": (t.get("outcome") or {}).get("status")}
+    prep = sum(1 for e in tl if e.get("kind") == "tool_call" and e.get("actor") == "preparer model")
+    judge = sum(1 for e in tl if e.get("kind") == "review")
+    q = [e for e in tl if e.get("kind") == "observation" and e.get("tool") == "queue_for_review"]
+    saved = any(e.get("ok") for e in q)
+    outcome = "Saved the application" if saved else \
+        "Ran a full preparation; saving was refused as a duplicate" if q else "No save attempted"
+    return {"Preparer": prep, "Judge": judge, "outcome": outcome}
+
+
+def _after_fix(path: Path) -> dict:
+    s = json.loads(path.read_text(encoding="utf-8"))
+    a = s["request_attempts"]
+    if s.get("status") == "queued":
+        outcome = "Saved the application"
+    elif a.get("preparer", 0) == 0 and a.get("judge", 0) == 0 and "preparation in progress" in json.dumps(s.get("handoff_observation")):
+        outcome = "Refused before any Preparer or Judge request: preparation in progress"
+    else:
+        outcome = sy.RUN_STATUS.get(s.get("status"), str(s.get("status")))
+    return {"Preparer": a.get("preparer", 0), "Judge": a.get("judge", 0), "outcome": outcome}
 
 
 def page_evaluation() -> None:
-    st.markdown("### Evaluation")
-    st.markdown('<span class="muted">Project-level results. This page does not depend on the selected profile or run.'
-                "</span>", unsafe_allow_html=True)
-    eyebrow("Formal evaluation")
-    st.dataframe([
-        {"Requirement": "5–10 cases with expected answers written before running", "Status": "Pending"},
-        {"Requirement": "Metric and pass threshold", "Status": "Pending"},
-        {"Requirement": "Baseline shown next to our system", "Status": "Not measured yet"},
-        {"Requirement": "Misses explained", "Status": "Pending"},
-        {"Requirement": "5 independently hand-labelled Judge cases with an agreement result", "Status": "Not measured yet"},
-        {"Requirement": "Deliberately break a behaviour and show the evaluation score drop", "Status": "Pending"},
-        {"Requirement": "At least four documented induced incidents", "Status": "Done (INC-004, INC-005, INC-007, INC-008)"},
-    ], hide_index=True, width="stretch")
+    page_title("Evaluation", "Project-level results. This page does not depend on the selected profile or run.")
+    sec("Formal evaluation")
+    st.markdown(table(["Requirement", "Status"], [[E(a), chip(b, "ok" if b.startswith("Done") else "warn")] for a, b in [
+        ("5–10 cases with expected answers written before running", "Pending"),
+        ("Metric and pass threshold", "Pending"),
+        ("Baseline shown next to our system", "Not measured yet"),
+        ("Misses explained", "Pending"),
+        ("5 independently hand-labelled Judge cases with an agreement result", "Not measured yet"),
+        ("Deliberately break a behaviour and show the evaluation score drop", "Pending"),
+        ("At least four documented induced incidents", "Done: INC-004, INC-005, INC-007, INC-008")]]),
+        unsafe_allow_html=True)
     st.info("Passing unit tests shows that code paths behave as specified; it is not a measure of model accuracy. A test "
             "that catches a code mutation is different evidence from an evaluation score that drops.")
-    eyebrow("Development evidence")
+    sec("Development evidence")
     pkg = REPO_ROOT / "evidence/workspace/LIVE-dana-package-20261127/summary.json"
     if pkg.exists():
         s = json.loads(pkg.read_text(encoding="utf-8"))
         with st.container(border=True):
             st.markdown("**First real job, end to end** (Global Operations Associate at Flexport, synthetic profile)")
-            st.markdown('<div class="steps">' + '<span class="arrow">→</span>'.join(chip(x, "info") for x in (
+            st.markdown(" → ".join(chip(x, "info") for x in (
                 "Real job board", "Scout recommended", "Preparer drafted", "Judge: changes needed", "Preparer revised",
-                "Judge: passed", "Availability check: open", "Ready for review")) + "</div>", unsafe_allow_html=True)
+                "Judge: passed", "Final check: open", "Ready for review")), unsafe_allow_html=True)
             st.markdown(f"{s['outcome']['requests']} requests, ${s['outcome']['known_usd']} for the successful attempt; "
                         f"${s['spend']['journey_total_usd']} of the ${s['spend']['journey_cap_usd']:.2f} journey limit "
                         "including the search and two earlier attempts. One Judge miss was found by manual checking "
                         "(INC-013).")
-    st.markdown("**Measured live costs**")
-    st.dataframe([{"Run": a, "Requests": b, "Known cost": c, "Result": d} for a, b, c, d in LIVE_COSTS],
-                 hide_index=True, width="stretch")
-    eyebrow("Known misses and incidents")
-    st.dataframe([{"Incident": a, "Kind": b, "What happened": c} for a, b, c in INCIDENTS], hide_index=True, width="stretch")
-    eyebrow("Deliberate failure tests")
-    before = {p: _requests(REPO_ROOT / f"evidence/m3/concurrent-queue/{p}/trace.json") for p in ("proc-a", "proc-b")}
-    after = {p: json.loads((REPO_ROOT / f"evidence/m3/concurrent-reserved/{p}.summary.json").read_text(encoding="utf-8"))
-             for p in ("proc-a", "proc-b")}
-    st.markdown("**Two processes prepare the same posting (INC-008)**")
-    st.dataframe([*[{"Experiment": "Before the fix", "Process": p, "Preparer requests": v["Preparer"],
-                     "Judge requests": v["Judge"], "Outcome": sy.RUN_STATUS.get(v["outcome"], v["outcome"])}
-                    for p, v in before.items()],
-                  *[{"Experiment": "After the reservation fix", "Process": p,
-                     "Preparer requests": a["request_attempts"]["preparer"], "Judge requests": a["request_attempts"]["judge"],
-                     "Outcome": sy.RUN_STATUS.get(a["status"], str(a["status"]).replace("_", " "))} for p, a in after.items()]],
-                 hide_index=True, width="stretch")
+    st.markdown(table(["Run", "Requests", "Known cost", "Result"], [[E(a), b, c, E(d)] for a, b, c, d in LIVE_COSTS],
+                      caption="Measured live costs"), unsafe_allow_html=True)
+    sec("Known misses and incidents")
+    st.markdown(table(["Incident", "Kind", "What happened"], [[a, b, E(c)] for a, b, c in INCIDENTS]),
+                unsafe_allow_html=True)
+    sec("Deliberate failure tests")
+    before = {p: _before_fix(REPO_ROOT / f"evidence/m3/concurrent-queue/{p}/trace.json") for p in ("proc-a", "proc-b")}
+    after = {p: _after_fix(REPO_ROOT / f"evidence/m3/concurrent-reserved/{p}.summary.json") for p in ("proc-a", "proc-b")}
+    rows = [[when_, p.replace("proc-", "Process ").upper().replace("PROCESS ", "Process "), str(v["Preparer"]),
+             str(v["Judge"]), E(v["outcome"])]
+            for when_, group in (("Before the fix", before), ("After the reservation fix", after)) for p, v in group.items()]
+    st.markdown(table(["Experiment", "Process", "Preparer requests", "Judge requests", "Outcome"], rows,
+                      caption="Two processes prepare the same posting (INC-008, scripted model)"), unsafe_allow_html=True)
     exa = rp.availability_example()
     cap, chk = exa["capture"], exa["check"]
     st.markdown("**A posting that looks open but is closed (saved real observation)**")
@@ -1530,9 +1773,8 @@ def page_evaluation() -> None:
 
 
 def page_deployment() -> None:
-    st.markdown("### Deployment")
-    st.markdown('<span class="muted">How the application is built, and what is still pending.</span>', unsafe_allow_html=True)
-    eyebrow("Architecture")
+    page_title("Deployment", "How the application is built, and what is still pending.")
+    sec("Architecture")
     st.graphviz_chart("""digraph G {
         rankdir=LR; bgcolor="transparent"; node [shape=box, style="rounded,filled", fillcolor="#eef1f5", color="#9aa0a6",
         fontname="Helvetica", fontsize=11]; edge [color="#5f6368", fontname="Helvetica", fontsize=9];
@@ -1547,24 +1789,24 @@ def page_deployment() -> None:
     }""", width="stretch")
     c1, c2 = st.columns(2)
     with c1:
-        st.markdown("**Sign-in** — Accounts are assigned by the course operator; there is no public registration. "
+        st.markdown("**Sign-in.** Accounts are assigned by the course operator; there is no public registration. "
                     "Passwords are stored only as Argon2id hashes. Each sign-in creates a random session that the server "
                     "checks before every action; signing out ends it, and repeated failures are slowed down.")
-        st.markdown("**Account isolation** — Every account has its own profiles, searches, documents, and answers. Two "
+        st.markdown("**Account isolation.** Every account has its own profiles, searches, documents, and answers. Two "
                     "accounts using the same synthetic profile still see only their own work.")
-        st.markdown("**Storage** — Each account has its own database and folder on the server, outside the code "
+        st.markdown("**Storage.** Each account has its own database and folder on the server, outside the code "
                     "repository. Deleting an application removes its files but keeps the spending record.")
     with c2:
-        st.markdown("**API secrets** — The model key lives only in the server's environment. It is never shown in the "
+        st.markdown("**API secrets.** The model key lives only in the server's environment. It is never shown in the "
                     "app, written to files, or sent to the browser.")
         led = W.spending()
-        st.markdown(f"**Spending protection** — Before each model request, its worst-case cost is reserved against "
+        st.markdown(f"**Spending protection.** Before each model request, its worst-case cost is reserved against "
                     f"several limits at once: {money(JOURNEY_CAP_USD)} per search plus one application (the search "
                     f"itself up to {money(DISCOVERY_SHARE_USD)}), {money(ADDITIONAL_PREPARATION_CAP_USD)} for each further "
                     f"application from a search, your account's allowance ({money(led['account_allowance'])}), and the "
                     "whole application's allowance. A request that does not fit is never sent; uncertain costs stay "
                     "charged.")
-    eyebrow("Status")
+    sec("Status")
     a, b = st.columns(2)
     with a:
         st.markdown("**Implemented**")
@@ -1578,16 +1820,16 @@ def page_deployment() -> None:
                     "data before presenting\n- Switch paid access off after presenting\n- Sessions that survive a browser "
                     "refresh (not planned: no cookie by design)")
     if ACCOUNT.is_admin:
-        eyebrow("Administrator")
+        sec("Administrator")
         with st.container(border=True):
             on = APP.paid_enabled()
-            st.dataframe([{"Item": "Paid execution switch", "Status": "On" if on else "Off"},
-                          {"Item": "Model key on this server", "Status": "Present" if os.environ.get("OPENAI_API_KEY") else "Absent"},
-                          {"Item": "Verification doubles active", "Status": "Yes" if test_double_active() else "No"},
-                          {"Item": "Configured live job boards", "Status": ", ".join(live_employers())},
-                          {"Item": "Account spend", "Status": money(led["account"]["charged_usd"])},
-                          {"Item": "Application spend", "Status": money(led["application"]["charged_usd"])}],
-                         hide_index=True, width="stretch")
+            st.markdown(table(["Item", "Status"], [
+                ["Paid execution switch", chip("On", "warn") if on else chip("Off", "ok")],
+                ["Model key on this server", "Present" if os.environ.get("OPENAI_API_KEY") else "Absent"],
+                ["Verification doubles active", "Yes" if test_double_active() else "No"],
+                ["Configured live job boards", E(", ".join(live_employers()))],
+                ["Account spend", money(led["account"]["charged_usd"])],
+                ["Application spend", money(led["application"]["charged_usd"])]]), unsafe_allow_html=True)
             if st.button("Switch paid execution off" if on else "Switch paid execution on", key="paid-toggle"):
                 APP.set_setting("paid_enabled", not on)
                 st.rerun()

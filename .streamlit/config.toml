@@ -4,3 +4,7 @@ toolbarMode = "viewer"
 
 [browser]
 gatherUsageStats = false
+
+# A calm blue for the one primary action on a page (red read as "danger"; UI audit Part C).
+[theme]
+primaryColor = "#1f4f8f"

@@ -49,7 +49,7 @@ class TestRevisionFromTheLiveTrace(unittest.TestCase):
         self.assertEqual([lp["name"] for lp in s["loops"]],
                          ["Judge feedback → revision → new review", "Software check refused → model chose a fix"])
         self.assertNotIn("Page length", " ".join(lp["name"] for lp in s["loops"]))  # not exercised, not shown
-        self.assertIn("no predefined replacement rule", sy.why_preparer(s))
+        self.assertIn("The replacement wasn't predefined.", sy.repair_explanation(s, live=True))
 
     def test_a_run_without_feedback_does_not_claim_a_revision(self):
         t, ev, ds, drafts = m2()
@@ -67,7 +67,7 @@ class TestDecisionsAndTimeline(unittest.TestCase):
         for d in ds:
             call = next(e for e in ev if e.get("seq") == d.seq)
             v = sy.decision_view(d, ev)
-            self.assertEqual(v["options"], [sy.action(x) for x in sets[call["tool_set"]]["tool_names"]])
+            self.assertEqual(v["options"], [sy.option(x) for x in sets[call["tool_set"]]["tool_names"]])
 
     def test_timeline_has_only_the_agents_own_events_in_order(self):
         t, ev, ds, _ = m2()

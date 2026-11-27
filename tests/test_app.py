@@ -7,6 +7,7 @@ checks run on it."""
 
 from __future__ import annotations
 
+import html
 import json
 import os
 import re
@@ -22,6 +23,10 @@ from aiapply.evidence import REPO_ROOT
 from tests import live_fixture
 
 PW = "correct horse battery"
+
+
+def esc(s: str) -> str:
+    return html.escape(s, quote=False)
 PAGES = ["Jobs", "Scout", "Preparer", "Judge", "History & Memory", "Evaluation", "Deployment"]
 LEAKS = [re.compile(p) for p in (r"\bNone\b", r"\b(prep|search)-\d{8}T\d{6}Z-[0-9a-f]{6}\b", r"\b[0-9a-f]{16}\b",
                                  r"\bpv-[0-9a-f]{16}", r"returned_to_scout", r"\bqueued\b", r"\{'", r"deterministic",
@@ -133,69 +138,89 @@ class TestSignIn(AppBase):
         self.assertTrue(any("Sign-in failed" in e.value for e in bad.error))
         self.assertFalse(bad.tabs)
 
-    def test_header_navigation_tabs_and_sign_out(self):
+    def test_compact_header_navigation_tabs_profile_actions_and_sign_out(self):
         at = self.sign_in()
         self.assertEqual(self.errors(at), [])
         self.assertEqual(at.selectbox(key="profile_pick").value, "Dana Whitcombe")
         self.assertEqual([t.label for t in at.tabs if t.label in PAGES], PAGES)  # navigation tabs, not radio buttons
         self.assertFalse([r for r in at.radio if r.key == "page"])
         self.assertIn("TEST DOUBLE", self.md(at))
-        for eyebrow in ("Your profile", "Find jobs", "Your jobs"):  # stable section order
-            self.assertIn(f'<div class="eyebrow">{eyebrow}</div>', self.md(at))
+        self.assertEqual((at.button(key="btn-view").label, at.button(key="btn-upload").label),
+                         ("View profile", "Upload profile"))  # visible on the Jobs page, not inside the account menu
         text = self.md(at)
-        self.assertLess(text.index(">Your profile<"), text.index(">Find jobs<"))
-        self.assertLess(text.index(">Find jobs<"), text.index(">Your jobs<"))
+        self.assertLess(text.index("**Find jobs**"), text.index('<div class="sec">Your jobs</div>'))
+        self.assertIn("Cost limit: up to $0.25 per search", text)  # beside the action
+        at.button(key="btn-upload").click().run()
+        self.assertTrue(any(f.label == "Profile file" for f in at.get("file_uploader")))
         at.button(key="signout").click().run()
         self.assertTrue(any(b.label == "Sign in" for b in at.button))
         self.assertFalse([s for s in at.selectbox if s.key == "profile_pick"])
 
 
 class TestJourney(AppBase):
-    def test_counts_paging_details_prepare_and_the_prepared_tab(self):
+    def test_counts_paging_job_detail_prepare_and_the_prepared_tab(self):
         at = self.find_jobs(self.sign_in())
         self.assertEqual(self.errors(at), [])
         text = self.md(at)
-        self.assertIn("23 available matches · 1 waiting for your answer or another look · 0 prepared applications", text)
-        self.assertIn("3 assessed jobs were not a match", text)
+        self.assertIn("23 matches ready to prepare · 1 needs your answer or another look · 0 applications ready for "
+                      "review · 3 assessed jobs were not a match", text)
+        self.assertIn("job postings assessed", text)
+        self.assertNotIn("candidates", self.main_text(at))
         labels = [t.label for t in at.tabs]
         for lab in ("Matches (23)", "Needs your answer (1)", "Prepared (0)", "Dismissed (0)"):
             self.assertIn(lab, labels)
-        self.assertIn("Showing 1–10 of 23 matches", "\n".join(c.value for c in at.caption))
+        self.assertNotIn("Tableau Desktop Specialist", self.main_text(at))  # only the selected subtab is shown
+        self.assertIn("Showing 1–10 of 23 matches, ordered by fit.", "\n".join(c.value for c in at.caption))
         self.assertEqual(len([b for b in at.button if b.key and b.key.startswith("pv-")]), 10)
+        self.assertFalse([b for b in at.button if b.key == "prepare"])  # compact rows: nothing expanded by default
+        self.assertFalse([e for e in at.expander if e.label.startswith("Requirements")])
         calls = len(live_fixture.CALLS)
         at.button(key="pg-next").click().run()
         at.button(key="pg-next").click().run()
         self.assertIn("Showing 21–23 of 23", "\n".join(c.value for c in at.caption))
         self.assertTrue(at.button(key="pg-next").disabled)
         at.button(key="pg-prev").click().run()
-        at.button(key="pg-prev").click().run()
         pid = self.first_match(at)
-        self.assertFalse([b for b in at.button if b.key == "prepare"])  # one primary action, only in the open job
-        at.button(key=f"pv-{pid}").click().run()
+        at.button(key=f"pv-{pid}").click().run()  # open a job on page 2
         self.assertEqual(at.button(key="prepare").label, "Prepare résumé & cover letter")
         self.assertFalse(at.button(key="prepare").disabled)
+        self.assertEqual([b.key for b in at.button if b.type == "primary" or b.key == "prepare"].count("prepare"), 1)
         self.assertTrue(any(e.label == "Full job description" for e in at.expander))
-        self.assertIn("Requirements:", "\n".join(m.value for e in at.expander if e.label == "Full job description"
-                                                 for m in e.markdown))
-        self.assertEqual(len(live_fixture.CALLS), calls)  # paging and opening made no model call
-        self.assert_no_leaks(at, "Jobs / match details")
+        req = next(e for e in at.expander if e.label.startswith("Requirements and your evidence"))
+        body = "\n".join(m.value for m in req.markdown)
+        self.assertIn("<caption>Required qualifications (3)</caption>", body)  # grouped as the posting lists them
+        self.assertIn("<caption>Preferred qualifications (1)</caption>", body)
+        self.assertIn('<table class="tbl stack">', body)  # wrapped; stacked on phones
+        self.assertFalse(at.warning)  # this posting's types agree with the assessment
+        at.button(key="back-matches").click().run()  # the phone's Back to matches keeps the page
+        self.assertEqual(at.session_state["page_no"], 1)
+        self.assertIn("Showing 11–20 of 23", "\n".join(c.value for c in at.caption))
+        at.button(key="pg-prev").click().run()
+        self.assertEqual(len(live_fixture.CALLS), calls)  # paging, opening, and going back made no model call
+        self.assert_no_leaks(at, "Jobs / matches")
+        pid = self.first_match(at)
+        at.button(key=f"pv-{pid}").click().run()
+        self.assert_no_leaks(at, "Jobs / job detail")
         with mock.patch.dict(os.environ, {"AIAPPLY_FIXTURE_JUDGE": "revise"}):
             at.button(key="prepare").click().run()
         self.assertEqual(self.errors(at), [])
         self.assertEqual(at.session_state["jobs_sub"], "Prepared")  # the finished application opens by itself
-        self.assertTrue(any("Ready for your review. Nothing has been submitted." in s.value for s in at.success))
+        self.assertIn("Ready for your review. Nothing has been submitted.", self.md(at))
         self.assertEqual(sorted(d.label for d in at.get("download_button")),
-                         ["Download cover letter (PDF)", "Download résumé (PDF)"])
-        self.assertIn("22 available matches · 1 waiting for your answer or another look · 1 prepared application", self.md(at))
+                         ["Download cover letter (1 page)", "Download résumé (2 pages)"])
+        self.assertIn("22 matches ready to prepare · 1 needs your answer or another look · 1 application ready for "
+                      "review", self.md(at))
         self.assertIn("Prepared (1)", [t.label for t in at.tabs])
         self.assert_no_leaks(at, "Jobs / prepared")
-        at.button(key=f"open-{pid}").click().run()  # closes
-        self.assertEqual(len(at.get("download_button")), 0)
+        calls = len(live_fixture.CALLS)
+        at.button(key=f"open-{pid}").click().run()  # closes the opened application; downloads stay visible
+        self.assertEqual(len(at.get("download_button")), 2)
         at.button(key=f"open-{pid}").click().run()
         at.toggle(key=f"pvdoc-resume-{pid}").set_value(True).run()
         self.assertTrue(any(t.label == "Page 1" for t in at.text_area))
+        self.assertEqual(len(live_fixture.CALLS), calls)  # reopening and reading made no model call
 
-    def test_agent_pages_tell_the_recorded_story_of_the_selected_run(self):
+    def test_preparer_shows_result_feedback_loop_and_decisions_from_the_record(self):
         at = self.find_jobs(self.sign_in())
         self.prepare_first(at, judge="revise")
         calls = len(live_fixture.CALLS)
@@ -207,42 +232,57 @@ class TestJourney(AppBase):
         self.nav(at, "Preparer")
         self.assertEqual(self.errors(at), [])
         text = self.md(at)
-        self.assertIn("Created your résumé and cover letter. Revised 1 claim after the Judge's feedback. The revised "
-                      "documents passed review.", text)
-        for m in ("Drafted documents", "Received feedback", "Revised résumé", "Passed review", "Saved application"):
-            self.assertIn(m, text)
+        for heading in ("Application result", "Feedback and revision", "Explore the decisions"):
+            self.assertIn(f'<div class="sec">{heading}</div>', text)
+        self.assertEqual(text.count('<div class="sec">'), 3)  # three main sections; drafts are secondary
+        self.assertTrue(any(e.label.startswith("Draft versions and page counts") for e in at.expander))
+        self.assertIn("Both documents passed the Judge's review and were saved as an application.", text)
+        self.assertEqual(at.button(key="prep-open-app").label, "Open application")
+        self.assertEqual(len(at.get("download_button")) >= 2, True)
+        # The loop, once: the exact saved sentences with the changed words highlighted, then the recheck.
         a, rem, add, z = sy.word_diff(v1, v2)
-        self.assertIn(f'<div class="quote">{a} <span class="del">{rem}</span> {z}</div>', text)  # the exact sentences
-        self.assertIn(f'<div class="quote">{a} <span class="ins">{add}</span> {z}</div>', text)
-        self.assertIn("Next review:** Passed review for Résumé v2 + cover letter v1.", text)
-        self.assertNotIn("characters", self.main_text(at))  # character counts are technical details only
-        # The first selected decision is the response to the Judge's feedback; its options are the recorded tool set.
+        self.assertIn(f'<div class="quote diff">{esc(a)} <del>{esc(rem)}</del> '
+                      f'<ins>{esc(add)}</ins> {esc(z)}</div>', text)
+        self.assertEqual(text.count('<div class="quote diff">'), 1)
+        self.assertIn("In this test run a script supplied the repair.", text)  # never "the model chose" for a script
+        self.assertNotIn("wasn't predefined", text)
+        self.assertIn("Résumé v2 + cover letter v1", text)
+        self.assertIn("**Final checks**", text)
+        # The selected decision is the response to the Judge; its options are the recorded tool set, as actions.
         resp = next(e for e in ev if e.get("kind") == "tool_call" and e["tool"] == "save_resume_draft"
                     and e["seq"] > next(r["seq"] for r in ev if r.get("kind") == "review"))
         sets = json.loads((run_dir / "tool_sets.json").read_text(encoding="utf-8"))
-        offered = [sy.action(t) for t in sets[resp["tool_set"]]["tool_names"]]
+        offered = [sy.option(t) for t in sets[resp["tool_set"]]["tool_names"]]
         chips = re.findall(r'<span class="chip (?:pick)?">([^<]+)</span>',
-                           next(m.value for m in at.markdown if "Reopened a draft" in m.value and "chip" in m.value))
+                           next(m.value for m in at.markdown if "Reopen a draft" in m.value and "chip" in m.value))
         self.assertEqual(chips, offered)
+        self.assertIn('<span class="chip pick">Write or revise the résumé</span>', text)
         self.assertRegex(text, r"\*\*Decision \d+ of \d+\*\* · Wrote a résumé draft \(Résumé v2\)")
+        self.assertTrue(any(b.label == "Previous decision" for b in at.button))
+        self.assertNotIn(":material", "\n".join(m.value for m in at.markdown))  # no literal icon codes
         self.assertNotIn("Recommended a job", self.main_text(at))  # Preparer page: Preparer events only
         self.assert_no_leaks(at, "Preparer")
+        step = next(b for b in at.button if b.key and b.key.startswith("tl-preparer-") and b.label.startswith("1 · "))
+        step.click().run()
+        self.assertIn("**Decision 1 of", self.md(at))
 
         self.nav(at, "Judge")
         text = self.md(at)
-        self.assertIn("#### Review 1 — Changes needed", text)
-        self.assertIn("#### Review 2 — Passed review", text)
-        self.assertIn("Checks document claims against the candidate's evidence.", text)
-        self.assertIn("**Preparer's response**", text)
+        self.assertIn("#### Review 1", text)
+        self.assertIn('<span class="chip bad">Changes needed</span>', text)
+        self.assertIn('<span class="chip ok">Passed review</span>', text)
+        self.assertIn("**The Judge's concern:**", text)  # Claim → evidence → feedback → response → recheck, stacked
+        self.assertIn("**Recheck:**", text)
         self.assertIn("Known limitations", text)
-        self.assertNotIn("tool-selecting agent", text.replace("not a tool-selecting agent", ""))
+        self.assertIn("independent reviewer", text)
         self.assert_no_leaks(at, "Judge")
 
         self.nav(at, "Scout")
         text = self.md(at)
         self.assertIn("You selected a preparation run", text)
         self.assertIn("Original Scout assessment", text)
-        self.assertIn("Posting availability check: open when checked", text)
+        self.assertIn("Current qualification status", text)
+        self.assertIn("posting availability check: open when checked", text)
         main = self.main_text(at)
         for prep_only in ("Wrote a résumé draft", "Asked the Judge for a review", "Saved the application for your review"):
             self.assertNotIn(prep_only, main)  # no Preparer event is presented as a Scout step
@@ -264,7 +304,7 @@ class TestJourney(AppBase):
         self.assertIn("**Job search**", self.md(at))
         self.assertNotIn("You selected a preparation run", self.md(at))
         self.nav(at, "Preparer")
-        self.assertIn("Created your résumé and cover letter.", self.md(at))  # the preparation from that search
+        self.assertIn("Both documents passed the Judge's review", self.md(at))  # the preparation from that search
         self.nav(at, "History & Memory")
         app = next(b for b in at.button if b.key and b.key.startswith("h-app-"))
         app.click().run()
@@ -279,19 +319,21 @@ class TestJourney(AppBase):
             self.assertNotIn("Flexport", shown)
             self.assertNotIn("Fixture", shown.replace("TEST DOUBLE", ""))
 
-    def test_question_answer_persists_and_memory_editing(self):
+    def test_question_rows_answer_persists_and_memory_editing(self):
         at = self.find_jobs(self.sign_in())
         self.jobs_tab(at, "Needs your answer")
+        self.assertIn("about Tableau Desktop Specialist certification", self.md(at))  # topic before opening
+        self.assertFalse([t for t in at.text_input if t.key and t.key.startswith("ans-")])  # one at a time, closed
         opener = next(b for b in at.button if b.key and b.key.startswith("ans-open-"))
         opener.click().run()
-        self.assertIn("Why it matters:", self.md(at))
+        self.assertIn("Until it is settled, this job cannot be prepared.", self.md(at))
         ti = next(t for t in at.text_input if t.key and t.key.startswith("ans-"))
         cid = ti.key[4:]
         ti.input("Yes, certified in 2025.").run()
         self.nav(at, "Scout")  # navigating away and back keeps the unsent answer
         self.jobs_tab(at, "Needs your answer")
-        next(b for b in at.button if b.key and b.key.startswith("ans-open-")).click().run() \
-            if not [t for t in at.text_input if t.key == f"ans-{cid}"] else None
+        if not [t for t in at.text_input if t.key == f"ans-{cid}"]:
+            next(b for b in at.button if b.key and b.key.startswith("ans-open-")).click().run()
         self.assertEqual(at.text_input(key=f"ans-{cid}").value, "Yes, certified in 2025.")
         at.button(key=f"save-{cid}").click().run()
         self.assertIn("**Your answer:** “Yes, certified in 2025.”", self.md(at))
@@ -309,15 +351,27 @@ class TestJourney(AppBase):
         at.button(key=f"m-del-{cid}").click().run()
         self.assertNotIn("No, only the course.", self.md(at))
 
+    def test_waiting_questions_in_memory_link_to_the_answer_form(self):
+        at = self.find_jobs(self.sign_in())
+        self.nav(at, "History & Memory")
+        at.session_state["hist_sub"] = "Memory"
+        at.session_state["hist_force"] = True
+        at.run()
+        go = next(b for b in at.button if b.key and b.key.startswith("m-go-"))
+        self.assertEqual(go.label, "Answer on Jobs")
+        go.click().run()
+        self.assertEqual((at.session_state["page"], at.session_state["jobs_sub"]), ("Jobs", "Needs your answer"))
+        self.assertTrue([t for t in at.text_input if t.key and t.key.startswith("ans-")])  # opened in place
+
     def test_dismiss_restore_and_delete_confirmation(self):
         at = self.find_jobs(self.sign_in())
         pid = self.first_match(at)
         at.button(key=f"dis-{pid}").click().run()
         self.assertIn("Dismissed (1)", [t.label for t in at.tabs])
-        self.assertIn("22 available matches", self.md(at))
+        self.assertIn("22 matches ready to prepare", self.md(at))
         self.jobs_tab(at, "Dismissed")
         at.button(key=f"restore-{pid}").click().run()
-        self.assertIn("23 available matches", self.md(at))
+        self.assertIn("23 matches ready to prepare", self.md(at))
         self.jobs_tab(at, "Matches")
         at.button(key=f"pv-{pid}").click().run()
         at.button(key="prepare").click().run()
@@ -327,7 +381,7 @@ class TestJourney(AppBase):
         self.assertIn("It keeps: your spending record (no refund)", text)
         at.button(key=f"del-yes-{pid}").click().run()
         self.assertEqual(self.errors(at), [])
-        self.assertIn("23 available matches", self.md(at))  # it can be prepared again
+        self.assertIn("23 matches ready to prepare", self.md(at))  # it can be prepared again
 
     def test_a_returned_preparation_needs_another_look_with_its_reason(self):
         at = self.find_jobs(self.sign_in())
@@ -342,10 +396,16 @@ class TestJourney(AppBase):
         calls = len(live_fixture.CALLS)
         next(b for b in at.button if b.key and b.key.startswith("att-open-prep-")).click().run()
         self.assertEqual(at.session_state["page"], "Preparer")
-        self.assertIn("Needs another look", self.md(at))
+        text = self.md(at)
+        self.assertIn('<span class="chip warn">Needs another look</span>', text)
+        self.assertIn("The Preparer sent the job back without saving an application", text)
+        self.assertIn("No Judge review happened in this run.", text)  # no loop is implied
+        self.assertNotIn('<div class="quote diff">', text)
+        self.assertFalse([b for b in at.button if b.key == "prep-open-app"])
         self.assertIn("not an application package", "\n".join(c.value for c in at.caption))
         self.assertEqual(sorted(d.label for d in at.get("download_button")),
                          ["Draft Cover letter v1 (PDF)", "Draft Résumé v1 (PDF)"])
+        self.assertNotIn("Next decision: Checked earlier decisions", self.md(at))  # a Scout step, not the Preparer's
         self.assertEqual(len(live_fixture.CALLS), calls)
 
     def test_an_invalid_review_is_not_a_finding_about_the_candidate(self):
@@ -356,7 +416,8 @@ class TestJourney(AppBase):
         next(b for b in at.button if b.key and b.key.startswith("att-open-prep-")).click().run()
         self.nav(at, "Judge")
         text = self.md(at)
-        self.assertIn("#### Review 1 — Review could not be validated", text)
+        self.assertIn("#### Review 1", text)
+        self.assertIn('<span class="chip warn">Review could not be validated</span>', text)
         self.assertIn("This is not a finding about the candidate's qualifications.", text)
         self.assertNotIn("Must change", text)
         self.assert_no_leaks(at, "Judge / invalid")
@@ -370,21 +431,21 @@ class TestJourney(AppBase):
 class TestWithoutLiveConfiguration(AppBase):
     doubles = False
 
-    def test_missing_key_is_shown_and_nothing_is_substituted(self):
+    def test_missing_key_is_shown_beside_the_disabled_action_and_nothing_is_substituted(self):
         at = self.sign_in()
         self.assertEqual(self.errors(at), [])
         self.assertTrue(at.button(key="find-jobs").disabled)
         shown = self.main_text(at)
-        self.assertIn("Searching is not available right now", shown)
+        self.assertIn("Unavailable right now: paid runs are switched off or not configured.", shown)
         self.assertNotIn("OPENAI_API_KEY", shown)  # ordinary users never see configuration names
-        self.assertNotIn("A search reads the configured", shown)  # the empty state does not invite a disabled search
+        self.assertNotIn("A search reads", shown)  # the empty state does not invite a disabled search
         self.assertNotIn("TEST DOUBLE", self.md(at))
         self.nav(at, "Deployment")
-        self.assertNotIn("Model key on this server", str([d.value for d in at.dataframe]))
+        self.assertNotIn("Model key on this server", self.md(at))
         AppStore(self.root).add_account("admin", PW, "Admin", role="admin")
         adm = self.sign_in("admin")
         details = "\n".join(m.value for m in adm.markdown)
-        self.assertIn("OPENAI_API_KEY", details)  # in the administrator's expandable section
+        self.assertIn("OPENAI_API_KEY", details)  # in the administrator's account menu
         self.assertIn("switched off", details)
         self.assertEqual(live_fixture.CALLS, [])
 

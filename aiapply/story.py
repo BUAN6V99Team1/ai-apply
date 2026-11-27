@@ -35,9 +35,34 @@ ACTIONS = {
     "render_draft": "Rendered a draft to PDF",
     "inspect_render": "Read a rendered page",
     "request_review": "Asked the Judge for a review",
-    "queue_for_review": "Saved the application for your review",
+    "queue_for_review": "Tried to save the application",
     "return_to_scout": "Sent the job back for another look",
     "request_clarification": "Asked the candidate a question",
+}
+
+# What each tool would do, as an option offered to the model on a turn (never implies that it happened).
+OPTIONS = {
+    "list_employers": "List the employers",
+    "search_postings": "Search an employer's postings",
+    "next_candidates": "Get the next batch of postings",
+    "read_posting": "Read the posting",
+    "get_candidate_evidence": "Review the candidate's evidence",
+    "check_history": "Check earlier decisions",
+    "recommend_posting": "Recommend the job",
+    "skip_posting": "Skip the job",
+    "ask_candidate": "Ask the candidate a question",
+    "finish_search": "End the search",
+    "handoff_to_preparer": "Hand the job to the Preparer",
+    "record_rejection": "Reject the job",
+    "save_resume_draft": "Write or revise the résumé",
+    "save_cover_letter_draft": "Write or revise the cover letter",
+    "get_draft": "Reopen a draft",
+    "render_draft": "Render a draft to PDF",
+    "inspect_render": "Inspect a rendered page",
+    "request_review": "Ask the Judge for a review",
+    "queue_for_review": "Save the application (final checks run first)",
+    "return_to_scout": "Send the job back to the Scout",
+    "request_clarification": "Ask the candidate a question",
 }
 
 ISSUES = {
@@ -51,6 +76,7 @@ ISSUES = {
 }
 
 REVIEW = {"blocked": "Changes needed", "clear": "Passed review", "invalid": "Review could not be validated"}
+RECHECK = {"clear": "which passed", "blocked": "which still asked for changes", "invalid": "which could not be validated"}
 
 REQ_STATUS = {"met": "Met", "not_established": "Not established by the evidence", "contradicted": "Contradicted",
               "candidate_confirmed": "Confirmed by your answer", "accepted_by_preference": "Accepted by your preference"}
@@ -111,6 +137,20 @@ def action(tool: str | None) -> str:
     return ACTIONS.get(tool or "", (tool or "an action").replace("_", " ").capitalize())
 
 
+def did(tool: str | None, ok: bool | None = True) -> str:
+    """What a chosen action did, in the past tense. Only a successful save says "Saved the application"."""
+    if tool == "queue_for_review":
+        return "Saved the application for your review" if ok else "Tried to save the application"
+    if ok is False:
+        o = option(tool)
+        return "Tried to " + o[0].lower() + o[1:]
+    return action(tool)
+
+
+def option(tool: str | None) -> str:
+    return OPTIONS.get(tool or "", (tool or "an action").replace("_", " ").capitalize())
+
+
 def doc_version(v: str | None) -> str:
     m = _VER_RE.fullmatch(v or "")
     if not m:
@@ -160,12 +200,21 @@ def run_outcome(run: dict[str, Any]) -> str:
     return RUN_STATUS.get(run.get("status") or "", str(run.get("status") or "unknown").replace("_", " ").capitalize())
 
 
+def short_when(iso: str | None) -> str:
+    try:
+        d = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+        return f"{d:%b} {d.day} {d:%H:%M}"
+    except (TypeError, ValueError):
+        return "time not recorded"
+
+
 def run_label(run: dict[str, Any], *, with_status: bool = True) -> str:
+    """Date and outcome first, so earlier attempts are told apart even when the label is cut short."""
     kind = run.get("kind") or ""
-    what = RUN_KIND.get(kind, kind.capitalize())
-    job = f" · {run['title']} at {run['employer']}" if run.get("title") else ""
-    tail = f" · {run_outcome(run)}" if with_status else ""
-    return f"{what}{job} · {when(run.get('started_at'))}{tail}"
+    head = short_when(run.get("started_at")) + (f" · {run_outcome(run)}" if with_status else "")
+    if run.get("title"):
+        return f"{head} · {run['title']} ({run.get('employer')})"
+    return f"{head} · {RUN_KIND.get(kind, kind.capitalize())}"
 
 
 def requirement_status(s: str | None) -> str:
@@ -336,13 +385,15 @@ def timeline(events: list[dict[str, Any]], agent: str, decisions: list[Any]) -> 
         if kind == "tool_call" and str(e.get("actor", "")).startswith(agent) and seq in by_seq:
             d = decisions[by_seq[seq]]
             detail = choice_detail(d, names)
-            out.append({"seq": seq, "kind": CHOICE, "index": by_seq[seq], "text": action(d.tool) + detail})
+            ok = (d.result or {}).get("ok", True) if d.result else None
+            out.append({"seq": seq, "kind": CHOICE, "index": by_seq[seq], "text": did(d.tool, ok) + detail})
         elif kind == "observation" and e.get("agent") == agent and not e.get("ok", True):
             out.append({"seq": seq, "kind": RULE, "text": result_text(e.get("tool"), e.get("result"), False)})
         elif kind == "review" and agent == "preparer":
             out.append({"seq": seq, "kind": INFO, "text": event_text(e)})
         elif kind == "availability_check" and (e.get("agent") in (agent, None)) and agent == "preparer":
-            out.append({"seq": seq, "kind": RULE, "text": availability_text(e)})
+            out.append({"seq": seq, "kind": RULE, "text": "Final check: " + availability_text(e)[0].lower()
+                        + availability_text(e)[1:]})
         elif kind == "handoff" and agent == "preparer":
             out.append({"seq": seq, "kind": INFO, "text": event_text(e)})
         elif kind == "return" and agent == "preparer":
@@ -383,17 +434,27 @@ def decision_view(d: Any, events: list[dict[str, Any]]) -> dict[str, Any]:
         nxt.append(result_text(d.tool, d.result.get("raw"), d.result.get("ok", True), names))
     for s in d.side_events:
         raw = s.get("raw") or {}
+        if raw.get("kind") == "return" and d.tool == "return_to_scout":
+            continue  # the same reason was just given by the tool's own result
         if raw.get("kind") in ("review", "availability_check", "return", "handoff"):
             nxt.append(event_text(raw, names))
+    own = str(d.agent or "")
     if d.after:
         n = next((e for e in events if e.get("seq") == d.after.get("seq")), None)
-        if n is not None:
-            nxt.append("Next decision: " + action(n.get("tool")) + ".")
+        if n is not None and own and not str(n.get("actor", "")).startswith(own):
+            other = str(n.get("actor", "")).split(" ")[0].title() or "another agent"
+            nxt.append(f"This was its last decision in the run; the {other} acted next (shown on its own page).")
+        elif n is not None:
+            res = next((e for e in events if e.get("kind") == "observation" and e.get("tool") == n.get("tool")
+                        and e.get("seq", 0) > n.get("seq", 0)), None)
+            nxt.append("Next decision: " + did(n.get("tool"), (res or {}).get("ok", True) if res else None) + ".")
     elif d.result is not None:
         nxt.append("This was its last decision in the run.")
+    ok = (d.result or {}).get("ok", True) if d.result else None
     return {"learned": learned,
-            "options": [action(t) for t in d.offered] if d.offered else None,
-            "chose": action(d.tool) + choice_detail(d, names),
+            "options": [option(t) for t in d.offered] if d.offered else None,
+            "chosen_option": option(d.tool),
+            "chose": did(d.tool, ok) + choice_detail(d, names),
             "reason": humanize(d.why) if d.why else None,
             "next": nxt or [NOT_RECORDED]}
 
@@ -593,25 +654,30 @@ def preparer_story(events: list[dict[str, Any]], run_status: str | None, drafts:
             "reviews": reviews, "queued": bool(queued), "returned": returned}
 
 
-def why_preparer(story: dict[str, Any]) -> str:
+def repair_explanation(story: dict[str, Any], live: bool) -> str | None:
+    """One short paragraph about the repairs that actually happened (None when the Judge asked for none)."""
     real = [v for v in story["revisions"] if v["revised_version"] and not v["unchanged"]]
-    out = []
-    if real:
-        v = real[0]
-        out.append(f"The Preparer received feedback that “{v['finding'].get('excerpt')}” was not supported by the "
-                   "candidate's evidence. It chose how to rewrite the sentence"
-                   + (f" (“{_short(v['revised']['text'])}”)" if v.get("revised") else "")
-                   + " and then requested another review"
-                   + (f", which came back “{REVIEW.get(v['recheck'].get('status'))}”" if v.get("recheck") else "")
-                   + ". The replacement wording was selected by the model; no predefined replacement rule supplied it.")
-    fixes = [lp for lp in story["loops"] if lp["name"].startswith("Software check")]
-    if fixes:
-        out.append(f"When a software check refused a step ({fixes[0]['text'].split('. Its next choice')[0].lower()}), "
-                   "the Preparer chose its own next action instead of following a fixed sequence.")
-    if not out:
-        out.append("In this run the Preparer drafted both documents from the evidence records and the posting, measured "
-                   "them, and asked for an independent review; no feedback required it to change course.")
-    out.append("Whether this works better than a fixed template across many jobs is a question for the Evaluation page.")
+    if not real:
+        return None
+    if live:
+        out = ["The model chose the repair." if len(real) == 1 else "The model chose each repair."]
+    else:
+        out = ["In this test run a script supplied the repair."]
+    for v in real:
+        excerpt = (v["finding"].get("excerpt") or "").strip().rstrip(".,;")
+        if v.get("original") and v.get("revised"):
+            _a, _rem, add, _z = word_diff(v["original"]["text"], v["revised"]["text"])
+            change = f"changed the wording to “{add.strip().rstrip('.,;')}”" if add.strip() else "removed those words"
+        elif v.get("removed"):
+            change = "removed the sentence"
+        else:
+            change = f"wrote {doc_version(v['revised_version'])}"
+        rc = v.get("recheck")
+        out.append(f"After the Judge challenged “{excerpt},” the Preparer {change}"
+                   + (f" and requested another review, {RECHECK.get(rc.get('status'), 'which was recorded')}." if rc
+                      else "; no later review is recorded."))
+    if live:
+        out.append("The replacement wasn't predefined.")
     return " ".join(out)
 
 
@@ -661,27 +727,128 @@ def job_decision(events: list[dict[str, Any]], posting_id: str | None) -> dict[s
             "reason": rec.get("fit_reason") or rec.get("reason") or rec.get("question")}
 
 
-def why_scout(events: list[dict[str, Any]], summary: dict[str, Any], job: dict[str, Any] | None,
-              requirements: list[dict[str, Any]]) -> str:
-    out = [f"In this search the Scout read {plural(summary['read'], 'posting')} in full and assessed "
-           f"{summary['assessed']}: it recommended {summary['matches']}, skipped {summary['skipped']}, and asked "
-           f"{plural(summary['questions'], 'question')}. Each of those was its own choice after reading the posting."]
-    if job:
-        req = [q for q in requirements if q.get("required")]
-        pref = [q for q in requirements if not q.get("required")]
-        title = job["record"].get("title") or "this job"
-        out.append(f"For {title}, it read the full posting"
-                   + (" before deciding" if job["read"] else "")
-                   + f" and compared {plural(len(requirements), 'requirement')} ({len(req)} required, {len(pref)} "
-                   "preferred) with the candidate's evidence records, rather than matching on the job title.")
-        if job["tool"] == "ask_candidate":
-            out.append("It paused to ask a question because the evidence did not settle a requirement that could "
-                       "change eligibility.")
-    mem = [e for e in events if e.get("kind") == "memory_retrieval" and e.get("agent") == "scout" and e.get("supplied")]
-    if mem:
-        out.append(f"Saved answers were supplied to it {plural(len(mem), 'time')} before it decided.")
-    out.append("How often these choices are right is measured on the Evaluation page, not claimed here.")
-    return " ".join(out)
+def scout_basis(job: dict[str, Any] | None, requirements: list[dict[str, Any]]) -> str | None:
+    """What the Scout's choice for one job rested on, as recorded (no comparison with other methods)."""
+    if not job:
+        return None
+    req = [q for q in requirements if q.get("required")]
+    out = (f"It {'read the full posting and ' if job['read'] else ''}recorded {plural(len(requirements), 'requirement')} "
+           f"({len(req)} marked required) against the evidence records before it {job['verb']} this job.")
+    if job["tool"] == "ask_candidate":
+        out += " It asked because the evidence did not settle a requirement that could change eligibility."
+    return out
+
+
+# Documented problems with specific recorded runs (docs/incident_log.md). Shown next to the run's own recorded
+# reason; the recorded reason itself is never changed.
+KNOWN_RUN_ISSUES = {
+    "search-20261126T200704Z-7d3c2e": {
+        "incident": "INC-009",
+        "text": "Known issue (INC-009): this search stopped after 4 assessments while each employer's search results "
+                "were cut off at 25 postings with no paging, so most postings were never shown to the Scout. It is a "
+                "documented premature stop; paging, a shared candidate pool, and a stated target were added "
+                "afterwards."},
+}
+
+
+def run_issue(run_id: str | None) -> dict[str, str] | None:
+    return next((v for k, v in KNOWN_RUN_ISSUES.items() if run_id and k in run_id), None)
+
+
+# --- requirements against the posting's own headings ------------------------------------------------------------
+
+_DUTY = ("you will", "you'll", "what you will do", "what you'll do", "responsibilities", "in this role", "the role",
+         "day to day", "day-to-day", "your impact", "duties", "what you'll be doing", "what you will be doing")
+_REQ = ("you should have", "requirements", "qualifications", "what you bring", "must have", "who you are",
+        "what we're looking for", "what we are looking for", "about you", "you have", "you bring")
+_PREF = ("preferred", "nice to have", "nice-to-have", "bonus", "a plus", "desired", "pluses")
+_PREF_WORDS = re.compile(r"\b(preferred|nice[- ]to[- ]have|a plus|bonus|desired)\b", re.I)
+_BULLET = re.compile(r"^([-*•·]|\d+[.)])\s+")
+_STOP = {"and", "the", "with", "for", "our", "your", "you", "are", "will", "from", "that", "this", "have", "has", "who",
+         "all", "any", "its", "their", "within", "into", "able", "ability", "strong", "years", "year", "experience"}
+SECTION_LABEL = {"duty": "Job duty", "required": "Required", "preferred": "Preferred"}
+
+
+def _words(t: str) -> set[str]:
+    """Content words, crudely stemmed (first five letters) so "shipments" and "shipment" match."""
+    ws = re.findall(r"[a-z][a-z0-9+#']{2,}", (t or "").lower().replace("’", "'"))
+    return {w[:5] for w in ws if w not in _STOP}
+
+
+def _item_preferred(line: str) -> bool:
+    """True when the item as a whole is marked preferred: its first sentence ends with the marker. A marker inside a
+    longer parenthesis or a later sentence ("... is a plus.") qualifies only part of the item and does not count."""
+    first = re.split(r"(?<=[.!?])\s+", line.strip(), maxsplit=1)[0]
+    first = re.sub(r"\([^)]*\s[^)]*\)", "", first)  # drop multi-word parentheses
+    ends = re.search(r"\(?\b(preferred|is a plus|are a plus|a plus|nice to have)\)?\W*$", first, re.I)
+    starts = re.match(r"^\W*(preferred|nice to have|bonus)\b", first, re.I)
+    return bool(ends or starts)
+
+
+def _heading_kind(line: str) -> str | None:
+    h = re.sub(r"[#*_:]+", " ", line).strip().lower().replace("’", "'")
+    if not h or len(h) > 60:
+        return None
+    if any(k in h for k in _PREF):
+        return "preferred"
+    if any(h.startswith(k) for k in _DUTY):
+        return "duty"
+    if any(k in h for k in _REQ):
+        return "required"
+    return None
+
+
+def posting_sections(text: str) -> list[tuple[str, str, str]]:
+    """(kind, heading, line) for each item line under a recognised heading of the saved posting text."""
+    out: list[tuple[str, str, str]] = []
+    kind, heading = None, ""
+    for raw in (text or "").splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if not _BULLET.match(line):
+            k = _heading_kind(line)
+            if k is not None:
+                kind, heading = k, re.sub(r"[#*_:]+", " ", line).strip()
+                continue
+            if (len(line) <= 60 and line.endswith(":")) or len(line) > 160:
+                kind, heading = None, ""
+                continue
+        if kind:
+            out.append((kind, heading, _BULLET.sub("", line)))
+    return out
+
+
+def requirement_source(requirement: str, sections: list[tuple[str, str, str]]) -> dict[str, Any]:
+    """Where the posting lists a recorded requirement: its heading's kind (duty, required, preferred) and whether its
+    own wording says preferred. A match needs most of the requirement's words on one line; otherwise unknown."""
+    words = _words(requirement)
+    best, score = None, 0.0
+    for kind, heading, line in sections:
+        lw = _words(line)
+        common = words & lw
+        if len(common) < 2 or not words:
+            continue
+        sc = len(common) / len(words) + 0.5 * len(common) / max(1, len(lw))  # prefer the tightest matching line
+        if sc > score:
+            best, score = (kind, heading, line), sc
+    pref = bool(_PREF_WORDS.search(requirement or ""))
+    if best is None or len(words & _words(best[2])) / len(words) < 0.6:
+        return {"kind": "preferred" if pref else None, "heading": None, "wording_preferred": pref, "line": None}
+    kind, heading, line = best
+    pref = pref or _item_preferred(line)
+    return {"kind": "preferred" if pref and kind != "duty" else kind, "heading": heading, "wording_preferred": pref,
+            "line": line}
+
+
+def requirement_review(req: dict[str, Any], source: dict[str, Any]) -> str | None:
+    """A concise assessment-review note when the recorded type disagrees with the posting (None when consistent)."""
+    if req.get("required") and source.get("wording_preferred"):
+        return "The posting's wording says preferred; the assessment records it as required."
+    listed_required = source.get("kind") == "required" and source.get("heading")
+    if not req.get("required") and listed_required and not _PREF_WORDS.search(source.get("line") or ""):
+        return f"Listed under “{source['heading']}”; the assessment records it as preferred."
+    return None
 
 
 # --- the Judge's rounds -----------------------------------------------------------------------------------------
