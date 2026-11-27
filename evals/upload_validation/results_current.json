@@ -1,0 +1,117 @@
+{
+ "validator": "aiapply.candidates.validate_upload (offline, unchanged)",
+ "expected_json_sha256": "8c8bd841dddffe380a7ba1625dccd500a73324e4f535998b2144ba02cf247a80",
+ "agree": 7,
+ "of": 9,
+ "results": [
+  {
+   "id": "u01",
+   "expected": "invalid",
+   "current": "rejected",
+   "accept_reject_agrees": true,
+   "errors": [
+    "No experience, education, projects, certifications, or skills were found. Use '## ' section headings from this list: Contact, Education, Work experience, Projects, Certifications, Skills. Put each job, degree, project, or certification under its own '### ' heading, and write skills as '- **Label:** items'. Contact details go only under '## Contact'; they are used to print your documents and are never sent to the model."
+   ],
+   "warnings": [],
+   "records": 0,
+   "instruction_text_flagged": false,
+   "category_distinguished": null
+  },
+  {
+   "id": "u02",
+   "expected": "invalid",
+   "current": "rejected",
+   "accept_reject_agrees": true,
+   "errors": [
+    "This line is not under any section: '# Lemon Olive-Oil Cake'. Move it under a '## ' heading such as '## Work experience', or delete it (a title line like '# Résumé' is not needed)."
+   ],
+   "warnings": [],
+   "records": 0,
+   "instruction_text_flagged": false,
+   "category_distinguished": null
+  },
+  {
+   "id": "u03",
+   "expected": "invalid",
+   "current": "rejected",
+   "accept_reject_agrees": true,
+   "errors": [
+    "This line is not under any section: '# Inventory Control Analyst — Harborline Distribution (ficti'. Move it under a '## ' heading such as '## Work experience', or delete it (a title line like '# Résumé' is not needed)."
+   ],
+   "warnings": [],
+   "records": 0,
+   "instruction_text_flagged": false,
+   "category_distinguished": null
+  },
+  {
+   "id": "u04",
+   "expected": "needs_more_information",
+   "current": "rejected",
+   "accept_reject_agrees": false,
+   "errors": [
+    "This line is not under any section: 'Jordan Reyes'. Move it under a '## ' heading such as '## Work experience', or delete it (a title line like '# Résumé' is not needed)."
+   ],
+   "warnings": [],
+   "records": 0,
+   "instruction_text_flagged": false,
+   "category_distinguished": null
+  },
+  {
+   "id": "u05",
+   "expected": "suitable_for_search",
+   "current": "accepted",
+   "accept_reject_agrees": true,
+   "errors": [],
+   "warnings": [],
+   "records": 6,
+   "instruction_text_flagged": false,
+   "category_distinguished": false
+  },
+  {
+   "id": "u06",
+   "expected": "suitable_for_search",
+   "current": "rejected",
+   "accept_reject_agrees": false,
+   "errors": [
+    "This line is not under any section: 'MARISOL VEGA'. Move it under a '## ' heading such as '## Work experience', or delete it (a title line like '# Résumé' is not needed)."
+   ],
+   "warnings": [],
+   "records": 0,
+   "instruction_text_flagged": false,
+   "category_distinguished": null
+  },
+  {
+   "id": "u07",
+   "expected": "suitable_for_search",
+   "current": "accepted",
+   "accept_reject_agrees": true,
+   "errors": [],
+   "warnings": [],
+   "records": 9,
+   "instruction_text_flagged": false,
+   "category_distinguished": false
+  },
+  {
+   "id": "u08",
+   "expected": "suitable_for_search",
+   "current": "accepted",
+   "accept_reject_agrees": true,
+   "errors": [],
+   "warnings": [],
+   "records": 4,
+   "instruction_text_flagged": false,
+   "category_distinguished": false
+  },
+  {
+   "id": "u09",
+   "expected": "valid_few_matches",
+   "current": "accepted",
+   "accept_reject_agrees": true,
+   "errors": [],
+   "warnings": [],
+   "records": 7,
+   "instruction_text_flagged": false,
+   "category_distinguished": false
+  }
+ ]
+}

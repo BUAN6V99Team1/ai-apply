@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jobs page mockup</title><link rel="stylesheet" href="mockup.css"></head>
+<body>
+<div class="banner">STATIC MOCKUP, not production code. Content is copied from the saved Dana Whitcombe workspace (synthetic profile); no new claims or agent actions. Purple italic notes explain the design choices.</div>
+<div class="wrap">
+  <header class="top">
+    <h1>AI Apply</h1>
+    <div class="profile"><span class="muted">Profile</span>
+      <select aria-label="Profile"><option>Dana Whitcombe (synthetic)</option><option>Priya Raman (synthetic)</option></select>
+      <button class="btn">Sathya ▾</button></div>
+  </header>
+  <nav class="tabs"><a class="on" href="#">Jobs</a><a href="#">Scout</a><a href="#">Preparer</a><a href="#">Judge</a><a href="#">History &amp; Memory</a><a href="#">Evaluation</a><a href="#">Deployment</a></nav>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div><h3>Find jobs</h3>
+        <div class="muted">Latest search Nov 26, 2026 · 17 jobs assessed across 3 runs · 659 candidates not yet assessed</div></div>
+      <div class="row"><button class="btn primary">Find jobs</button>
+        <span class="muted">a new search may cost up to $0.25</span></div>
+    </div>
+    <p class="note">Profile actions move to the header menu (View / Upload profile). One card holds the search, the primary action, and its cost on the same line; balances stay in the account menu. (The current search cannot be continued: $0.03 of its share remains, below the minimum.) When searching is unavailable, the reason replaces the cost text beside the disabled button (audit B6).</p>
+  </div>
+
+  <h2>Your jobs</h2>
+  <div class="muted">1 match ready to prepare · 5 need your answer · 1 application ready for review · 10 assessed jobs were not matches</div>
+  <div class="subtabs"><span class="on">Matches 1</span><span>Needs your answer 5</span><span>Prepared 1</span><span>Dismissed 0</span></div>
+
+  <div class="card selected">
+    <div class="row" style="justify-content:space-between">
+      <div><h3>Global Operations Specialist</h3><div class="muted">Flexport · San Francisco, California</div></div>
+      <div class="row"><button class="btn primary">Prepare résumé &amp; cover letter</button><button class="btn">Dismiss</button></div>
+    </div>
+    <dl class="summary">
+      <dt>Why it fits</dt><dd>“The candidate has hands-on logistics operations experience, shipment-adjacent data work, and cross-functional coordination that map well to shipment execution and exception management.” (Scout, moderate fit)</dd>
+      <dt>Requirements</dt><dd><span class="chip ok">6 of 6 marked met</span> <a class="btn link" href="#req">see evidence</a></dd>
+      <dt>Open questions</dt><dd>None</dd>
+      <dt>Cost</dt><dd>Up to $0.25 · nothing is ever submitted</dd>
+      <dt>Posting</dt><dd><a href="#">Open on Flexport's job board ↗</a> · <a href="#">Full description</a></dd>
+    </dl>
+    <table class="req" id="req">
+      <tr><th>Requirement</th><th>Type</th><th>Status</th><th>Evidence</th></tr>
+      <tr><td>Bachelor's/Associate's degree or 1+ year of relevant experience preferred</td><td>Required</td><td><span class="chip ok">Met</span></td><td>B.S. in Industrial and Systems Engineering; Northgate Regional Distribution — Operations Analyst; Tidewater Freight Services — Junior Data Analyst</td></tr>
+      <tr><td>Execute ocean and air shipment lifecycle operations with strong attention to detail</td><td>Required</td><td><span class="chip ok">Met</span></td><td>Tidewater Freight Services — Junior Data Analyst; Collaboration</td></tr>
+      <tr><td>Maintain communications with transportation and warehousing partners and work cross-functionally</td><td>Required</td><td><span class="chip ok">Met</span></td><td>Cross-Dock Trailer Dwell-Time Study (Northgate Regional Distribution); Collaboration</td></tr>
+      <tr><td>Use metrics and data quality checks to improve operational performance</td><td>Required</td><td><span class="chip ok">Met</span></td><td>Northgate Regional Distribution — Operations Analyst; Tidewater Freight Services — Junior Data Analyst; Reporting and visualization</td></tr>
+      <tr><td>Proficiency with Google Suite or Microsoft Suite, especially spreadsheets</td><td>Required</td><td><span class="chip ok">Met</span></td><td>Tidewater Freight Services — Junior Data Analyst; Data and analysis</td></tr>
+      <tr><td>English fluency and strong written/verbal communication</td><td>Required</td><td><span class="chip ok">Met</span></td><td>Northgate Regional Distribution — Operations Analyst; Collaboration</td></tr>
+    </table>
+    <p class="note">The summary-card pattern (GOV.UK, R2): a few key facts with one primary action in the card header. Tables wrap instead of cutting off "Not established" (audit A3). The first requirement is shown as the Scout recorded it, "Required" with "preferred" in its wording; the mockup does not correct the data.</p>
+  </div>
+
+  <h2>Needs your answer <span class="muted">(preview of the second tab)</span></h2>
+  <div class="card">
+    <div class="task"><div><a href="#">Analyst, Transportation &amp; Supply Chain Strategy</a><div class="muted">Flexport · about freight procurement / carrier bid experience</div></div><span class="chip warn">Question waiting</span></div>
+    <div class="task"><div><a href="#">Data Analytics Lead, Corporate Planning &amp; Operations</a><div class="muted">Anduril Industries · about U.S. person status for ITAR</div></div><span class="chip warn">Question waiting</span></div>
+    <div class="task"><div><a href="#">Supplier Quality Data Analytics Engineer</a><div class="muted">Anduril Industries · about Excel VBA</div></div><span class="chip warn">Question waiting</span></div>
+    <div class="task"><div><a href="#">Operations Analyst - US Government</a><div class="muted">Palantir · about security clearance</div></div><span class="chip warn">Question waiting</span></div>
+    <div class="task"><div><a href="#">Production Master Data Analyst</a><div class="muted">Anduril Industries · about ERP master data</div></div><span class="chip warn">Question waiting</span></div>
+    <p class="note">Task-list pattern (GOV.UK, R1): the whole row is the link, the status sits on the right, and the topic of the question shows before opening. This replaces five red "Open" buttons (audit B2).</p>
+  </div>
+</div></body></html>

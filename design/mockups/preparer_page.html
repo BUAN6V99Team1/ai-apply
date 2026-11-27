@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preparer page mockup</title><link rel="stylesheet" href="mockup.css"></head>
+<body>
+<div class="banner">STATIC MOCKUP, not production code. Every event, quote, and number is from the recorded run prep-20261127T010203Z-d6de3b (Global Operations Associate, Flexport; synthetic profile Dana Whitcombe). Purple italic notes explain the design choices.</div>
+<div class="wrap">
+  <header class="top">
+    <h1>AI Apply</h1>
+    <div class="profile"><span class="muted">Profile</span><select aria-label="Profile"><option>Dana Whitcombe (synthetic)</option></select><button class="btn">Sathya ▾</button></div>
+  </header>
+  <nav class="tabs"><a href="#">Jobs</a><a href="#">Scout</a><a class="on" href="#">Preparer</a><a href="#">Judge</a><a href="#">History &amp; Memory</a><a href="#">Evaluation</a><a href="#">Deployment</a></nav>
+
+  <div class="row" style="justify-content:space-between">
+    <div><h2 style="margin:0">Global Operations Associate · Flexport</h2>
+      <div class="muted">Application preparation · Nov 27, 2026, 01:02 UTC</div></div>
+    <select aria-label="Run"><option>Nov 27 01:02 · Ready for your review</option><option>Nov 27 00:32 · Needs another look</option><option>Nov 27 00:14 · Needs another look</option></select>
+  </div>
+  <p class="note">The run picker leads with date and outcome so earlier attempts are distinguishable (audit B8).</p>
+
+  <div class="card">
+    <div class="row"><span class="chip ok">Ready for your review</span><span class="muted">Nothing has been submitted</span></div>
+    <p style="margin:8px 0 4px"><strong>The Preparer wrote both documents, rewrote one phrase the Judge flagged, and the revised pair passed review.</strong></p>
+    <div class="row muted" style="font-size:13px">Drafted résumé v1 + cover letter v1 → Judge: changes needed → wrote résumé v2 → Judge: passed → saved</div>
+    <div class="row" style="margin-top:10px"><button class="btn primary">Open the application</button><button class="btn">Download résumé (2 pages)</button><button class="btn">Download cover letter (1 page)</button></div>
+    <p class="note">The outcome, its path, and the next action sit in one card. The path is stated once; it is not repeated in later sections (audit B1).</p>
+  </div>
+
+  <h2>The revision</h2>
+  <div class="card">
+    <div class="row"><span class="chip bad">Must change</span><span class="chip">Claim not supported by the evidence</span><span class="muted">Résumé v1 · Summary</span></div>
+    <div class="quote diff">Operations analyst with 3+ years across distribution and freight operations, combining SQL/Python analysis, KPI reporting, and cross-functional problem solving to improve throughput, labor planning, and <del>shipment execution.</del><ins>logistics operations.</ins></div>
+    <div class="grid2">
+      <div><strong>Judge's concern</strong><br>“The evidence shows distribution operations, KPI reporting, invoice reconciliation, and ad hoc data support, but nothing that establishes shipment execution experience.”</div>
+      <div><strong>Evidence</strong><br>No record establishes “shipment execution”. The sentence cites Northgate Regional Distribution — Operations Analyst; Tidewater Freight Services — Junior Data Analyst; Collaboration.</div>
+      <div><strong>Preparer's choice</strong><br>Wrote résumé v2: “I need to correct the unsupported summary phrase flagged by review and create a clean résumé version.” The replacement words were chosen by the model.</div>
+      <div><strong>Recheck</strong><br><span class="chip ok">Passed review</span> résumé v2 + cover letter v1</div>
+    </div>
+    <p class="note">One inline word-level change (deleted and inserted), anchored to the exact phrase, followed by the re-review, as in pull-request review (GitHub, R4). The Judge page would reuse this block instead of five narrow columns (audit B5).</p>
+  </div>
+
+  <h2>Other moments where it adapted</h2>
+  <ul>
+    <li>A software check refused to save because the posting had not been read; the Preparer chose to read the posting, then saved again.</li>
+    <li>The posting availability check (software, not a model decision) found the posting open at 01:02 UTC.</li>
+  </ul>
+  <p class="muted">Whether this approach is better than a fixed template across many jobs is measured on the Evaluation page.</p>
+
+  <h2>Every step <span class="muted">(12 model choices)</span></h2>
+  <div class="grid2">
+    <ol class="timeline">
+      <li><span class="b info">i</span>You selected the job; the Preparer received the Scout's notes (6 requirements)</li>
+      <li><span class="b choice">1</span>Reviewed the candidate's evidence</li>
+      <li><span class="b choice">2</span>Wrote a résumé draft (v1)</li>
+      <li><span class="b choice">3</span>Wrote a cover letter draft (v1)</li>
+      <li><span class="b choice">4</span>Rendered résumé v1 · 2 pages</li>
+      <li><span class="b choice">5</span>Rendered cover letter v1 · 1 page</li>
+      <li><span class="b choice">6</span>Asked the Judge for a review</li>
+      <li><span class="b info">i</span>Judge: changes needed (“shipment execution”)</li>
+      <li class="sel"><span class="b choice">7</span><strong>Wrote a résumé draft (v2)</strong></li>
+      <li><span class="b choice">8</span>Rendered résumé v2 · 2 pages</li>
+      <li><span class="b choice">9</span>Asked the Judge for a review</li>
+      <li><span class="b info">i</span>Judge: passed review</li>
+      <li><span class="b choice">10</span>Saved the application</li>
+      <li><span class="b rule">!</span>Software rule: the posting must be read before saving</li>
+      <li><span class="b choice">11</span>Read the posting</li>
+      <li><span class="b choice">12</span>Saved the application</li>
+      <li><span class="b rule">!</span>Posting availability check: open (01:02 UTC)</li>
+    </ol>
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><strong>Step 7 of 12 · Wrote a résumé draft (v2)</strong><span class="row"><button class="btn">‹ Earlier</button><button class="btn">Next ›</button></span></div>
+      <p><strong>What it learned</strong><br>Judge: changes needed for résumé v1 + cover letter v1 (“shipment execution”: claim not supported by the evidence).</p>
+      <p><strong>Options available</strong> <span class="muted">(11 offered on this turn, as recorded)</span><br>
+        <span class="chip">Read a posting</span> <span class="chip">Reviewed the candidate's evidence</span> <span class="chip info">Wrote a résumé draft</span> <span class="chip">Wrote a cover letter draft</span> <span class="chip">Reopened a draft</span> <span class="chip">Rendered a draft to PDF</span> <span class="chip">Read a rendered page</span> <span class="chip">Asked the Judge for a review</span> <span class="chip">Saved the application</span> <span class="chip">Sent the job back</span> <span class="chip">Asked the candidate a question</span></p>
+      <p><strong>What it chose</strong><br>Wrote résumé v2 — “I need to correct the unsupported summary phrase flagged by review and create a clean résumé version.”</p>
+      <p><strong>What happened next</strong><br>Saved résumé v2; next it rendered résumé v2.</p>
+    </div>
+  </div>
+  <p class="note">A left-aligned list with a small badge per kind (Primer timeline, R3), instead of centred full-width buttons and literal icon codes (audit A1, A2). The selected step is highlighted, not filled red.</p>
+
+  <h2>Drafts</h2>
+  <div class="muted">Résumé v1 · 2 pages (replaced) · Cover letter v1 · 1 page (in application) · Résumé v2 · 2 pages (in application)</div>
+</div></body></html>

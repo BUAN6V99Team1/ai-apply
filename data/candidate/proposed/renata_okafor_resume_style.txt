@@ -1,0 +1,43 @@
+RENATA OKAFOR
+Columbus, Ohio · renata.okafor@example.com · +1 614-555-0187
+(Fictional person: synthetic demonstration résumé)
+
+PROFILE
+Distribution operations manager with ten years across transportation analysis, inventory control, and outbound distribution centre operations.
+
+PROFESSIONAL EXPERIENCE
+
+Distribution Operations Manager | Granite Peak Retail, Groveport, OH | Mar 2022 – Present
+  * Manage outbound operations for a 750,000 sq ft regional DC serving 160 stores; three shift supervisors and ~110 associates on two shifts.
+  * Own the weekly outbound plan (labour hours, trailer schedule, wave release) and present the site KPI review to the general manager.
+  * Led the 2023 move from paper pick lists to RF-directed picking in the WMS with the vendor's implementation consultant and the site IT analyst; pick accuracy 99.2% -> 99.7% over the next two quarters.
+  * Cut store-order cycle time (wave release to trailer close) from ~9.5 to ~7.8 hours by re-sequencing wave releases against the trailer schedule.
+  * Co-own the site safety committee with the EHS coordinator; outbound recordables fell from 7 (2022) to 3 (2024).
+
+Inventory Control Supervisor | Granite Peak Retail, Groveport, OH | Aug 2019 – Feb 2022
+  * Supervised a six-person inventory control team (cycle counts, adjustments, returns).
+  * Replaced annual wall-to-wall counts with ABC-based daily cycle counts; location accuracy 96.8% -> 99.1% within a year.
+  * Wrote the variance-investigation procedure later adopted by the company's two other DCs.
+
+Transportation Analyst | Tri-County Freight Services, Columbus, OH | Jun 2015 – Jul 2019
+  * Weekly lane-cost and on-time reports for a regional LTL carrier from SQL extracts of the TMS, in Excel.
+  * Prepared lane-level cost and volume files for two annual customer rate reviews (rates set by the pricing manager).
+  * Audited ~1,200 carrier and customer invoices per quarter; flagged billing exceptions to the billing team.
+
+SELECTED PROJECTS
+  Dock Door Scheduling Pilot (Granite Peak Retail): proposed and ran a 10-week appointment-based inbound scheduling pilot with the inbound manager; average trailer dwell ~4.1 -> ~2.6 hours; adopted permanently in 2024. Excel, WMS yard module, Power BI.
+  Outbound Labour Model (Granite Peak Retail): Excel/Power BI model turning forecast store orders into labour hours by function and shift; used weekly since 2022. Excel (Power Query), Power BI, SQL.
+
+EDUCATION
+  B.S., Supply Chain Management (minor: business analytics), Lakeshore State University, May 2015
+
+CERTIFICATIONS
+  Certified Supply Chain Professional (CSCP), ASCM, October 2021
+  OSHA 30-Hour General Industry, March 2020
+  Lean Six Sigma Green Belt: coursework completed 2025; exam NOT taken (not a held credential)
+
+SKILLS
+  Operations: outbound/inbound distribution, wave planning, cycle counting, returns, dock scheduling, labour planning
+  Systems: WMS (RF picking, yard module), TMS reporting
+  Analysis: SQL, Excel (Power Query, pivot tables), Power BI
+  Leadership: supervising supervisors, shift KPI reviews, safety committee
