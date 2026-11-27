@@ -757,13 +757,7 @@ def run_issue(run_id: str | None) -> dict[str, str] | None:
 
 # --- requirements against the posting's own headings ------------------------------------------------------------
 
-_DUTY = ("you will", "you'll", "what you will do", "what you'll do", "responsibilities", "in this role", "the role",
-         "day to day", "day-to-day", "your impact", "duties", "what you'll be doing", "what you will be doing")
-_REQ = ("you should have", "requirements", "qualifications", "what you bring", "must have", "who you are",
-        "what we're looking for", "what we are looking for", "about you", "you have", "you bring")
-_PREF = ("preferred", "nice to have", "nice-to-have", "bonus", "a plus", "desired", "pluses")
 _PREF_WORDS = re.compile(r"\b(preferred|nice[- ]to[- ]have|a plus|bonus|desired)\b", re.I)
-_BULLET = re.compile(r"^([-*•·]|\d+[.)])\s+")
 _STOP = {"and", "the", "with", "for", "our", "your", "you", "are", "will", "from", "that", "this", "have", "has", "who",
          "all", "any", "its", "their", "within", "into", "able", "ability", "strong", "years", "year", "experience"}
 SECTION_LABEL = {"duty": "Job duty", "required": "Required", "preferred": "Preferred"}
@@ -785,38 +779,13 @@ def _item_preferred(line: str) -> bool:
     return bool(ends or starts)
 
 
-def _heading_kind(line: str) -> str | None:
-    h = re.sub(r"[#*_:]+", " ", line).strip().lower().replace("’", "'")
-    if not h or len(h) > 60:
-        return None
-    if any(k in h for k in _PREF):
-        return "preferred"
-    if any(h.startswith(k) for k in _DUTY):
-        return "duty"
-    if any(k in h for k in _REQ):
-        return "required"
-    return None
-
-
-def posting_sections(text: str) -> list[tuple[str, str, str]]:
-    """(kind, heading, line) for each item line under a recognised heading of the saved posting text."""
-    out: list[tuple[str, str, str]] = []
-    kind, heading = None, ""
-    for raw in (text or "").splitlines():
-        line = raw.strip()
-        if not line:
-            continue
-        if not _BULLET.match(line):
-            k = _heading_kind(line)
-            if k is not None:
-                kind, heading = k, re.sub(r"[#*_:]+", " ", line).strip()
-                continue
-            if (len(line) <= 60 and line.endswith(":")) or len(line) > 160:
-                kind, heading = None, ""
-                continue
-        if kind:
-            out.append((kind, heading, _BULLET.sub("", line)))
-    return out
+def posting_sections(text: str) -> list[tuple[str | None, str, str]]:
+    """(kind, heading, line) for each item of the saved posting text. The walk and the heading kinds are the ones
+    preparation gating uses (``aiapply.scout.requirements.posting_items``). Items under an unrecognised heading are
+    kept with kind None, so a requirement matches its own line (and makes no claim) instead of a weaker line in
+    another section."""
+    from aiapply.scout.requirements import posting_items
+    return list(posting_items(text))
 
 
 def requirement_source(requirement: str, sections: list[tuple[str, str, str]]) -> dict[str, Any]:
@@ -833,7 +802,7 @@ def requirement_source(requirement: str, sections: list[tuple[str, str, str]]) -
         if sc > score:
             best, score = (kind, heading, line), sc
     pref = bool(_PREF_WORDS.search(requirement or ""))
-    if best is None or len(words & _words(best[2])) / len(words) < 0.6:
+    if best is None or best[0] is None or len(words & _words(best[2])) / len(words) < 0.6:
         return {"kind": "preferred" if pref else None, "heading": None, "wording_preferred": pref, "line": None}
     kind, heading, line = best
     pref = pref or _item_preferred(line)
@@ -842,13 +811,32 @@ def requirement_source(requirement: str, sections: list[tuple[str, str, str]]) -
 
 
 def requirement_review(req: dict[str, Any], source: dict[str, Any]) -> str | None:
-    """A concise assessment-review note when the recorded type disagrees with the posting (None when consistent)."""
-    if req.get("required") and source.get("wording_preferred"):
+    """A concise assessment-review note when the posting's own heading or wording disagrees with the classification
+    preparation uses (``requirement_category``). None when consistent or when the posting line is unknown."""
+    from aiapply.scout.requirements import requirement_category
+    cat = requirement_category(req)
+    heading = source.get("heading")
+    if cat == "required" and source.get("wording_preferred"):
         return "The posting's wording says preferred; the assessment records it as required."
-    listed_required = source.get("kind") == "required" and source.get("heading")
-    if not req.get("required") and listed_required and not _PREF_WORDS.search(source.get("line") or ""):
-        return f"Listed under “{source['heading']}”; the assessment records it as preferred."
+    if cat == "required" and source.get("kind") == "duty" and heading:
+        return (f"Listed under “{heading}” (what the job involves); the assessment treats it as a required "
+                "qualification, so it counts toward eligibility.")
+    listed_required = source.get("kind") == "required" and heading and not _PREF_WORDS.search(source.get("line") or "")
+    if cat != "required" and listed_required:
+        return f"Listed under “{heading}”; the assessment records it as {SECTION_LABEL[cat].lower()}."
     return None
+
+
+def group_requirements(reqs: list[dict[str, Any]], posting_text: str | None) -> dict[str, list[tuple[dict, str | None]]]:
+    """Requirements in the groups preparation gates on (``requirement_category``: required, preferred, duty), each
+    with its review note. The posting's headings never move an item between groups; a disagreement is a note."""
+    from aiapply.scout.requirements import requirement_category
+    sections = posting_sections(posting_text or "")
+    groups: dict[str, list[tuple[dict, str | None]]] = {"required": [], "preferred": [], "duty": []}
+    for q in reqs or []:
+        note = requirement_review(q, requirement_source(q["requirement"], sections)) if sections else None
+        groups[requirement_category(q)].append((q, note))
+    return groups
 
 
 # --- the Judge's rounds -----------------------------------------------------------------------------------------

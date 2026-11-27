@@ -6,6 +6,8 @@ assessment:
 * ``unresolved_mandatory``: hard requirements the assessment itself marks ``not_established`` or ``contradicted``
   (or lists as not yet assessed). A job with any of them cannot be recommended or prepared; a focused question
   (ask_candidate) or a skip is the consistent action.
+* A correction may record a requirement's category: required, preferred, or ``duty`` (something the job involves,
+  listed under a duties heading, that the posting does not state as a prior qualification). Only required items gate.
 * ``unassessed_hard_requirements``: bullet lines under a posting's required-qualifications heading ("Requirements",
   "Minimum qualifications", "You should have", "What you'll need", ...) or explicitly marked "(required)" that no
   assessed requirement covers. Matching is one-to-one by shared keywords, so two posting bullets cannot both be
@@ -74,25 +76,58 @@ def _kw(text: str) -> set[str]:
     return {w[:6] for w in re.findall(r"[a-z][a-z0-9+#]*", (text or "").lower()) if len(w) > 2 and w not in _STOP}
 
 
-def stated_hard_requirements(text: str) -> list[str]:
-    """Bullet lines stated as required in the posting text."""
-    out: list[str] = []
-    in_req = False
+_DUTY_HEAD = ("you will", "you'll", "what you will do", "what you'll do", "responsibilities", "in this role",
+              "the role", "day to day", "day-to-day", "your impact", "duties", "what you'll be doing",
+              "what you will be doing")
+_BULLET = re.compile(r"^(?:[-*•·]|\d+[.)])\s+(.*)$")
+CATEGORIES = ("required", "preferred", "duty")
+
+
+def heading_kind(line: str) -> str | None:
+    """The kind of a posting heading: "required" (exactly the headings whose bullets gate preparation as stated hard
+    requirements), else "preferred", else "duty" (what the job involves, not a qualification), else None."""
+    h = re.sub(r"[#*_:]+", " ", line or "").strip().lower().replace("’", "'")
+    if _REQ_HEAD.search(line or "") and not _PREF.search(line or ""):
+        return "required"
+    if _PREF.search(line or ""):
+        return "preferred"
+    if any(h.startswith(k) for k in _DUTY_HEAD):
+        return "duty"
+    return None
+
+
+def posting_items(text: str) -> list[tuple[str | None, str, str]]:
+    """(heading kind, heading, item) for every bullet of the posting text. A non-bullet line of up to 70 characters
+    is a heading and switches the section. This one walk is used both for the gate (stated_hard_requirements) and
+    for the UI's grouping hints, so the two cannot place an item under different headings."""
+    out: list[tuple[str | None, str, str]] = []
+    kind, heading = None, ""
     for raw in (text or "").splitlines():
         line = raw.strip()
         if not line:
             continue
-        bullet = re.match(r"^(?:[-*•·]|\d+[.)])\s+(.*)$", line)
+        bullet = _BULLET.match(line)
         if not bullet:
-            if len(line) <= 70:  # a heading-like line switches sections
-                in_req = bool(_REQ_HEAD.search(line)) and not _PREF.search(line)
+            if len(line) <= 70:
+                kind, heading = heading_kind(line), re.sub(r"[#*_:]+", " ", line).strip()
             continue
-        item = bullet.group(1).strip()
-        if "(required)" in item.lower():
-            out.append(item)
-        elif in_req and not _PREF.search(item):
-            out.append(item)
+        out.append((kind, heading, bullet.group(1).strip()))
     return out
+
+
+def stated_hard_requirements(text: str) -> list[str]:
+    """Bullet lines stated as required in the posting text."""
+    return [item for kind, _, item in posting_items(text)
+            if "(required)" in item.lower() or (kind == "required" and not _PREF.search(item))]
+
+
+def requirement_category(req: dict[str, Any]) -> str:
+    """The classification preparation uses: a recorded category (from a correction), else required / preferred from
+    the assessment's own flag. Only "required" can block eligibility."""
+    cat = req.get("category")
+    if cat in CATEGORIES:
+        return cat
+    return "required" if req.get("required") else "preferred"
 
 
 def unassessed_hard_requirements(text: str, requirements: list[dict[str, Any]]) -> list[str]:
@@ -134,7 +169,10 @@ def current_state(disposition: str, requirements: list[dict[str, Any]], unassess
         if c["kind"] != "requirement":
             continue
         hit = next((r for r in reqs if _norm(r.get("requirement")) == _norm(c["requirement"])), None)
-        new = {"requirement": c["requirement"], "required": bool(c["required"]) if c["required"] is not None else True,
+        cat = c.get("category")
+        required = (cat == "required") if cat in CATEGORIES else (bool(c["required"]) if c["required"] is not None
+                                                                   else True)
+        new = {"requirement": c["requirement"], "required": required, "category": cat if cat in CATEGORIES else None,
                "status": c["status"], "evidence_refs": c["evidence_refs"], "corrected": c["note"]}
         if hit is not None:
             hit.update({k: v for k, v in new.items() if v is not None})

@@ -76,13 +76,7 @@ This builds on the redesign `b9573e0`, the audit `docs/review/ui_audit_2026-11-2
   - `tests/test_ui_refinement.py`: preferred wording recorded as required is flagged; a marker on part of an item
     is not; a type correction keeps the disposition and the original.
   - The case is also added to `evals/live_dev_cases.json`.
-- **Still unresolved (needs Sathya):** the same assessment records three "You will" duties as required
-  qualifications. One of them, "Execute ocean and air shipment lifecycle operations", is marked met from a junior
-  data-analyst role and a collaboration skill. That is adjacent evidence, and it is the phrase the Judge later
-  rejected as unsupported ("shipment execution") in the Associate package. The UI now shows these rows under Job
-  duties with "(assessed as a required qualification)" but does not change them. Whether duties count as hard
-  requirements, and whether shipment execution is established, is a policy and evidence decision. It was not
-  guessed and not settled with a paid call.
+- **The three "You will" items:** resolved in the follow-up below (corrections 20-22).
 
 ## Verification (no key, paid execution off, no paid call)
 - **Offline suite:** 328 tests OK.
@@ -110,9 +104,6 @@ This builds on the redesign `b9573e0`, the audit `docs/review/ui_audit_2026-11-2
 - **Viewport (before scrolling) screenshots** were inspected as well as full-page ones.
 
 ## Remaining UI issues (known, not fixed)
-- On a phone the profile selector truncates long names ("Dana Whitcor…") because it shares the header row.
-- On a phone, after View job the browser keeps its scroll offset. The focused view replaces the list, but the
-  page is not scrolled to the top of the job, and this was not checked on a real device.
 - Duties versus qualifications grouping depends on matching each recorded requirement to a line under a
   recognised heading. It was checked on four saved Flexport postings and the fixture postings. Unmatched items
   simply show no grouping hint.
@@ -120,3 +111,85 @@ This builds on the redesign `b9573e0`, the audit `docs/review/ui_audit_2026-11-2
   are not in the accessibility tree, but the page does the work twice.
 - Correction 16's requirement text contains a replacement character ("Bachelor�s") from earlier data entry. It
   still matches by normalised text and is shown as recorded.
+
+## Follow-up (2026-11-27): duties, one classification, and two phone fixes
+
+### The three "You will" items (corrections 20-22, live data)
+Read against the saved posting and Dana's profile (`pv-5f521747eb3980cd`). The posting lists them under "You will"
+(what the job involves). Its qualifications ("You should have") ask for no prior shipment experience: degree OR 1+
+year of relevant experience is only preferred, and new graduates are encouraged to apply.
+
+| Recorded item (Scout: required, met) | Now | Why |
+|---|---|---|
+| Execute ocean and air shipment lifecycle operations with strong attention to detail | job duty, prior experience **not established** | job-02 reconciled carrier invoices and reported on-time delivery for regional lanes; skill-05 is collaboration. That is adjacent analytical work, not executing shipments. |
+| Maintain communications with transportation and warehousing partners and work cross-functionally | job duty, prior experience **not established** (looked at proj-01, skill-05) | Internal cross-functional work is documented; communication with external transportation/warehousing partners is not. |
+| Use metrics and data quality checks to improve operational performance | job duty, **met** (job-01, job-02, skill-02) | The re-slot analysis (118 to 131 picks per labor hour), control charts, invoice reconciliation, and the KPI report document it directly. |
+
+- **Backup first:** `runs/app/backups/workspace-sathya-before-duty-corrections-20261127T183155Z.sqlite3` (SQLite
+  online backup; integrity ok; 19 corrections).
+- **Recorded with the audited command:** `python -m aiapply.admin correct-assessment … --duty`, source "Duty review
+  2026-11-27". The original assessment and corrections 1-19 are byte-identical. Every other table is unchanged
+  except `sqlite_sequence`.
+- **Eligibility does not change: still recommended, nothing unresolved.**
+  - The job's required qualifications are spreadsheet-suite proficiency (met) and English/communication (met,
+    correction 1). The degree item is preferred (correction 19).
+  - A duty never gates. The posting does not ask for prior experience of these duties, so their not-established
+    status is not a reason to hold the job.
+  - The Judge's "shipment execution" finding on the Associate package was not used. It concerned wording in another
+    application. This decision rests on this posting and the evidence records.
+- **Effect on a future package:** the Preparer's brief now lists the two not-established duties as gaps, labelled
+  "job duty; prior experience". A résumé or letter claiming shipment execution or partner communications would be
+  unsupported.
+- **Not changed:**
+  - The Scout's recorded fit reason ("map well to shipment execution") stays in the history as written.
+  - "Strong attention to detail", "Team-centric mindset" and "compliance first attitude" are traits under "You
+    should have". Like the Scout before, they are not assessed as hard requirements under the existing materiality
+    rule.
+
+### The UI grouping could contradict preparation (fixed)
+- **What was wrong:** the Jobs/Scout display moved a row to "Job duties" whenever its best-matching posting line was
+  under a duties heading, even though gating still counted it as a hard requirement. That meant shown as a duty,
+  blocking as a qualification. The display also used its own heading list and section walk, separate from the one
+  that finds stated-but-unassessed hard requirements. For example, "In this role, you will need:" was duties in the
+  UI and required in the gate.
+- **Now:**
+  - Groups come from `requirements.requirement_category`, the same classification `current_state`/`unresolved_mandatory`
+    use. A correction may set the category to `duty`; only `required` items gate.
+  - The posting's headings never move a row. A disagreement becomes a "Check type" note, for example "Listed under
+    'You will' … the assessment treats it as a required qualification, so it counts toward eligibility."
+  - Headings are read by one shared walk (`requirements.posting_items` / `heading_kind`). The gate's
+    required-heading results are unchanged.
+  - Lines under an unrecognised sub-heading (for example "Hard Skills") stay as match candidates, so a requirement
+    matches its own line and makes no claim. Before, it could match a weaker line in another section.
+  - The match count reads "N of M required met".
+- **Storage:** `assessment_corrections.category` (added in place to older databases; older rows read as before).
+  `admin correct-assessment --duty`.
+- **Regression tests** (`tests/test_ui_refinement.py`, 7 new):
+  - a required row under a duties heading stays required, is flagged, and still holds the job when unmet;
+  - a duty correction moves the row and the gate together and leaves the original intact;
+  - the UI and the gate read headings the same way;
+  - the unrecognised sub-heading case (from the saved Senior Financial Analyst posting);
+  - category fallback;
+  - the column migration and duty round trip.
+  The new UI tests fail on the previous code.
+- **Saved data rechecked:** across the four saved assessments with posting text, no "Check type" note remains.
+
+### Phone fixes
+- **Profile name:** on a phone the profile selector has its own full-width row under the name and account menu. A
+  name longer than 30 characters is also written in full under the header, on phones only. The selector's
+  accessible name stays "Profile", and its value is the full name.
+- **Opening a job / Back to matches:**
+  - A small in-page script (`st.html(..., unsafe_allow_javascript=True)`) remembers the list's scroll offset when
+    View job is pressed and brings the job's heading into view.
+  - After Back to matches it restores that offset on the same page of the list.
+  - Nothing is stored or sent; it runs in the browser only.
+- **Verified in Chrome device emulation (393 × 851, touch, 2× scale); this is emulation, not a physical-phone
+  test:**
+  - Fixture server, 15/15: opened the 7th job on page 2 at scroll offset 1992 px. Its heading and Back to matches
+    were in view, and the list was hidden. Back returned to page 2 at 1992 px with that row on screen. A second
+    round trip from another row was also restored.
+  - Long name, 2/2 (phone and desktop).
+  - Desktop, 8/8.
+  - Copy of the saved data, 11/11 at phone and 11/11 at desktop width. The Specialist shows "2 of 2 required met",
+    Required (2), Preferred (1) and Job duties (3), with no Check type note. Prepare is disabled with its reason.
+  - No spending, reservation, or journey row changed.

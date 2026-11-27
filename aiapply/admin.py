@@ -65,7 +65,11 @@ def main(argv: list[str] | None = None) -> int:
     ca.add_argument("--source", default="operator review")
     ca.add_argument("--requirement")
     ca.add_argument("--status", choices=["met", "not_established", "contradicted", "accepted_by_preference"])
-    ca.add_argument("--preferred", action="store_true", help="the requirement is preferred, not required")
+    kind_arg = ca.add_mutually_exclusive_group()
+    kind_arg.add_argument("--preferred", action="store_true", help="the requirement is preferred, not required")
+    kind_arg.add_argument("--duty", action="store_true",
+                          help="the item is a job duty (listed under the posting's duties heading), not a prior "
+                               "qualification; it never blocks eligibility")
     ca.add_argument("--refs", default="", help="comma-separated evidence IDs, e.g. job-01,skill-05")
     ca.add_argument("--disposition", choices=["recommended", "needs_answer", "skipped", "held"])
     ca.add_argument("--question", help="with --disposition needs_answer: the one focused question to record")
@@ -137,8 +141,9 @@ def main(argv: list[str] | None = None) -> int:
             if args.requirement:
                 refs = [f"{pv}:{x.strip()}" for x in args.refs.split(",") if x.strip()]
                 cid = space.add_correction(args.profile, args.posting, kind="requirement", requirement=args.requirement,
-                                           required=not args.preferred, status=args.status, evidence_refs=refs,
-                                           note=args.note, source=args.source)
+                                           required=not (args.preferred or args.duty), status=args.status,
+                                           evidence_refs=refs, note=args.note, source=args.source,
+                                           category="duty" if args.duty else None)
                 print(f"correction {cid}: requirement status recorded")
             if args.disposition:
                 cid = space.add_correction(args.profile, args.posting, kind="disposition", disposition=args.disposition,

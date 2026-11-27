@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS runs (
 CREATE TABLE IF NOT EXISTS assessment_corrections (
   id INTEGER PRIMARY KEY AUTOINCREMENT, profile_id TEXT NOT NULL, posting_id TEXT NOT NULL, kind TEXT NOT NULL,
   requirement TEXT, required INTEGER, status TEXT, evidence_refs TEXT, disposition TEXT, note TEXT NOT NULL,
-  source TEXT NOT NULL, created_at TEXT NOT NULL
+  source TEXT NOT NULL, created_at TEXT NOT NULL, category TEXT
 );
 CREATE TABLE IF NOT EXISTS review_flags (
   id INTEGER PRIMARY KEY AUTOINCREMENT, profile_id TEXT NOT NULL, posting_id TEXT NOT NULL, requirement TEXT NOT NULL,
@@ -105,6 +105,8 @@ class AccountSpace:
         with self.conn() as c:
             for stmt in [s for s in SCHEMA.split(";") if s.strip()]:
                 c.execute(stmt)
+            if "category" not in {r[1] for r in c.execute("PRAGMA table_info(assessment_corrections)")}:
+                c.execute("ALTER TABLE assessment_corrections ADD COLUMN category TEXT")  # older rows: NULL
         from aiapply.memory import ensure_schema
         ensure_schema(self)
         self._provision_synthetic()
@@ -323,19 +325,26 @@ class AccountSpace:
 
     def add_correction(self, profile_id: str, posting_id: str, *, kind: str, note: str, source: str,
                        requirement: str | None = None, required: bool | None = None, status: str | None = None,
-                       evidence_refs: list[str] | None = None, disposition: str | None = None) -> int:
-        """kind="requirement": the current status of one requirement (an omitted one is added).
+                       evidence_refs: list[str] | None = None, disposition: str | None = None,
+                       category: str | None = None) -> int:
+        """kind="requirement": the current status of one requirement (an omitted one is added). ``category`` may
+        record it as required, preferred, or a job duty (not a prior qualification); only required items gate.
         kind="disposition": the job's current disposition (recommended | needs_answer | skipped | held)."""
         self._require_profile(profile_id)
         if kind not in ("requirement", "disposition"):
             raise ValueError("kind must be requirement or disposition")
         if kind == "disposition" and disposition not in ("recommended", "needs_answer", "skipped", "held"):
             raise ValueError("disposition must be recommended, needs_answer, skipped, or held")
+        if category is not None:
+            if kind != "requirement" or category not in ("required", "preferred", "duty"):
+                raise ValueError("category must be required, preferred, or duty (requirement corrections only)")
+            required = category == "required"
         with self.conn() as c:
             return c.execute("INSERT INTO assessment_corrections(profile_id, posting_id, kind, requirement, required, "
-                             "status, evidence_refs, disposition, note, source, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                             "status, evidence_refs, disposition, note, source, created_at, category) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                              (profile_id, posting_id, kind, requirement, None if required is None else int(required),
-                              status, json.dumps(evidence_refs or []), disposition, note, source, _now())).lastrowid
+                              status, json.dumps(evidence_refs or []), disposition, note, source, _now(),
+                              category)).lastrowid
 
     def corrections(self, profile_id: str, posting_id: str | None = None) -> list[dict[str, Any]]:
         sql, args = "SELECT * FROM assessment_corrections WHERE profile_id=?", [profile_id]

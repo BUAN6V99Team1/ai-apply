@@ -568,7 +568,9 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
             # Corrections recorded after the assessment: the free-text gap notes are regenerated from the corrected
             # statuses so the Preparer never sees a superseded gap (INC-011).
             brief_for_model["requirements"] = effective_requirements
-            gaps = [f"{r['requirement']} ({'required' if r.get('required') else 'preferred'}; {r['status']})"
+            from aiapply.scout.requirements import requirement_category
+            label = {"required": "required", "preferred": "preferred", "duty": "job duty; prior experience"}
+            gaps = [f"{r['requirement']} ({label[requirement_category(r)]}; {r['status']})"
                     for r in effective_requirements if r.get("status") not in ("met", "candidate_confirmed",
                                                                                   "accepted_by_preference")]
             brief_for_model["unresolved_gaps"] = gaps

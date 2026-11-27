@@ -85,9 +85,10 @@ st.markdown(
       [class*="st-key-desk-"] { display: none !important; }
       .stTabs [role="tablist"] { flex-wrap: wrap !important; overflow: visible !important; row-gap: 2px; }
       .stTabs [role="tablist"] [role="tab"] { padding-left: 2px; padding-right: 10px; }
-      .st-key-hdr [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; gap: 0.5rem; }
+      .st-key-hdr [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; gap: 0.4rem 0.5rem; }
       .st-key-hdr [data-testid="stColumn"] { min-width: 0 !important; width: auto !important; flex: 1 1 0 !important; }
       .st-key-hdr [data-testid="stColumn"]:first-child { flex: 0 0 auto !important; }
+      .st-key-hdr [data-testid="stColumn"]:nth-child(2) { order: 3; flex: 1 1 100% !important; }
       .st-key-hdr h3 { font-size: 1.15rem; }
       table.stack thead { display: none; }
       table.stack tr { display: block; border-top: 1px solid var(--line); padding: 6px 0; }
@@ -95,6 +96,8 @@ st.markdown(
       table.stack td[data-l]::before { content: attr(data-l) ": "; font-weight: 600; color: var(--muted); }
     }
     @media (min-width: 641px) { [class*="st-key-mob-"] { display: none !important; } }
+    .st-key-jobdetail { scroll-margin-top: 4.25rem; }
+    .st-key-scrolljs { display: none; }
     </style>""",
     unsafe_allow_html=True,
 )
@@ -173,7 +176,7 @@ W = Workspace(APP, ss.token)
 for k, v in {"page": "Jobs", "profile_id": "dana-whitcombe", "sel": None, "page_no": 0, "view_run": None, "msg": None,
              "show_profile": False, "show_upload": False, "open_docs": None, "confirm_delete": None,
              "confirm_applied": None, "jobs_sub": "Matches", "ans_sel": None, "drafts": {}, "focus": {},
-             "hist_sub": "History"}.items():
+             "hist_sub": "History", "scroll": None, "scroll_n": 0}.items():
     ss.setdefault(k, v)
 
 PROFILES = W.profiles()
@@ -233,6 +236,9 @@ with h3:
             for prob in PROBLEMS:
                 st.markdown(f"- {E(prob)}")
         st.button("Sign out", key="signout", on_click=sign_out)
+if len(PROFILE["name"]) > 30:
+    with st.container(key="mob-fullname"):
+        st.caption(f"Profile: {PROFILE['name']}")
 if test_double_active():
     st.markdown(chip("TEST DOUBLE", "warn") + " This server uses offline verification doubles (fixture boards and "
                 "scripted model outputs). Results are not real jobs or model decisions.", unsafe_allow_html=True)
@@ -270,28 +276,28 @@ SHORT_STATUS = {"met": "Met", "not_established": "Not established", "contradicte
                 "candidate_confirmed": "Confirmed by your answer", "accepted_by_preference": "Accepted by your preference"}
 
 
+from aiapply.scout.requirements import requirement_category  # noqa: E402
+
+
 def requirements_html(reqs: list[dict], titles: dict[str, str], posting_text: str | None,
                       original: dict[str, dict] | None = None) -> tuple[str, list[str]]:
-    """Requirements grouped as the posting lists them (required, preferred, job duties) with status and evidence.
-    Returns the HTML and the assessment-review notes (recorded type disagrees with the posting's own wording)."""
-    sections = sy.posting_sections(posting_text or "")
+    """Requirements grouped by the classification preparation uses (required, preferred, job duty; see
+    ``requirement_category``), with status and evidence. The posting's headings never move an item between groups:
+    when they disagree, the item keeps its group and gets a "Check type" note. Returns the HTML and the notes."""
     groups: dict[str, list[list[str]]] = {"required": [], "preferred": [], "duty": []}
     notes: list[str] = []
-    for q in reqs:
-        src = sy.requirement_source(q["requirement"], sections) if sections else {"kind": None}
-        note = sy.requirement_review(q, src) if sections else None
+    for group, q, note in [(g, q, n) for g, items in sy.group_requirements(reqs, posting_text).items() for q, n in items]:
         if note:
             notes.append(f"“{q['requirement']}”: {note}")
-        group = "duty" if src.get("kind") == "duty" else ("required" if q.get("required") else "preferred")
         status = q.get("status")
         ev = evidence_words(q.get("evidence_refs"), titles)
         if status in ("met", "candidate_confirmed", "accepted_by_preference"):
             ev_html = E(ev) if ev else '<span class="muted">none cited</span>'
+        elif group == "duty":
+            ev_html = "No record shows prior experience of this duty." + (f' <span class="muted">Looked at: {E(ev)}</span>' if ev else "")
         else:
             ev_html = "No evidence record establishes it." + (f' <span class="muted">Looked at: {E(ev)}</span>' if ev else "")
         req_html = E(q["requirement"])
-        if group == "duty" and q.get("required"):
-            req_html += ' <span class="muted">(assessed as a required qualification)</span>'
         if note:
             req_html += " " + chip("Check type", "warn")
         changed = ""
@@ -300,10 +306,13 @@ def requirements_html(reqs: list[dict], titles: dict[str, str], posting_text: st
             if q.get("corrected") or (o is not None and (o.get("status") != q.get("status")
                                                          or bool(o.get("required")) != bool(q.get("required")))):
                 changed = " " + chip("Updated later", "info")
-        groups[group].append([req_html, chip(SHORT_STATUS.get(status, sy.requirement_status(status)),
-                                             STATUS_CHIP.get(status, "bad")) + changed, ev_html])
+        if group == "duty" and status not in STATUS_CHIP:
+            status_html = chip("Not shown before", "warn")  # a duty is not a qualification: never shown as a blocker
+        else:
+            status_html = chip(SHORT_STATUS.get(status, sy.requirement_status(status)), STATUS_CHIP.get(status, "bad"))
+        groups[group].append([req_html, status_html + changed, ev_html])
     caps = {"required": "Required qualifications", "preferred": "Preferred qualifications",
-            "duty": "Job duties (listed under the posting's duties heading)"}
+            "duty": "Job duties (what the job involves; not counted as qualifications)"}
     out = "".join(table(["Requirement", "Status", "Evidence"], rows, caption=f"{caps[g]} ({len(rows)})")
                   for g, rows in groups.items() if rows)
     return out, notes
@@ -580,6 +589,7 @@ def matches_tab(data: dict, L: dict) -> None:
     if selected is None:
         ss.sel = None
         match_list(page, start, n, pages)
+        scroll_script()
         return
     left, right = st.columns([2, 3], gap="medium")
     with left:
@@ -588,6 +598,58 @@ def matches_tab(data: dict, L: dict) -> None:
     with right:
         with st.container(key="jobdetail"):
             match_detail(data, selected)
+    scroll_script()
+
+
+_SCROLL_JS = """<script>
+(function () {
+  const want = %s, pid = %s, n = %d;
+  const A = window.__aiapply || (window.__aiapply = {});
+  function scroller(el) {
+    for (let e = el; e; e = e.parentElement) {
+      const o = getComputedStyle(e).overflowY;
+      if ((o === "auto" || o === "scroll") && e.scrollHeight > e.clientHeight) return e;
+    }
+    return document.scrollingElement;
+  }
+  if (!A.listener) {  // remember where the list was when View job is pressed (per page view, in memory only)
+    A.listener = true;
+    document.addEventListener("click", function (ev) {
+      const b = ev.target.closest && ev.target.closest('[class*="st-key-pv-"] button');
+      if (b) { A.top = scroller(b).scrollTop; }
+    }, true);
+  }
+  if (!want || A.done === n) return;
+  let tries = 0;
+  (function go() {
+    const sel = want === "job" ? ".st-key-jobdetail" : '[class*="st-key-pv-"]';
+    const el = document.querySelector(sel);
+    if (!el || el.getBoundingClientRect().height === 0) { if (tries++ < 40) return setTimeout(go, 50); return; }
+    A.done = n;
+    if (want === "job") { el.scrollIntoView({block: "start"}); return; }
+    const sc = scroller(el);
+    if (typeof A.top === "number") {  // the list may still be growing: retry until the offset holds
+      sc.scrollTop = A.top;
+      if (Math.abs(sc.scrollTop - A.top) > 5 && tries++ < 40) setTimeout(go, 50);
+      return;
+    }
+    const key = "st-key-pv-" + String(pid).replace(/[^A-Za-z0-9_-]/g, "-");
+    const row = document.querySelector("." + key) || el;
+    row.scrollIntoView({block: "center"});
+  })();
+})();
+</script>"""
+
+
+def scroll_script() -> None:
+    """Always installs the listener that remembers the list's scroll offset when View job is pressed. One-shot: after
+    View job, bring the job's heading into view; after Back to matches, put the list back where it was. Runs in the
+    browser only; nothing is stored or sent."""
+    want, pid = ss.scroll or (None, None)
+    if ss.scroll:
+        ss.scroll, ss.scroll_n = None, ss.scroll_n + 1
+    with st.container(key="scrolljs"):
+        st.html(_SCROLL_JS % (json.dumps(want), json.dumps(pid), ss.scroll_n), unsafe_allow_javascript=True)
 
 
 def match_list(page: list[dict], start: int, n: int, pages: int) -> None:
@@ -602,7 +664,7 @@ def match_list(page: list[dict], start: int, n: int, pages: int) -> None:
                         + (chip("Open", "pick") if opened else ""), unsafe_allow_html=True)
             row = st.container(horizontal=True)
             row.button("View job", key=f"pv-{pid}", type="secondary",
-                       on_click=lambda p=pid: ss.update(sel=p, msg=None), disabled=opened)
+                       on_click=lambda p=pid: ss.update(sel=p, msg=None, scroll=("job", p)), disabled=opened)
             row.button("Dismiss", key=f"dis-{pid}", type="tertiary", on_click=dismiss, args=(r,))
     if pages > 1:
         nav = st.container(horizontal=True, horizontal_alignment="center", vertical_alignment="center")
@@ -622,7 +684,7 @@ def dismiss(row: dict) -> None:
 def match_detail(data: dict, row: dict) -> None:
     with st.container(key="mob-back"):
         st.button("Back to matches", key="back-matches", icon=":material/arrow_back:",
-                  on_click=lambda: ss.update(sel=None))
+                  on_click=lambda p=row["posting_id"]: ss.update(sel=None, scroll=("list", p)))
     loc, _n = concise_location(row.get("location"))
     with st.container(border=True):
         st.markdown(f"#### {E(row['title'])}")
@@ -651,13 +713,14 @@ def match_detail(data: dict, row: dict) -> None:
         reqs = row.get("effective_requirements") or []
         if reqs:
             body, notes = requirements_html(reqs, titles, text)
-            met = sum(1 for q in reqs if q.get("status") in ("met", "candidate_confirmed", "accepted_by_preference"))
+            hard = [q for q in reqs if requirement_category(q) == "required"]
+            met = sum(1 for q in hard if q.get("status") in ("met", "candidate_confirmed", "accepted_by_preference"))
             if notes:
                 st.warning("Assessment review: " + " ".join(notes) + " Eligibility is not changed by this note.")
-            with st.expander(f"Requirements and your evidence ({met} of {len(reqs)} met)"):
+            with st.expander(f"Requirements and your evidence ({met} of {len(hard)} required met)"):
                 st.markdown(body, unsafe_allow_html=True)
-                st.caption("Current assessment, including any later reviews. Grouped by where the saved posting lists "
-                           "each item, when its headings show that.")
+                st.caption("Current assessment, including any later reviews. Grouped as preparation treats each item: "
+                           "only required qualifications count toward eligibility.")
         if snap:
             with st.expander("Full job description"):
                 locs = [x.strip() for x in (snap.get("location") or "").replace("|", ";").split(";") if x.strip()]
