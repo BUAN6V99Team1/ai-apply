@@ -1041,7 +1041,9 @@ def page_judge() -> None:
     c2.markdown("**Verdict**")
     c2.markdown(f"**{str(e['status']).upper()}**: {e.get('summary', '')}")
     cv = e.get("code_validation") or {}
-    c2.caption(f"Code validation: {'passed' if cv.get('ok') else 'failed'}")
+    c2.caption(f"Code validation: {'passed' if cv.get('ok') else 'failed'}"
+               + ("" if cv.get("ok") else " — " + "; ".join(cv.get("problems") or [])
+                  + ". An invalid review cannot release a package."))
     for f in e.get("findings") or []:
         with st.container(border=True):
             st.markdown(f"**{f['severity'].title()} · {f['issue_type'].replace('_', ' ')}** in {f['document']} {f['version']}")
