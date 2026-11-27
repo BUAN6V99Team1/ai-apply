@@ -1,0 +1,130 @@
+{
+ "description": "Sanitized summary of the first LIVE preparation in the account workspace and the clarification review that preceded it (synthetic profile Dana Whitcombe). No account identifiers, contact details, answers, drafts, or posting texts.",
+ "selected_job": {
+  "posting_id": "greenhouse:flexport:7450530",
+  "title": "Global Operations Associate",
+  "employer": "Flexport",
+  "location": "Atlanta, Georgia, United States",
+  "rationale": "Its one concrete hard requirement, 2+ years in logistics, freight forwarding, supply chain, ocean carrier operations, or consulting, is met by job-02 (Tidewater Freight Services, 2021-2023) and job-01 (grocery distribution operations analyst, 2023-present); English fluency is shown by written reports and summaries (job-01, skill-05); the rest are traits or preferred (bachelor's degree, ocean freight). The other eligible job (Global Operations Specialist, an hourly entry-level role) fits the profile's experience less well.",
+  "availability_precheck": {
+   "result": "open",
+   "checked_at": "2026-11-27T00:14:40+00:00"
+  }
+ },
+ "preparation": {
+  "run_id": "prep-20261127T001449Z-2e6c88",
+  "cap_usd": 0.15,
+  "limit_source": null,
+  "status": "returned_to_scout",
+  "stop_reason": "returned_to_scout",
+  "requests": 5,
+  "preparer_requests": 3,
+  "judge_requests": 0,
+  "known_usd": 0.022645,
+  "uncertain_usd": 0.0,
+  "return": {
+   "posting_id": "greenhouse:flexport:7450530",
+   "reason": "The posting's required English fluency and ocean freight/import-export comfort are not directly supported by the candidate evidence, so I cannot safely tailor a compliant application package.",
+   "gap_requirement": "Documented English fluency and direct ocean freight/import-export experience or comfort",
+   "evidence_refs": [
+    "pv-5f521747eb3980cd:job-01",
+    "pv-5f521747eb3980cd:job-02",
+    "pv-5f521747eb3980cd:skill-05"
+   ],
+   "profile_version": "pv-5f521747eb3980cd"
+  },
+  "scout_after_return": {
+   "status": "search_finished",
+   "stop_reason": "search_finished",
+   "new_disposition": "recommended",
+   "detail": "The session is complete and I need to close out the workflow event cleanly."
+  },
+  "drafts": [],
+  "package": null,
+  "incident": "INC-011"
+ },
+ "journey_spend_after": {
+  "discovery_usd": 0.220067,
+  "preparation_usd": 0.022645,
+  "total_usd": 0.242712,
+  "journey_cap_usd": 0.5
+ },
+ "preparer_observation_to_choice": [
+  {
+   "observation": {
+    "event": 61,
+    "tool": "get_candidate_evidence",
+    "ok": false,
+    "result": "unknown evidence IDs ['pv-5f521747eb3980cd:job-01', 'pv-5f521747eb3980cd:job-02', 'pv-5f521747eb3980cd:edu-01', 'pv-5f521747eb3980cd:skill-04', 'pv-5f521747eb3980cd:skill-05']; known: ['edu-01', 'edu-"
+   },
+   "next_model_choice": {
+    "event": 62,
+    "tool": "get_candidate_evidence",
+    "arguments": {
+     "evidence_ids": [
+      "job-01",
+      "job-02",
+      "edu-01",
+      "skill-04",
+      "skill-05"
+     ],
+     "why": "I need the evidence details to decide whether the posting's unresolved gaps are truly material."
+    },
+    "why": "I need the evidence details to decide whether the posting's unresolved gaps are truly material.",
+    "preceding_event": 61
+   }
+  },
+  {
+   "observation": {
+    "event": 63,
+    "tool": "get_candidate_evidence",
+    "ok": true,
+    "records": [
+     "edu-01",
+     "job-01",
+     "job-02",
+     "skill-04",
+     "skill-05"
+    ]
+   },
+   "next_model_choice": {
+    "event": 64,
+    "tool": "return_to_scout",
+    "why": "I confirmed the evidence does not establish the posting's unresolved requirements, so the workflow must stop and return the case.",
+    "preceding_event": 63,
+    "reason": "The posting's required English fluency and ocean freight/import-export comfort are not directly supported by the candidate evidence, so I cannot safely tailor a compliant application package."
+   }
+  }
+ ],
+ "clarification_review_2026_11_27": {
+  "before": {
+   "pending": 8,
+   "note": "5 new questions from run search-20261126T233106Z-b9c700 plus 3 earlier ones (U.S.-person, transportation economics, Excel VBA and travel); one more earlier question was already resolved by the U.S.-wide preference. The earlier report's '6 displayed' counted the question topics checked in the browser, not the list."
+  },
+  "superseded": [
+   {
+    "job": "Operations Systems Analyst · Formlabs",
+    "why": "mandatory NetSuite Admin Certification absent plus three other hard requirements"
+   },
+   {
+    "job": "Business Systems Analyst, Procure-to-Pay · DoorDash",
+    "why": "five hard requirements absent"
+   },
+   {
+    "job": "Senior Analyst, Data Analytics, SIU · Oscar Health",
+    "why": "required industry experience absent from a comprehensive profile"
+   }
+  ],
+  "relocation": "S&OP Planning Analyst (Anduril): relocation recorded as accepted by the preference; the skip stands on other hard requirements",
+  "after": {
+   "active_questions": 5,
+   "jobs": [
+    "U.S.-person status (Anduril Data Analytics Lead)",
+    "transportation economics (Flexport strategy role)",
+    "Excel VBA and travel (Anduril Supplier Quality)",
+    "Top Secret clearance (Palantir)",
+    "ERP master data (Anduril Production Master Data Analyst)"
+   ]
+  }
+ }
+}

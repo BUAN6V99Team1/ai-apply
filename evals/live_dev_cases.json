@@ -91,6 +91,14 @@
    "observed": "skip; relocation to Costa Mesa listed as not_established among six unmet items",
    "expected": "skip (relocation should be treated as accepted under the U.S.-wide preference)",
    "why": "The skip is right on the other hard items; the preference was not reflected in that requirement's status."
+  },
+  {
+   "posting_id": "greenhouse:flexport:7450530",
+   "title": "Global Operations Associate · Flexport",
+   "run": "prep-20261127T001449Z-2e6c88",
+   "observed": "Preparer returned the job citing English fluency and ocean freight, acting on stale gap notes in its brief (INC-011)",
+   "expected": "prepare (package for human review)",
+   "why": "Hard requirements met (2+ years logistics/supply chain; English through written-communication evidence); ocean freight preferred only."
   }
  ]
 }
