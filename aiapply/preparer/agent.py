@@ -58,6 +58,9 @@ Content rules:
 - Do not include the candidate's name or contact details; they are added at render time.
 - Saving creates a new immutable version. A render and a review apply only to the exact versions they covered.
 - request_review sends an exact pair to an independent claim reviewer that checks each passage against the evidence and reports findings (blocking or advisory). Its findings are observations; you decide what, if anything, to change. A passing package still needs the candidate's approval.
+- What the documents say is different from what the evidence shows. A finding that the résumé or letter does not mention something is about the wording; it does not show the candidate lacks it. Check the evidence records.
+- An invalid review (its output failed code validation) established nothing: its unaccepted text is not a finding and not a qualification gap.
+- return_to_scout is for a mandatory requirement the candidate evidence does not establish. Before returning, look at the relevant evidence records and check whether the posting makes the item required or only preferred; a preferred item is not an eligibility gap.
 
 Each tool call takes a short "why". The session has a limited number of steps and a limited budget."""
 
@@ -191,7 +194,7 @@ def run_preparer(
                            "memory_ids": [m["memory_id"] for m in mem], "supplied": mem})
     if max_reviews is not None:
         opening = opening.replace("\nChoose your next action.", "") + (
-            f"\nJudge reviews: at most {max_reviews} completed reviews in this preparation attempt.\n\nChoose your next action.")
+            f"\nJudge calls: at most {max_reviews} in this preparation attempt, corrections included.\n\nChoose your next action.")
     input_items: list[dict[str, Any]] = [{"role": "user", "content": opening}]
     events.append({"actor": "workflow", "kind": "model_input", "agent": "preparer", "session": session, "at": now(),
                    "content": opening})

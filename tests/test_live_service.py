@@ -227,6 +227,27 @@ class TestPreparationReturn(Base):
         runs = AccountSpace(app2, app2.account_by_username("alice")).runs("dana-whitcombe", kind="preparation")
         self.assertEqual((runs[0]["run_id"], runs[0]["status"]), (r["run_id"], "returned_to_scout"))
 
+    def test_three_invalid_reviews_hold_the_drafts_with_a_validation_reason(self):
+        self.search()
+        a = self.w.recommendations("dana-whitcombe")[0]
+        with mock.patch.dict(os.environ, {"AIAPPLY_FIXTURE_JUDGE": "invalid"}):
+            r = self.w.prepare("dana-whitcombe", a["search_dir"], a["posting_id"])
+        self.assertEqual(r["status"], "needs_attention")
+        item = next(x for x in self.w.needs_attention("dana-whitcombe") if x["run_id"] == r["run_id"])
+        o = item["outcome"]
+        self.assertEqual((o["judge_calls"], o["review_states"]), (3, ["invalid"] * 3))
+        claim = o["unresolved_claims"][0]
+        self.assertEqual(claim["issue_type"], "review_validation_failed")
+        self.assertIn("not a finding about the candidate's qualifications", claim["explanation"])
+        self.assertEqual(o["drafts_kept"], ["cover_letter-v1", "resume-v1"])
+        t = json.loads((Path(r["out_dir"]) / "trace.json").read_text(encoding="utf-8"))
+        corrections = [e for e in t["timeline"] if e.get("kind") == "review" and e.get("correction_of")]
+        self.assertEqual(len(corrections), 2)  # calls 2 and 3 were correction requests
+        from aiapply.ledger import Ledger
+        prep = next(p for p in Ledger(AppStore(self.root)).journey_summary(r["journey_id"])["phases"]
+                    if p["phase"] == "preparation")
+        self.assertEqual(prep["requests"], 3 + 9)  # 3 judge calls (2 corrections) + 9 Preparer requests
+
     def test_corrected_requirements_also_replace_stale_gap_notes(self):
         self.search()
         a = self.w.recommendations("dana-whitcombe")[0]

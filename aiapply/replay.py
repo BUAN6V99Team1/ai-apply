@@ -197,6 +197,11 @@ def summarize(tool: str | None, result: Any, ok: bool = True) -> str:
     if tool == "render_draft":
         return f"Rendered {r.get('version')}: {r.get('measured_pages')} page(s), limit {r.get('page_limit')}, " \
                f"{'within limit' if r.get('within_limit') else 'OVER the limit'}."
+    if tool == "request_review" and r.get("status") == "invalid":
+        rv = r.get("reviewed", {})
+        errs = r.get("validation_errors") or r.get("validation_problems") or []
+        return f"Judge review {r.get('review_id')}: INVALID for {rv.get('resume_version')} + " \
+               f"{rv.get('cover_letter_version')} (output failed code validation: {'; '.join(errs)[:160]})."
     if tool == "request_review":
         b, a = len(r.get("blocking_findings", [])), len(r.get("advisory_findings", []))
         rv = r.get("reviewed", {})

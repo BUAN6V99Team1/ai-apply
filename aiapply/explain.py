@@ -120,14 +120,19 @@ def preparer(events: list[dict[str, Any]]) -> dict[str, str] | None:
 
 def judge(review: dict[str, Any]) -> dict[str, str]:
     rv = review.get("reviewed") or {}
-    f = review.get("findings") or []
+    invalid = review.get("status") == "invalid"
+    f = [] if invalid else (review.get("findings") or [])
+    errs = (review.get("code_validation") or {}).get("problems") or []
     decision = (f"The judge returned {str(review.get('status')).upper()} for {rv.get('resume_version')} + "
                 f"{rv.get('cover_letter_version')} at event #{review.get('seq')}"
-                + (f", with {len(f)} finding(s)" if f else ", with no findings") + ". It selects no tools; it returns a "
-                "review that code validates before the Preparer sees it.")
+                + (f": its output failed code validation ({'; '.join(errs)}), so it established nothing and its text "
+                   "is not treated as findings" if invalid else (f", with {len(f)} finding(s)" if f else ", with no findings"))
+                + ". It selects no tools; it returns a review that code validates before the Preparer sees it.")
     inp = (f"The posting text (hash {str(rv.get('posting_text_sha256'))[:12]}…), the evidence records of profile "
            f"version {rv.get('profile_version')}, and the exact passages of both documents (hashes "
-           f"{rv.get('resume_hash')} / {rv.get('cover_letter_hash')}); no earlier conversation.")
+           f"{rv.get('resume_hash')} / {rv.get('cover_letter_hash')}); "
+           + (f"plus, as a correction request for {review['correction_of']}, its previous output and validation errors."
+              if review.get("correction_of") else "no earlier conversation."))
     if f:
         x = f[0]
         comp = (f"Simple rule: “flag any passage whose words do not appear verbatim in a cited record”. On “{x['excerpt']}” "

@@ -104,13 +104,13 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     _fn("inspect_render", "Return the extracted text of one page of a rendered version.",
         {"version": _VERSION, "page": {"type": "integer"}}),
     _fn("request_review",
-        "Send one exact résumé version and one exact cover-letter version to the independent claim reviewer, which checks every passage against the candidate evidence and returns findings.",
+        "Send one exact résumé version and one exact cover-letter version to the independent claim reviewer, which checks every passage against the candidate evidence and returns findings. If the latest review of the same pair was invalid (its output failed code validation), this call asks the reviewer for a corrected review and gives it its previous output and the errors. Every call counts toward the judge-call limit.",
         {"resume_version": _VERSION, "cover_letter_version": _VERSION}),
     _fn("queue_for_review",
         "TERMINAL. Queue an exact résumé version and cover-letter version as an unapproved draft package for the candidate's review. Requires successful renders and a 'clear' review of this exact pair.",
         {"resume_version": _VERSION, "cover_letter_version": _VERSION, "note": {"type": "string"}}),
     _fn("return_to_scout",
-        "TERMINAL. Return this posting to the Scout because preparation uncovered a material eligibility gap.",
+        "TERMINAL. Return this posting to the Scout because preparation uncovered a material eligibility gap: a mandatory requirement that the candidate evidence does not establish.",
         {"reason": {"type": "string"}, "gap_requirement": {"type": "string"}, "evidence_refs": _REFS}),
     _fn("request_clarification", "TERMINAL. Pause and ask the candidate one question needed to continue.",
         {"question": {"type": "string"}, "blocking_requirement": {"type": "string"}}),
@@ -204,7 +204,8 @@ class PreparerWorld:
     emit: Any = None
     clarifications: ClarificationLedger = field(default_factory=ClarificationLedger)
     package_dir: Path | None = None
-    max_reviews: int | None = None  # live workspace: at most 3 completed judge reviews per preparation attempt
+    max_reviews: int | None = None  # live workspace: at most 3 judge calls (corrections included) per attempt
+    review_calls: int = 0
     memory: Any = None  # callable(posting_id) -> clarification memory for this job (aiapply/memory.py)
     ask_hook: Any = None  # callable(posting_id, question, requirement, posting) -> (record | None, refusal)
 
@@ -395,37 +396,48 @@ class PreparerWorld:
             return _error("review not requested", problems)
         if self.reviewer is None:
             return _error("no claim reviewer is configured for this run")
-        if self.max_reviews is not None and len(self.reviews) >= self.max_reviews:
-            return ToolResult(False, {"error": f"review limit reached: {self.max_reviews} completed reviews in this "
+        if self.max_reviews is not None and self.review_calls >= self.max_reviews:
+            return ToolResult(False, {"error": f"review limit reached: {self.max_reviews} judge calls in this "
                                                "preparation attempt", "drafts_kept": sorted(self.drafts)},
                               stop="review_limit_reached")
-        outcome = self.reviewer(r, l)
+        key = self._review_key(r, l)
+        same = [rv for rv in self.reviews if rv.reviewed == key]
+        correction_of = same[-1] if same and same[-1].status == "invalid" else None
+        self.review_calls += 1
+        outcome = self.reviewer(r, l, correction_of=correction_of) if correction_of is not None else self.reviewer(r, l)
         if outcome.review is None:
             return ToolResult(False, {"error": f"review not completed: {outcome.detail}",
                                       "drafts_kept": sorted(self.drafts), "package_status": "on hold"},
                               stop=outcome.stop_reason)
         self.reviews.append(outcome.review)
         obs = outcome.review.observation()
+        if correction_of is not None:
+            obs["correction_of"] = correction_of.review_id
         if self.max_reviews is not None:
-            n = len(self.reviews)
-            obs["reviews_used"] = f"{n} of {self.max_reviews}"
+            n = self.review_calls
+            obs["judge_calls_used"] = f"{n} of {self.max_reviews}"
             if n >= self.max_reviews:
                 obs["final_review"] = True
                 if outcome.review.status != "clear":
-                    obs["error"] = (f"final allowed review ({n} of {self.max_reviews}) is {outcome.review.status}; the "
-                                    "job needs the candidate's attention and the drafts are kept")
+                    what = ("its output failed code validation, so no valid review covers these drafts"
+                            if outcome.review.status == "invalid" else "it has unresolved blocking findings")
+                    obs["error"] = (f"final allowed judge call ({n} of {self.max_reviews}) is {outcome.review.status}: "
+                                    f"{what}; the drafts are kept on hold")
                     return ToolResult(True, obs, stop="review_limit_reached")
         return ToolResult(True, obs)
+
+    def _review_key(self, r: Any, l: Any) -> dict[str, Any]:
+        from aiapply.judge import INSTRUCTIONS_SHA, sha
+        return {"resume_version": r.version, "resume_hash": r.content_hash, "cover_letter_version": l.version,
+                "cover_letter_hash": l.content_hash, "posting_id": self.posting.posting_id,
+                "posting_text_sha256": sha(self.posting.text), "profile_version": self.profile.version,
+                "judge_instructions_sha256": INSTRUCTIONS_SHA}
 
     def _clearance(self, resume_version: str, letter_version: str) -> tuple[Any, list[str]]:
         r, l = self.drafts.get(resume_version), self.drafts.get(letter_version)
         if r is None or l is None:
             return None, []  # reported by _qualifies
-        from aiapply.judge import INSTRUCTIONS_SHA, sha
-        want = {"resume_version": r.version, "resume_hash": r.content_hash, "cover_letter_version": l.version,
-                "cover_letter_hash": l.content_hash, "posting_id": self.posting.posting_id,
-                "posting_text_sha256": sha(self.posting.text), "profile_version": self.profile.version,
-                "judge_instructions_sha256": INSTRUCTIONS_SHA}
+        want = self._review_key(r, l)
         same_pair = [rv for rv in self.reviews if rv.reviewed == want]
         if not same_pair:
             return None, [f"no judge review of this exact pair ({r.version}, {l.version}) with current content, posting, "
@@ -437,7 +449,8 @@ class PreparerWorld:
             return None, [f"{latest.review_id} has unresolved blocking findings: "
                           + "; ".join(f"{f['finding_id']} {f['issue_type']} in {f['document']} ({f['excerpt'][:60]!r})"
                                       for f in latest.blocking)]
-        return None, [f"{latest.review_id} is {latest.status} (judge output failed code validation); the package stays on hold"]
+        return None, [f"{latest.review_id} is {latest.status} (judge output failed code validation: "
+                      + "; ".join(latest.problems) + "); no valid review covers this pair, so the package stays on hold"]
 
     def _tool_queue_for_review(self, resume_version: str, cover_letter_version: str, note: str) -> ToolResult:
         problems = self._qualifies(resume_version, "resume") + self._qualifies(cover_letter_version, "cover_letter")

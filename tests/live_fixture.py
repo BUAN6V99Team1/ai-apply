@@ -156,7 +156,7 @@ def discovery_script(profile_version: str, focus: dict | None = None) -> list[di
     return [{"agent": "scout", **s} for s in steps]
 
 
-def preparation_script(profile_id: str, posting_id: str, blocked: bool = False) -> list[dict[str, Any]]:
+def preparation_script(profile_id: str, posting_id: str, blocked: bool = False, invalid: bool = False) -> list[dict[str, Any]]:
     cand = get_candidate(profile_id)
     pv = cand.profile.version
     base = next(iter(PLANS[profile_id]["prepare"]))
@@ -170,6 +170,17 @@ def preparation_script(profile_id: str, posting_id: str, blocked: bool = False) 
              _s("render_draft", "SCRIPTED: measure the résumé.", version="resume-v1"),
              _s("render_draft", "SCRIPTED: measure the letter.", version="cover_letter-v1")]
     out = [{"agent": "preparer", **s} for s in steps]
+    if invalid:  # the judge keeps returning an advisory that cites no record (INC-012's malformed output)
+        bad = json.dumps({"findings": [{"document": "resume", "version": "resume-v1", "location": "", "excerpt": "",
+                                        "issue_type": "omitted_relevant_evidence", "severity": "advisory",
+                                        "evidence_ref": "", "source_quote": "",
+                                        "explanation": "SCRIPTED: the documents do not mention a posting requirement."}],
+                          "summary": "SCRIPTED judge output: one uncited advisory."})
+        for _ in range(3):
+            out.append({"agent": "preparer", **_s("request_review", "SCRIPTED: ask the reviewer.",
+                                                  resume_version="resume-v1", cover_letter_version="cover_letter-v1")})
+            out.append({"agent": "judge", "text": bad})
+        return out
     if blocked:
         excerpt = resume["summary"]["text"][:40]
         bad = json.dumps({"findings": [{"document": "resume", "version": "resume-v1", "location": "summary",
@@ -211,6 +222,7 @@ def provider(phase: str, context: dict[str, Any]) -> ScriptedProvider:
             {"agent": "scout", **_s("finish_search", "SCRIPTED: done.", summary="SCRIPTED", reason="other")}])
     else:
         p = ScriptedProvider(preparation_script(pid, context["posting_id"],
-                                                blocked=os.environ.get("AIAPPLY_FIXTURE_JUDGE") == "blocked"))
+                                                blocked=os.environ.get("AIAPPLY_FIXTURE_JUDGE") == "blocked",
+                                                invalid=os.environ.get("AIAPPLY_FIXTURE_JUDGE") == "invalid"))
     CALLS.append({"phase": phase, "provider": p, **{k: v for k, v in context.items() if k != "focus"}})
     return p

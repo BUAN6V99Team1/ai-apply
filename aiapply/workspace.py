@@ -626,8 +626,13 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
                                "version": last.reviewed.get(f"{x['document']}_version"), "excerpt": x["excerpt"],
                                "issue_type": x["issue_type"], "evidence_ref": x.get("evidence_ref"),
                                "explanation": x.get("explanation"), "review_id": last.review_id}
-                              for x in last.blocking] or [{"review_id": last.review_id, "issue_type": last.status,
-                                                           "explanation": "; ".join(last.problems) or last.status}]
+                              for x in last.blocking] or [{
+                    "review_id": last.review_id,
+                    "issue_type": "review_validation_failed" if last.status == "invalid" else last.status,
+                    "explanation": ("the reviewer's output failed code validation (" + "; ".join(last.problems)
+                                    + "); no valid review cleared these drafts. This is not a finding about the "
+                                      "candidate's qualifications.") if last.status == "invalid"
+                    else ("; ".join(last.problems) or last.status)}]
         elif prep.status == "clarification_requested":
             status = "needs_answer"
         elif prep.status == "stopped" and status != "held":
@@ -637,6 +642,8 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
         outcome = {"status": status, "stop_reason": prep.stop_reason, "detail": prep.detail,
                    "posting_id": posting_id, "preparer_requests": reqs["preparer"], "judge_requests": reqs["judge"],
                    "requests": budget.requests_sent, "reviews": len(prep.world.reviews), "max_reviews": max_reviews,
+                   "judge_calls": prep.world.review_calls,
+                   "review_states": [rv.status for rv in prep.world.reviews],
                    "unresolved_claims": unresolved, "drafts_kept": sorted(prep.world.drafts),
                    "held_reason": held.get("reason") if held else None, "scout_after_return": scout_after,
                    "return": prep.result if prep.status == "returned_to_scout" else None}

@@ -102,7 +102,7 @@ class ReportLabRenderer:
         elif document == "cover_letter":
             posting = context["posting"]
             for line in (context["as_of"], "", f"Hiring Team, {posting['employer']}",
-                         f"Re: {posting['title']} (posting {posting['posting_id']})", "", "Dear Hiring Team,"):
+                         f"Re: {posting['title']}", "", "Dear Hiring Team,"):
                 story.append(Paragraph(escape(line), body) if line else Spacer(1, 6))
             for p in draft["paragraphs"]:
                 story.append(Spacer(1, 4))

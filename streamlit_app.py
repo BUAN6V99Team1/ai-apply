@@ -664,7 +664,13 @@ def attention_section() -> None:
         with st.container(border=True):
             st.markdown(f"**{r['title']}** · {r['employer']} · {r['status'].replace('_', ' ')} · "
                         f"{r['started_at'][:16].replace('T', ' ')}")
-            if r["status"] == "needs_attention":
+            if r["status"] == "needs_attention" and any(x.get("issue_type") == "review_validation_failed"
+                                                         for x in o.get("unresolved_claims") or []):
+                x = next(x for x in o["unresolved_claims"] if x.get("issue_type") == "review_validation_failed")
+                st.markdown(f"Held after {o.get('judge_calls') or o.get('reviews')} of {o.get('max_reviews')} judge calls: "
+                            f"{x.get('explanation')}")
+                st.caption(f"Drafts kept: {', '.join(o.get('drafts_kept') or [])} (open in Preparer).")
+            elif r["status"] == "needs_attention":
                 st.markdown(f"After {o.get('reviews')} of {o.get('max_reviews')} judge reviews these claims are still "
                             "not supported by your evidence:")
                 for x in o.get("unresolved_claims") or []:
@@ -1044,15 +1050,24 @@ def page_judge() -> None:
     c2.caption(f"Code validation: {'passed' if cv.get('ok') else 'failed'}"
                + ("" if cv.get("ok") else " — " + "; ".join(cv.get("problems") or [])
                   + ". An invalid review cannot release a package."))
-    for f in e.get("findings") or []:
+    if e.get("correction_of"):
+        c2.caption(f"Correction request for {e['correction_of']}: the Judge received its previous output and these "
+                   f"errors: {'; '.join((e.get('correction_input') or {}).get('validation_errors') or [])}")
+    invalid = e.get("status") == "invalid"
+    shown = (e.get("unaccepted_findings") or e.get("findings") or []) if invalid else (e.get("findings") or [])
+    if invalid and shown:
+        st.markdown("**Unaccepted reviewer output** (failed validation; these are not findings and say nothing about "
+                    "the candidate's qualifications):")
+    for f in shown:
         with st.container(border=True):
-            st.markdown(f"**{f['severity'].title()} · {f['issue_type'].replace('_', ' ')}** in {f['document']} {f['version']}")
+            st.markdown(("Unaccepted · " if invalid else "")
+                        + f"**{f['severity'].title()} · {f['issue_type'].replace('_', ' ')}** in {f['document']} {f['version']}")
             st.markdown(f"Affected text: “{f['excerpt']}”")
             if f.get("evidence_ref"):
                 st.markdown(f"Source `{f['evidence_ref']}`: “{f.get('source_quote', '')}”")
             st.markdown(f"Feedback to the Preparer: {f['explanation']}")
     nxt = next((d for d in ctx["decisions"] if d.agent == "preparer" and d.seq and d.seq > e["seq"]), None)
-    if e.get("findings") and nxt:
+    if shown and nxt:
         st.markdown(f"**Correction:** the Preparer then chose `{nxt.tool}` (event #{nxt.seq}).")
         recheck = next((r for r in reviews if r["seq"] > e["seq"]), None)
         if recheck:
