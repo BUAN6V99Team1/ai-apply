@@ -683,8 +683,12 @@ def attention_section() -> None:
                 st.markdown(f"Returned by the Preparer, no package was made. Reason: {back.get('reason') or o.get('detail')}"
                             + (f"  \nRequirement it cited: {back['gap_requirement']}" if back.get("gap_requirement") else ""))
                 after = o.get("scout_after_return") or {}
-                st.caption(f"Scout afterwards: {after.get('stop_reason')} ({after.get('detail') or ''}). The job is not "
-                           "eligible to prepare again until it is reviewed; no documents were saved in this attempt.")
+                reviews = o.get("reviews") or 0
+                kept = o.get("drafts_kept") or []
+                st.caption(f"Judge reviews before the return: {reviews}. Scout afterwards: {after.get('stop_reason')} "
+                           f"({after.get('detail') or ''}). The job is not eligible to prepare again until it is reviewed. "
+                           + (f"Unreleased drafts kept: {', '.join(kept)} (open in Preparer; the Judge tab shows the review)."
+                              if kept else "No drafts were saved in this attempt."))
             else:
                 st.markdown(f"Stopped: {o.get('stop_reason')}: {o.get('detail')}")
             st.button("Open in Preparer", key=f"att-open-{r['run_id']}",
@@ -1002,6 +1006,16 @@ def page_preparer() -> None:
         st.table([{"Event": f"#{e['seq']}", "Version": e["result"]["version"], "Pages": e["result"]["measured_pages"],
                    "Limit": e["result"]["page_limit"], "Within limit": "yes" if e["result"]["within_limit"] else "no"}
                   for e in renders])
+        if ctx["run"].get("status") != "queued":
+            st.caption("These drafts were not released: no clear Judge review covers them. They are kept for inspection "
+                       "only; they are not an application package.")
+        cols = st.columns(min(len(renders), 4))
+        for i, e in enumerate(renders):
+            path = next((ctx["resolve"](a) for a in e.get("artifacts") or [] if str(a).endswith(".pdf")), None)
+            if path is not None:
+                cols[i % len(cols)].download_button(f"Draft {e['result']['version']} (PDF)", path.read_bytes(),
+                                                    file_name=f"DRAFT-{e['result']['version']}.pdf", mime="application/pdf",
+                                                    key=f"draft-{ctx['key']}-{e['seq']}")
     dic(ex.preparer(ctx["events"]))
 
 

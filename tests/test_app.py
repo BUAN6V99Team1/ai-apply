@@ -191,6 +191,24 @@ class TestJourney(AppBase):
         self.assertEqual(at.radio(key="page").value, "Preparer")
         self.assertIn(run_id, self.md(at))  # the agent tab shows this exact run
 
+    def test_a_return_after_drafts_keeps_them_reachable_as_unreleased(self):
+        at = self.find_jobs(self.sign_in())
+        pid = next(b for b in at.button if b.key and b.key.startswith("sel-")).key[4:]
+        at.button(key=f"sel-{pid}").click().run()
+        with mock.patch.dict(os.environ, {"AIAPPLY_FIXTURE_PREP": "return_after_drafts"}):
+            at.button(key="prepare").click().run()
+        self.assertEqual(self.errors(at), [])
+        caps = "\n".join(c.value for c in at.caption)
+        self.assertIn("Unreleased drafts kept: cover_letter-v1, resume-v1", caps)
+        self.assertNotIn("No drafts were saved", caps)
+        calls = len(live_fixture.CALLS)
+        next(b for b in at.button if b.key and b.key.startswith("att-open-prep-")).click().run()
+        self.assertEqual(self.errors(at), [])
+        self.assertIn("not an application package", "\n".join(c.value for c in at.caption))
+        labels = sorted(d.label for d in at.get("download_button"))
+        self.assertEqual(labels, ["Draft cover_letter-v1 (PDF)", "Draft resume-v1 (PDF)"])
+        self.assertEqual(len(live_fixture.CALLS), calls)  # opening the run made no model call
+
     def test_two_accounts_are_separate(self):
         self.find_jobs(self.sign_in("alice"))
         bob = self.sign_in("bob")
