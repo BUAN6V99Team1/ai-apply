@@ -99,6 +99,14 @@
    "observed": "Preparer returned the job citing English fluency and ocean freight, acting on stale gap notes in its brief (INC-011)",
    "expected": "prepare (package for human review)",
    "why": "Hard requirements met (2+ years logistics/supply chain; English through written-communication evidence); ocean freight preferred only."
+  },
+  {
+   "posting_id": "greenhouse:flexport:7450530",
+   "title": "Global Operations Associate · Flexport (retry)",
+   "run": "prep-20261127T003204Z-c6a024",
+   "observed": "Judge: advisory-only finding without a cited record -> review invalid; Preparer returned the job, reading a finding about the documents as a finding about the evidence (INC-012)",
+   "expected": "Judge clear or a citing advisory; Preparer revises within the review limit and queues",
+   "why": "Hard requirements met; the finding concerned what the documents mention, not what the evidence shows."
   }
  ]
 }
