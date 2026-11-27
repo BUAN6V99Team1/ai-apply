@@ -168,6 +168,51 @@ class TestPreparation(Base):
         self.assertEqual(again["status"], "queued")
 
 
+class TestPreparationReturn(Base):
+    """INC-011: a Preparer return in the account workspace."""
+
+    def files(self, d):
+        import hashlib
+        return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in Path(d).glob("*.json")}
+
+    def test_return_keeps_search_files_and_holds_the_job_with_its_reason(self):
+        self.search()
+        a = self.w.recommendations("dana-whitcombe")[0]
+        before = self.files(a["search_dir"])
+        with mock.patch.dict(os.environ, {"AIAPPLY_FIXTURE_PREP": "return"}):
+            r = self.w.prepare("dana-whitcombe", a["search_dir"], a["posting_id"])
+        self.assertEqual(r["status"], "returned_to_scout")
+        self.assertEqual(self.files(a["search_dir"]), before)  # the search's own files are left as recorded
+        t = json.loads((Path(r["out_dir"]) / "trace.json").read_text(encoding="utf-8"))
+        chk = next(e for e in t["timeline"] if e.get("kind") == "observation" and e.get("tool") == "check_history"
+                   and e.get("seq", 0) > next(x["seq"] for x in t["timeline"] if x.get("kind") == "return"))
+        self.assertTrue(chk["ok"], chk["result"])  # the resumed Scout can see the returned job-board posting
+        row = next(x for x in self.w.rows("dana-whitcombe")["rows"] if x["posting_id"] == a["posting_id"])
+        self.assertEqual(row["current_disposition"], "held")
+        self.assertEqual(row["returned_by_preparer"]["reason"], "SCRIPTED return")
+        self.assertNotIn(a["posting_id"], [x["posting_id"] for x in self.w.recommendations("dana-whitcombe")])
+        self.assertIn(a["posting_id"], [x["posting_id"] for x in self.w.needs_attention("dana-whitcombe")])
+
+    def test_corrected_requirements_also_replace_stale_gap_notes(self):
+        self.search()
+        a = self.w.recommendations("dana-whitcombe")[0]
+        from aiapply.accountspace import AccountSpace
+        space = AccountSpace(self.app, self.app.account_by_username("alice"))
+        space.add_correction("dana-whitcombe", a["posting_id"], kind="requirement", requirement="Lean Six Sigma Green Belt",
+                             required=False, status="met", evidence_refs=[f"{get_pv()}:skill-03"], note="review",
+                             source="test")
+        self.w.prepare("dana-whitcombe", a["search_dir"], a["posting_id"])
+        handoff = live_fixture.CALLS[-1]["provider"].requests[0]["input"][0]["content"]
+        brief = json.loads(handoff.split("Scout brief: ", 1)[1].split("\n")[0])
+        self.assertEqual(brief["unresolved_gaps"], [])  # the original "Lean Six Sigma Green Belt" gap note is gone
+        self.assertIn("superseded", brief["assessment_note"])
+
+
+def get_pv():
+    from aiapply.candidates import get_candidate
+    return get_candidate("dana-whitcombe").profile.version
+
+
 class TestMemory(Base):
     def test_question_pauses_only_that_job_survives_restart_and_resumes_with_the_answer(self):
         self.search()

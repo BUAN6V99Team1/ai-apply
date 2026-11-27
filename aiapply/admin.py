@@ -73,6 +73,10 @@ def main(argv: list[str] | None = None) -> int:
     rm.add_argument("--owner", required=True); rm.add_argument("--profile", required=True)
     rm.add_argument("--id", required=True); rm.add_argument("--note", required=True)
     rm.add_argument("--status", choices=["resolved_by_preference", "superseded"], default="resolved_by_preference")
+    pr = sub.add_parser("prepare", help="PAID: prepare one eligible job once through the account service")
+    pr.add_argument("--owner", required=True); pr.add_argument("--profile", required=True)
+    pr.add_argument("--posting", required=True)
+    pr.add_argument("--max-usd", type=float, default=None, help="optional cap on this attempt's own spend")
     cs = sub.add_parser("continue-search", help="PAID: continue the profile's latest search once (discovery only)")
     cs.add_argument("--owner", required=True); cs.add_argument("--profile", required=True)
     cs.add_argument("--max-usd", type=float, default=None,
@@ -150,6 +154,26 @@ def main(argv: list[str] | None = None) -> int:
                         args.profile, args.posting, requirement=args.requirement or args.note, question=args.question,
                         asked_by="review", run_id=None, profile_version=pv, title=title, employer=employer)
                     print(f"question {rec['clar_id']} recorded" if rec else f"question not recorded: {why}")
+    elif args.cmd == "prepare":
+        from aiapply.live import Workspace
+        if args.max_usd is not None and not 0 < args.max_usd <= 0.50:
+            raise SystemExit("--max-usd must be in (0, 0.50].")
+        token = app.operator_session(args.owner, ttl_s=1800)
+        w = Workspace(app, token)
+        try:
+            row = next((r for r in w.rows(args.profile)["rows"] if r["posting_id"] == args.posting), None)
+            if row is None:
+                raise SystemExit("That posting is not in the profile's current search.")
+            r = w.prepare(args.profile, row["search_dir"], args.posting, max_additional_usd=args.max_usd)
+            o = r.get("outcome") or {}
+            print(json.dumps({"status": r["status"], "detail": r.get("detail"), "run_id": r.get("run_id"),
+                              "out_dir": r.get("out_dir"), "requests": r.get("requests"), "journey_kind": r.get("journey_kind"),
+                              "reviews": o.get("reviews"), "preparer_requests": o.get("preparer_requests"),
+                              "judge_requests": o.get("judge_requests"), "held_reason": o.get("held_reason"),
+                              "unresolved_claims": o.get("unresolved_claims"), "spent": r.get("spent")},
+                             indent=1, ensure_ascii=False, default=str))
+        finally:
+            w.sign_out()
     elif args.cmd == "continue-search":
         from aiapply.live import Workspace
         if args.max_usd is not None and not 0 < args.max_usd <= 0.25:

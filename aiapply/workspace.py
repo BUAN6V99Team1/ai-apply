@@ -488,7 +488,8 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
                      new_version: bool = False, budget: Budget | None = None, hooks: dict[str, Any] | None = None,
                      max_reviews: int | None = None, availability_client: Any = None,
                      run_id: str | None = None, context: dict[str, Any] | None = None,
-                     effective_requirements: list[dict[str, Any]] | None = None) -> PreparationResult:
+                     effective_requirements: list[dict[str, Any]] | None = None,
+                     preserve_search_files: bool = False) -> PreparationResult:
     """Prepare the one posting the candidate selected, from its saved Scout brief.
 
     Reuse comes first: a usable package for the same candidate, profile version, and posting text is returned
@@ -564,7 +565,17 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
         tool_sets[judge_ts_id] = judge_ts
         brief_for_model = {k: v for k, v in brief.items() if k != "for"}
         if effective_requirements is not None:
-            brief_for_model["requirements"] = effective_requirements  # corrections recorded after the assessment
+            # Corrections recorded after the assessment: the free-text gap notes are regenerated from the corrected
+            # statuses so the Preparer never sees a superseded gap (INC-011).
+            brief_for_model["requirements"] = effective_requirements
+            gaps = [f"{r['requirement']} ({'required' if r.get('required') else 'preferred'}; {r['status']})"
+                    for r in effective_requirements if r.get("status") not in ("met", "candidate_confirmed",
+                                                                                  "accepted_by_preference")]
+            brief_for_model["unresolved_gaps"] = gaps
+            brief_for_model["material_gap"] = gaps[0] if gaps else ""
+            if any(r.get("corrected") for r in effective_requirements):
+                brief_for_model["assessment_note"] = ("Requirement statuses include review corrections made after the "
+                                                      "Scout's assessment; its original gap notes are superseded.")
         brief_for_model["for"] = "Application Preparer"
         events.append({"actor": "workflow", "kind": "handoff", "at": now(), "from": "scout", "to": "preparer",
                        "handoff_number": 1, "posting_id": posting_id, "brief": brief_for_model,
@@ -597,7 +608,7 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
         scout_after = None
         if prep.status == "returned_to_scout":
             scout_after = _resume_scout_after_return(Path(search_dir), prep.result, candidate, provider, budget, store,
-                                                     sources, events, tool_sets, model)
+                                                     sources, events, tool_sets, model, persist=not preserve_search_files)
         phase = allowance.record("preparation", budget, provider.mode)
         store.record_spend(run_id, "preparation", provider.mode, phase["known_usd"], phase["uncertain_usd"],
                            phase["requests"])
@@ -627,7 +638,8 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
                    "posting_id": posting_id, "preparer_requests": reqs["preparer"], "judge_requests": reqs["judge"],
                    "requests": budget.requests_sent, "reviews": len(prep.world.reviews), "max_reviews": max_reviews,
                    "unresolved_claims": unresolved, "drafts_kept": sorted(prep.world.drafts),
-                   "held_reason": held.get("reason") if held else None, "scout_after_return": scout_after}
+                   "held_reason": held.get("reason") if held else None, "scout_after_return": scout_after,
+                   "return": prep.result if prep.status == "returned_to_scout" else None}
         _write_json(out_dir / "tool_sets.json", tool_sets)
         trace = _timeline_trace("preparation", run_id=run_id, provider_mode=provider.mode, candidate=candidate,
                                 model=model, events=new_events, outcome=outcome, allowance=allowance, budget=budget,
@@ -637,7 +649,8 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
                                                             ("versions", "renders", "reviews", "terminal")},
                                        "judge_cycles": derive_judge_cycles(new_events), **(context or {})})
         _write_json(out_dir / "trace.json", trace)
-        _write_json(Path(search_dir) / "allowance.json", allowance.to_json())
+        if not preserve_search_files:  # the account workspace keeps a search's files as recorded (ledger holds spend)
+            _write_json(Path(search_dir) / "allowance.json", allowance.to_json())
         pkg = out_dir / "preparer-1" / "package"
         return PreparationResult(status, prep.detail, out_dir, pkg if pkg.exists() else None, trace,
                                  preparer_requests=reqs["preparer"], judge_requests=reqs["judge"])
@@ -647,8 +660,12 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
 
 def _resume_scout_after_return(search_dir: Path, ret: dict[str, Any], candidate: Any, provider: ModelProvider,
                                budget: Budget, store: Any, sources: Any, events: EventLog,
-                               tool_sets: dict[str, Any], model: str) -> dict[str, Any] | None:
-    """The Preparer returned the posting: the Scout's saved session receives the reason and chooses again."""
+                               tool_sets: dict[str, Any], model: str, persist: bool = True) -> dict[str, Any] | None:
+    """The Preparer returned the posting: the Scout's saved session receives the reason and chooses again.
+
+    Saved posting snapshots are made available, so the Scout can inspect a job-board posting it read earlier even
+    though the board is not fetched again (INC-011). With ``persist=False`` (the account workspace), the search's
+    own results.json is left as recorded; the outcome lives in the preparation trace."""
     saved = json.loads((search_dir / "scout_session.json").read_text(encoding="utf-8"))
     scenario = saved["scenario"]
     world = build_world(scenario, saved["scenario"].get("run_id", "search"), sources, candidate.profile)
@@ -656,6 +673,12 @@ def _resume_scout_after_return(search_dir: Path, ret: dict[str, Any], candidate:
     world.read_postings = set(saved["read_postings"])
     world.dispositions = saved["dispositions"]
     world.posting_snapshots = saved["posting_snapshots"]
+    for pid, snap in saved["posting_snapshots"].items():
+        if pid not in world.postings and snap.get("text"):
+            world.postings[pid] = Posting(pid, snap.get("title", ""), snap.get("employer", ""), snap.get("location") or "",
+                                          snap.get("employment_type") or "", snap.get("posted_date") or "",
+                                          snap.get("source_label") or "job board", snap["text"])
+    world.prior_snapshots = dict(saved["posting_snapshots"])
     world.clarifications = ClarificationLedger(asked=dict(saved.get("asked", {})))
     world.returned.add(ret["posting_id"])
     session = ScoutSession(world, saved["input_items"], {"steps": [], "seeded_observations": []},
@@ -671,13 +694,14 @@ def _resume_scout_after_return(search_dir: Path, ret: dict[str, Any], candidate:
                       incoming_observation=observation, session_label="scout-1", tool_sets=tool_sets, sources=sources,
                       store=store, max_steps=8)
     new = world.dispositions.get(ret["posting_id"], {})
-    results = json.loads((search_dir / "results.json").read_text(encoding="utf-8"))
-    for r in results["results"]:
-        if r["posting_id"] == ret["posting_id"]:
-            r["returned_by_preparer"] = ret["reason"]
-            if new.get("disposition") == "skipped":
-                r.update(disposition="skipped", reason=new["skip"]["reason"])
-    _write_json(search_dir / "results.json", results)
+    if persist:
+        results = json.loads((search_dir / "results.json").read_text(encoding="utf-8"))
+        for r in results["results"]:
+            if r["posting_id"] == ret["posting_id"]:
+                r["returned_by_preparer"] = ret["reason"]
+                if new.get("disposition") == "skipped":
+                    r.update(disposition="skipped", reason=new["skip"]["reason"])
+        _write_json(search_dir / "results.json", results)
     return {"status": scout.status, "stop_reason": scout.stop_reason,
             "new_disposition": new.get("disposition"), "detail": scout.detail}
 

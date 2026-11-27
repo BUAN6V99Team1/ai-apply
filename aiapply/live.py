@@ -425,6 +425,10 @@ class Workspace:
                     rows[r["posting_id"]] = prev  # a continuation never re-decides an assessed posting
         store, mem = space.store(profile_id), MemoryStore(space)
         dismissed = {d["posting_id"] for d in space.dismissed(profile_id)}
+        returns: dict[str, dict[str, Any]] = {}
+        for run in space.runs(profile_id, kind="preparation"):  # newest first: the latest attempt per posting
+            if run["status"] == "returned_to_scout" and run["posting_id"] not in returns:
+                returns[run["posting_id"]] = run
         flags: dict[str, list] = {}
         for fl in space.review_flags(profile_id):
             flags.setdefault(fl["posting_id"], []).append(fl)
@@ -439,6 +443,21 @@ class Workspace:
             r["review_flags"] = flags.get(pid, [])
             r["search_dir"], r["row_run_id"] = str(row.search_dir), row.search_run_id
             self._apply_current_state(space, profile_id, r, row.search_dir)
+            ret = returns.get(pid)
+            if ret is not None and not any(c["kind"] == "disposition" and c["created_at"] > ret["started_at"]
+                                           for c in r["corrections"]):
+                # The Preparer returned this job: it is not eligible again until reviewed (a later correction or a
+                # Scout reassessment decides); the reason comes from that preparation's own trace.
+                d = space.run_dir(ret)
+                tr = json.loads((d / "trace.json").read_text(encoding="utf-8")) if d and (d / "trace.json").exists() else {}
+                back = next((e.get("return") for e in tr.get("timeline", []) if e.get("kind") == "return"), {}) or {}
+                r["returned_by_preparer"] = {"run_id": ret["run_id"], "at": ret["started_at"],
+                                             "reason": back.get("reason") or ret.get("detail"),
+                                             "scout_after_return": (tr.get("outcome") or {}).get("scout_after_return")}
+                if r["current_disposition"] == "recommended":
+                    r["current_disposition"] = "held"
+                    r["unresolved_mandatory"] = r["unresolved_mandatory"] + [
+                        "returned by the Preparer: " + (r["returned_by_preparer"]["reason"] or "")]
             out.append(r)
         return {"search": base, "rows": out, "counts": results["outcome"].get("counts"),
                 "outcome": results["outcome"]}
@@ -514,7 +533,7 @@ class Workspace:
     # --- preparation ----------------------------------------------------------------------------------
 
     def prepare(self, profile_id: str, search_dir: str, posting_id: str, *, new_version: bool = False,
-                on_event: Callable | None = None) -> dict[str, Any]:
+                on_event: Callable | None = None, max_additional_usd: float | None = None) -> dict[str, Any]:
         from aiapply.workspace import load_search, prepare_selected, reuse_decision, text_sha, _posting_for
         space = self._space()
         sd = Path(search_dir)
@@ -552,7 +571,8 @@ class Workspace:
         run_id = new_run_id("prep")
         provider = make_provider("preparation", {"profile_id": profile_id, "posting_id": posting_id, "run_id": run_id})
         budget = make_budget(self.ledger, account_id=space.account.account_id, journey_id=journey["journey_id"],
-                             run_id=run_id, phase="preparation", phase_cap=None, mode=provider.mode, model=DEFAULT_MODEL)
+                             run_id=run_id, phase="preparation", phase_cap=None, mode=provider.mode, model=DEFAULT_MODEL,
+                             run_cap=max_additional_usd)
         if budget is None:
             raise ConfigProblem("No balance is available for this preparation: " + json.dumps(
                 self.ledger.available(space.account.account_id, journey["journey_id"], "preparation")))
@@ -560,7 +580,7 @@ class Workspace:
         if (entry["brief"].get("source")):
             _reg, client = make_sources([entry["brief"]["employer"]])
         res = prepare_selected(sd, posting_id, cand, provider, store=store, budget=budget,
-                               effective_requirements=cur.get("effective_requirements"),
+                               effective_requirements=cur.get("effective_requirements"), preserve_search_files=True,
                                hooks=self._hooks(space, cand, "preparer", run_id), max_reviews=MAX_REVIEWS,
                                availability_client=client, on_event=on_event, new_version=new_version, run_id=run_id,
                                context={"account_journey": journey["journey_id"], "journey_kind": jkind,
@@ -650,13 +670,17 @@ class Workspace:
             if r["posting_id"] in seen:
                 continue
             seen.add(r["posting_id"])
-            if r["status"] in ("needs_attention", "technical_failure", "stopped", "stopped_budget", "held") \
+            if r["status"] in ("needs_attention", "technical_failure", "stopped", "stopped_budget", "held",
+                               "returned_to_scout") \
                     and store.queue_entry(r["posting_id"]) is None:
                 d = space.run_dir(r)
                 outcome = {}
+                ret = None
                 if d is not None and (d / "trace.json").exists():
-                    outcome = json.loads((d / "trace.json").read_text(encoding="utf-8")).get("outcome", {})
-                out.append({**r, "outcome": outcome})
+                    tr = json.loads((d / "trace.json").read_text(encoding="utf-8"))
+                    outcome = tr.get("outcome", {})
+                    ret = next((e.get("return") for e in tr.get("timeline", []) if e.get("kind") == "return"), None)
+                out.append({**r, "outcome": outcome, "return": ret})
         return out
 
     def mark_applied(self, profile_id: str, posting_id: str) -> bool:

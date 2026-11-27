@@ -526,7 +526,8 @@ def needs_answer_section(data: dict) -> None:
     rows = [r for r in data["rows"] if r["paused"] or r.get("current_disposition") in ("needs_answer", "held")
             or (r["memory"] and any(m["asked_by"] == "preparer" for m in r["memory"]) and not r["prepared"]
                 and r["disposition"] == "recommended")]
-    rows = [r for r in rows if not r["prepared"] and not r["dismissed"] and r.get("current_disposition") != "skipped"]
+    rows = [r for r in rows if not r["prepared"] and not r["dismissed"] and r.get("current_disposition") != "skipped"
+            and not r.get("returned_by_preparer")]  # a returned job is shown under Needs attention
     if not rows:
         return
     st.markdown("#### Needs your answer")
@@ -677,6 +678,13 @@ def attention_section() -> None:
                 st.markdown(f"Technical failure: {o.get('stop_reason')}: {o.get('detail')}. Not an evidence problem.")
             elif r["status"] == "held":
                 st.markdown(f"Held at release: {o.get('held_reason')}")
+            elif r["status"] == "returned_to_scout":
+                back = r.get("return") or o.get("return") or {}
+                st.markdown(f"Returned by the Preparer, no package was made. Reason: {back.get('reason') or o.get('detail')}"
+                            + (f"  \nRequirement it cited: {back['gap_requirement']}" if back.get("gap_requirement") else ""))
+                after = o.get("scout_after_return") or {}
+                st.caption(f"Scout afterwards: {after.get('stop_reason')} ({after.get('detail') or ''}). The job is not "
+                           "eligible to prepare again until it is reviewed; no documents were saved in this attempt.")
             else:
                 st.markdown(f"Stopped: {o.get('stop_reason')}: {o.get('detail')}")
             st.button("Open in Preparer", key=f"att-open-{r['run_id']}",

@@ -198,6 +198,14 @@ def provider(phase: str, context: dict[str, Any]) -> ScriptedProvider:
     pid = context["profile_id"]
     if phase == "discovery":
         p = ScriptedProvider(discovery_script(get_candidate(pid).profile.version, context.get("focus")))
+    elif os.environ.get("AIAPPLY_FIXTURE_PREP") == "return":  # the Preparer returns the job; the Scout re-checks it
+        posting = context["posting_id"]
+        p = ScriptedProvider([
+            {"agent": "preparer", **_s("read_posting", "SCRIPTED: read it.", posting_id=posting)},
+            {"agent": "preparer", **_s("return_to_scout", "SCRIPTED: return it.", reason="SCRIPTED return",
+                                       gap_requirement="SCRIPTED gap", evidence_refs=[])},
+            {"agent": "scout", **_s("check_history", "SCRIPTED: look at the returned job.", posting_id=posting)},
+            {"agent": "scout", **_s("finish_search", "SCRIPTED: done.", summary="SCRIPTED", reason="other")}])
     else:
         p = ScriptedProvider(preparation_script(pid, context["posting_id"],
                                                 blocked=os.environ.get("AIAPPLY_FIXTURE_JUDGE") == "blocked"))
