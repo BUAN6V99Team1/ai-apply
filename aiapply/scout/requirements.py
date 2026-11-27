@@ -46,6 +46,25 @@ _SOFT = re.compile(
     re.IGNORECASE)
 
 
+def bare_evidence_ids(ids: list[str], version: str) -> tuple[list[str], str]:
+    """Accept bare IDs ('job-01') or full refs of the loaded profile version ('pv-…:job-01'); a ref for another
+    profile version is refused (it may name a different record)."""
+    out, wrong = [], []
+    for i in ids or []:
+        if ":" in i:
+            ver, _, eid = i.partition(":")
+            if ver != version:
+                wrong.append(i)
+            else:
+                out.append(eid)
+        else:
+            out.append(i)
+    if wrong:
+        return out, (f"references {wrong} belong to another profile version; the loaded version is {version}. "
+                     "Use bare IDs such as 'job-01' or refs of this version.")
+    return out, ""
+
+
 def is_material(bullet: str) -> bool:
     """A concrete qualification (experience, knowledge, credential, condition), not a trait or attitude."""
     return bool(_CONCRETE.search(bullet)) and not _SOFT.search(bullet)

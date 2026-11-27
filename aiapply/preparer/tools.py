@@ -90,7 +90,9 @@ _VERSION = {"type": "string", "description": "Exact draft version id, e.g. 'resu
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
     _fn("read_posting", "Read the full text of the handed-off posting.", {"posting_id": {"type": "string"}}),
     _fn("get_candidate_evidence", "Return candidate evidence records with versioned references. [] for all.",
-        {"evidence_ids": {"type": "array", "items": {"type": "string"}}}),
+        {"evidence_ids": {"type": "array", "items": {"type": "string"},
+                          "description": "Bare IDs such as 'job-01', or full refs of the loaded profile version such as "
+                                         "'pv-…:job-01'; [] for all."}}),
     _fn("save_resume_draft",
         "Save a complete new résumé version. The contact header is added automatically at render time; do not include name or contact details.",
         {"summary": _TEXT_WITH_REFS, "sections": _RESUME_SECTIONS}),
@@ -304,6 +306,10 @@ class PreparerWorld:
 
     def _tool_get_candidate_evidence(self, evidence_ids: list[str]) -> ToolResult:
         records = self.profile.evidence_for_model()
+        from aiapply.scout.requirements import bare_evidence_ids
+        evidence_ids, bad = bare_evidence_ids(evidence_ids, self.profile.version)
+        if bad:
+            return _error(bad)
         if evidence_ids:
             known = {r["evidence_id"] for r in records}
             unknown = [i for i in evidence_ids if i not in known]

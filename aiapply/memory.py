@@ -155,7 +155,8 @@ class MemoryStore:
         with self.space.conn() as c:
             c.execute("BEGIN IMMEDIATE")
             active = [dict(r) for r in c.execute("SELECT * FROM clarifications WHERE profile_id=? AND posting_id=? AND "
-                                                 "status!='deleted' ORDER BY asked_at", (profile_id, posting_id))]
+                                                 "status NOT IN ('deleted', 'superseded') ORDER BY asked_at",
+                                                 (profile_id, posting_id))]
             # A profile-wide answer (or a question still pending on another job) about the same requirement is
             # reused, never asked again per posting.
             for r in c.execute("SELECT * FROM clarifications WHERE profile_id=? AND posting_id!=? AND status!='deleted'",
@@ -224,7 +225,7 @@ class MemoryStore:
 
     def supersede(self, clar_id: str, profile_id: str, note: str) -> dict[str, Any]:
         """Withdraw an unanswered question after review (for example, the job is now skipped because a mandatory
-        qualification is absent). The question stays in the history; it leaves the active list."""
+        qualification is not documented). The question stays in the history; it leaves the active list."""
         return self._update(clar_id, profile_id, "superseded", status="superseded", confirmation_note=note)
 
     def skip(self, clar_id: str, profile_id: str) -> dict[str, Any]:

@@ -106,7 +106,9 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     _fn(
         "get_candidate_evidence",
         "Return candidate evidence records with versioned references. Pass an empty list for all records.",
-        {"evidence_ids": {"type": "array", "items": {"type": "string"}, "description": "e.g. ['job-01']; [] for all."}},
+        {"evidence_ids": {"type": "array", "items": {"type": "string"},
+                          "description": "Bare IDs such as 'job-01', or full refs of the loaded profile version such as "
+                                         "'pv-…:job-01'; [] for all."}},
     ),
     _fn("check_history", "Return the earlier review history for one posting.", {"posting_id": {"type": "string"}}),
     _fn(
@@ -447,6 +449,10 @@ class ScoutWorld:
 
     def _tool_get_candidate_evidence(self, evidence_ids: list[str]) -> ToolResult:
         records = self.profile.evidence_for_model()
+        from aiapply.scout.requirements import bare_evidence_ids
+        evidence_ids, bad = bare_evidence_ids(evidence_ids, self.profile.version)
+        if bad:
+            return _error(bad)
         if evidence_ids:
             known = {r["evidence_id"] for r in records}
             unknown = [i for i in evidence_ids if i not in known]
@@ -715,17 +721,11 @@ class ScoutWorld:
             problems.append("blocking_requirement must not be blank")
         if problems:
             return _rejected_action("ask_candidate", problems)
-        from aiapply.scout.requirements import UNRESOLVED
-        hard_open = [r["requirement"] for r in requirements if r.get("required") and r.get("status") in UNRESOLVED]
         contradicted = [r["requirement"] for r in requirements if r.get("required") and r.get("status") == "contradicted"]
         if contradicted:
             return _rejected_action("ask_candidate", [
                 "inconsistent with your own assessment: the evidence contradicts hard requirement(s) "
                 + "; ".join(contradicted) + ", so no answer can make this job eligible"])
-        if len(hard_open) > 1:
-            return _rejected_action("ask_candidate", [
-                f"inconsistent with your own assessment: {len(hard_open)} hard requirements are not established ("
-                + "; ".join(hard_open) + "). Eligibility needs all of them, so one answer cannot establish it."])
         posting = self.postings[posting_id]
         if self.search_preferences.get("us_wide") and re.search(
                 r"relocat|commut|\blocal to\b|on-?site in|in-office|in office|based in|live in|move to|city|metro",

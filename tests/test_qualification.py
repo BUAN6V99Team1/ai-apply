@@ -132,18 +132,23 @@ class TestClarificationPolicy(unittest.TestCase):
                 req("Experience across Warehouse Management, Inventory, Procurement, and Finance", status="not_established"),
                 req("Understand EDI messages between ERP, WMS, and 3PL systems", status="not_established"),
                 req("SQL skills", refs=("job-01",))]
-        out = self.ask(w, reqs, "Do you have a NetSuite Admin Certification?", "NetSuite Admin Certification")
-        self.assertFalse(out.ok)
-        self.assertIn("one answer cannot establish it", json.dumps(out.output))
-        self.assertNotIn("ask_candidate if", json.dumps(out.output))
+        # The tool no longer refuses by count (the policy allows up to two focused questions); skipping a clear
+        # mismatch is the Scout's judgment, guided by the instructions, and is always accepted.
         self.assertTrue(w.execute("skip_posting", json.dumps({"posting_id": "job-x", "requirements": reqs,
-                                                              "reason": "mandatory certification absent"})).ok)
+                                                              "reason": "mandatory certification not documented"})).ok)
+        from aiapply.scout.agent import POOL_DISCOVERY_INSTRUCTIONS as I
+        self.assertIn("do not question the candidate about numerous undocumented qualifications", I)
 
     def test_many_missing_requirements_are_a_skip_not_a_question(self):
         """Coupa-like: five hard requirements not established."""
+        from aiapply.scout.agent import POOL_DISCOVERY_INSTRUCTIONS as I
+        self.assertIn("never bundle unrelated qualifications into one question", I)
+
+    def test_two_genuine_ambiguities_may_each_get_a_question(self):
         w = world()
-        reqs = [req(f"Finance systems requirement {i}", status="not_established") for i in range(5)]
-        self.assertFalse(self.ask(w, reqs).ok)
+        reqs = COVERED + [req("Working knowledge of ERP master data", status="not_established"),
+                          req("Ability to obtain a Top Secret clearance", status="not_established")]
+        self.assertTrue(self.ask(w, reqs, "Have you worked with ERP master data?", "ERP master data").ok)
 
     def test_contradicted_requirement_is_not_a_question(self):
         w = world()
@@ -155,7 +160,7 @@ class TestClarificationPolicy(unittest.TestCase):
         """Oscar-like: one concrete qualification the comprehensive profile never mentions. Python cannot tell absent
         from ambiguous; the instructions say absent means absent, so the policy is a skip."""
         from aiapply.scout.agent import POOL_DISCOVERY_INSTRUCTIONS
-        self.assertIn("is absent, not unknown", POOL_DISCOVERY_INSTRUCTIONS)
+        self.assertIn("a screening reason, not proof the candidate lacks it", POOL_DISCOVERY_INSTRUCTIONS)
         self.assertIn("never inferred from residence, education, or employment", POOL_DISCOVERY_INSTRUCTIONS)
 
     def test_one_ambiguous_item_or_legal_eligibility_may_be_asked(self):
@@ -185,6 +190,16 @@ class TestClarificationPolicy(unittest.TestCase):
         msg = json.dumps(out.output)
         self.assertIn("inconsistent with your own assessment", msg)
         self.assertNotIn("ask_candidate", msg)
+
+    def test_evidence_tool_accepts_this_versions_full_refs_and_rejects_others(self):
+        w = world()
+        ok = w.execute("get_candidate_evidence", json.dumps({"evidence_ids": [f"{PV}:job-01", "job-02"]}))
+        self.assertTrue(ok.ok, ok.output)
+        self.assertEqual([r["evidence_id"] for r in ok.output["records"]], ["job-01", "job-02"])
+        wrong = w.execute("get_candidate_evidence", json.dumps({"evidence_ids": ["pv-0000000000000000:job-01"]}))
+        self.assertFalse(wrong.ok)
+        self.assertIn("another profile version", json.dumps(wrong.output))
+        self.assertFalse(w.execute("get_candidate_evidence", json.dumps({"evidence_ids": ["job-99"]})).ok)
 
     def test_bare_you_heading_is_a_requirements_section(self):
         from aiapply.scout.requirements import stated_hard_requirements

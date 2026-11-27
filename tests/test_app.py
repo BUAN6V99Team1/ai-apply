@@ -175,6 +175,22 @@ class TestJourney(AppBase):
         at.button(key=f"m-del-{cid}").click().run()
         self.assertNotIn("No, only the course.", self.md(at))
 
+    def test_a_returned_preparation_shows_its_run_and_reason(self):
+        at = self.find_jobs(self.sign_in())
+        pid = next(b for b in at.button if b.key and b.key.startswith("sel-")).key[4:]
+        at.button(key=f"sel-{pid}").click().run()
+        with mock.patch.dict(os.environ, {"AIAPPLY_FIXTURE_PREP": "return"}):
+            at.button(key="prepare").click().run()
+        self.assertEqual(self.errors(at), [])
+        text = self.md(at)
+        self.assertIn("Returned by the Preparer, no package was made. Reason: SCRIPTED return", text)
+        self.assertNotIn(f"open-{pid}", [b.key for b in at.button])  # not presented as a prepared application
+        att = next(b for b in at.button if b.key and b.key.startswith("att-open-prep-"))
+        run_id = att.key[len("att-open-"):]
+        att.click().run()
+        self.assertEqual(at.radio(key="page").value, "Preparer")
+        self.assertIn(run_id, self.md(at))  # the agent tab shows this exact run
+
     def test_two_accounts_are_separate(self):
         self.find_jobs(self.sign_in("alice"))
         bob = self.sign_in("bob")

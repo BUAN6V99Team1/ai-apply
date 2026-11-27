@@ -193,6 +193,40 @@ class TestPreparationReturn(Base):
         self.assertNotIn(a["posting_id"], [x["posting_id"] for x in self.w.recommendations("dana-whitcombe")])
         self.assertIn(a["posting_id"], [x["posting_id"] for x in self.w.needs_attention("dana-whitcombe")])
 
+    def test_integration_return_after_a_recorded_correction(self):
+        """INC-011 end to end: a separately recorded current state, preparation, a return, and the resumed Scout."""
+        import hashlib
+        self.search()
+        a = self.w.recommendations("dana-whitcombe")[0]
+        sd = Path(a["search_dir"])
+        snap = {str(f.relative_to(sd)): hashlib.sha256(f.read_bytes()).hexdigest() for f in sd.rglob("*") if f.is_file()}
+        from aiapply.accountspace import AccountSpace
+        space = AccountSpace(self.app, self.app.account_by_username("alice"))
+        space.add_correction("dana-whitcombe", a["posting_id"], kind="requirement", requirement="Lean Six Sigma Green Belt",
+                             required=False, status="not_established", evidence_refs=[], note="review: still preferred",
+                             source="test")
+        with mock.patch.dict(os.environ, {"AIAPPLY_FIXTURE_PREP": "return"}):
+            r = self.w.prepare("dana-whitcombe", a["search_dir"], a["posting_id"])
+        self.assertEqual(r["status"], "returned_to_scout")
+        t = json.loads((Path(r["out_dir"]) / "trace.json").read_text(encoding="utf-8"))
+        handoff = next(e for e in t["timeline"] if e.get("kind") == "handoff")["brief"]
+        open_reqs = {q["requirement"] for q in handoff["requirements"] if q["status"] not in ("met", "candidate_confirmed",
+                                                                                               "accepted_by_preference")}
+        self.assertEqual({g.split(" (")[0] for g in handoff["unresolved_gaps"]}, open_reqs)  # gaps agree with statuses
+        reread = [e for e in t["timeline"] if e.get("kind") == "observation" and e.get("tool") == "read_posting"
+                  and e.get("agent") == "scout"]
+        self.assertTrue(reread and reread[-1]["ok"] and reread[-1]["result"]["text"])  # resumed Scout read the snapshot
+        after = {str(f.relative_to(sd)): hashlib.sha256(f.read_bytes()).hexdigest() for f in sd.rglob("*") if f.is_file()
+                 and not str(f.relative_to(sd)).startswith("prep-")}
+        self.assertEqual(after, snap)  # every original search artifact is byte-identical
+        app2 = AppStore(self.root)  # durable spending: a fresh store sees the preparation phase in the ledger
+        phases = {p["phase"]: p for p in __import__("aiapply.ledger", fromlist=["Ledger"]).Ledger(app2)
+                  .journey_summary(r["journey_id"])["phases"]}
+        self.assertIn("preparation", phases)
+        self.assertGreater(phases["preparation"]["requests"], 0)
+        runs = AccountSpace(app2, app2.account_by_username("alice")).runs("dana-whitcombe", kind="preparation")
+        self.assertEqual((runs[0]["run_id"], runs[0]["status"]), (r["run_id"], "returned_to_scout"))
+
     def test_corrected_requirements_also_replace_stale_gap_notes(self):
         self.search()
         a = self.w.recommendations("dana-whitcombe")[0]

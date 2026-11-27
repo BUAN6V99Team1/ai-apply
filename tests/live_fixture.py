@@ -205,6 +205,7 @@ def provider(phase: str, context: dict[str, Any]) -> ScriptedProvider:
             {"agent": "preparer", **_s("return_to_scout", "SCRIPTED: return it.", reason="SCRIPTED return",
                                        gap_requirement="SCRIPTED gap", evidence_refs=[])},
             {"agent": "scout", **_s("check_history", "SCRIPTED: look at the returned job.", posting_id=posting)},
+            {"agent": "scout", **_s("read_posting", "SCRIPTED: re-read the returned posting.", posting_id=posting)},
             {"agent": "scout", **_s("finish_search", "SCRIPTED: done.", summary="SCRIPTED", reason="other")}])
     else:
         p = ScriptedProvider(preparation_script(pid, context["posting_id"],
