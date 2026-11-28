@@ -1,4 +1,5 @@
 {
+  "status_2026_11_28": "Rubric-calibration set, no longer held out: discussed with AI assistance on 2026-11-28 (AI-assisted human review). Judgments: evals/judge_calibration_2026-11-28.json. Case texts unchanged.",
   "purpose": "Fresh Judge cases for later independent human labelling (held out from development). Written 2026-11-27. No model has seen them and no paid evaluation call has been made. The human_label fields are deliberately blank: they are for the labeller, not for Claude Code.",
   "profile_version": "pv-5f521747eb3980cd",
   "labelling_instructions": "For each passage, decide from the cited evidence text alone: supported (a paraphrase with the same meaning counts), unsupported_addition, contradiction, inflated_responsibility, or missing_qualifier; then whether a reader would be misled (blocking) or not (advisory/none). Record your label before looking at any model output.",

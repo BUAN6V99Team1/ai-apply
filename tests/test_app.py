@@ -269,7 +269,7 @@ class TestJourney(AppBase):
         self.nav(at, "Judge")
         text = self.md(at)
         self.assertIn("#### Review 1", text)
-        self.assertIn('<span class="chip bad">Changes needed</span>', text)
+        self.assertIn('<span class="chip bad">Needs revision</span>', text)
         self.assertIn('<span class="chip ok">Passed review</span>', text)
         self.assertIn("**The Judge's concern:**", text)  # Claim → evidence → feedback → response → recheck, stacked
         self.assertIn("**Recheck:**", text)
@@ -422,7 +422,7 @@ class TestJourney(AppBase):
         self.assertIn("#### Review 1", text)
         self.assertIn('<span class="chip warn">Review could not be validated</span>', text)
         self.assertIn("This is not a finding about the candidate's qualifications.", text)
-        self.assertNotIn("Must change", text)
+        self.assertNotIn("Must change", text)  # old wording
         self.assert_no_leaks(at, "Judge / invalid")
 
     def test_two_accounts_are_separate(self):

@@ -1405,7 +1405,7 @@ def revision_block(v: dict, titles: dict[str, str], key: str, review_summary: st
     f = v["finding"]
     rc = v.get("recheck")
     where = (v.get("original") or {}).get("where")
-    st.markdown(chip("Changes needed", "bad") + chip(sy.ISSUES.get(f.get("issue_type"), "Concern"))
+    st.markdown(chip("Needs revision", "bad") + chip(sy.ISSUES.get(f.get("issue_type"), "Concern"))
                 + f'<span class="muted">{E(sy.doc_version(f.get("version")))} → {E(sy.doc_version(v["revised_version"]))}'
                 + (f" · {E(where)}" if where else "") + "</span>", unsafe_allow_html=True)
     if v.get("original") and v.get("revised"):
@@ -1613,12 +1613,12 @@ def page_judge() -> None:
 def finding_chain(it: dict, titles: dict[str, str], key: str) -> None:
     """Claim → Evidence → Feedback → Preparer response → Recheck, stacked (no narrow columns)."""
     f, v = it["finding"], it.get("revision")
-    sev = "Must change" if f.get("severity") == "blocking" else "Suggestion"
+    sev = "Needs revision" if f.get("severity") == "blocking" else "Suggestion"
     with st.container(border=True):
         if v and v.get("revised_version") and not v.get("unchanged"):
             revision_block(v, titles, key)
             return
-        st.markdown(chip(sev, "bad" if sev == "Must change" else "info") + chip(sy.ISSUES.get(f.get("issue_type"), "Concern")),
+        st.markdown(chip(sev, "bad" if sev == "Needs revision" else "info") + chip(sy.ISSUES.get(f.get("issue_type"), "Concern")),
                     unsafe_allow_html=True)
         st.markdown(f"**Claim:** “{E(f.get('excerpt') or '(whole document)')}” "
                     f'<span class="muted">{E(sy.doc_version(f.get("version")))}</span>', unsafe_allow_html=True)

@@ -18,7 +18,7 @@
   - The LIVE Preparer saved `resume-v1`, which rendered to 2 pages, and `cover_letter-v1`, which rendered to 1. It tried to queue (event 25) and was refused by Python because the posting had not been read (event 26). It then chose `read_posting` (event 27) and queued the same versions (events 29–30).
   - **Do not rerun this scenario live.**
 - **Still SCRIPTED only (with real tool execution):** the 3 → 1 page revision, the Preparer → Scout return, refusal of an unsupported credential claim, and every non-success stop path.
-- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 385 tests, OK.
+- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 394 tests, OK.
 - **Traces:** `runs/` holds routine output and is gitignored. Curated traces are copied into `evidence/`, byte-identical, with provenance and redaction notes. Do not edit earlier traces. New traces record `requested_model`, `api_reported_model`, and `cached_input_tokens`, with `null` meaning unknown.
 - **M2, the independent judge and revision cycle, is complete and pushed.** It has three commits: the policy commit `5a821c0`, the judge commit `36d4982`, and an evidence/docs commit on top of them.
   - Judge entry point: `aiapply/judge.py::review_pair`, made by `make_reviewer`, reachable only through the Preparer tool `request_review`. It is a separate call with its own instructions, fresh input (posting, the 12 evidence records with refs, the exact pair as passages), and strict JSON output.
@@ -143,6 +143,15 @@
     - The development scores (3/4, 1/4) are unchanged; the offline policy check is labelled separately in the
       evidence README.
     - Tests: `tests/test_severity_policy.py`.
+  - **Judge review policy `material-2026-11-28` (local commit, not pushed; no model calls):**
+    - The standard is material factual misrepresentation, not literal wording.
+    - Accepted: paraphrase, ordinary phrasing, contribution to team outcomes, coursework skills.
+    - "Needs revision" in the UI (internal status `blocked`). New always-blocking `unsupported_employer_claim`, checked
+      against the posting only.
+    - The eight "fresh" cases are now a rubric-calibration set (AI-assisted human review,
+      `evals/judge_calibration_2026-11-28.json`). fresh-08 is unsettled.
+    - Independent labelling needs five new blind cases.
+    - Tests: `tests/test_material_policy.py`.
   - Gaps: hosting (Linux, HTTPS) and Linux verification; hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.

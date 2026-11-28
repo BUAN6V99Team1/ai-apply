@@ -1,5 +1,7 @@
 # Judge cases for human labelling (fresh, held out)
 
+> **Status (2026-11-28):** these eight cases are now a **rubric-calibration set**, not held-out cases. Sathya reviewed them after seeing ChatGPT's suggested labels (AI-assisted human review); the judgments are in `evals/judge_calibration_2026-11-28.json`. Independent hand-labelling needs at least five new cases labelled without AI-proposed answers.
+
 Eight fresh cases written on 2026-11-27. No model has reviewed them and no paid call used them. They are not part of the development comparison. The machine-readable copy is `evals/judge_fresh_cases.json`.
 
 ## How to label

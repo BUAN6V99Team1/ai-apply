@@ -73,11 +73,12 @@ ISSUES = {
     "omitted_relevant_evidence": "Relevant evidence left out",
     "requirement_not_evidenced": "Posting requirement not shown in the evidence",
     "wording_suggestion": "Wording suggestion",
+    "unsupported_employer_claim": "Statement about the employer not in the posting",
     "review_validation_failed": "Review could not be validated",
 }
 
-REVIEW = {"blocked": "Changes needed", "clear": "Passed review", "invalid": "Review could not be validated"}
-RECHECK = {"clear": "which passed", "blocked": "which still asked for changes", "invalid": "which could not be validated"}
+REVIEW = {"blocked": "Needs revision", "clear": "Passed review", "invalid": "Review could not be validated"}
+RECHECK = {"clear": "which passed", "blocked": "which still needs revision", "invalid": "which could not be validated"}
 
 REQ_STATUS = {"met": "Met", "not_established": "Not established by the evidence", "contradicted": "Contradicted",
               "candidate_confirmed": "Confirmed by your answer", "accepted_by_preference": "Accepted by your preference"}

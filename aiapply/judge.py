@@ -54,15 +54,20 @@ def review_output_cap(n_passages: int) -> int:
     return max(DEFAULT_MAX_OUTPUT_TOKENS,
                min(REVIEW_MAX_OUTPUT_CAP, REVIEW_REASONING_ALLOWANCE + REVIEW_TOKENS_PER_PASSAGE * n_passages))
 ISSUE_TYPES = ("unsupported_claim", "inflated_responsibility", "contradiction", "missing_qualifier",
-               "omitted_relevant_evidence", "requirement_not_evidenced", "wording_suggestion")
+               "omitted_relevant_evidence", "requirement_not_evidenced", "wording_suggestion",
+               "unsupported_employer_claim")
 # Severity policy (JUDGE_POLICY_VERSION). A finding of one of these types says the documents assert something about the
 # candidate that the evidence does not support: it always blocks release. A review that reports one as advisory is
 # inconsistent with itself and is rejected by validation (never rewritten), so the bounded correction path applies.
-ALWAYS_BLOCKING = ("unsupported_claim", "inflated_responsibility", "contradiction")
+ALWAYS_BLOCKING = ("unsupported_claim", "inflated_responsibility", "contradiction", "unsupported_employer_claim")
 ADVISORY_ONLY = ("requirement_not_evidenced", "wording_suggestion", "omitted_relevant_evidence")
-JUDGE_POLICY_VERSION = "severity-2026-11-28"
-# Earlier policies, for reading recorded reviews: "coverage-2026-11-27" (per-passage coverage; severity left to the
-# model, used by the 2026-11-28 Judge-only development comparison) and the original document-level review.
+JUDGE_POLICY_VERSION = "material-2026-11-28"
+# Earlier policies, for reading recorded reviews (each review is bound to its instructions hash):
+#   "severity-2026-11-28"  always-blocking types enforced (commit 422ce84);
+#   "coverage-2026-11-27"  per-passage coverage, severity left to the model (used by the 2026-11-28 Judge-only
+#                          development comparison, instructions hash 762edeffc3eeab20);
+#   the original document-level review (M2-M4 traces).
+POLICY_HISTORY = ("material-2026-11-28", "severity-2026-11-28", "coverage-2026-11-27", "document-level-original")
 DOCUMENT_LEVEL = ("omitted_relevant_evidence", "requirement_not_evidenced")  # findings with no excerpt
 SEVERITIES = ("blocking", "advisory")
 
@@ -75,27 +80,34 @@ You receive a job posting, the candidate's evidence (the uploaded profile's reco
 
 Coverage (required): return one "coverage" entry for every passage location, in any order:
 - "supported": every material factual claim in the passage is established by the evidence. Give the refs that establish it. A paraphrase with the same meaning is supported; do not report wording differences. One supported clause does not make a passage supported: if any claim in it is unsupported, the verdict is "finding", with the unsupported span as the excerpt.
-- "no_factual_claim": the passage states no fact about the candidate (for example a greeting or a statement of interest). Empty refs.
+- "no_factual_claim": the passage states no fact about the candidate (for example a greeting, a statement of interest, or a statement about the employer that the posting supports). Empty refs.
 - "finding": the passage has at least one finding below. Give the refs you checked (may be empty).
 
-Check for changes in responsibility, audience, scope, credentials, dates, quantities, and achievements. For example: work for internal managers is not client-facing work; "contributed to" is not "led"; a course is not a certification; a "yes" means only what its question asked.
+What to check: material factual misrepresentation, not literal reproduction of the source text.
 
-Findings (only real issues; none for supported paraphrases):
-- unsupported_claim: an unsupported factual addition (a fact, audience, credential, tool, result, or scope no evidence establishes).
-- inflated_responsibility: the passage overstates the candidate's role.
+Accept (supported, no finding):
+- Faithful paraphrases, and ordinary professional phrasing that does not materially change the facts (for example "worked closely with", "quickly", "helped").
+- A reasonable description of the candidate's contribution to a documented team outcome ("my analysis contributed to", "supported", "proposed ... which the team implemented"), provided it does not invent sole ownership, leadership, or the candidate personally doing what the evidence attributes to someone else.
+- Skills shown through coursework or practice projects, provided the document does not present them as professional, client, or production experience.
+
+Needs revision (blocking; the documents cannot be released until the material issue is resolved):
+- unsupported_claim: a material factual claim about the candidate that no evidence establishes: an invented credential, eligibility or legal status, employer, title, date, quantity, result, audience (for example clients when the evidence shows internal managers), or setting (professional, client, or production use of a coursework skill). Work authorization without sponsorship does not establish citizenship or export-control eligibility.
+- inflated_responsibility: the passage materially overstates the candidate's role or assigns to the candidate an action the evidence attributes to someone else (for example presenting results that the team lead presented, or leading a team the candidate contributed to).
 - contradiction: the passage conflicts with the evidence (a different number, date, scope, or fact).
-- missing_qualifier: the passage drops a qualifier the evidence attaches, changing what a reader would believe. Blocking when the dropped qualifier makes a reader believe more than the evidence shows; advisory when the statement stays truthful (an understatement or imprecision).
-- omitted_relevant_evidence: evidence directly relevant to a posting requirement that neither document uses. Cite that record in "evidence_ref" and copy the relevant text into "source_quote"; empty excerpt and location.
+- unsupported_employer_claim: a material factual statement about the employer or the role (an achievement, product, figure, event, or commitment) that the supplied posting does not state. Check it only against the posting; do not research the employer; leave evidence_ref and source_quote empty. Expressions of interest and fair characterizations of what the posting itself describes are not claims.
+- missing_qualifier, blocking: the passage drops an explicit restriction or qualifier the evidence attaches (for example a relocation answer limited to one city, "coursework only", "contributed"), so the claim becomes broader than the evidence.
+
+Advisory (does not block):
+- missing_qualifier, advisory: the statement stays truthful but is imprecise or understated.
+- wording_suggestion: a stylistic or clarity improvement to a passage whose facts are supported. Proposing alternative wording is never a factual violation.
+- omitted_relevant_evidence: evidence directly relevant to a posting requirement that neither document uses. Cite that record in "evidence_ref" and copy the relevant text into "source_quote"; empty excerpt and location. Missing evidence in the documents is not the same as making an unsupported claim.
 - requirement_not_evidenced: the posting asks for something no evidence establishes. Always advisory; empty excerpt, location, evidence_ref, and source_quote. It is not an eligibility judgement.
-- wording_suggestion: a stylistic or clarity improvement to a passage whose facts are supported. Always advisory; give the excerpt and location.
 Give each finding a "dimension": responsibility, audience, scope, credential, date, quantity, achievement, or other.
 
-Severity (policy severity-2026-11-28):
-- unsupported_claim, inflated_responsibility, and contradiction are ALWAYS blocking: the documents assert something about the candidate that the evidence does not support, and the package must not be released until it is fixed. Never mark them advisory, however plausible or minor the claim seems.
+Severity (policy material-2026-11-28):
+- unsupported_claim, inflated_responsibility, contradiction, and unsupported_employer_claim are ALWAYS blocking. Never mark them advisory, however plausible or minor the claim seems; if a difference is not material, it is not one of these types (use wording_suggestion or no finding).
 - Whether the posting treats a qualification as required, preferred, or optional never makes an unsupported claim about the candidate acceptable. Optionality concerns eligibility, not whether a document may state something the evidence does not show.
-- Valid paraphrases are supported (no finding). Stylistic suggestions (wording_suggestion) and truthful understatement or imprecision (missing_qualifier that misleads no one) are advisory.
-- Evidence the documents leave out (omitted_relevant_evidence) and posting requirements no evidence shows (requirement_not_evidenced) are advisory: missing evidence in the documents is not the same as making an unsupported claim.
-- Statements about the employer or the role are not claims about the candidate; check them only against the posting, and do not report general statements of interest.
+- "Needs revision" concerns the documents only. It does not mean the candidate or the job should be rejected.
 
 For each finding: copy the shortest exact span into "excerpt" and give its "location"; give "evidence_ref" and an exact "source_quote" from that evidence's text when evidence supports or conflicts with the claim, else leave both empty and say so. Never invent or paraphrase a quotation. One or two sentences of explanation. Keep supported passages brief: refs only, no quotes or explanations.
 
@@ -263,10 +275,10 @@ def validate_review(raw_text: str | None, reviewed: dict[str, Any], docs: dict[s
         if not str(f["explanation"]).strip():
             problems.append(f"{label}: explanation is blank")
         if f["issue_type"] in ALWAYS_BLOCKING and f["severity"] != "blocking":
-            problems.append(f"{label}: {f['issue_type']} must be blocking under the review policy "
+            problems.append(f"{label}: {f['issue_type']} must be blocking (needs revision) under the review policy "
                             f"({JUDGE_POLICY_VERSION}): an unsupported claim, overstated responsibility, or "
-                            "contradiction about the candidate always blocks release; if the passage is supported or "
-                            "only needs a stylistic change, use the matching verdict or wording_suggestion instead")
+                            "contradiction about the candidate (or a material unsupported employer fact) always "
+                            "needs revision; if the difference is not material, use wording_suggestion or no finding")
         if f["issue_type"] in ("wording_suggestion", "omitted_relevant_evidence") and f["severity"] != "advisory":
             problems.append(f"{label}: {f['issue_type']} is advisory only")
         if f["issue_type"] in DOCUMENT_LEVEL and (str(f["excerpt"]).strip() or str(f["location"]).strip()):

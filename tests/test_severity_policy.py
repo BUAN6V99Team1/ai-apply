@@ -1,4 +1,4 @@
-"""Judge severity policy severity-2026-11-28 (offline; no model, no key).
+"""Judge severity rules, introduced in policy severity-2026-11-28 and kept in material-2026-11-28 (offline; no model).
 
 An unsupported claim, overstated responsibility, or contradiction about the candidate always blocks release; a
 preferred or optional qualification never excuses one. Paraphrases, stylistic suggestions and truthful
@@ -82,8 +82,9 @@ class TestPolicyContrasts(unittest.TestCase):
     def test_the_instructions_state_the_policy(self):
         self.assertIn("are ALWAYS blocking", JUDGE_INSTRUCTIONS)
         self.assertIn("never makes an unsupported claim about the candidate acceptable", JUDGE_INSTRUCTIONS)
-        self.assertIn("missing evidence in the documents is not the same as making an unsupported claim", JUDGE_INSTRUCTIONS)
-        self.assertEqual(set(ALWAYS_BLOCKING), {"unsupported_claim", "inflated_responsibility", "contradiction"})
+        self.assertIn("Missing evidence in the documents is not the same as making an unsupported claim", JUDGE_INSTRUCTIONS)
+        self.assertEqual(set(ALWAYS_BLOCKING), {"unsupported_claim", "inflated_responsibility", "contradiction",
+                                                "unsupported_employer_claim"})  # material-2026-11-28 adds the last
 
     def status(self, raw):
         return validate_review(raw, {}, SMALL, PROFILE, "r")[:3:2]

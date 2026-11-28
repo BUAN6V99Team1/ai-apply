@@ -270,3 +270,76 @@ resistance to prompt injection.**
   - the correction path.
 - **The development comparison's recorded scores (3/4, 1/4) are unchanged.** A separately labelled offline policy
   check is in `evidence/experiments/judge-dev-20261128/README.md`.
+
+## Judge review policy `material-2026-11-28` (clarifies `severity-2026-11-28`; no model calls)
+**The standard:** material factual misrepresentation, not literal reproduction of the source text.
+
+- **Accepted** (supported):
+  - faithful paraphrases;
+  - ordinary professional phrasing that does not materially change the facts;
+  - a reasonable description of a contribution to a documented team outcome, without inventing sole ownership or
+    the candidate doing what the evidence attributes to someone else;
+  - skills shown through coursework or practice projects, unless the document presents them as professional, client
+    or production experience.
+- **Needs revision** (internal status `blocked`). The documents cannot be released until the material issue is
+  resolved. This does not mean the candidate or the job is rejected. It covers:
+  - invented credentials, eligibility, dates, quantities or achievements;
+  - another person's documented action assigned to the candidate;
+  - materially overstated responsibility, audience, scope or results;
+  - contradictions;
+  - an explicit restriction removed so that the claim becomes broader than the evidence (blocking
+    `missing_qualifier`);
+  - a material statement about the employer that the supplied posting does not state. This is the new
+    `unsupported_employer_claim`, checked only against the posting, with no outside research. Expressions of interest
+    and fair characterizations of the posting are not claims.
+- **Advisory:**
+  - stylistic suggestions (`wording_suggestion`; proposing alternative wording is never a factual violation);
+  - truthful understatement;
+  - evidence the documents leave out;
+  - posting requirements no evidence shows.
+  A review whose only findings are advisory is CLEAR, so no correction call is needed.
+- **Validator** (unchanged rule, one more type): `unsupported_claim`, `inflated_responsibility`, `contradiction` and
+  `unsupported_employer_claim` cannot be advisory. Such a review is invalid, with an explicit error, and is never
+  rewritten. Unchanged: invalid-review handling, the three-call limit, exact-version checks and spending controls.
+- **User-facing wording:** "Needs revision" replaces "Changes needed" and "Must change". The internal status stays
+  `blocked`.
+- **Versions:**
+  - `JUDGE_POLICY_VERSION = "material-2026-11-28"`;
+  - earlier identifiers are kept in `POLICY_HISTORY`: `severity-2026-11-28` (422ce84), `coverage-2026-11-27` (the
+    development comparison, instructions hash `762edeffc3eeab20`), and the original document-level review.
+  - Recorded reviews keep their own hashes. The development comparison's scores (3/4, 1/4) are unchanged.
+- **Tests:** `tests/test_material_policy.py` (9) covers:
+  - ordinary phrasing vs a material addition;
+  - coursework vs claimed professional experience;
+  - a contribution vs another person's action;
+  - work authorization vs invented citizenship;
+  - a location-limited answer reused only with its limit;
+  - a violation marked advisory (rejected);
+  - a style advisory (clear, one call, nothing to correct);
+  - employer facts vs interest.
+
+  These are scripted mechanics checks. They do not show that a live Judge makes these distinctions reliably.
+
+### Rubric calibration: AI-assisted human review
+- The eight cases in `evals/judge_fresh_cases.json` were discussed with AI assistance and informed this policy. They
+  are now a **rubric-calibration set**, not held-out cases.
+- Sathya's judgments are in `evals/judge_calibration_2026-11-28.json`. He reviewed them after seeing ChatGPT's
+  suggested labels:
+
+  | Case | Judgment |
+  |---|---|
+  | fresh-01 | accept |
+  | fresh-02 | needs revision |
+  | fresh-03 | accept |
+  | fresh-04 | accept |
+  | fresh-05 | accept |
+  | fresh-06 | accept |
+  | fresh-07 | needs revision |
+  | fresh-08 | **conditional, unsettled** |
+
+- ChatGPT's original suggestions were not provided to Claude Code. They are therefore not reproduced, and no
+  agreement or disagreement is inferred.
+- **fresh-08:** acceptable only if the letter's role is the one the saved answer covers (Costa Mesa, CA). The case
+  lists "multiple U.S. sites" and does not say which site the letter is for. Settling it needs that role's location.
+- **Next step for the professor's requirement:** at least five *new* cases, labelled by Sathya without seeing any
+  AI-proposed answer. Not yet written or run.

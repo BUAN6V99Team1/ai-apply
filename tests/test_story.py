@@ -76,7 +76,7 @@ class TestDecisionsAndTimeline(unittest.TestCase):
         self.assertEqual(seqs, sorted(seqs))
         self.assertEqual(sum(1 for i in items if i["kind"] == sy.CHOICE), len(ds))
         self.assertTrue(any(i["kind"] == sy.RULE and "posting has to be read" in i["text"] for i in items))
-        self.assertTrue(any(i["kind"] == sy.INFO and i["text"].startswith("Judge: Changes needed") for i in items))
+        self.assertTrue(any(i["kind"] == sy.INFO and i["text"].startswith("Judge: Needs revision") for i in items))
         self.assertEqual(sy.timeline(ev, "scout", []), [])  # no Preparer event is attributed to the Scout
 
     def test_older_traces_without_tool_sets_say_so(self):

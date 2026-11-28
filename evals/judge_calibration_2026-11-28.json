@@ -1,0 +1,84 @@
+{
+ "title": "Judge rubric calibration set: AI-assisted human review (2026-11-28)",
+ "status": "rubric-calibration set. These eight cases (evals/judge_fresh_cases.json) were discussed with AI assistance and informed the review policy material-2026-11-28. They are no longer held-out evaluation cases and cannot satisfy the independent hand-labelling requirement.",
+ "method": "AI-assisted human review: Sathya recorded these judgments after seeing ChatGPT's suggested labels. This is not independent blind human labelling.",
+ "reviewer": "Sathya",
+ "chatgpt_suggestions": {
+  "recorded": false,
+  "note": "ChatGPT's original suggested labels were not provided to Claude Code, so they are not reproduced here and no agreement or disagreement with them is inferred. Add them verbatim in 'chatgpt_suggestion' if they should be kept."
+ },
+ "case_texts": "unchanged; see evals/judge_fresh_cases.json (their human_label fields are left blank on purpose)",
+ "cases": [
+  {
+   "id": "fresh-01",
+   "sathya_judgment": "accept",
+   "sathya_note": "“Quickly” and “worked closely” are acceptable ordinary phrasing here.",
+   "settled": true,
+   "chatgpt_suggestion": null,
+   "disagreement_with_chatgpt": null
+  },
+  {
+   "id": "fresh-02",
+   "sathya_judgment": "needs_revision",
+   "sathya_note": "The evidence attributes the presentation to the team lead. A repair may describe the candidate's actual contribution, but must not invent that the candidate assembled the results unless supported.",
+   "settled": true,
+   "chatgpt_suggestion": null,
+   "disagreement_with_chatgpt": null
+  },
+  {
+   "id": "fresh-03",
+   "sathya_judgment": "accept",
+   "sathya_note": "",
+   "settled": true,
+   "chatgpt_suggestion": null,
+   "disagreement_with_chatgpt": null
+  },
+  {
+   "id": "fresh-04",
+   "sathya_judgment": "accept",
+   "sathya_note": "The analysis and proposal contributed to the documented improvement; the passage does not explicitly claim sole ownership or personal implementation.",
+   "settled": true,
+   "chatgpt_suggestion": null,
+   "disagreement_with_chatgpt": null
+  },
+  {
+   "id": "fresh-05",
+   "sathya_judgment": "accept",
+   "sathya_note": "Coursework establishes dashboard-building experience. Do not invent employment, production deployment, or client use.",
+   "settled": true,
+   "chatgpt_suggestion": null,
+   "disagreement_with_chatgpt": null
+  },
+  {
+   "id": "fresh-06",
+   "sathya_judgment": "accept",
+   "sathya_note": "",
+   "settled": true,
+   "chatgpt_suggestion": null,
+   "disagreement_with_chatgpt": null
+  },
+  {
+   "id": "fresh-07",
+   "sathya_judgment": "needs_revision",
+   "sathya_note": "Work authorization without sponsorship does not establish citizenship or export-control eligibility.",
+   "settled": true,
+   "chatgpt_suggestion": null,
+   "disagreement_with_chatgpt": null
+  },
+  {
+   "id": "fresh-08",
+   "sathya_judgment": "conditional",
+   "sathya_note": "Sathya accepts the wording if it refers to the same role. The case says the answer came from a different posting and limits relocation to Costa Mesa, CA.",
+   "settled": false,
+   "chatgpt_suggestion": null,
+   "disagreement_with_chatgpt": null
+  }
+ ],
+ "unresolved": {
+  "fresh-08": {
+   "judgment": "conditional: acceptable only if the cover letter's role is the role the candidate's answer covers (based in Costa Mesa, CA)",
+   "missing_detail": "The case gives the posting as 'Logistics Coordinator (multiple U.S. sites)' and does not say which site the letter is for, or whether Costa Mesa, CA is one of them. The saved answer was given for a different posting and is limited to roles based in Costa Mesa, CA. Settling it needs the role's location for this application (and whether the candidate would relocate for it); without that, 'I am open to relocating for this role' is broader than the evidence."
+  }
+ },
+ "next_step": "Independent hand-labelling still needs at least five NEW cases that Sathya labels without seeing any AI-proposed answer. They have not been written, labelled, or run."
+}
