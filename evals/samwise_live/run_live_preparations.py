@@ -11,9 +11,10 @@
   snapshot; the paid comparator is NOT run (``comparator=False``). Availability is checked against the fictional
   fixture board (no network).
 - **Spending (live).** Every request is reserved in the REAL ledger against one isolated experiment authorization
-  (``Ledger.authorize_experiment``: $0.25 combined, gpt-5.4-mini only, 1-hour expiry). Each attempt also has its own
-  run cap of $0.125. The app's paid switch stays OFF and account/application allowances apply. The authorization
-  is revoked in ``finally``. There are no retries and no restarts.
+  (``Ledger.authorize_experiment``: $0.25 combined and shared by both attempts, gpt-5.4-mini only, 1-hour expiry).
+  There is no per-attempt split (the 2026-11-28 run's $0.125 split was not requested and caused both budget stops).
+  The app's paid switch stays OFF and account/application allowances apply. The authorization is revoked in
+  ``finally``. There are no retries and no restarts.
 """
 import json
 import os
@@ -24,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.stdout.reconfigure(encoding="utf-8")
-CAP_USD, PER_ATTEMPT_USD = 0.25, 0.125
+CAP_USD = 0.25  # one shared cap for both attempts (as authorized); no per-attempt split
 PW = "isolated samwise experiment account 2026"
 
 
@@ -74,8 +75,7 @@ def run(mode: str, out: Path) -> dict:
                 from aiapply.ledger import make_budget
                 from aiapply.scout.provider import OpenAIResponsesProvider
                 budget = make_budget(ledger, account_id=acct.account_id, journey_id=jid, run_id=run_id,
-                                     phase="preparation", phase_cap=None, mode="live", model=DEFAULT_MODEL,
-                                     run_cap=PER_ATTEMPT_USD)
+                                     phase="preparation", phase_cap=None, mode="live", model=DEFAULT_MODEL)
                 if budget is None:
                     results["attempts"].append({"posting_id": pid, "status": "not run",
                                                 "detail": "no experiment balance left"})
@@ -84,7 +84,7 @@ def run(mode: str, out: Path) -> dict:
             else:
                 from aiapply.scout.budget import Budget
                 from aiapply.scout.provider import ScriptedProvider
-                budget = Budget(limit_usd=PER_ATTEMPT_USD)
+                budget = Budget(limit_usd=CAP_USD)
                 provider = ScriptedProvider([s for s in fx.preparation_script(pid, cand.profile.version)
                                              if s.get("agent") != "comparison"])
             _reg, client = fx.sources([fx.BOARD["employer"]])

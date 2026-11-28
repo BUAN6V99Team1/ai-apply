@@ -46,7 +46,7 @@ from typing import Any
 
 from aiapply.preparer.render import PAGE_LIMITS, RenderError
 
-BASELINE_VERSION = "baseline-rules-2026-11-30"
+BASELINE_VERSION = "baseline-rules-2026-11-30b"  # b: an education/certification record's dated first line is kept
 BASELINE_HISTORY = ("baseline-rules-2026-11-30", "baseline-rules-2026-11-29", "baseline-rules-2026-11-28")
 _NEG = re.compile(r"\b(?:no|not|never|none|nobody|neither|nor|without|cannot|unable)\b|n't\b|n’t\b", re.IGNORECASE)
 _HEDGE = re.compile(r"\b(?:maybe|perhaps|probably|possibly|partly|partially|somewhat|some|sort of|kind of|i think|"
@@ -86,6 +86,8 @@ than then when where which while not but may one two three four five six ten bas
 company position candidate candidates opportunity""".split())
 SECTION_FACTOR = {"work": 1.0, "project": 0.9, "certification": 0.8, "education": 0.7, "skill": 0.6, "answer": 0.6,
                   "other": 0.3}
+_DATA_PROVENANCE = re.compile(r"\b(?:generated|created|simulated|synthetic|seeded)\b[^.;]*\b(?:data ?set|data|extracts|records)\b",
+                              re.IGNORECASE)
 _META = re.compile(r"^(dates|location)\s*:", re.IGNORECASE)
 
 
@@ -190,9 +192,18 @@ def build(profile: Any, snapshot: Any, posting: Any) -> tuple[dict, dict, dict[s
     def entry(ref: str, keep: int) -> tuple[dict, int, int]:
         r = recs[ref]
         lines = _lines(r.text)
-        meta = [l for l in lines if _META.match(l)]
-        body = [l for l in lines if not _META.match(l)]
+        # an education or certification record's first line with a year ("University; expected 2026") is where and
+        # when, like a Dates line: it is the subheading, never dropped by scoring
+        first_dated = r.section in ("education", "certification") and bool(lines) \
+            and bool(re.search(r"\b(?:19|20)\d\d\b", lines[0])) and not _META.match(lines[0])
+        meta = ([lines[0]] if first_dated else []) + [l for l in lines if _META.match(l)]
+        body = [l for i, l in enumerate(lines) if not _META.match(l) and not (first_dated and i == 0)]
         scored = sorted(range(len(body)), key=lambda i: (-_score(body[i], terms)[0], i))[:keep]
+        # a project's line saying its data was generated, created or simulated travels with any of its lines, so a
+        # verbatim result line is never read as real workplace data (it takes the place of the weakest kept line)
+        prov = next((i for i, l in enumerate(body) if _DATA_PROVENANCE.search(l)), None)
+        if r.section == "project" and prov is not None and prov not in scored and scored:
+            scored = scored[:-1] + [prov] if len(scored) >= keep else scored + [prov]
         kept = [body[i] for i in sorted(scored)]
         return ({"heading": r.title, "subheading": " · ".join(meta), "source_ref": ref,
                  "bullets": [{"text": b, "evidence_refs": [ref]} for b in kept]}, len(kept), len(body))

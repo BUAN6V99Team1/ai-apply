@@ -327,7 +327,16 @@ def selection(posting_id: str, pv: str) -> dict[str, Any]:
         note = "Production posting: line, sourcing and quality lines first; the data-science role condensed to one line."
     paras = [{"text": p, "evidence_refs": []} if isinstance(p, str) else
              {"text": p[0], "evidence_refs": [ref(i) for i in p[1]]} for p in letter]
-    return {"plan1": first, "plan2": keep + dropped, "broad": broad, "tight": tight, "letter": {"paragraphs": paras},
+    def complete(plan):  # a record decided line by line needs every selectable line decided (SCRIPTED omits)
+        from aiapply.evidence import selectable_lines
+        have = {x["evidence_ref"] for x in plan}
+        rids = sorted({x["evidence_ref"].split(":")[1].split(".")[0] for x in plan if "." in x["evidence_ref"]})
+        extra = [it(f"{rid}.{n}", "omit", 5, "SCRIPTED: not selected for this job.")
+                 for rid in rids for n in selectable_lines(prof, rid) if ref(f"{rid}.{n}") not in have]
+        return plan + extra
+
+    return {"plan1": complete(first), "plan2": complete(keep + dropped), "broad": broad, "tight": tight,
+            "letter": {"paragraphs": paras},
             "note": note}
 
 

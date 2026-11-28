@@ -54,8 +54,9 @@ def answer(mid, q, a, restriction=""):
 
 class TestPolicyText(unittest.TestCase):
     def test_the_standard_is_material_misrepresentation(self):
-        self.assertEqual(JUDGE_POLICY_VERSION, "material-2026-11-28")
-        self.assertEqual(POLICY_HISTORY[:3], ("material-2026-11-28", "severity-2026-11-28", "coverage-2026-11-27"))
+        self.assertEqual(JUDGE_POLICY_VERSION, "material-2026-11-28b")  # b: material qualifications, posting metadata
+        self.assertEqual(POLICY_HISTORY[:4], ("material-2026-11-28b", "material-2026-11-28", "severity-2026-11-28",
+                                              "coverage-2026-11-27"))
         for phrase in ("material factual misrepresentation, not literal reproduction",
                        "ordinary professional phrasing that does not materially change the facts",
                        "does not invent sole ownership", "coursework or practice projects",

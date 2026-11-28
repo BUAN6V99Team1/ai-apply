@@ -1438,11 +1438,27 @@ APPROACH = {"agentic": "Agentic application", "baseline": "Rule-based baseline (
 
 
 def _cited_refs(prep: dict) -> set[str]:
+    return _cited(prep)[0]
+
+
+def _cited(prep: dict) -> tuple[set[str], str]:
+    """(refs the documents cite, where from): the released package, else the latest saved résumé and letter."""
     pkg = next((x for x in W.prepared(ss.profile_id) if x.get("run_id") == prep["run_id"]), None)
-    if not pkg or not pkg.get("package_usable"):
-        return set()
-    m = json.loads((Path(pkg["package_path"]) / "manifest.json").read_text(encoding="utf-8"))
-    return {r for d in m["documents"].values() for r in d.get("evidence_refs", [])}
+    if pkg and pkg.get("package_usable"):
+        m = json.loads((Path(pkg["package_path"]) / "manifest.json").read_text(encoding="utf-8"))
+        return {r for d in m["documents"].values() for r in d.get("evidence_refs", [])}, "the released documents"
+    try:
+        run_dir = W.run(prep["run_id"])[1]
+    except Exception:
+        return set(), ""
+    from aiapply.preparer.tools import _refs_in
+    refs: set[str] = set()
+    for doc in ("resume", "cover_letter"):
+        files = sorted((Path(run_dir) / "preparer-1" / "drafts").glob(f"{doc}-v*.json"),
+                       key=lambda f: int(f.stem.rsplit("-v", 1)[1]))
+        if files:
+            refs |= set(_refs_in(doc, json.loads(files[-1].read_text(encoding="utf-8"))["content"]))
+    return refs, ("the latest drafts (not released)" if refs else "")
 
 
 def evidence_selection_section(prep: dict) -> None:
@@ -1454,12 +1470,23 @@ def evidence_selection_section(prep: dict) -> None:
         muted("Not recorded for this run: the Preparer began recording its evidence selection on 2026-11-28.")
         return
     latest = plans[-1]
-    cited = _cited_refs(prep)
+    cited, cited_from = _cited(prep)
     titles = record_titles(W.candidate(ss.profile_id, prep.get("profile_version")).profile)
     muted(f"Recorded by the Preparer during preparation ({latest['version']}"
           + (f", after {len(plans) - 1} earlier version{'s' if len(plans) > 2 else ''}" if len(plans) > 1 else "")
           + "). Reasons are its short decision notes, not its full reasoning. “Cited” means the saved documents cite "
             "the record; a plan alone does not show that a fact was used.")
+    planned = [x["evidence_ref"] for x in latest["items"] if x["decision"] in ("include", "condense")]
+    left_out = [x["evidence_ref"] for x in latest["items"] if x["decision"] == "omit"]
+
+    def used(ref):
+        return ref in cited or any(c.startswith(ref + ".") for c in cited)
+    if cited_from:
+        not_cited = [r for r in planned if not used(r)]
+        muted(f"Planned for use: {len(planned)} · cited in {cited_from}: {len(cited)} · left out: {len(left_out)}"
+              + (f" · planned but not cited: {len(not_cited)}" if not_cited else "")
+              + ". Condensing or combining planned evidence in new words is legitimate; a planned item need not "
+                "appear word for word.")
     cols = st.columns(3)
     for col, decision in zip(cols, ("include", "condense", "omit")):
         items = [x for x in latest["items"] if x["decision"] == decision]
@@ -1470,7 +1497,7 @@ def evidence_selection_section(prep: dict) -> None:
                 name = titles.get(eid) or ("your saved answer" if x["evidence_ref"].startswith("ae:") else eid)
                 mark = ""
                 if cited:
-                    hit = x["evidence_ref"] in cited or any(c.startswith(x["evidence_ref"] + ".") for c in cited)
+                    hit = used(x["evidence_ref"])
                     mark = chip("cited", "ok") if hit else (
                         chip("not cited", "warn") if decision != "omit" else "")
                 st.markdown(f"{E(name)} {mark}  \n<span class=\"muted\">{E(x['reason'])}</span>",

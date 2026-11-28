@@ -58,6 +58,8 @@ Content rules:
 - You may improve grammar and wording, but never add experience, credentials, achievements, audiences, scope, or seniority the evidence does not state.
 - Select evidence for this job rather than copying the whole profile: record_evidence_plan records, for each ref you considered, include, condense, or omit, a priority, and a short job-specific reason. Revise the plan when you learn something that changes it (for example a measured page count over the limit, or reviewer feedback); you decide what to shorten, remove, or reorganize. The queued documents may cite only refs the latest plan includes or condenses.
 - Never state or imply a credential, title, responsibility, or result that the cited evidence does not establish. For example, "contributed to" a team effort is not "led" it.
+- Material qualifications: keep a qualification clear wherever dropping it would change the claim, including the summary and the cover letter. A degree still in progress ("expected 2026") is not a completed degree. Analysis of a generated, simulated, or created dataset is not analysis of real workplace, production, or customer data. A project analysis or recommendation is not a workplace implementation, and a proposal or hypothesis is not a realized result. A project heading or nearby wording that makes the qualification clear is enough; you need not repeat it in every bullet.
+- When you plan a record line by line (by its line refs), decide every selectable line of that record (include, condense, or omit) with a short reason; a whole record can be left out with one entry.
 - Do not include the candidate's name or contact details; they are added at render time.
 - Saving creates a new immutable version. A render and a review apply only to the exact versions they covered.
 - request_review sends an exact pair to an independent claim reviewer that checks each passage against the evidence and reports findings (blocking or advisory). Its findings are observations; you decide what, if anything, to change. A passing package still needs the candidate's approval.
@@ -97,11 +99,17 @@ class SeededDraft:
     trace_note: str = ""
 
 
-def _opening_message(world: PreparerWorld, seeded: list[dict[str, Any]]) -> str:
+def _opening_message(world: PreparerWorld, seeded: list[dict[str, Any]],
+                     posting: dict[str, Any] | None = None) -> str:
     lines = [
         "HANDOFF FROM SCOUT. This is a workflow event; you did not choose it.",
         f"Date: {world.as_of}. Candidate profile version: {world.profile.version}.",
         f"Posting: {world.posting.posting_id} ({world.posting.title}, {world.posting.employer}).",
+    ]
+    if posting is not None:  # supplied with the handoff, so drafting and review never lack the posting's own context
+        lines.append("POSTING (supplied with the handoff; a workflow event, you did not choose it): "
+                     + json.dumps(posting, ensure_ascii=False))
+    lines += [
         "Page limits: résumé {}-{} pages; cover letter {} page.".format(*PAGE_LIMITS["resume"], PAGE_LIMITS["cover_letter"][1]),
         "Scout brief: " + json.dumps(world.brief, ensure_ascii=False),
     ]
@@ -198,7 +206,14 @@ def run_preparer(
         events.append({"actor": "test setup (seeded)", "kind": "seeded_draft", "session": session, "at": now(),
                        "artifacts": res.artifacts, **seeded[-1]})
 
-    opening = _opening_message(world, seeded)
+    supplied = world.execute("read_posting", json.dumps({"posting_id": world.posting.posting_id})) \
+        if getattr(world, "posting", None) is not None else None
+    posting_obs = supplied.output if supplied is not None and supplied.ok else None
+    if posting_obs is not None:
+        events.append({"actor": "workflow", "kind": "posting_supplied", "session": session, "at": now(),
+                       "posting_id": world.posting.posting_id,
+                       "note": "the posting text and listing metadata were supplied with the handoff"})
+    opening = _opening_message(world, seeded, posting_obs)
     if world.memory is not None:
         mem = world.memory(world.posting.posting_id)
         if mem:

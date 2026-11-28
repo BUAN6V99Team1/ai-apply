@@ -351,7 +351,9 @@ class PreparerWorld:
         self.posting_read = True
         p = self.posting
         out = {"posting_id": p.posting_id, "title": p.title, "employer": p.employer,
-               "location": p.location, "source": p.source, "text": p.text}
+               "location": p.location, "source": p.source, "text": p.text,
+               "metadata_provenance": "title, employer and location are the job board listing's own fields; text is "
+                                      "the posting description"}
         if self.source:
             out["job_board"] = self.source
         return ToolResult(True, out)
@@ -410,6 +412,7 @@ class PreparerWorld:
                           "reason": reason})
         if not clean:
             problems.append("list at least one evidence ref")
+        problems += line_decision_problems(self.profile, clean)
         if problems:
             return _error("evidence plan not saved: " + "; ".join(problems))
         prev = self.evidence_plans[-1] if self.evidence_plans else None
@@ -445,7 +448,10 @@ class PreparerWorld:
             if ref in plan:
                 return plan[ref]
             m = re.fullmatch(r"(.+:(?:edu|job|proj|cert|other)-\d+)\.\d+", ref)
-            return plan.get(m.group(1)) if m else None
+            if m:
+                return plan.get(m.group(1))
+            lines = [d for r, d in plan.items() if r.startswith(ref + ".")]  # a record used only as a heading
+            return "condense" if any(d in ("include", "condense") for d in lines) else None
         omitted = sorted(r for r in cited if decision(r) == "omit")
         missing = sorted(r for r in cited if decision(r) is None)
         # A record whose lines the plan decides one by one must be cited by line, not by the record (the record ref
@@ -469,6 +475,11 @@ class PreparerWorld:
                 for para in d.content["paragraphs"]:
                     content_refs |= set(para.get("evidence_refs") or [])
                     texts.append(para.get("text") or "")
+        cited_by_line = {line_ref.fullmatch(r).group(1) for r in cited if line_ref.fullmatch(r)}
+        undecided = sorted(cited_by_line - split)
+        if undecided:  # accomplishment-level use must be recorded as accomplishment-level decisions
+            problems.append(f"the documents cite individual lines of {undecided}, but your latest plan does not decide "
+                            "those records line by line; record a decision for each of their lines")
         by_record = sorted(r for r in content_refs if r in split)
         if by_record:
             problems.append(f"the documents cite {by_record} as a whole record, but your latest plan decides that "
@@ -564,6 +575,12 @@ class PreparerWorld:
             return ToolResult(False, {"error": f"review limit reached: {self.max_reviews} judge calls in this "
                                                "preparation attempt", "drafts_kept": sorted(self.drafts)},
                               stop="review_limit_reached")
+        # The deterministic plan/citation checks that release applies run first: a review is never bought for a
+        # pair already known to fail them (no Judge call, no review counted).
+        known = self._plan_problems(resume_version, cover_letter_version)
+        if known:
+            return _error("review not requested: this pair fails the plan and citation checks that release applies; "
+                          "no review was purchased", known)
         key = self._review_key(r, l)
         same = [rv for rv in self.reviews if rv.reviewed == key]
         correction_of = same[-1] if same and same[-1].status == "invalid" else None
@@ -741,6 +758,29 @@ def _error(message: str, problems: list[str] | None = None) -> ToolResult:
     if problems:
         out["problems"] = problems
     return ToolResult(False, out)
+
+
+def line_decision_problems(profile: Any, items: list[dict[str, Any]]) -> list[str]:
+    """A record planned line by line needs a decision for each of its selectable lines (location/date lines are
+    context, not selectable); a whole record may still be left out with one entry."""
+    from aiapply.evidence import selectable_lines
+    line_ref = re.compile(r"(.+):((?:edu|job|proj|cert|other)-\d+)\.(\d+)")
+    decided: dict[str, set[int]] = {}
+    for x in items:
+        m = line_ref.fullmatch(str(x.get("evidence_ref", "")))
+        if m:
+            decided.setdefault(m.group(2), set()).add(int(m.group(3)))
+    problems = []
+    for rid, nums in sorted(decided.items()):
+        try:
+            selectable = selectable_lines(profile, rid)
+        except KeyError:
+            continue
+        missing = [n for n in selectable if n not in nums]
+        if missing:
+            problems.append(f"{rid} is decided line by line; also decide lines {missing} (include, condense, or omit, "
+                            "each with a short reason)")
+    return problems
 
 
 def _refs_in(document: str, content: dict[str, Any]) -> list[str]:

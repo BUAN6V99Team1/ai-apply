@@ -61,13 +61,14 @@ ISSUE_TYPES = ("unsupported_claim", "inflated_responsibility", "contradiction", 
 # inconsistent with itself and is rejected by validation (never rewritten), so the bounded correction path applies.
 ALWAYS_BLOCKING = ("unsupported_claim", "inflated_responsibility", "contradiction", "unsupported_employer_claim")
 ADVISORY_ONLY = ("requirement_not_evidenced", "wording_suggestion", "omitted_relevant_evidence")
-JUDGE_POLICY_VERSION = "material-2026-11-28"
+JUDGE_POLICY_VERSION = "material-2026-11-28b"
 # Earlier policies, for reading recorded reviews (each review is bound to its instructions hash):
 #   "severity-2026-11-28"  always-blocking types enforced (commit 422ce84);
 #   "coverage-2026-11-27"  per-passage coverage, severity left to the model (used by the 2026-11-28 Judge-only
 #                          development comparison, instructions hash 762edeffc3eeab20);
 #   the original document-level review (M2-M4 traces).
-POLICY_HISTORY = ("material-2026-11-28", "severity-2026-11-28", "coverage-2026-11-27", "document-level-original")
+#   "material-2026-11-28"  before material qualifications and posting metadata were added (2026-11-28b).
+POLICY_HISTORY = ("material-2026-11-28b", "material-2026-11-28", "severity-2026-11-28", "coverage-2026-11-27", "document-level-original")
 DOCUMENT_LEVEL = ("omitted_relevant_evidence", "requirement_not_evidenced")  # findings with no excerpt
 SEVERITIES = ("blocking", "advisory")
 
@@ -96,6 +97,8 @@ Needs revision (blocking; the documents cannot be released until the material is
 - contradiction: the passage conflicts with the evidence (a different number, date, scope, or fact).
 - unsupported_employer_claim: a material factual statement about the employer or the role (an achievement, product, figure, event, or commitment) that the supplied posting does not state. Check it only against the posting; do not research the employer; leave evidence_ref and source_quote empty. Expressions of interest and fair characterizations of what the posting itself describes are not claims.
 - missing_qualifier, blocking: the passage drops an explicit restriction or qualifier the evidence attaches (for example a relocation answer limited to one city, "coursework only", "contributed"), so the claim becomes broader than the evidence.
+- Material qualifications: check each claim against the whole cited record, including its other lines, not only the cited line. A degree still in progress presented as completed; analysis of a generated, simulated, or created dataset presented as real workplace, production, or customer data; a project analysis presented as a workplace implementation; and a proposal, recommendation, or hypothesis presented as a realized result are blocking missing_qualifier findings when dropping the qualification materially changes the claim, including in a summary or cover letter. A project heading or nearby context that makes the qualification clear is enough, and ordinary professional phrasing is fine.
+- The posting's title, employer and location are the listing's authoritative fields: a statement that matches them is supported by the posting.
 
 Advisory (does not block):
 - missing_qualifier, advisory: the statement stays truthful but is imprecise or understated.
@@ -104,7 +107,7 @@ Advisory (does not block):
 - requirement_not_evidenced: the posting asks for something no evidence establishes. Always advisory; empty excerpt, location, evidence_ref, and source_quote. It is not an eligibility judgement.
 Give each finding a "dimension": responsibility, audience, scope, credential, date, quantity, achievement, or other.
 
-Severity (policy material-2026-11-28):
+Severity (policy material-2026-11-28b):
 - unsupported_claim, inflated_responsibility, contradiction, and unsupported_employer_claim are ALWAYS blocking. Never mark them advisory, however plausible or minor the claim seems; if a difference is not material, it is not one of these types (use wording_suggestion or no finding).
 - Whether the posting treats a qualification as required, preferred, or optional never makes an unsupported claim about the candidate acceptable. Optionality concerns eligibility, not whether a document may state something the evidence does not show.
 - "Needs revision" concerns the documents only. It does not mean the candidate or the job should be rejected.
@@ -375,6 +378,9 @@ def build_request(model: str, posting: Posting, profile: CandidateProfile, docs:
     evidence = profile.evidence_with_items()  # the same line-addressable view the Preparer cites from
     payload = {
         "posting": {"posting_id": posting.posting_id, "title": posting.title, "employer": posting.employer,
+                    "location": posting.location,
+                    "metadata_provenance": "title, employer and location are the job board listing's own fields "
+                                           "(authoritative); text is the posting description",
                     "text": posting.text},
         "profile_version": profile.version,
         "evidence": evidence,

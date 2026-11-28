@@ -201,6 +201,13 @@ def line_context(record: EvidenceRecord, lines: list[str], n: int) -> list[str]:
         _CONTEXT_LINE.match(x) or (i == 1 and _CONTEXT_YEAR.search(x)) or _QUALIFIER.search(x))]
 
 
+def selectable_lines(profile: "CandidateProfile", evidence_id: str) -> list[int]:
+    """1-based numbers of a record's lines that can be selected (not its location/date context lines)."""
+    lines = record_lines(profile.get(evidence_id))
+    return [i for i, x in enumerate(lines, 1)
+            if not (_CONTEXT_LINE.match(x) or (i == 1 and _CONTEXT_YEAR.search(x)))]
+
+
 def record_lines(record: EvidenceRecord) -> list[str]:
     """A record's bullet lines (markers removed), in order; a record without bullets has none."""
     return [m.group(1).strip() for m in (re.match(r"^\s*[-*]\s+(.*\S)\s*$", x) for x in record.text.split("\n")) if m]

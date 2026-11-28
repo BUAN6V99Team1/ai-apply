@@ -106,10 +106,13 @@ class TestLineRefs(unittest.TestCase):
                                  profile=self.prof, drafts={"r": SimpleNamespace(document="resume", content=content)})
             return PreparerWorld._plan_problems(ns, "r", "missing")
         rec = [{"evidence_ref": f"{pv}:job-02", "decision": "condense"}]
-        self.assertEqual(problems(rec, [f"{pv}:job-02", f"{pv}:job-02.9"]), [])  # covered by the record
-        omit_line = rec + [{"evidence_ref": f"{pv}:job-02.3", "decision": "omit"}]
-        self.assertIn("marks omit", problems(omit_line, [f"{pv}:job-02", f"{pv}:job-02.3"])[0])  # a left-out line
-        self.assertIn("does not list", problems([], [f"{pv}:job-02", f"{pv}:job-02.9"])[0])
+        # citing a line while the plan decides the record only as a whole: the line decisions must be recorded
+        self.assertIn("does not decide", problems(rec, [f"{pv}:job-02", f"{pv}:job-02.9"])[0])
+        lines = rec + [{"evidence_ref": f"{pv}:job-02.{n}", "decision": "include" if n == 9 else "omit"}
+                       for n in range(3, 11)]
+        self.assertEqual(problems(lines, [f"{pv}:job-02", f"{pv}:job-02.9"]), [])  # its own line entry covers it
+        self.assertIn("marks omit", problems(lines, [f"{pv}:job-02", f"{pv}:job-02.3"])[0])  # a left-out line
+        self.assertIn("does not list", " | ".join(problems([], [f"{pv}:job-02", f"{pv}:job-02.9"])))
 
 
 class TestLineContextAndBypass(unittest.TestCase):
@@ -237,7 +240,7 @@ class TestTwoContrastingSelections(unittest.TestCase):
         latest = {pid: {x["evidence_ref"].split(":")[1]: x for x in self.plans(pid)[-1]["items"]} for pid in self.runs}
         a, b = latest[fx.ANALYTICS], latest[fx.PRODUCTION]
         self.assertEqual((a["job-02.9"]["decision"], b["job-02.9"]["decision"]), ("omit", "include"))  # line layout
-        self.assertEqual((a["job-01.3"]["decision"], b.get("job-01.3")), ("include", None))  # data extraction
+        self.assertEqual((a["job-01.3"]["decision"], b["job-01.3"]["decision"]), ("include", "omit"))  # extraction
         self.assertEqual((a["proj-03"]["decision"], b["proj-03"]["decision"]), ("omit", "include"))  # SPC project
         self.assertEqual((a["proj-06"]["decision"], b["proj-06"]["decision"]), ("include", "omit"))  # funnel project
         self.assertEqual((a["job-02"]["decision"], b["job-02"]["decision"]), ("condense", "include"))
