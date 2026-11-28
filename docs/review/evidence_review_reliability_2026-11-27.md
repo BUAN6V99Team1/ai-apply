@@ -220,3 +220,25 @@ resistance to prompt injection.**
 - The legacy scripted Judge fixtures do not exercise coverage.
 - The Judge still sees the writer's citations, labelled, because they help it locate support. Whether they bias it is
   untested.
+
+## Closeout (2026-11-28)
+- **Correction applied** after backups (`runs/app/backups/*-before-closeout-20261128T004640Z.sqlite3`, integrity ok):
+  - correction 23: "Effective communication in client-facing interactions, both verbally and in writing" is
+    *not established*, which does not mean the candidate lacks it;
+  - correction 24: disposition needs_answer;
+  - question `mem-07a155d547`: "Have you communicated directly with external clients or customers (not internal
+    managers or teams), verbally or in writing? If so, briefly how?"
+  - Every existing row is unchanged. The only new data is those rows plus the new (empty) `evidence_meta` table.
+  - The queued package, its documents, the Judge's CLEAR verdict and all traces are kept.
+  - The package views show "Found during later review (INC-013)" and ask for the candidate's review before use.
+- **Review contract:**
+  - "Supported" must cover every material claim in a passage. Complete coverage shows that every passage was
+    accounted for; it does not show that the semantic judgement is right.
+  - The output cap is `review_output_cap`: 2,500 tokens for reasoning plus 60 per passage, reserved in full.
+  - A response stopped at the cap is an invalid review, kept whole.
+  - The validator now names a location on a document-level finding explicitly.
+  - Tests: `tests/test_review_closeout.py`.
+- **Isolated experiment authorization:** `admin authorize-experiment` creates one capped, expiring journey for named
+  models. The app's paid switch is unchanged, and app journeys stay blocked.
+- **Human labelling:** `docs/evaluation/judge_fresh_cases_labelling.md` (8 cases, labels blank).
+- **Judge-only development comparison:** `evidence/experiments/judge-dev-20261128/`.

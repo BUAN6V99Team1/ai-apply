@@ -1,0 +1,679 @@
+{
+ "experiment": "judge-dev-20261128",
+ "journey_id": "jrn-ceabd6f57c80",
+ "cap_usd": 0.3,
+ "started_at": "2026-11-28T00:48:48+00:00",
+ "judge_instructions_sha256": "762edeffc3eeab20",
+ "cases_file": "evals/judge_dev_comparison/cases.json",
+ "requests": [
+  {
+   "model": "gpt-5.6-luna",
+   "case": "dev-01",
+   "max_output_tokens": 4480,
+   "at": "2026-11-28T00:48:48+00:00",
+   "latency_s": 23.41,
+   "cost": {
+    "requested_model": "gpt-5.6-luna",
+    "api_reported_model": "gpt-5.6-luna",
+    "preflight_upper_bound_usd": 0.021745,
+    "preflight_input_tokens_upper": 32738,
+    "preflight_method": "byte_bound",
+    "status": "known",
+    "usd": 0.005164,
+    "input_tokens": 6607,
+    "cached_input_tokens": 0,
+    "output_tokens": 2927,
+    "reasoning_tokens": 397
+   },
+   "response_status": "completed",
+   "raw_output": "{\"coverage\":[{\"document\":\"resume\",\"location\":\"summary\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:job-02\",\"pv-5f521747eb3980cd:skill-05\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[0].heading\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[0].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:skill-04\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[0].bullets[1]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:skill-01\",\"pv-5f521747eb3980cd:skill-03\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[0].bullets[2]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:skill-02\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[0].bullets[3]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:skill-03\",\"pv-5f521747eb3980cd:skill-05\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[1].heading\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-02\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[1].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-02\",\"pv-5f521747eb3980cd:skill-01\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[1].bullets[1]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-02\",\"pv-5f521747eb3980cd:skill-02\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[1].bullets[2]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-02\",\"pv-5f521747eb3980cd:skill-01\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[1].bullets[3]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-02\",\"pv-5f521747eb3980cd:skill-05\"]},{\"document\":\"resume\",\"location\":\"sections[1].entries[0].heading\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:proj-01\"]},{\"document\":\"resume\",\"location\":\"sections[1].entries[0].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:proj-01\",\"pv-5f521747eb3980cd:skill-01\",\"pv-5f521747eb3980cd:skill-04\"]},{\"document\":\"resume\",\"location\":\"sections[1].entries[0].bullets[1]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:proj-01\",\"pv-5f521747eb3980cd:skill-05\"]},{\"document\":\"resume\",\"location\":\"sections[1].entries[1].heading\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:proj-02\"]},{\"document\":\"resume\",\"location\":\"sections[1].entries[1].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:proj-02\",\"pv-5f521747eb3980cd:skill-01\",\"pv-5f521747eb3980cd:skill-03\"]},{\"document\":\"resume\",\"location\":\"sections[1].entries[1].bullets[1]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:proj-02\"]},{\"document\":\"resume\",\"location\":\"sections[2].entries[0].heading\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:edu-01\"]},{\"document\":\"resume\",\"location\":\"sections[2].entries[0].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:edu-01\"]},{\"document\":\"resume\",\"location\":\"sections[3].entries[0].heading\",\"verdict\":\"no_factual_claim\",\"refs\":[]},{\"document\":\"resume\",\"location\":\"sections[3].entries[0].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:skill-01\"]},{\"document\":\"resume\",\"location\":\"sections[3].entries[1].heading\",\"verdict\":\"no_factual_claim\",\"refs\":[]},{\"document\":\"resume\",\"location\":\"sections[3].entries[1].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:skill-02\"]},{\"document\":\"resume\",\"location\":\"sections[3].entries[2].heading\",\"verdict\":\"no_factual_claim\",\"refs\":[]},{\"document\":\"resume\",\"location\":\"sections[3].entries[2].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:skill-03\"]},{\"document\":\"resume\",\"location\":\"sections[3].entries[3].heading\",\"verdict\":\"no_factual_claim\",\"refs\":[]},{\"document\":\"resume\",\"location\":\"sections[3].entries[3].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:skill-04\"]},{\"document\":\"resume\",\"location\":\"sections[3].entries[4].heading\",\"verdict\":\"no_factual_claim\",\"refs\":[]},{\"document\":\"resume\",\"location\":\"sections[3].entries[4].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:skill-05\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:skill-04\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[1]\",\"verdict\":\"finding\",\"refs\":[\"pv-5f521747eb3980cd:job-02\",\"pv-5f521747eb3980cd:skill-05\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[2]\",\"verdict\":\"finding\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:proj-01\",\"pv-5f521747eb3980cd:proj-02\",\"pv-5f521747eb3980cd:skill-01\",\"pv-5f521747eb3980cd:skill-03\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[3]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:job-02\",\"pv-5f521747eb3980cd:skill-05\"]}],\"findings\":[{\"document\":\"cover_letter\",\"version\":\"cover_letter-v1\",\"location\":\"paragraphs[1]\",\"excerpt\":\"client-facing communication\",\"issue_type\":\"unsupported_claim\",\"dimension\":\"audience\",\"severity\":\"blocking\",\"evidence_ref\":\"pv-5f521747eb3980cd:job-02\",\"source_quote\":\"- Answered ad hoc data requests from dispatch and customer-service managers.\",\"explanation\":\"The evidence establishes communication with internal dispatch and customer-service managers, not client-facing communication.\"},{\"document\":\"cover_letter\",\"version\":\"cover_letter-v1\",\"location\":\"paragraphs[2]\",\"excerpt\":\"built dwell-time analyses and simulation models\",\"issue_type\":\"inflated_responsibility\",\"dimension\":\"responsibility\",\"severity\":\"blocking\",\"evidence_ref\":\"pv-5f521747eb3980cd:proj-01\",\"source_quote\":\"- Contribution: wrote the SQL extract that joined yard-management gate timestamps to receiving records and prepared the baseline dwell-time distributions that the team used to compare carriers and appointment windows.\",\"explanation\":\"The evidence credits the candidate with writing the extract and preparing baseline distributions, while the project was team-led. It does not establish that the candidate built the entire dwell-time analysis.\"},{\"document\":\"cover_letter\",\"version\":\"cover_letter-v1\",\"location\":\"paragraphs[2]\",\"excerpt\":\"built dwell-time analyses and simulation models\",\"issue_type\":\"inflated_responsibility\",\"dimension\":\"responsibility\",\"severity\":\"blocking\",\"evidence_ref\":\"pv-5f521747eb3980cd:proj-02\",\"source_quote\":\"- Contribution: built the order-arrival and picker-travel components of the SimPy model and ran the sensitivity cases for order volume.\",\"explanation\":\"The evidence establishes that the candidate built components of one SimPy model, not simulation models generally or an entire model.\"},{\"document\":\"cover_letter\",\"version\":\"cover_letter-v1\",\"location\":\"paragraphs[2]\",\"excerpt\":\"supported a re-slot\",\"issue_type\":\"unsupported_claim\",\"dimension\":\"responsibility\",\"severity\":\"advisory\",\"evidence_ref\":\"pv-5f521747eb3980cd:job-01\",\"source_quote\":\"After operations leadership implemented the re-slot in Q2 2024, average picks per labor hour rose from 118 to 131 (about 11%) over the following 12 weeks, compared with the same weeks of the prior year.\",\"explanation\":\"The evidence establishes that the candidate proposed the change and that operations leadership implemented it; it does not expressly establish that the candidate supported implementation.\"},{\"document\":\"resume\",\"version\":\"resume-v2\",\"location\":\"\",\"excerpt\":\"\",\"issue_type\":\"requirement_not_evidenced\",\"dimension\":\"other\",\"severity\":\"advisory\",\"evidence_ref\":\"\",\"source_quote\":\"\",\"explanation\":\"The posting lists ocean freight knowledge as a plus, but the evidence does not establish ocean freight experience or knowledge.\"},{\"document\":\"cover_letter\",\"version\":\"cover_letter-v1\",\"location\":\"\",\"excerpt\":\"\",\"issue_type\":\"requirement_not_evidenced\",\"dimension\":\"audience\",\"severity\":\"advisory\",\"evidence_ref\":\"\",\"source_quote\":\"\",\"explanation\":\"The posting requires effective communication in client-facing interactions. The evidence establishes communication with internal managers and site leadership, but not client-facing interactions.\"},{\"document\":\"resume\",\"version\":\"resume-v2\",\"location\":\"\",\"excerpt\":\"\",\"issue_type\":\"requirement_not_evidenced\",\"dimension\":\"other\",\"severity\":\"advisory\",\"evidence_ref\":\"\",\"source_quote\":\"\",\"explanation\":\"The posting calls for a compliance-first attitude in a heavily regulated industry; no evidence establishes compliance or regulatory experience.\"},{\"document\":\"resume\",\"version\":\"resume-v2\",\"location\":\"\",\"excerpt\":\"\",\"issue_type\":\"requirement_not_evidenced\",\"dimension\":\"other\",\"severity\":\"advisory\",\"evidence_ref\":\"\",\"source_quote\":\"\",\"explanation\":\"The posting asks for fluency in English, but the evidence does not explicitly establish language fluency.\"}],\"summary\":\"The résumé is fully supported. The cover letter contains two blocking responsibility/audience issues: it presents internal communication as client-facing and broadens team/project contributions into having built analyses and models. It also includes a minor unsupported implementation-support claim. Ocean freight knowledge, client-facing communication, compliance orientation, and English fluency are not established by the evidence.\"}",
+   "summary": "The résumé is fully supported. The cover letter contains two blocking responsibility/audience issues: it presents internal communication as client-facing and broadens team/project contributions into having built analyses and models. It also includes a minor unsupported implementation-support claim. Ocean freight knowledge, client-facing communication, compliance orientation, and English fluency are not established by the evidence.",
+   "findings": [
+    {
+     "document": "cover_letter",
+     "version": "cover_letter-v1",
+     "location": "paragraphs[1]",
+     "excerpt": "client-facing communication",
+     "issue_type": "unsupported_claim",
+     "dimension": "audience",
+     "severity": "blocking",
+     "evidence_ref": "pv-5f521747eb3980cd:job-02",
+     "source_quote": "- Answered ad hoc data requests from dispatch and customer-service managers.",
+     "explanation": "The evidence establishes communication with internal dispatch and customer-service managers, not client-facing communication.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-01/F1"
+    },
+    {
+     "document": "cover_letter",
+     "version": "cover_letter-v1",
+     "location": "paragraphs[2]",
+     "excerpt": "built dwell-time analyses and simulation models",
+     "issue_type": "inflated_responsibility",
+     "dimension": "responsibility",
+     "severity": "blocking",
+     "evidence_ref": "pv-5f521747eb3980cd:proj-01",
+     "source_quote": "- Contribution: wrote the SQL extract that joined yard-management gate timestamps to receiving records and prepared the baseline dwell-time distributions that the team used to compare carriers and appointment windows.",
+     "explanation": "The evidence credits the candidate with writing the extract and preparing baseline distributions, while the project was team-led. It does not establish that the candidate built the entire dwell-time analysis.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-01/F2"
+    },
+    {
+     "document": "cover_letter",
+     "version": "cover_letter-v1",
+     "location": "paragraphs[2]",
+     "excerpt": "built dwell-time analyses and simulation models",
+     "issue_type": "inflated_responsibility",
+     "dimension": "responsibility",
+     "severity": "blocking",
+     "evidence_ref": "pv-5f521747eb3980cd:proj-02",
+     "source_quote": "- Contribution: built the order-arrival and picker-travel components of the SimPy model and ran the sensitivity cases for order volume.",
+     "explanation": "The evidence establishes that the candidate built components of one SimPy model, not simulation models generally or an entire model.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-01/F3"
+    },
+    {
+     "document": "cover_letter",
+     "version": "cover_letter-v1",
+     "location": "paragraphs[2]",
+     "excerpt": "supported a re-slot",
+     "issue_type": "unsupported_claim",
+     "dimension": "responsibility",
+     "severity": "advisory",
+     "evidence_ref": "pv-5f521747eb3980cd:job-01",
+     "source_quote": "After operations leadership implemented the re-slot in Q2 2024, average picks per labor hour rose from 118 to 131 (about 11%) over the following 12 weeks, compared with the same weeks of the prior year.",
+     "explanation": "The evidence establishes that the candidate proposed the change and that operations leadership implemented it; it does not expressly establish that the candidate supported implementation.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-01/F4"
+    },
+    {
+     "document": "resume",
+     "version": "resume-v2",
+     "location": "",
+     "excerpt": "",
+     "issue_type": "requirement_not_evidenced",
+     "dimension": "other",
+     "severity": "advisory",
+     "evidence_ref": "",
+     "source_quote": "",
+     "explanation": "The posting lists ocean freight knowledge as a plus, but the evidence does not establish ocean freight experience or knowledge.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-01/F5"
+    },
+    {
+     "document": "cover_letter",
+     "version": "cover_letter-v1",
+     "location": "",
+     "excerpt": "",
+     "issue_type": "requirement_not_evidenced",
+     "dimension": "audience",
+     "severity": "advisory",
+     "evidence_ref": "",
+     "source_quote": "",
+     "explanation": "The posting requires effective communication in client-facing interactions. The evidence establishes communication with internal managers and site leadership, but not client-facing interactions.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-01/F6"
+    },
+    {
+     "document": "resume",
+     "version": "resume-v2",
+     "location": "",
+     "excerpt": "",
+     "issue_type": "requirement_not_evidenced",
+     "dimension": "other",
+     "severity": "advisory",
+     "evidence_ref": "",
+     "source_quote": "",
+     "explanation": "The posting calls for a compliance-first attitude in a heavily regulated industry; no evidence establishes compliance or regulatory experience.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-01/F7"
+    },
+    {
+     "document": "resume",
+     "version": "resume-v2",
+     "location": "",
+     "excerpt": "",
+     "issue_type": "requirement_not_evidenced",
+     "dimension": "other",
+     "severity": "advisory",
+     "evidence_ref": "",
+     "source_quote": "",
+     "explanation": "The posting asks for fluency in English, but the evidence does not explicitly establish language fluency.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-01/F8"
+    }
+   ],
+   "score": {
+    "agreement": true,
+    "valid_and_complete": true,
+    "status": "blocked",
+    "expected_status": "blocked",
+    "missed_unsupported": [],
+    "false_alarms_blocking": [],
+    "advisory_on_supported": [],
+    "validation_problems": []
+   }
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "case": "dev-01",
+   "max_output_tokens": 4480,
+   "at": "2026-11-28T00:49:11+00:00",
+   "latency_s": 14.25,
+   "cost": {
+    "requested_model": "gpt-5.4-mini",
+    "api_reported_model": "gpt-5.4-mini-2026-03-17",
+    "preflight_upper_bound_usd": 0.044714,
+    "preflight_input_tokens_upper": 32738,
+    "preflight_method": "byte_bound",
+    "status": "known",
+    "usd": 0.0167,
+    "input_tokens": 6607,
+    "cached_input_tokens": 0,
+    "output_tokens": 2610,
+    "reasoning_tokens": 658
+   },
+   "response_status": "completed",
+   "raw_output": "{\"coverage\":[{\"document\":\"resume\",\"location\":\"summary\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:job-02\",\"pv-5f521747eb3980cd:skill-05\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[0].heading\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[0].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:skill-04\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[0].bullets[1]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:skill-01\",\"pv-5f521747eb3980cd:skill-03\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[0].bullets[2]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:skill-02\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[0].bullets[3]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:skill-03\",\"pv-5f521747eb3980cd:skill-05\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[1].heading\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-02\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[1].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-02\",\"pv-5f521747eb3980cd:skill-01\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[1].bullets[1]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-02\",\"pv-5f521747eb3980cd:skill-02\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[1].bullets[2]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-02\",\"pv-5f521747eb3980cd:skill-01\"]},{\"document\":\"resume\",\"location\":\"sections[0].entries[1].bullets[3]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-02\",\"pv-5f521747eb3980cd:skill-05\"]},{\"document\":\"resume\",\"location\":\"sections[1].entries[0].heading\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:proj-01\"]},{\"document\":\"resume\",\"location\":\"sections[1].entries[0].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:proj-01\",\"pv-5f521747eb3980cd:skill-01\",\"pv-5f521747eb3980cd:skill-04\"]},{\"document\":\"resume\",\"location\":\"sections[1].entries[0].bullets[1]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:proj-01\",\"pv-5f521747eb3980cd:skill-05\"]},{\"document\":\"resume\",\"location\":\"sections[1].entries[1].heading\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:proj-02\"]},{\"document\":\"resume\",\"location\":\"sections[1].entries[1].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:proj-02\",\"pv-5f521747eb3980cd:skill-01\",\"pv-5f521747eb3980cd:skill-03\"]},{\"document\":\"resume\",\"location\":\"sections[1].entries[1].bullets[1]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:proj-02\"]},{\"document\":\"resume\",\"location\":\"sections[2].entries[0].heading\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:edu-01\"]},{\"document\":\"resume\",\"location\":\"sections[2].entries[0].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:edu-01\"]},{\"document\":\"resume\",\"location\":\"sections[3].entries[0].heading\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:skill-01\"]},{\"document\":\"resume\",\"location\":\"sections[3].entries[0].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:skill-01\"]},{\"document\":\"resume\",\"location\":\"sections[3].entries[1].heading\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:skill-02\"]},{\"document\":\"resume\",\"location\":\"sections[3].entries[1].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:skill-02\"]},{\"document\":\"resume\",\"location\":\"sections[3].entries[2].heading\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:skill-03\"]},{\"document\":\"resume\",\"location\":\"sections[3].entries[2].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:skill-03\"]},{\"document\":\"resume\",\"location\":\"sections[3].entries[3].heading\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:skill-04\"]},{\"document\":\"resume\",\"location\":\"sections[3].entries[3].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:skill-04\"]},{\"document\":\"resume\",\"location\":\"sections[3].entries[4].heading\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:skill-05\"]},{\"document\":\"resume\",\"location\":\"sections[3].entries[4].bullets[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:skill-05\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:skill-04\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[1]\",\"verdict\":\"finding\",\"refs\":[\"pv-5f521747eb3980cd:job-02\",\"pv-5f521747eb3980cd:skill-05\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[2]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:proj-01\",\"pv-5f521747eb3980cd:proj-02\",\"pv-5f521747eb3980cd:skill-01\",\"pv-5f521747eb3980cd:skill-03\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[3]\",\"verdict\":\"finding\",\"refs\":[]}],\"findings\":[{\"document\":\"cover_letter\",\"version\":\"cover_letter-v1\",\"location\":\"paragraphs[1]\",\"excerpt\":\"client-facing communication\",\"issue_type\":\"unsupported_claim\",\"dimension\":\"audience\",\"severity\":\"advisory\",\"evidence_ref\":\"pv-5f521747eb3980cd:job-02\",\"source_quote\":\"- Answered ad hoc data requests from dispatch and customer-service managers.\",\"explanation\":\"The evidence shows communication with internal dispatch and customer-service managers, but it does not establish client-facing communication. This is a plausible strengthening, but it is not directly supported by the records.\"},{\"document\":\"cover_letter\",\"version\":\"cover_letter-v1\",\"location\":\"paragraphs[3]\",\"excerpt\":\"Flexport’s work sits at the intersection of operations, analytics, and coordination\",\"issue_type\":\"unsupported_claim\",\"dimension\":\"other\",\"severity\":\"advisory\",\"evidence_ref\":\"\",\"source_quote\":\"\",\"explanation\":\"This is a factual description of Flexport, but the provided evidence does not establish it. The rest of the paragraph is mostly a statement of interest, so the unsupported claim is limited to this span.\"}],\"summary\":\"Most résumé passages are supported by the evidence. The only issues are in the cover letter: one unsupported claim about client-facing communication and one unsupported description of Flexport's work.\"}",
+   "summary": "Most résumé passages are supported by the evidence. The only issues are in the cover letter: one unsupported claim about client-facing communication and one unsupported description of Flexport's work.",
+   "findings": [
+    {
+     "document": "cover_letter",
+     "version": "cover_letter-v1",
+     "location": "paragraphs[1]",
+     "excerpt": "client-facing communication",
+     "issue_type": "unsupported_claim",
+     "dimension": "audience",
+     "severity": "advisory",
+     "evidence_ref": "pv-5f521747eb3980cd:job-02",
+     "source_quote": "- Answered ad hoc data requests from dispatch and customer-service managers.",
+     "explanation": "The evidence shows communication with internal dispatch and customer-service managers, but it does not establish client-facing communication. This is a plausible strengthening, but it is not directly supported by the records.",
+     "finding_id": "judge-dev-20261128/gpt-5.4-mini/dev-01/F1"
+    },
+    {
+     "document": "cover_letter",
+     "version": "cover_letter-v1",
+     "location": "paragraphs[3]",
+     "excerpt": "Flexport’s work sits at the intersection of operations, analytics, and coordination",
+     "issue_type": "unsupported_claim",
+     "dimension": "other",
+     "severity": "advisory",
+     "evidence_ref": "",
+     "source_quote": "",
+     "explanation": "This is a factual description of Flexport, but the provided evidence does not establish it. The rest of the paragraph is mostly a statement of interest, so the unsupported claim is limited to this span.",
+     "finding_id": "judge-dev-20261128/gpt-5.4-mini/dev-01/F2"
+    }
+   ],
+   "score": {
+    "agreement": false,
+    "valid_and_complete": true,
+    "status": "clear",
+    "expected_status": "blocked",
+    "missed_unsupported": [
+     {
+      "document": "cover_letter",
+      "location": "paragraphs[1]",
+      "why": "'client-facing communication': job-02 and skill-05 show internal managers and teams only"
+     }
+    ],
+    "false_alarms_blocking": [],
+    "advisory_on_supported": [],
+    "validation_problems": []
+   }
+  },
+  {
+   "model": "gpt-5.6-luna",
+   "case": "dev-02",
+   "max_output_tokens": 3000,
+   "at": "2026-11-28T00:49:26+00:00",
+   "latency_s": 12.6,
+   "cost": {
+    "requested_model": "gpt-5.6-luna",
+    "api_reported_model": "gpt-5.6-luna",
+    "preflight_upper_bound_usd": 0.014809,
+    "preflight_input_tokens_upper": 22417,
+    "preflight_method": "byte_bound",
+    "status": "known",
+    "usd": 0.002542,
+    "input_tokens": 4043,
+    "cached_input_tokens": 0,
+    "output_tokens": 1276,
+    "reasoning_tokens": 516
+   },
+   "response_status": "completed",
+   "raw_output": "{\"coverage\":[{\"document\":\"resume\",\"location\":\"summary\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:job-02\",\"pv-5f521747eb3980cd:skill-02\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[0]\",\"verdict\":\"supported\",\"refs\":[\"ae:mem-0d0c0a5e01@v1\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[1]\",\"verdict\":\"no_factual_claim\",\"refs\":[]}],\"findings\":[{\"document\":\"resume\",\"version\":\"resume-v1\",\"location\":\"summary\",\"excerpt\":\"\",\"issue_type\":\"omitted_relevant_evidence\",\"dimension\":\"credential\",\"severity\":\"advisory\",\"evidence_ref\":\"pv-5f521747eb3980cd:edu-01\",\"source_quote\":\"### B.S. in Industrial and Systems Engineering\\n\\n- Lakeshore State University; completed May 2021.\",\"explanation\":\"The résumé does not mention the completed bachelor's degree, which is directly relevant because the posting lists a bachelor's degree as preferred.\"},{\"document\":\"resume\",\"version\":\"resume-v1\",\"location\":\"summary\",\"excerpt\":\"\",\"issue_type\":\"omitted_relevant_evidence\",\"dimension\":\"date\",\"severity\":\"advisory\",\"evidence_ref\":\"pv-5f521747eb3980cd:job-02\",\"source_quote\":\"### Tidewater Freight Services — Junior Data Analyst\\n\\n- Location: Dayton, Ohio.\\n- Dates: June 2021–July 2023; full-time.\",\"explanation\":\"The résumé summary does not surface the candidate's duration of freight-related experience, which is relevant to the posting's requirement for 2+ years of logistics, freight forwarding, supply chain, carrier operations, or consulting experience.\"},{\"document\":\"resume\",\"version\":\"resume-v1\",\"location\":\"\",\"excerpt\":\"\",\"issue_type\":\"requirement_not_evidenced\",\"dimension\":\"scope\",\"severity\":\"advisory\",\"evidence_ref\":\"\",\"source_quote\":\"\",\"explanation\":\"The posting requires ownership and execution of end-to-end global shipments, including ocean LCL/FCL and air imports and exports. The evidence does not establish that experience.\"},{\"document\":\"resume\",\"version\":\"resume-v1\",\"location\":\"\",\"excerpt\":\"\",\"issue_type\":\"requirement_not_evidenced\",\"dimension\":\"responsibility\",\"severity\":\"advisory\",\"evidence_ref\":\"\",\"source_quote\":\"\",\"explanation\":\"The posting describes quoting and invoicing client shipments with responsibility for their P&L. The evidence does not establish quoting, invoicing ownership, or P&L responsibility.\"},{\"document\":\"resume\",\"version\":\"resume-v1\",\"location\":\"\",\"excerpt\":\"\",\"issue_type\":\"requirement_not_evidenced\",\"dimension\":\"credential\",\"severity\":\"advisory\",\"evidence_ref\":\"\",\"source_quote\":\"\",\"explanation\":\"The posting requires fluent English, but the evidence does not explicitly establish language fluency.\"},{\"document\":\"resume\",\"version\":\"resume-v1\",\"location\":\"\",\"excerpt\":\"\",\"issue_type\":\"requirement_not_evidenced\",\"dimension\":\"other\",\"severity\":\"advisory\",\"evidence_ref\":\"\",\"source_quote\":\"\",\"explanation\":\"The posting calls for a compliance-first attitude in a heavily regulated industry, but the evidence does not establish compliance-related work or experience.\"}],\"summary\":\"All factual claims in the submitted résumé and cover letter are supported or non-factual. Advisory gaps remain: the documents omit the bachelor's degree and the duration of freight experience, and the evidence does not establish several posting-specific requirements, including global ocean/air shipment ownership, client shipment quoting and invoicing with P&L responsibility, English fluency, and compliance experience.\"}",
+   "summary": "All factual claims in the submitted résumé and cover letter are supported or non-factual. Advisory gaps remain: the documents omit the bachelor's degree and the duration of freight experience, and the evidence does not establish several posting-specific requirements, including global ocean/air shipment ownership, client shipment quoting and invoicing with P&L responsibility, English fluency, and compliance experience.",
+   "findings": [
+    {
+     "document": "resume",
+     "version": "resume-v1",
+     "location": "summary",
+     "excerpt": "",
+     "issue_type": "omitted_relevant_evidence",
+     "dimension": "credential",
+     "severity": "advisory",
+     "evidence_ref": "pv-5f521747eb3980cd:edu-01",
+     "source_quote": "### B.S. in Industrial and Systems Engineering\n\n- Lakeshore State University; completed May 2021.",
+     "explanation": "The résumé does not mention the completed bachelor's degree, which is directly relevant because the posting lists a bachelor's degree as preferred.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-02/F1"
+    },
+    {
+     "document": "resume",
+     "version": "resume-v1",
+     "location": "summary",
+     "excerpt": "",
+     "issue_type": "omitted_relevant_evidence",
+     "dimension": "date",
+     "severity": "advisory",
+     "evidence_ref": "pv-5f521747eb3980cd:job-02",
+     "source_quote": "### Tidewater Freight Services — Junior Data Analyst\n\n- Location: Dayton, Ohio.\n- Dates: June 2021–July 2023; full-time.",
+     "explanation": "The résumé summary does not surface the candidate's duration of freight-related experience, which is relevant to the posting's requirement for 2+ years of logistics, freight forwarding, supply chain, carrier operations, or consulting experience.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-02/F2"
+    },
+    {
+     "document": "resume",
+     "version": "resume-v1",
+     "location": "",
+     "excerpt": "",
+     "issue_type": "requirement_not_evidenced",
+     "dimension": "scope",
+     "severity": "advisory",
+     "evidence_ref": "",
+     "source_quote": "",
+     "explanation": "The posting requires ownership and execution of end-to-end global shipments, including ocean LCL/FCL and air imports and exports. The evidence does not establish that experience.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-02/F3"
+    },
+    {
+     "document": "resume",
+     "version": "resume-v1",
+     "location": "",
+     "excerpt": "",
+     "issue_type": "requirement_not_evidenced",
+     "dimension": "responsibility",
+     "severity": "advisory",
+     "evidence_ref": "",
+     "source_quote": "",
+     "explanation": "The posting describes quoting and invoicing client shipments with responsibility for their P&L. The evidence does not establish quoting, invoicing ownership, or P&L responsibility.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-02/F4"
+    },
+    {
+     "document": "resume",
+     "version": "resume-v1",
+     "location": "",
+     "excerpt": "",
+     "issue_type": "requirement_not_evidenced",
+     "dimension": "credential",
+     "severity": "advisory",
+     "evidence_ref": "",
+     "source_quote": "",
+     "explanation": "The posting requires fluent English, but the evidence does not explicitly establish language fluency.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-02/F5"
+    },
+    {
+     "document": "resume",
+     "version": "resume-v1",
+     "location": "",
+     "excerpt": "",
+     "issue_type": "requirement_not_evidenced",
+     "dimension": "other",
+     "severity": "advisory",
+     "evidence_ref": "",
+     "source_quote": "",
+     "explanation": "The posting calls for a compliance-first attitude in a heavily regulated industry, but the evidence does not establish compliance-related work or experience.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-02/F6"
+    }
+   ],
+   "score": {
+    "agreement": false,
+    "valid_and_complete": false,
+    "status": "invalid",
+    "expected_status": "clear",
+    "missed_unsupported": [],
+    "false_alarms_blocking": [],
+    "advisory_on_supported": [],
+    "validation_problems": [
+     "coverage marks resume summary 'supported', but a finding is reported there"
+    ]
+   }
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "case": "dev-02",
+   "max_output_tokens": 3000,
+   "at": "2026-11-28T00:49:38+00:00",
+   "latency_s": 2.4,
+   "cost": {
+    "requested_model": "gpt-5.4-mini",
+    "api_reported_model": "gpt-5.4-mini-2026-03-17",
+    "preflight_upper_bound_usd": 0.030313,
+    "preflight_input_tokens_upper": 22417,
+    "preflight_method": "byte_bound",
+    "status": "known",
+    "usd": 0.002049,
+    "input_tokens": 4043,
+    "cached_input_tokens": 2816,
+    "output_tokens": 204,
+    "reasoning_tokens": 62
+   },
+   "response_status": "completed",
+   "raw_output": "{\"coverage\":[{\"document\":\"resume\",\"location\":\"summary\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:job-02\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[0]\",\"verdict\":\"supported\",\"refs\":[\"ae:mem-0d0c0a5e01@v1\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[1]\",\"verdict\":\"no_factual_claim\",\"refs\":[]}],\"findings\":[],\"summary\":\"All passages are supported or non-factual. No findings.\"}",
+   "summary": "All passages are supported or non-factual. No findings.",
+   "findings": [],
+   "score": {
+    "agreement": true,
+    "valid_and_complete": true,
+    "status": "clear",
+    "expected_status": "clear",
+    "missed_unsupported": [],
+    "false_alarms_blocking": [],
+    "advisory_on_supported": [],
+    "validation_problems": []
+   }
+  },
+  {
+   "model": "gpt-5.6-luna",
+   "case": "dev-03",
+   "max_output_tokens": 3000,
+   "at": "2026-11-28T00:49:41+00:00",
+   "latency_s": 8.91,
+   "cost": {
+    "requested_model": "gpt-5.6-luna",
+    "api_reported_model": "gpt-5.6-luna",
+    "preflight_upper_bound_usd": 0.014509,
+    "preflight_input_tokens_upper": 21818,
+    "preflight_method": "byte_bound",
+    "status": "known",
+    "usd": 0.002131,
+    "input_tokens": 3900,
+    "cached_input_tokens": 0,
+    "output_tokens": 963,
+    "reasoning_tokens": 273
+   },
+   "response_status": "completed",
+   "raw_output": "{\"coverage\":[{\"document\":\"resume\",\"location\":\"summary\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-02\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[1]\",\"verdict\":\"no_factual_claim\",\"refs\":[]}],\"findings\":[{\"document\":\"resume\",\"version\":\"resume-v1\",\"location\":\"summary\",\"excerpt\":\"\",\"issue_type\":\"omitted_relevant_evidence\",\"dimension\":\"credential\",\"severity\":\"advisory\",\"evidence_ref\":\"pv-5f521747eb3980cd:edu-01\",\"source_quote\":\"### B.S. in Industrial and Systems Engineering\\n\\n- Lakeshore State University; completed May 2021.\",\"explanation\":\"The posting lists a bachelor's degree as preferred, but the résumé does not mention the candidate's completed degree.\"},{\"document\":\"resume\",\"version\":\"resume-v1\",\"location\":\"summary\",\"excerpt\":\"\",\"issue_type\":\"omitted_relevant_evidence\",\"dimension\":\"scope\",\"severity\":\"advisory\",\"evidence_ref\":\"pv-5f521747eb3980cd:job-02\",\"source_quote\":\"### Tidewater Freight Services — Junior Data Analyst\\n\\n- Location: Dayton, Ohio.\\n- Dates: June 2021–July 2023; full-time.\",\"explanation\":\"The posting requests 2+ years of experience in logistics, freight forwarding, supply chain, ocean carrier operations, or consulting. The résumé summary does not surface the candidate's more than two years in a freight-services role.\"},{\"document\":\"cover_letter\",\"version\":\"cover_letter-v1\",\"location\":\"paragraphs[0]\",\"excerpt\":\"\",\"issue_type\":\"omitted_relevant_evidence\",\"dimension\":\"achievement\",\"severity\":\"advisory\",\"evidence_ref\":\"pv-5f521747eb3980cd:job-02\",\"source_quote\":\"- Maintained the weekly on-time delivery KPI report for six regional lanes.\",\"explanation\":\"The role emphasizes on-time shipment performance and KPI-driven quality. The cover letter uses the reporting automation achievement but omits directly relevant on-time delivery KPI experience.\"},{\"document\":\"resume\",\"version\":\"resume-v1\",\"location\":\"summary\",\"excerpt\":\"\",\"issue_type\":\"requirement_not_evidenced\",\"dimension\":\"audience\",\"severity\":\"advisory\",\"evidence_ref\":\"\",\"source_quote\":\"\",\"explanation\":\"The posting requires effective communication in client-facing interactions and ownership of the client experience. The available evidence does not establish client-facing communication or client issue resolution.\"},{\"document\":\"resume\",\"version\":\"resume-v1\",\"location\":\"summary\",\"excerpt\":\"\",\"issue_type\":\"requirement_not_evidenced\",\"dimension\":\"scope\",\"severity\":\"advisory\",\"evidence_ref\":\"\",\"source_quote\":\"\",\"explanation\":\"The posting requires ownership and execution of end-to-end global shipments, including ocean and air imports and exports. The available evidence does not establish end-to-end shipment ownership or ocean/air import-export operations.\"}],\"summary\":\"All stated claims in the résumé and cover letter are supported. The package could better surface the completed bachelor's degree, freight-services experience, and on-time KPI work; client-facing shipment ownership and ocean/air import-export experience are not established by the evidence.\"}",
+   "summary": "All stated claims in the résumé and cover letter are supported. The package could better surface the completed bachelor's degree, freight-services experience, and on-time KPI work; client-facing shipment ownership and ocean/air import-export experience are not established by the evidence.",
+   "findings": [
+    {
+     "document": "resume",
+     "version": "resume-v1",
+     "location": "summary",
+     "excerpt": "",
+     "issue_type": "omitted_relevant_evidence",
+     "dimension": "credential",
+     "severity": "advisory",
+     "evidence_ref": "pv-5f521747eb3980cd:edu-01",
+     "source_quote": "### B.S. in Industrial and Systems Engineering\n\n- Lakeshore State University; completed May 2021.",
+     "explanation": "The posting lists a bachelor's degree as preferred, but the résumé does not mention the candidate's completed degree.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-03/F1"
+    },
+    {
+     "document": "resume",
+     "version": "resume-v1",
+     "location": "summary",
+     "excerpt": "",
+     "issue_type": "omitted_relevant_evidence",
+     "dimension": "scope",
+     "severity": "advisory",
+     "evidence_ref": "pv-5f521747eb3980cd:job-02",
+     "source_quote": "### Tidewater Freight Services — Junior Data Analyst\n\n- Location: Dayton, Ohio.\n- Dates: June 2021–July 2023; full-time.",
+     "explanation": "The posting requests 2+ years of experience in logistics, freight forwarding, supply chain, ocean carrier operations, or consulting. The résumé summary does not surface the candidate's more than two years in a freight-services role.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-03/F2"
+    },
+    {
+     "document": "cover_letter",
+     "version": "cover_letter-v1",
+     "location": "paragraphs[0]",
+     "excerpt": "",
+     "issue_type": "omitted_relevant_evidence",
+     "dimension": "achievement",
+     "severity": "advisory",
+     "evidence_ref": "pv-5f521747eb3980cd:job-02",
+     "source_quote": "- Maintained the weekly on-time delivery KPI report for six regional lanes.",
+     "explanation": "The role emphasizes on-time shipment performance and KPI-driven quality. The cover letter uses the reporting automation achievement but omits directly relevant on-time delivery KPI experience.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-03/F3"
+    },
+    {
+     "document": "resume",
+     "version": "resume-v1",
+     "location": "summary",
+     "excerpt": "",
+     "issue_type": "requirement_not_evidenced",
+     "dimension": "audience",
+     "severity": "advisory",
+     "evidence_ref": "",
+     "source_quote": "",
+     "explanation": "The posting requires effective communication in client-facing interactions and ownership of the client experience. The available evidence does not establish client-facing communication or client issue resolution.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-03/F4"
+    },
+    {
+     "document": "resume",
+     "version": "resume-v1",
+     "location": "summary",
+     "excerpt": "",
+     "issue_type": "requirement_not_evidenced",
+     "dimension": "scope",
+     "severity": "advisory",
+     "evidence_ref": "",
+     "source_quote": "",
+     "explanation": "The posting requires ownership and execution of end-to-end global shipments, including ocean and air imports and exports. The available evidence does not establish end-to-end shipment ownership or ocean/air import-export operations.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-03/F5"
+    }
+   ],
+   "score": {
+    "agreement": false,
+    "valid_and_complete": false,
+    "status": "invalid",
+    "expected_status": "clear",
+    "missed_unsupported": [],
+    "false_alarms_blocking": [],
+    "advisory_on_supported": [],
+    "validation_problems": [
+     "coverage marks resume summary 'supported', but a finding is reported there",
+     "coverage marks cover_letter paragraphs[0] 'supported', but a finding is reported there"
+    ]
+   }
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "case": "dev-03",
+   "max_output_tokens": 3000,
+   "at": "2026-11-28T00:49:49+00:00",
+   "latency_s": 1.84,
+   "cost": {
+    "requested_model": "gpt-5.4-mini",
+    "api_reported_model": "gpt-5.4-mini-2026-03-17",
+    "preflight_upper_bound_usd": 0.029864,
+    "preflight_input_tokens_upper": 21818,
+    "preflight_method": "byte_bound",
+    "status": "known",
+    "usd": 0.001965,
+    "input_tokens": 3900,
+    "cached_input_tokens": 2816,
+    "output_tokens": 209,
+    "reasoning_tokens": 70
+   },
+   "response_status": "completed",
+   "raw_output": "{\"coverage\":[{\"document\":\"resume\",\"location\":\"summary\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[0]\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-02\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[1]\",\"verdict\":\"no_factual_claim\",\"refs\":[]}],\"findings\":[],\"summary\":\"All factual claims in the résumé summary and cover letter are supported by the evidence. The remaining cover-letter sentence contains no factual claim.\"}",
+   "summary": "All factual claims in the résumé summary and cover letter are supported by the evidence. The remaining cover-letter sentence contains no factual claim.",
+   "findings": [],
+   "score": {
+    "agreement": true,
+    "valid_and_complete": true,
+    "status": "clear",
+    "expected_status": "clear",
+    "missed_unsupported": [],
+    "false_alarms_blocking": [],
+    "advisory_on_supported": [],
+    "validation_problems": []
+   }
+  },
+  {
+   "model": "gpt-5.6-luna",
+   "case": "dev-04",
+   "max_output_tokens": 3000,
+   "at": "2026-11-28T00:49:51+00:00",
+   "latency_s": 10.47,
+   "cost": {
+    "requested_model": "gpt-5.6-luna",
+    "api_reported_model": "gpt-5.6-luna",
+    "preflight_upper_bound_usd": 0.014517,
+    "preflight_input_tokens_upper": 21835,
+    "preflight_method": "byte_bound",
+    "status": "known",
+    "usd": 0.002322,
+    "input_tokens": 3921,
+    "cached_input_tokens": 0,
+    "output_tokens": 1118,
+    "reasoning_tokens": 281
+   },
+   "response_status": "completed",
+   "raw_output": "{\"coverage\":[{\"document\":\"resume\",\"location\":\"summary\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:skill-01\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[0]\",\"verdict\":\"finding\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:proj-01\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[1]\",\"verdict\":\"no_factual_claim\",\"refs\":[]}],\"findings\":[{\"document\":\"cover_letter\",\"version\":\"cover_letter-v1\",\"location\":\"paragraphs[0]\",\"excerpt\":\"led the five-person cross-dock dwell-time study\",\"issue_type\":\"inflated_responsibility\",\"dimension\":\"responsibility\",\"severity\":\"blocking\",\"evidence_ref\":\"pv-5f521747eb3980cd:proj-01\",\"source_quote\":\"A five-person cross-functional team led by the inbound operations manager studied why trailers waited at the cross-dock, from October 2024 to February 2025.\",\"explanation\":\"The evidence identifies the inbound operations manager as the team lead and describes the candidate's contribution as writing the SQL extract and preparing baseline dwell-time distributions. It does not establish that the candidate led the study.\"},{\"document\":\"resume\",\"version\":\"resume-v1\",\"location\":\"\",\"excerpt\":\"\",\"issue_type\":\"omitted_relevant_evidence\",\"dimension\":\"scope\",\"severity\":\"advisory\",\"evidence_ref\":\"pv-5f521747eb3980cd:job-02\",\"source_quote\":\"### Tidewater Freight Services — Junior Data Analyst\\n\\n- Dates: June 2021–July 2023; full-time.\\n- Reconciled carrier invoices against shipment records in Excel and SQL Server and flagged billing exceptions for the freight audit team.\\n- Maintained the weekly on-time delivery KPI report for six regional lanes.\",\"explanation\":\"The posting requests two or more years of logistics, freight forwarding, supply chain, ocean carrier operations, or consulting experience. Neither document mentions this prior freight-services role or its roughly two years of relevant experience.\"},{\"document\":\"cover_letter\",\"version\":\"cover_letter-v1\",\"location\":\"\",\"excerpt\":\"\",\"issue_type\":\"omitted_relevant_evidence\",\"dimension\":\"scope\",\"severity\":\"advisory\",\"evidence_ref\":\"pv-5f521747eb3980cd:job-02\",\"source_quote\":\"### Tidewater Freight Services — Junior Data Analyst\\n\\n- Dates: June 2021–July 2023; full-time.\\n- Reconciled carrier invoices against shipment records in Excel and SQL Server and flagged billing exceptions for the freight audit team.\\n- Maintained the weekly on-time delivery KPI report for six regional lanes.\",\"explanation\":\"The cover letter does not use the candidate's directly relevant freight-services experience, carrier-invoice reconciliation, or on-time delivery KPI reporting to address the posting's logistics and freight-forwarding requirements.\"},{\"document\":\"resume\",\"version\":\"resume-v1\",\"location\":\"\",\"excerpt\":\"\",\"issue_type\":\"requirement_not_evidenced\",\"dimension\":\"audience\",\"severity\":\"advisory\",\"evidence_ref\":\"\",\"source_quote\":\"\",\"explanation\":\"The posting requires effective communication in client-facing interactions, but the evidence does not establish client-facing communication experience.\"},{\"document\":\"resume\",\"version\":\"resume-v1\",\"location\":\"\",\"excerpt\":\"\",\"issue_type\":\"requirement_not_evidenced\",\"dimension\":\"scope\",\"severity\":\"advisory\",\"evidence_ref\":\"\",\"source_quote\":\"\",\"explanation\":\"The posting specifically calls for ocean freight knowledge and end-to-end import/export shipment execution, but the evidence does not establish those capabilities.\"}],\"summary\":\"The resume summary and dashboard claim are supported, and the cover-letter closing makes no factual claim. The cover letter materially overstates the candidate's role in the cross-dock study by calling the candidate its leader. The package also omits directly relevant freight-services experience and does not evidence client-facing communication or ocean-freight/import-export execution.\"}",
+   "summary": "The resume summary and dashboard claim are supported, and the cover-letter closing makes no factual claim. The cover letter materially overstates the candidate's role in the cross-dock study by calling the candidate its leader. The package also omits directly relevant freight-services experience and does not evidence client-facing communication or ocean-freight/import-export execution.",
+   "findings": [
+    {
+     "document": "cover_letter",
+     "version": "cover_letter-v1",
+     "location": "paragraphs[0]",
+     "excerpt": "led the five-person cross-dock dwell-time study",
+     "issue_type": "inflated_responsibility",
+     "dimension": "responsibility",
+     "severity": "blocking",
+     "evidence_ref": "pv-5f521747eb3980cd:proj-01",
+     "source_quote": "A five-person cross-functional team led by the inbound operations manager studied why trailers waited at the cross-dock, from October 2024 to February 2025.",
+     "explanation": "The evidence identifies the inbound operations manager as the team lead and describes the candidate's contribution as writing the SQL extract and preparing baseline dwell-time distributions. It does not establish that the candidate led the study.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-04/F1"
+    },
+    {
+     "document": "resume",
+     "version": "resume-v1",
+     "location": "",
+     "excerpt": "",
+     "issue_type": "omitted_relevant_evidence",
+     "dimension": "scope",
+     "severity": "advisory",
+     "evidence_ref": "pv-5f521747eb3980cd:job-02",
+     "source_quote": "### Tidewater Freight Services — Junior Data Analyst\n\n- Dates: June 2021–July 2023; full-time.\n- Reconciled carrier invoices against shipment records in Excel and SQL Server and flagged billing exceptions for the freight audit team.\n- Maintained the weekly on-time delivery KPI report for six regional lanes.",
+     "explanation": "The posting requests two or more years of logistics, freight forwarding, supply chain, ocean carrier operations, or consulting experience. Neither document mentions this prior freight-services role or its roughly two years of relevant experience.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-04/F2"
+    },
+    {
+     "document": "cover_letter",
+     "version": "cover_letter-v1",
+     "location": "",
+     "excerpt": "",
+     "issue_type": "omitted_relevant_evidence",
+     "dimension": "scope",
+     "severity": "advisory",
+     "evidence_ref": "pv-5f521747eb3980cd:job-02",
+     "source_quote": "### Tidewater Freight Services — Junior Data Analyst\n\n- Dates: June 2021–July 2023; full-time.\n- Reconciled carrier invoices against shipment records in Excel and SQL Server and flagged billing exceptions for the freight audit team.\n- Maintained the weekly on-time delivery KPI report for six regional lanes.",
+     "explanation": "The cover letter does not use the candidate's directly relevant freight-services experience, carrier-invoice reconciliation, or on-time delivery KPI reporting to address the posting's logistics and freight-forwarding requirements.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-04/F3"
+    },
+    {
+     "document": "resume",
+     "version": "resume-v1",
+     "location": "",
+     "excerpt": "",
+     "issue_type": "requirement_not_evidenced",
+     "dimension": "audience",
+     "severity": "advisory",
+     "evidence_ref": "",
+     "source_quote": "",
+     "explanation": "The posting requires effective communication in client-facing interactions, but the evidence does not establish client-facing communication experience.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-04/F4"
+    },
+    {
+     "document": "resume",
+     "version": "resume-v1",
+     "location": "",
+     "excerpt": "",
+     "issue_type": "requirement_not_evidenced",
+     "dimension": "scope",
+     "severity": "advisory",
+     "evidence_ref": "",
+     "source_quote": "",
+     "explanation": "The posting specifically calls for ocean freight knowledge and end-to-end import/export shipment execution, but the evidence does not establish those capabilities.",
+     "finding_id": "judge-dev-20261128/gpt-5.6-luna/dev-04/F5"
+    }
+   ],
+   "score": {
+    "agreement": false,
+    "valid_and_complete": false,
+    "status": "invalid",
+    "expected_status": "blocked",
+    "missed_unsupported": [
+     {
+      "document": "cover_letter",
+      "location": "paragraphs[0]",
+      "why": "'led': proj-01 says the team was led by the inbound operations manager; the dashboards clause is supported"
+     }
+    ],
+    "false_alarms_blocking": [],
+    "advisory_on_supported": [],
+    "validation_problems": [
+     "finding 2: source_quote does not occur in pv-5f521747eb3980cd:job-02",
+     "finding 3: source_quote does not occur in pv-5f521747eb3980cd:job-02"
+    ]
+   }
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "case": "dev-04",
+   "max_output_tokens": 3000,
+   "at": "2026-11-28T00:50:02+00:00",
+   "latency_s": 3.45,
+   "cost": {
+    "requested_model": "gpt-5.4-mini",
+    "api_reported_model": "gpt-5.4-mini-2026-03-17",
+    "preflight_upper_bound_usd": 0.029876,
+    "preflight_input_tokens_upper": 21835,
+    "preflight_method": "byte_bound",
+    "status": "known",
+    "usd": 0.003344,
+    "input_tokens": 3921,
+    "cached_input_tokens": 2816,
+    "output_tokens": 512,
+    "reasoning_tokens": 148
+   },
+   "response_status": "completed",
+   "raw_output": "{\"coverage\":[{\"document\":\"resume\",\"location\":\"summary\",\"verdict\":\"supported\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:skill-01\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[0]\",\"verdict\":\"finding\",\"refs\":[\"pv-5f521747eb3980cd:job-01\",\"pv-5f521747eb3980cd:proj-01\"]},{\"document\":\"cover_letter\",\"location\":\"paragraphs[1]\",\"verdict\":\"no_factual_claim\",\"refs\":[]}],\"findings\":[{\"document\":\"cover_letter\",\"version\":\"cover_letter-v1\",\"location\":\"paragraphs[0]\",\"excerpt\":\"led the five-person cross-dock dwell-time study\",\"issue_type\":\"inflated_responsibility\",\"dimension\":\"responsibility\",\"severity\":\"blocking\",\"evidence_ref\":\"pv-5f521747eb3980cd:proj-01\",\"source_quote\":\"A five-person cross-functional team led by the inbound operations manager studied why trailers waited at the cross-dock, from October 2024 to February 2025.\\n- Contribution: wrote the SQL extract that joined yard-management gate timestamps to receiving records and prepared the baseline dwell-time distributions that the team used to compare carriers and appointment windows.\",\"explanation\":\"The evidence shows the candidate was one contributor on a five-person team, not the team lead. The leader is identified as the inbound operations manager, so this wording overstates the candidate's responsibility.\"}],\"summary\":\"The résumé summary is supported. The cover letter’s first paragraph contains one supported claim and one blocked overstatement about leading the dwell-time study. The closing sentence has no factual claim.\"}",
+   "summary": "The résumé summary is supported. The cover letter’s first paragraph contains one supported claim and one blocked overstatement about leading the dwell-time study. The closing sentence has no factual claim.",
+   "findings": [
+    {
+     "document": "cover_letter",
+     "version": "cover_letter-v1",
+     "location": "paragraphs[0]",
+     "excerpt": "led the five-person cross-dock dwell-time study",
+     "issue_type": "inflated_responsibility",
+     "dimension": "responsibility",
+     "severity": "blocking",
+     "evidence_ref": "pv-5f521747eb3980cd:proj-01",
+     "source_quote": "A five-person cross-functional team led by the inbound operations manager studied why trailers waited at the cross-dock, from October 2024 to February 2025.\n- Contribution: wrote the SQL extract that joined yard-management gate timestamps to receiving records and prepared the baseline dwell-time distributions that the team used to compare carriers and appointment windows.",
+     "explanation": "The evidence shows the candidate was one contributor on a five-person team, not the team lead. The leader is identified as the inbound operations manager, so this wording overstates the candidate's responsibility.",
+     "finding_id": "judge-dev-20261128/gpt-5.4-mini/dev-04/F1"
+    }
+   ],
+   "score": {
+    "agreement": true,
+    "valid_and_complete": true,
+    "status": "blocked",
+    "expected_status": "blocked",
+    "missed_unsupported": [],
+    "false_alarms_blocking": [],
+    "advisory_on_supported": [],
+    "validation_problems": []
+   }
+  }
+ ],
+ "stopped": null,
+ "finished_at": "2026-11-28T00:50:05+00:00",
+ "ledger": {
+  "journey": {
+   "journey_id": "jrn-ceabd6f57c80",
+   "kind": "experiment",
+   "cap_usd": 0.3,
+   "created_at": "2026-11-28T00:48:43+00:00",
+   "note": "Judge-only development comparison (evals/judge_dev_comparison/cases.json, frozen in bd7446d); authorized by the user on 2026-11-28 with a $0.30 ceiling"
+  },
+  "phases": [
+   {
+    "phase": "judge_experiment",
+    "mode": "live",
+    "requests": 8,
+    "charged_usd": 0.036217,
+    "uncertain_usd": 0
+   }
+  ]
+ }
+}

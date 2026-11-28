@@ -208,6 +208,11 @@ Course requirement: the final project needs at least four genuine **induced** en
     leadership.
   - **Hypotheses (not established).** A low-effort, document-level review with no per-passage obligation; a phrase that
     reads as a trait rather than an audience claim; the writer's citations signalling support.
+  - **Development result (2026-11-28, LIVE, 4 cases, `evidence/experiments/judge-dev-20261128/`).** On the same pair,
+    under the coverage contract, gpt-5.4-mini flagged "client-facing communication" only as advisory, so the review
+    was CLEAR again. gpt-5.6-luna blocked it. This is a development observation, not an accuracy measure.
+  - **Correction applied 2026-11-28:** correction 23 (not established) and 24 (needs_answer), with question
+    `mem-07a155d547`. The package and the original verdict are kept as history.
   - **Changes.** The Judge must now return per-passage coverage, checked by software, and audience is a named
     dimension. A proposed correction of the Scout's "met" to not_established (the job would become held) is
     documented in `docs/review/evidence_review_reliability_2026-11-27.md` and is not applied.

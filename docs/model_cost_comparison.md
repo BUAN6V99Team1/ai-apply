@@ -1,7 +1,8 @@
-# Model cost: where the spend went, and a proposed comparison (not run)
+# Model cost: where the spend went, and the model comparison
 
-Written 2026-11-27. No model was called and no setting was changed. The production model stays `gpt-5.4-mini`. This
-document proposes an experiment and a maximum cost for approval.
+Written 2026-11-27 and updated 2026-11-28. The production model stays `gpt-5.4-mini`. The broader comparison in
+section 3 is still a proposal. A smaller, separately authorized Judge-only development comparison was run once on
+2026-11-28 (section 5).
 
 **Objective.** The lowest total cost of an *acceptable, evidence-supported application*. That means the whole journey,
 including failed attempts and revisions. It is not the lowest token price or the fastest response.
@@ -128,3 +129,26 @@ amount. No allowance is raised and no production setting changes.
 - Whether gpt-5.6-luna is accessible with our key, and whether strict structured output works as expected.
 - Whether the Preparer uses additional evidence within its meaning, for example by never turning a "yes" into
   citizenship.
+
+## 5. Judge-only development comparison (run once, 2026-11-28)
+
+The authorization was at most $0.30, for the Judge only, with the app's paid execution kept OFF. The evidence and full
+results are in `evidence/experiments/judge-dev-20261128/`. These are development results on 4 cases: one observed
+failure (INC-013) and three authored examples. They are not held-out accuracy or human agreement.
+
+- **Re-verified on 2026-11-27** (gpt-5.6-luna and gpt-5.4-mini model pages, the pricing page and the deprecations
+  page):
+  - gpt-5.6-luna is $0.20 / $0.02 / $1.20, has no dated snapshot, and is not on the deprecations list.
+  - Its cache writes cost 1.25× the uncached input rate (the 12h write rate is $0.50).
+  - Its default reasoning effort is medium; gpt-5.4-mini's is none. Both were sent "low".
+  - Structured outputs and the Responses API are listed for both.
+  - "A rate-limit entry … does not confirm model access." The first request confirmed access.
+- **Results:**
+  - gpt-5.4-mini agreed on 3/4 cases (4/4 valid) for $0.024058 at a mean 5.5 s.
+  - gpt-5.6-luna agreed on 1/4 (1/4 valid) for $0.012159 at a mean 13.9 s.
+  - Total: $0.036217 known, $0 uncertain.
+  - Luna was the only model to block the real INC-013 claim. gpt-5.4-mini rated it advisory, so its review was CLEAR.
+  - Luna's other three outputs broke the contract: twice by putting a location on document-level findings, once by
+    misquoting a record.
+- **Recommendation:** no model change. Clarify the document-level rule (done: the validator now names it), then run
+  the broader evaluation in section 3 on human-labelled held-out cases. Do that only with a new approval.
