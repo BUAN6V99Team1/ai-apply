@@ -1,0 +1,221 @@
+{
+  "version": "resume-v1",
+  "saved_by": "model",
+  "content_hash": "34ac81caf80b1e62",
+  "profile_version": "pv-2ce2ebec0cdeb22f",
+  "content": {
+    "summary": {
+      "text": "Production engineer with mechanical engineering training and hands-on bottling-line experience in layout, equipment sourcing, line automation, Excel reporting, and statistical process control. Background includes supplier negotiation, inventory and production reporting, AutoCAD-based mechanical drafting, and quality analysis for beverage operations.",
+      "evidence_refs": [
+        "pv-2ce2ebec0cdeb22f:edu-03",
+        "pv-2ce2ebec0cdeb22f:job-02",
+        "pv-2ce2ebec0cdeb22f:proj-03",
+        "pv-2ce2ebec0cdeb22f:job-03"
+      ]
+    },
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "heading": "Pinecrest Beverage Systems — IT Administrator & Production Engineer",
+            "subheading": "Dallas, Texas | 2017–2024",
+            "source_ref": "pv-2ce2ebec0cdeb22f:job-02",
+            "bullets": [
+              {
+                "text": "Designed the production facility layout and end-to-end bottling and mixing assembly line, including equipment flow and line automation; increased output capacity by about 50%.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:job-02.9"
+                ]
+              },
+              {
+                "text": "Sourced and negotiated with 15+ suppliers for bottling-line equipment and components, including fillers; negotiated terms that reduced annual material costs by about 10%.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:job-02.8"
+                ]
+              },
+              {
+                "text": "Set reorder points using supply and demand patterns and built Excel reports for inventory, purchasing, accounting, and production, cutting weekly reporting preparation from about 5 hours to 2 hours and reducing production downtime by about 15%.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:job-02.7"
+                ]
+              },
+              {
+                "text": "Configured and integrated QuickBooks and SOS Inventory; reconciled records across 100+ items, improving inventory match rates from about 85% to 96% and reducing monthly corrections by roughly 30%.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:job-02.6"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Cedar Ridge Mechanical Design — HVAC Mechanical Engineering Associate",
+            "subheading": "Dallas–Fort Worth, Texas | 2015–2017",
+            "source_ref": "pv-2ce2ebec0cdeb22f:job-03",
+            "bullets": [
+              {
+                "text": "Updated AutoCAD mechanical plans from engineering markups and coordinated duct and equipment locations with ceiling and structural layouts, maintaining revision records.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:job-03.6"
+                ]
+              },
+              {
+                "text": "Compared equipment selections and supplier quotations across capacity, efficiency, electrical requirements, lead time, and budget; incorporated approved selections into project documents.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:job-03.5"
+                ]
+              },
+              {
+                "text": "Prepared preliminary load summaries, airflow estimates, duct layouts, and equipment schedules for rooftop and split-system applications under senior engineer review.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:job-03.4"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Projects",
+        "entries": [
+          {
+            "heading": "Bottling-Line Fill Quality Monitor",
+            "subheading": "",
+            "source_ref": "pv-2ce2ebec0cdeb22f:proj-03",
+            "bullets": [
+              {
+                "text": "Used Python and pandas to validate fill-weight data, group results by filler head, shift, and production condition, and build control charts to separate routine variation from signals needing investigation.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:proj-03.2",
+                  "pv-2ce2ebec0cdeb22f:proj-03.6"
+                ]
+              },
+              {
+                "text": "Found a recurring high-fill pattern associated with one filler head after changeovers and recommended a focused calibration check and follow-up sampling plan.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:proj-03.4"
+                ]
+              },
+              {
+                "text": "Delivered a concise quality dashboard and documented assumptions, sampling limits, and why flagged readings require operator review before process adjustments.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:proj-03.5"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Supplier Sourcing Scenario Model",
+            "subheading": "",
+            "source_ref": "pv-2ce2ebec0cdeb22f:proj-10",
+            "bullets": [
+              {
+                "text": "Built a sourcing dataset for 18 suppliers across six bottling-line components, including unit price, minimum order, lead time, on-time delivery, and quality exceptions.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:proj-10.1"
+                ]
+              },
+              {
+                "text": "Developed a normalized vendor scorecard and sensitivity view to compare total landed cost and service reliability under changing purchasing priorities.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:proj-10.2",
+                  "pv-2ce2ebec0cdeb22f:proj-10.3"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Inventory Demand and Reorder Dashboard",
+            "subheading": "",
+            "source_ref": "pv-2ce2ebec0cdeb22f:proj-09",
+            "bullets": [
+              {
+                "text": "Built an Excel dashboard that highlights products nearing reorder thresholds, shows recent demand alongside projected demand, and flags gaps in the source data.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:proj-09.3"
+                ]
+              },
+              {
+                "text": "Documented assumptions and edge cases, positioning the dashboard as an early-warning and planning aid for purchasing decisions.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:proj-09.4"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Education",
+        "entries": [
+          {
+            "heading": "B.S. in Mechanical Engineering",
+            "subheading": "University of New Hampshire | 2015",
+            "source_ref": "pv-2ce2ebec0cdeb22f:edu-03",
+            "bullets": [
+              {
+                "text": "Representative coursework included Introduction to Engineering Design and Solid Modeling, which covered CAD, manufacturing, design constraints, and communication.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:edu-03.3"
+                ]
+              },
+              {
+                "text": "Additional coursework included Experimental Measurement and Data Analysis, Systems Modeling, Simulation, and Control, and Senior Design projects involving prototype development and verification.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:edu-03.12",
+                  "pv-2ce2ebec0cdeb22f:edu-03.13",
+                  "pv-2ce2ebec0cdeb22f:edu-03.16",
+                  "pv-2ce2ebec0cdeb22f:edu-03.17"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Skills",
+        "entries": [
+          {
+            "heading": "Mechanical engineering and operations",
+            "subheading": "",
+            "source_ref": "pv-2ce2ebec0cdeb22f:skill-02",
+            "bullets": [
+              {
+                "text": "AutoCAD; equipment selection; duct-layout coordination; field verification; statistical process control; control charts; process-capability analysis; engineering visualization.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:skill-02"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Analytics and reporting",
+            "subheading": "",
+            "source_ref": "pv-2ce2ebec0cdeb22f:skill-07",
+            "bullets": [
+              {
+                "text": "Excel; dashboarding; forecasting; observational analysis; reproducible data pipelines; reporting; data-quality checks; vendor scorecards; weighted decision analysis; sensitivity analysis.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:skill-07"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Systems and tools",
+            "subheading": "",
+            "source_ref": "pv-2ce2ebec0cdeb22f:skill-08",
+            "bullets": [
+              {
+                "text": "QuickBooks; SOS Inventory; Microsoft 365; WordPress; Wix; Shopify.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:skill-08"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

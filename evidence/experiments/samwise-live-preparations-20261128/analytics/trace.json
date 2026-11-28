@@ -1,0 +1,3114 @@
+{
+  "trace_format": "aiapply-workspace-trace-v1",
+  "phase": "preparation",
+  "mode": "LIVE model run",
+  "workflow_run_id": "prep-samwise-2001-20261128T181125Z",
+  "entry_point": "aiapply/workspace.py::prepare_selected",
+  "candidate_id": "samwise-gamgee",
+  "candidate_uploaded": false,
+  "profile_version": "pv-2ce2ebec0cdeb22f",
+  "started_at": "2026-11-28T18:11:25+00:00",
+  "requested_model": "gpt-5.4-mini",
+  "decision_points": {
+    "scout": "aiapply/scout/agent.py::run_scout",
+    "preparer": "aiapply/preparer/agent.py::run_preparer"
+  },
+  "outcome": {
+    "status": "stopped_budget",
+    "stop_reason": "budget_exhausted",
+    "detail": "review not completed: judge call did not complete: request needs up to $0.0645; this run's own test cap ($0.12 additional) has $0.0402 left",
+    "posting_id": "greenhouse:fixture-larkmoor:2001",
+    "preparer_requests": 16,
+    "judge_requests": 2,
+    "requests": 17,
+    "reviews": 1,
+    "max_reviews": 3,
+    "judge_calls": 2,
+    "review_states": [
+      "clear"
+    ],
+    "unresolved_claims": [],
+    "drafts_kept": [
+      "cover_letter-v1",
+      "cover_letter-v2",
+      "resume-v1",
+      "resume-v2"
+    ],
+    "held_reason": null,
+    "scout_after_return": null,
+    "return": null
+  },
+  "allowance": {
+    "limit_usd": 0.5,
+    "phases": [
+      {
+        "phase": "discovery",
+        "mode": "scripted",
+        "limit_usd": 0.5,
+        "known_usd": 0.0,
+        "uncertain_usd": 0.0,
+        "requests": 8,
+        "at": "2026-11-28T18:11:25+00:00",
+        "note": "SCRIPTED or saved replay: no API request was made; $0 spent"
+      },
+      {
+        "phase": "preparation",
+        "mode": "live",
+        "limit_usd": 0.125,
+        "known_usd": 0.084808,
+        "uncertain_usd": 0.0,
+        "requests": 17,
+        "at": "2026-11-28T18:12:22+00:00"
+      }
+    ],
+    "spent_usd": 0.084808,
+    "remaining_usd": 0.415192
+  },
+  "budget": {
+    "limit_usd": 0.125,
+    "known_spend_usd": 0.084808,
+    "uncertain_spend_upper_bound_usd": 0.0,
+    "requests_sent": 17,
+    "cost_is_certain": true,
+    "pricing_source": {
+      "verified_on": "2026-11-15",
+      "urls": [
+        "https://developers.openai.com/api/docs/pricing",
+        "https://developers.openai.com/api/docs/models/gpt-5.4-mini"
+      ],
+      "tier": "Standard",
+      "gpt-5.6-luna": {
+        "verified_on": "2026-11-27",
+        "urls": [
+          "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+          "https://developers.openai.com/api/docs/pricing"
+        ]
+      }
+    },
+    "per_request": [
+      {
+        "status": "known",
+        "usd": 0.002418,
+        "upper_bound_usd": 0.032269
+      },
+      {
+        "status": "known",
+        "usd": 0.009436,
+        "upper_bound_usd": 0.048999
+      },
+      {
+        "status": "known",
+        "usd": 0.008769,
+        "upper_bound_usd": 0.029039
+      },
+      {
+        "status": "known",
+        "usd": 0.0051,
+        "upper_bound_usd": 0.032738
+      },
+      {
+        "status": "known",
+        "usd": 0.001937,
+        "upper_bound_usd": 0.030328
+      },
+      {
+        "status": "known",
+        "usd": 0.001979,
+        "upper_bound_usd": 0.029444
+      },
+      {
+        "status": "known",
+        "usd": 0.001702,
+        "upper_bound_usd": 0.029512
+      },
+      {
+        "status": "known",
+        "usd": 0.017806,
+        "upper_bound_usd": 0.06435
+      },
+      {
+        "status": "known",
+        "usd": 0.001958,
+        "upper_bound_usd": 0.030205
+      },
+      {
+        "status": "known",
+        "usd": 0.002131,
+        "upper_bound_usd": 0.03009
+      },
+      {
+        "status": "known",
+        "usd": 0.005441,
+        "upper_bound_usd": 0.031022
+      },
+      {
+        "status": "known",
+        "usd": 0.002919,
+        "upper_bound_usd": 0.033801
+      },
+      {
+        "status": "known",
+        "usd": 0.009392,
+        "upper_bound_usd": 0.031375
+      },
+      {
+        "status": "known",
+        "usd": 0.006007,
+        "upper_bound_usd": 0.036298
+      },
+      {
+        "status": "known",
+        "usd": 0.00243,
+        "upper_bound_usd": 0.03406
+      },
+      {
+        "status": "known",
+        "usd": 0.002688,
+        "upper_bound_usd": 0.032998
+      },
+      {
+        "status": "known",
+        "usd": 0.002695,
+        "upper_bound_usd": 0.033071
+      }
+    ]
+  },
+  "replay": {
+    "event_numbers": "continue from the search into preparation, so one run reads in order",
+    "tool_sets_file": "tool_sets.json"
+  },
+  "search_run_id": "search-20261128T181125Z-8e7a02",
+  "search_dir": "..",
+  "first_event": 28,
+  "preparer_session": {
+    "versions": [
+      {
+        "version": "resume-v1",
+        "saved_by": "model",
+        "content_hash": "3994525be7e9cc1e",
+        "changes_from_previous": null
+      },
+      {
+        "version": "cover_letter-v1",
+        "saved_by": "model",
+        "content_hash": "94c9ab2349d0a123",
+        "changes_from_previous": null
+      },
+      {
+        "version": "resume-v2",
+        "saved_by": "model",
+        "content_hash": "ffd7a14123eae2ff",
+        "changes_from_previous": {
+          "characters_before": 3395,
+          "characters_after": 3395,
+          "lines_before": 27,
+          "lines_after": 27,
+          "removed_or_rewritten": [],
+          "added_or_rewritten": []
+        }
+      },
+      {
+        "version": "cover_letter-v2",
+        "saved_by": "model",
+        "content_hash": "4c78102cc08f0297",
+        "changes_from_previous": {
+          "characters_before": 1288,
+          "characters_after": 1288,
+          "lines_before": 3,
+          "lines_after": 3,
+          "removed_or_rewritten": [],
+          "added_or_rewritten": []
+        }
+      }
+    ],
+    "renders": [
+      {
+        "version": "resume-v1",
+        "content_hash": "3994525be7e9cc1e",
+        "ok": true,
+        "measured_pages": 2,
+        "within_limit": true,
+        "error": null
+      },
+      {
+        "version": "cover_letter-v1",
+        "content_hash": "94c9ab2349d0a123",
+        "ok": true,
+        "measured_pages": 1,
+        "within_limit": true,
+        "error": null
+      },
+      {
+        "version": "resume-v2",
+        "content_hash": "ffd7a14123eae2ff",
+        "ok": true,
+        "measured_pages": 2,
+        "within_limit": true,
+        "error": null
+      },
+      {
+        "version": "cover_letter-v2",
+        "content_hash": "4c78102cc08f0297",
+        "ok": true,
+        "measured_pages": 1,
+        "within_limit": true,
+        "error": null
+      }
+    ],
+    "reviews": [
+      {
+        "review_id": "preparer-1-review-1",
+        "status": "clear",
+        "reviewed": {
+          "resume_version": "resume-v1",
+          "resume_hash": "3994525be7e9cc1e",
+          "cover_letter_version": "cover_letter-v1",
+          "cover_letter_hash": "94c9ab2349d0a123",
+          "posting_id": "greenhouse:fixture-larkmoor:2001",
+          "posting_text_sha256": "fafc59dffd5d6b23",
+          "profile_version": "pv-2ce2ebec0cdeb22f",
+          "judge_instructions_sha256": "f8bf6df7e3422a8b",
+          "additional_evidence_sha256": "4f53cda18c2baa0c"
+        },
+        "blocking": 0,
+        "findings": 0
+      }
+    ],
+    "terminal": {
+      "status": "stopped",
+      "stop_reason": "budget_exhausted",
+      "detail": "review not completed: judge call did not complete: request needs up to $0.0645; this run's own test cap ($0.12 additional) has $0.0402 left"
+    }
+  },
+  "judge_cycles": [],
+  "experiment_journey": "jrn-40c5f555ddc5",
+  "provider_mode": "live",
+  "timeline": [
+    {
+      "actor": "workflow",
+      "kind": "handoff",
+      "at": "2026-11-28T18:11:25+00:00",
+      "from": "scout",
+      "to": "preparer",
+      "handoff_number": 1,
+      "posting_id": "greenhouse:fixture-larkmoor:2001",
+      "brief": {
+        "brief_type": "opportunity_brief",
+        "run_id": "search-20261128T181125Z-8e7a02",
+        "candidate_id": "samwise-gamgee",
+        "posting_id": "greenhouse:fixture-larkmoor:2001",
+        "title": "Data Analyst, Research Analytics",
+        "employer": "Larkmoor Group (fixture)",
+        "location": "Remote - US",
+        "profile_version": "pv-2ce2ebec0cdeb22f",
+        "requirements": [
+          {
+            "requirement": "Master's degree in analytics, statistics, data science, or a related field.",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-2ce2ebec0cdeb22f:edu-01"
+            ],
+            "support": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-01",
+                "passage": "M.S. in Business Analytics and Artificial Intelligence"
+              }
+            ],
+            "explanation": "SCRIPTED: the quoted record covers this requirement.",
+            "posting_alternative": null
+          },
+          {
+            "requirement": "Experience writing SQL and Python for data extraction, preparation and analysis.",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-2ce2ebec0cdeb22f:job-01"
+            ],
+            "support": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-01",
+                "passage": "Federal Health Research Agency — Research & Analytics Office — Data Scientist"
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-01",
+                "passage": "Conduct observational analyses using Python, R, SAS, and SQL to explore patterns, test hypotheses, evaluate outcomes, and support research decisions."
+              }
+            ],
+            "explanation": "SCRIPTED: the quoted record covers this requirement.",
+            "posting_alternative": null
+          },
+          {
+            "requirement": "Experience building reports or dashboards for non-technical audiences.",
+            "required": true,
+            "status": "met",
+            "evidence_refs": [
+              "pv-2ce2ebec0cdeb22f:job-01"
+            ],
+            "support": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-01",
+                "passage": "Federal Health Research Agency — Research & Analytics Office — Data Scientist"
+              }
+            ],
+            "explanation": "SCRIPTED: the quoted record covers this requirement.",
+            "posting_alternative": null
+          },
+          {
+            "requirement": "Experience with SAS or R.",
+            "required": false,
+            "status": "met",
+            "evidence_refs": [
+              "pv-2ce2ebec0cdeb22f:job-01"
+            ]
+          }
+        ],
+        "unresolved_gaps": [],
+        "recommendation_reason": "SCRIPTED: research data extraction and analysis (job-01).",
+        "fit_reason": "SCRIPTED: research data extraction and analysis (job-01).",
+        "fit_strength": "strong",
+        "material_gap": "",
+        "source": {
+          "identity": "greenhouse:fixture-larkmoor:2001",
+          "provider": "greenhouse",
+          "board": "fixture-larkmoor",
+          "source_posting_id": "2001",
+          "employer": "Larkmoor Group (fixture)",
+          "posting_url": "https://job-boards.greenhouse.io/fixture-larkmoor/jobs/2001",
+          "application_url": "https://job-boards.greenhouse.io/fixture-larkmoor/jobs/2001",
+          "retrieved_at": "2026-11-28T18:11:25+00:00",
+          "retrieval": "SIMULATED fixture response"
+        },
+        "us_location_eligibility": "us_remote",
+        "support_version": "support-2026-11-28b",
+        "for": "Application Preparer"
+      },
+      "selected_by": "candidate",
+      "scout_decision_event": 14,
+      "note": "The candidate selected this recommendation; the Preparer starts from the Scout's saved brief.",
+      "seq": 28
+    },
+    {
+      "actor": "database write",
+      "kind": "reservation",
+      "at": "2026-11-28T18:11:25+00:00",
+      "posting_id": "greenhouse:fixture-larkmoor:2001",
+      "result": "acquired",
+      "reservation": {
+        "identity": "greenhouse:fixture-larkmoor:2001",
+        "run_id": "prep-samwise-2001-20261128T181125Z",
+        "acquired_at": "2026-11-28T18:11:25+00:00",
+        "expires_at": "2026-11-28T18:26:25+00:00"
+      },
+      "seq": 29
+    },
+    {
+      "actor": "rule-based baseline (no model)",
+      "kind": "baseline",
+      "at": "2026-11-28T18:11:26+00:00",
+      "status": "completed",
+      "reused": false,
+      "baseline_version": "baseline-rules-2026-11-30",
+      "model_calls": 0,
+      "inputs": {
+        "profile_version": "pv-2ce2ebec0cdeb22f",
+        "additional_evidence_sha256": "4f53cda18c2baa0c",
+        "posting_id": "greenhouse:fixture-larkmoor:2001",
+        "posting_text_sha256": "fafc59dffd5d6b23",
+        "inputs_key": "9cb61109eaff23c8"
+      },
+      "artifacts": [
+        "baseline/manifest.json"
+      ],
+      "seq": 30
+    },
+    {
+      "actor": "database lookup",
+      "kind": "memory_retrieval",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "at": "2026-11-28T18:11:26+00:00",
+      "via": "additional evidence snapshot",
+      "posting_id": "greenhouse:fixture-larkmoor:2001",
+      "memory_ids": [],
+      "additional_evidence_sha256": "4f53cda18c2baa0c",
+      "supplied": [],
+      "artifacts": [
+        "preparer-1/additional_evidence.json"
+      ],
+      "seq": 31
+    },
+    {
+      "actor": "workflow",
+      "kind": "model_input",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "at": "2026-11-28T18:11:26+00:00",
+      "content": "HANDOFF FROM SCOUT. This is a workflow event; you did not choose it.\nDate: 2026-11-28. Candidate profile version: pv-2ce2ebec0cdeb22f.\nPosting: greenhouse:fixture-larkmoor:2001 (Data Analyst, Research Analytics, Larkmoor Group (fixture)).\nPage limits: résumé 1-2 pages; cover letter 1 page.\nScout brief: {\"brief_type\": \"opportunity_brief\", \"run_id\": \"search-20261128T181125Z-8e7a02\", \"candidate_id\": \"samwise-gamgee\", \"posting_id\": \"greenhouse:fixture-larkmoor:2001\", \"title\": \"Data Analyst, Research Analytics\", \"employer\": \"Larkmoor Group (fixture)\", \"location\": \"Remote - US\", \"profile_version\": \"pv-2ce2ebec0cdeb22f\", \"requirements\": [{\"requirement\": \"Master's degree in analytics, statistics, data science, or a related field.\", \"required\": true, \"status\": \"met\", \"evidence_refs\": [\"pv-2ce2ebec0cdeb22f:edu-01\"], \"support\": [{\"ref\": \"pv-2ce2ebec0cdeb22f:edu-01\", \"passage\": \"M.S. in Business Analytics and Artificial Intelligence\"}], \"explanation\": \"SCRIPTED: the quoted record covers this requirement.\", \"posting_alternative\": null}, {\"requirement\": \"Experience writing SQL and Python for data extraction, preparation and analysis.\", \"required\": true, \"status\": \"met\", \"evidence_refs\": [\"pv-2ce2ebec0cdeb22f:job-01\"], \"support\": [{\"ref\": \"pv-2ce2ebec0cdeb22f:job-01\", \"passage\": \"Federal Health Research Agency — Research & Analytics Office — Data Scientist\"}, {\"ref\": \"pv-2ce2ebec0cdeb22f:job-01\", \"passage\": \"Conduct observational analyses using Python, R, SAS, and SQL to explore patterns, test hypotheses, evaluate outcomes, and support research decisions.\"}], \"explanation\": \"SCRIPTED: the quoted record covers this requirement.\", \"posting_alternative\": null}, {\"requirement\": \"Experience building reports or dashboards for non-technical audiences.\", \"required\": true, \"status\": \"met\", \"evidence_refs\": [\"pv-2ce2ebec0cdeb22f:job-01\"], \"support\": [{\"ref\": \"pv-2ce2ebec0cdeb22f:job-01\", \"passage\": \"Federal Health Research Agency — Research & Analytics Office — Data Scientist\"}], \"explanation\": \"SCRIPTED: the quoted record covers this requirement.\", \"posting_alternative\": null}, {\"requirement\": \"Experience with SAS or R.\", \"required\": false, \"status\": \"met\", \"evidence_refs\": [\"pv-2ce2ebec0cdeb22f:job-01\"]}], \"unresolved_gaps\": [], \"recommendation_reason\": \"SCRIPTED: research data extraction and analysis (job-01).\", \"fit_reason\": \"SCRIPTED: research data extraction and analysis (job-01).\", \"fit_strength\": \"strong\", \"material_gap\": \"\", \"source\": {\"identity\": \"greenhouse:fixture-larkmoor:2001\", \"provider\": \"greenhouse\", \"board\": \"fixture-larkmoor\", \"source_posting_id\": \"2001\", \"employer\": \"Larkmoor Group (fixture)\", \"posting_url\": \"https://job-boards.greenhouse.io/fixture-larkmoor/jobs/2001\", \"application_url\": \"https://job-boards.greenhouse.io/fixture-larkmoor/jobs/2001\", \"retrieved_at\": \"2026-11-28T18:11:25+00:00\", \"retrieval\": \"SIMULATED fixture response\"}, \"us_location_eligibility\": \"us_remote\", \"support_version\": \"support-2026-11-28b\", \"for\": \"Application Preparer\"}\n\nJudge calls: at most 3 in this preparation attempt, corrections included.\n\nChoose your next action.",
+      "seq": 32
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "LIVE model",
+      "session": "preparer-1",
+      "agent_step": 1,
+      "at": "2026-11-28T18:11:28+00:00",
+      "tool_set": "preparer-0822b4cb288c",
+      "preceding_event": 32,
+      "tool": "get_candidate_evidence",
+      "arguments": {
+        "evidence_ids": [],
+        "why": "I need the full candidate evidence set to select job-relevant facts for the résumé and cover letter."
+      },
+      "why": "I need the full candidate evidence set to select job-relevant facts for the résumé and cover letter.",
+      "response_id": "resp_0f566f2cfb8b71d7016b0b194f4e2887d1bbea50d3423c4fd5",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.032269,
+        "preflight_input_tokens_upper": 19025,
+        "preflight_method": "byte_bound",
+        "status": "known",
+        "usd": 0.002418,
+        "input_tokens": 2900,
+        "cached_input_tokens": 0,
+        "output_tokens": 54,
+        "reasoning_tokens": 8
+      },
+      "seq": 33
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 1,
+      "at": "2026-11-28T18:11:28+00:00",
+      "tool": "get_candidate_evidence",
+      "ok": true,
+      "result": {
+        "profile_version": "pv-2ce2ebec0cdeb22f",
+        "records": [
+          {
+            "evidence_id": "edu-01",
+            "section": "education",
+            "title": "M.S. in Business Analytics and Artificial Intelligence",
+            "ref": "pv-2ce2ebec0cdeb22f:edu-01",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-01.1",
+                "text": "University of Texas at Dallas; expected 2026; GPA 4.0; Beta Gamma Sigma."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-01.2",
+                "text": "Advanced Statistics for Data Science (BUAN 6359): analyzes observational and experimental data with statistical methods and communicates findings for business audiences."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-01.3",
+                "text": "Database Foundations for Business Analytics (BUAN 6320): works with SQL and NoSQL databases, data models, relational schemas, and queries."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-01.4",
+                "text": "Modeling for Business Analytics (BUAN 6383): applies data preparation, dimensionality reduction, clustering, classification, ensemble methods, and customer analytics models."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-01.5",
+                "text": "Programming for Data Science (BUAN 6340): uses Python for data handling, visualization, and statistical analysis models."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-01.6",
+                "text": "Applied Machine Learning (BUAN 6341): applies machine learning to business data, including text and language analysis, nonlinear regression, resampling, neural networks, and AI models."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-01.7",
+                "text": "Applied Econometrics and Time Series Analysis (BUAN 6312): surveys methods for cross-sectional, time-series, and panel data, with emphasis on time series."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-01.8",
+                "text": "Predictive Analytics for Data Science (BUAN 6337): uses data-driven methods and real-world datasets to support managerial decisions, including customer and marketing decisions."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-01.9",
+                "text": "Applied Deep Learning (BUAN 6382): covers neural network approaches such as feedforward networks, convolutional networks, and transformer models for business applications."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-01.10",
+                "text": "Spreadsheet Modeling and Analytics (OPRE 6332): builds decision models in spreadsheets using optimization, simulation, trade-off, sensitivity, and uncertainty analysis."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-01.11",
+                "text": "Special Topics in Business Analytics (BUAN 6V99), Generative AI for Business: course topic recorded on the transcript."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-01.12",
+                "text": "Special Topics in Business Analytics (BUAN 6V99), Agentic AI and Process Automation: course topic recorded on the transcript."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-01.13",
+                "text": "Analytics Practicum (BUAN 6390): applies analytics skills through business work assignments, defined learning objectives, and managerial exposure."
+              }
+            ]
+          },
+          {
+            "evidence_id": "edu-02",
+            "section": "education",
+            "title": "M.S. in Systems Engineering and Management",
+            "ref": "pv-2ce2ebec0cdeb22f:edu-02",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-02.1",
+                "text": "University of Texas at Dallas; completed 2018; GPA 3.8."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-02.2",
+                "text": "Systems Engineering, Architecture and Design (SYSM 6301): studies system architecture, requirements, design trade-offs, reliability, and engineering frameworks."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-02.3",
+                "text": "Statistics and Data Analysis (SYSM 6303): covers statistical and probability methods, regression, decision analysis, estimation, hypothesis testing, and ANOVA."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-02.4",
+                "text": "Systems Project Management in Engineering and Operations (SYSM 6311): covers project planning and control, critical paths, time-cost trade-offs, resource use, and conflict resolution."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-02.5",
+                "text": "Marketing Management (SYSM 6318): covers product, pricing, promotion, distribution, segmentation, targeting, and positioning decisions."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-02.6",
+                "text": "Financial Engineering (SYSM 6321): introduces finance and investment decisions from a quantitative engineering perspective."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-02.7",
+                "text": "Systems Organizational Behavior (SYSM 6333): examines individual, group, and organizational behavior, including motivation, leadership, conflict, and culture."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-02.8",
+                "text": "Systems Operations Management (SYSM 6334): studies methods and models for operating decisions in manufacturing and service organizations."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-02.9",
+                "text": "Accounting for Managers (ACCT 6305): covers accounting and financial reporting from a business manager's perspective."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-02.10",
+                "text": "Global Supply Chain Management (OPRE 6366): examines supply-chain design and coordination among suppliers, factories, warehouses, stores, and global customers."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-02.11",
+                "text": "Systems Lifecycle Cost Analysis (SYSM 6326): evaluates lifecycle alternatives by weighing costs, risks, performance, and other benefits."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-02.12",
+                "text": "Business Analytics With SAS (BUAN 6324): applies analytics to business data for tasks such as customer segmentation, recommendations, web mining, and product assortment, using SAS Enterprise Miner."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-02.13",
+                "text": "Prescriptive Analytics (BUAN 6398): introduces decision analysis and optimization, including linear and integer programming for business problems."
+              }
+            ]
+          },
+          {
+            "evidence_id": "edu-03",
+            "section": "education",
+            "title": "B.S. in Mechanical Engineering",
+            "ref": "pv-2ce2ebec0cdeb22f:edu-03",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-03.1",
+                "text": "University of New Hampshire; completed 2015."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-03.2",
+                "text": "Representative Mechanical Engineering coursework:"
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-03.3",
+                "text": "Introduction to Engineering Design and Solid Modeling (ME 441): explores product design through team projects and labs, including ideation, CAD, design constraints, manufacturing, analysis, and communication."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-03.4",
+                "text": "Thermodynamics (ME 503): studies material properties, heat and work, thermodynamic laws, entropy, and thermodynamic cycles."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-03.5",
+                "text": "Statics (ME 525): analyzes two- and three-dimensional force systems, equilibrium, trusses, frames, centroids, shear and bending diagrams, and friction."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-03.6",
+                "text": "Mechanics of Materials (ME 526): examines strength of materials under axial, shear, bending, and torsional stresses, including column stability."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-03.7",
+                "text": "Introduction to Materials Science (ME 561): covers material structure and properties, bonding, mechanical behavior, phase changes, corrosion, and laboratory demonstrations."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-03.8",
+                "text": "Heat Transfer (ME 603): analyzes steady and transient conduction, convection, and radiation in engineering applications."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-03.9",
+                "text": "Fluid Dynamics (ME 608): studies compressible and incompressible flow using hydrostatic, continuity, momentum, and energy relationships."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-03.10",
+                "text": "Dynamics (ME 627): studies particle and rigid-body motion, momentum and impulse, and work-energy relationships."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-03.11",
+                "text": "Machine Design (ME 643): analyzes and designs machine elements and systems, including material selection, stress, failure, and kinematic arrangements."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-03.12",
+                "text": "Experimental Measurement and Data Analysis (ME 646): applies measurement, calibration, curve fitting, statistical and error analysis, and technical reporting in engineering labs."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-03.13",
+                "text": "Systems Modeling, Simulation, and Control (ME 670): models and simulates mechanical, electrical, thermal, and fluid systems and introduces feedback, stability, and performance criteria."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-03.14",
+                "text": "Thermal System Analysis and Design (ME 705): designs and evaluates thermal systems against performance, optimization, economic, and safety criteria."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-03.15",
+                "text": "Experimental Measurement and Modeling of Complex Systems (ME 747): uses experiments to evaluate and design interacting mechanical, electrical, thermal, and fluid systems."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-03.16",
+                "text": "Senior Design Project I (ME 755): defines an engineering problem, develops and evaluates alternative concepts, and produces a reviewed conceptual design and proposal."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-03.17",
+                "text": "Senior Design Project II (ME 756): develops the prior proposal into a prototype and covers assembly, testing, evaluation, and design verification."
+              }
+            ]
+          },
+          {
+            "evidence_id": "edu-04",
+            "section": "education",
+            "title": "Data Science Bootcamp",
+            "ref": "pv-2ce2ebec0cdeb22f:edu-04",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-04.1",
+                "text": "New York City Data Science Academy; completed 2019."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-04.2",
+                "text": "Curriculum covered data analysis with Python and R, including data wrangling, visualization, hypothesis testing, statistical modeling, and communicating findings in business contexts. Tools included NumPy, SciPy, pandas, Matplotlib, Seaborn, R tidyverse, and Knitr, alongside Unix command-line work, SQL, and GitHub."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-04.3",
+                "text": "Machine-learning modules covered reproducible pipelines and model selection; regression, classification, Bayesian methods, and time series; tree ensembles, gradient boosting, and support vector machines; plus K-means and hierarchical clustering, PCA, and LDA."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-04.4",
+                "text": "Advanced topics included scalability, big-data and cloud concepts, and deep-learning architectures, with exposure to tools such as scikit-learn, Keras, TensorFlow, and spaCy."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:edu-04.5",
+                "text": "Applied the material through hands-on research projects and a capstone: framing a business problem, proposing an analysis, working with data, and presenting findings."
+              }
+            ]
+          },
+          {
+            "evidence_id": "job-01",
+            "section": "work",
+            "title": "Federal Health Research Agency — Research & Analytics Office — Data Scientist",
+            "ref": "pv-2ce2ebec0cdeb22f:job-01",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-01.1",
+                "text": "Location: Dallas, Texas."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-01.2",
+                "text": "Dates: 2026–Present; full-time."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-01.3",
+                "text": "Build and maintain data extraction queries to retrieve, collate, and update information from research databases for analytical projects."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-01.4",
+                "text": "Prepare datasets from multiple sources by standardizing fields, resolving data-quality issues, and applying validation checks before analysis."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-01.5",
+                "text": "Conduct observational analyses using Python, R, SAS, and SQL to explore patterns, test hypotheses, evaluate outcomes, and support research decisions."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-01.6",
+                "text": "Develop and support reproducible data pipelines for research and analytical work, including documented query changes and repeatable preparation steps."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-01.7",
+                "text": "Translate analytical results into visualizations, reports, and presentations for technical and non-technical audiences."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-01.8",
+                "text": "Collaborate with researchers and stakeholders to refine analytical questions and contribute findings to products prepared for review, publication, or presentation."
+              }
+            ]
+          },
+          {
+            "evidence_id": "job-02",
+            "section": "work",
+            "title": "Pinecrest Beverage Systems — IT Administrator & Production Engineer",
+            "ref": "pv-2ce2ebec0cdeb22f:job-02",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-02.1",
+                "text": "Location: Dallas, Texas."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-02.2",
+                "text": "Dates: 2017–2024; 40 hours per week."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-02.3",
+                "text": "Administered Microsoft 365 for 40+ employees, handling account provisioning, permissions, email, and technical support; resolved about 90% of routine requests within one business day."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-02.4",
+                "text": "Built and maintained e-commerce websites with WordPress, Wix, and Shopify; improved checkout flows and integrated secure payment options."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-02.5",
+                "text": "Managed domain purchases and transfers, DNS settings through GoDaddy and Namecheap, and website migrations; maintained about 99.9% website availability."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-02.6",
+                "text": "Configured and integrated QuickBooks and SOS Inventory; reconciled records across 100+ items, improving inventory match rates from about 85% to 96% and reducing monthly corrections by roughly 30%."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-02.7",
+                "text": "Set reorder points using supply and demand patterns and built Excel reports for inventory, purchasing, accounting, and production, cutting weekly reporting preparation from about 5 hours to 2 hours and reducing production downtime by about 15%."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-02.8",
+                "text": "Sourced and negotiated with 15+ suppliers for bottling-line equipment and components, including fillers; negotiated terms that reduced annual material costs by about 10%."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-02.9",
+                "text": "Designed the production facility layout and end-to-end bottling and mixing assembly line, including equipment flow and line automation; increased output capacity by about 50%."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-02.10",
+                "text": "Documented 12 recurring software and operations workflows and trained 8 staff members, shortening new-hire systems onboarding by about 25%."
+              }
+            ]
+          },
+          {
+            "evidence_id": "job-03",
+            "section": "work",
+            "title": "Cedar Ridge Mechanical Design — HVAC Mechanical Engineering Associate",
+            "ref": "pv-2ce2ebec0cdeb22f:job-03",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-03.1",
+                "text": "Location: Dallas–Fort Worth, Texas."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-03.2",
+                "text": "Dates: 2015–2017; full-time."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-03.3",
+                "text": "Supported HVAC design for commercial tenant improvements and retrofit projects, conducting site surveys and documenting equipment, space, and installation constraints for design engineers."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-03.4",
+                "text": "Prepared preliminary heating and cooling load summaries, airflow estimates, duct layouts, and equipment schedules for rooftop and split-system applications under senior engineer review."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-03.5",
+                "text": "Compared equipment selections and supplier quotations across capacity, efficiency, electrical requirements, lead time, and budget; incorporated approved selections into project documents."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-03.6",
+                "text": "Updated AutoCAD mechanical plans from engineering markups, coordinated duct and equipment locations with ceiling and structural layouts, and maintained revision records."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-03.7",
+                "text": "Assisted with field verification and closeout by recording installation questions, checking equipment locations, and updating as-built documentation."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:job-03.8",
+                "text": "Tools and methods: AutoCAD, Excel, HVAC load and airflow calculations, duct-layout coordination, equipment selection, site surveys, and field documentation."
+              }
+            ]
+          },
+          {
+            "evidence_id": "proj-01",
+            "section": "project",
+            "title": "UNH MATE ROV Competition — Chassis and Control Systems",
+            "ref": "pv-2ce2ebec0cdeb22f:proj-01",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-01.1",
+                "text": "Contributed to the University of New Hampshire ROV team’s 2015 MATE competition vehicle, working across mechanical chassis and operator-control design for an underwater robot built to complete mission tasks."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-01.2",
+                "text": "Helped shape a modular, open-frame chassis within the competition’s 75 × 75 cm size constraint, balancing strength, low weight, buoyancy, and access to components; the team design used polycarbonate, aluminum, and acrylic."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-01.3",
+                "text": "Worked on the tethered control-system concept, pairing Xbox 360 input for vehicle driving with Leap Motion input for precision maneuvering and manipulator control."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-01.4",
+                "text": "Connected chassis and control decisions to the vehicle’s six-thruster layout and five degrees of freedom, supporting movement in X, Y, and Z plus yaw and pitch."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-01.5",
+                "text": "Collaborated through a design process that included 3D modeling, finite-element analysis, prototyping, and testing; helped account for practical needs such as reliable retrieval and underwater object manipulation."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-01.6",
+                "text": "Tools and methods: mechanical design, ROV systems integration, 3D CAD, finite-element analysis, prototyping, tethered control interfaces."
+              }
+            ]
+          },
+          {
+            "evidence_id": "proj-02",
+            "section": "project",
+            "title": "MATLAB ROV Buoyancy and Thruster Allocation Simulation",
+            "ref": "pv-2ce2ebec0cdeb22f:proj-02",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-02.1",
+                "text": "Built a MATLAB simulation study around the UNH ROV’s six-thruster, five-degree-of-freedom layout, using a simplified actuator model to map requested X/Y/Z, yaw, and pitch motion to thruster commands."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-02.2",
+                "text": "Used matrix-based calculations and parameter sweeps to examine how thruster placement and output limits affected combined maneuver commands and available control authority."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-02.3",
+                "text": "Modeled vehicle mass, displaced volume, and payload or ballast placement to compare net buoyancy and trim across configuration scenarios."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-02.4",
+                "text": "Visualized force allocation and buoyancy cases, then summarized trade-offs and assumptions for chassis and control-system design discussions."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-02.5",
+                "text": "Kept the model intentionally simplified: it explored design behavior and trade-offs rather than claiming validated hydrodynamic performance or underwater test results."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-02.6",
+                "text": "Tools: MATLAB, numerical modeling, matrix methods, simulation, parameter sweeps, engineering visualization."
+              }
+            ]
+          },
+          {
+            "evidence_id": "proj-03",
+            "section": "project",
+            "title": "Bottling-Line Fill Quality Monitor",
+            "ref": "pv-2ce2ebec0cdeb22f:proj-03",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-03.1",
+                "text": "Generated an eight-week production dataset with timestamped fill weights, filler-head IDs, beverage temperature, changeovers, and reject flags."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-03.2",
+                "text": "Used Python and pandas to validate samples and group results by filler head, shift, and production condition; built control charts to separate routine variation from signals that warranted investigation."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-03.3",
+                "text": "Compared fill-weight distributions and process-capability measures across stable runs, then reviewed patterns around changeovers and temperature shifts."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-03.4",
+                "text": "Found a recurring high-fill pattern associated with one filler head after changeovers and recommended a focused calibration check and follow-up sampling plan."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-03.5",
+                "text": "Delivered a concise quality dashboard and documented assumptions, sampling limits, and why flagged readings require operator review before process adjustments."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-03.6",
+                "text": "Tools: Python, pandas, Excel, statistical process control, control charts, process-capability analysis."
+              }
+            ]
+          },
+          {
+            "evidence_id": "proj-04",
+            "section": "project",
+            "title": "Loan Risk Classification",
+            "ref": "pv-2ce2ebec0cdeb22f:proj-04",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-04.1",
+                "text": "Built a reproducible classification workflow around a loan application dataset, cleaning missing fields, standardizing categories, and engineering borrower and loan features."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-04.2",
+                "text": "Compared logistic regression with a tree-based classifier to see how a simple, interpretable baseline performed against a model able to capture nonlinear patterns."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-04.3",
+                "text": "Evaluated precision, recall, F1, and ROC-AUC, then examined how changing the decision threshold shifted the balance between missed defaults and false alerts."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-04.4",
+                "text": "Produced a concise model comparison and a decision-threshold summary, with limitations called out so a risk score would support human review rather than act as an automatic approval rule."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-04.5",
+                "text": "Tools: Python, pandas, scikit-learn, Excel."
+              }
+            ]
+          },
+          {
+            "evidence_id": "proj-05",
+            "section": "project",
+            "title": "Pokémon Knowledge Assistant",
+            "ref": "pv-2ce2ebec0cdeb22f:proj-05",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-05.1",
+                "text": "Built a small question-answering assistant over structured Pokémon records, using a local language model to keep the knowledge base on the local machine."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-05.2",
+                "text": "Indexed names and descriptive text with TF-IDF, retrieved likely matches for each question, and passed that context to the model before generating an answer."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-05.3",
+                "text": "Returned related image references with responses and added a Gradio interface for trying questions interactively."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-05.4",
+                "text": "Checked examples where similar descriptions led to weak retrieval, then documented when the assistant should qualify an answer or ask for a more specific query."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-05.5",
+                "text": "Tools: Python, Ollama, TF-IDF, Gradio."
+              }
+            ]
+          },
+          {
+            "evidence_id": "proj-06",
+            "section": "project",
+            "title": "E-Commerce Checkout Funnel Analysis",
+            "ref": "pv-2ce2ebec0cdeb22f:proj-06",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-06.1",
+                "text": "Created a six-month event dataset covering roughly 20,000 online shopping sessions, with product views, cart additions, checkout steps, payment attempts, device type, and traffic source."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-06.2",
+                "text": "Used SQL and Python to clean and sequence session events, define a consistent conversion funnel, and compare drop-off across mobile and desktop visitors and acquisition channels."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-06.3",
+                "text": "Identified mobile checkout as the largest abandonment point in the analysis and traced the pattern to the shipping-information and payment stages."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-06.4",
+                "text": "Built an Excel dashboard and drafted testable recommendations, including showing delivery costs earlier and simplifying mobile payment steps; treated these as hypotheses for A/B testing rather than claiming realized revenue gains."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-06.5",
+                "text": "Tools: SQL, Python, pandas, Excel, funnel analysis, segmentation, experiment design."
+              }
+            ]
+          },
+          {
+            "evidence_id": "proj-07",
+            "section": "project",
+            "title": "Image Classification with a CNN",
+            "ref": "pv-2ce2ebec0cdeb22f:proj-07",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-07.1",
+                "text": "Used the CIFAR image dataset for a multi-class image-classification course project, preparing the image inputs and labels for a repeatable training and evaluation workflow."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-07.2",
+                "text": "Trained a convolutional neural network in PyTorch and compared model configurations to see how architectural and training choices affected classification performance."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-07.3",
+                "text": "Evaluated predictions across classes with summary metrics and a confusion matrix, then inspected misclassified images to spot categories the model tended to confuse."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-07.4",
+                "text": "Documented the experiment setup, strongest configuration, and limitations, including why aggregate accuracy can hide uneven performance across classes."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-07.5",
+                "text": "Tools: Python, PyTorch."
+              }
+            ]
+          },
+          {
+            "evidence_id": "proj-08",
+            "section": "project",
+            "title": "Text Sequence Modeling",
+            "ref": "pv-2ce2ebec0cdeb22f:proj-08",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-08.1",
+                "text": "Built a next-token prediction exercise from a text corpus, cleaning the text, tokenizing it, and creating fixed-length input sequences with shifted targets."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-08.2",
+                "text": "Trained an LSTM in PyTorch and compared generated samples across configurations, including how training choices affected repetition and coherence."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-08.3",
+                "text": "Tracked training and validation loss to monitor learning, then reviewed generated text qualitatively alongside simple checks for empty, repetitive, or malformed output."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-08.4",
+                "text": "Recorded where the model produced plausible continuations and where its limited corpus led to brittle or repetitive generations."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-08.5",
+                "text": "Tools: Python, PyTorch."
+              }
+            ]
+          },
+          {
+            "evidence_id": "proj-09",
+            "section": "project",
+            "title": "Inventory Demand and Reorder Dashboard",
+            "ref": "pv-2ce2ebec0cdeb22f:proj-09",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-09.1",
+                "text": "Generated 24 months of monthly demand and inventory records for 60 products, including seasonal patterns and occasional missing or inconsistent values."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-09.2",
+                "text": "Compared a seasonal-naive baseline with rolling-average forecasts and reviewed forecast error by product to identify where each approach was useful."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-09.3",
+                "text": "Built an Excel dashboard that highlights products nearing reorder thresholds, shows recent demand alongside projected demand, and flags gaps in the source data."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-09.4",
+                "text": "Documented assumptions and edge cases, positioning the dashboard as an early-warning and planning aid that leaves final purchasing decisions with a person."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-09.5",
+                "text": "Tools: Python, pandas, Excel."
+              }
+            ]
+          },
+          {
+            "evidence_id": "proj-10",
+            "section": "project",
+            "title": "Supplier Sourcing Scenario Model",
+            "ref": "pv-2ce2ebec0cdeb22f:proj-10",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-10.1",
+                "text": "Built a sourcing dataset with quote history for 18 suppliers across six bottling-line components, including unit price, minimum order, lead time, on-time delivery, and quality exceptions."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-10.2",
+                "text": "Developed a normalized vendor scorecard that compared total landed cost and service reliability instead of ranking suppliers on unit price alone."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-10.3",
+                "text": "Added a sensitivity view to show how supplier rankings changed when purchasing priorities shifted among cost, lead time, and delivery reliability."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-10.4",
+                "text": "Produced a primary-and-backup supplier shortlist with the trade-offs behind each recommendation, giving purchasing staff a transparent starting point for quote review and negotiation."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-10.5",
+                "text": "Tools: Python, pandas, Excel, vendor scorecards, weighted decision analysis, sensitivity analysis."
+              }
+            ]
+          },
+          {
+            "evidence_id": "proj-11",
+            "section": "project",
+            "title": "Operations Data Quality Monitor",
+            "ref": "pv-2ce2ebec0cdeb22f:proj-11",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-11.1",
+                "text": "Created inventory, purchasing, and accounting extracts with deliberately seeded duplicates, missing identifiers, invalid dates, and mismatched quantities."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-11.2",
+                "text": "Wrote SQL and Python validation checks to compare records across sources and surface exceptions such as unmatched purchase orders or inconsistent item totals."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-11.3",
+                "text": "Organized the checks as reusable rules with clear exception categories, so a reviewer could trace each flag back to its source records."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-11.4",
+                "text": "Produced a review report and documented which issues could be corrected systematically versus which required a human decision."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-11.5",
+                "text": "Tools: SQL, Python, pandas."
+              }
+            ]
+          },
+          {
+            "evidence_id": "proj-12",
+            "section": "project",
+            "title": "Auto Claims Severity Analysis",
+            "ref": "pv-2ce2ebec0cdeb22f:proj-12",
+            "lines": [
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-12.1",
+                "text": "Created an auto-claims dataset for an actuarial analytics exercise and explored how claim, vehicle, and incident features related to claim severity."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-12.2",
+                "text": "Compared a baseline regression model with a tree-based model, using a consistent holdout evaluation and error measures to assess prediction quality."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-12.3",
+                "text": "Checked performance across customer and claim segments to look for uneven errors, and documented data limitations and fairness questions before interpreting model results."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-12.4",
+                "text": "Summarized the analysis as decision support for further review, not an automated claims settlement recommendation."
+              },
+              {
+                "ref": "pv-2ce2ebec0cdeb22f:proj-12.5",
+                "text": "Tools: Python, pandas, scikit-learn, Excel."
+              }
+            ]
+          },
+          {
+            "evidence_id": "skill-01",
+            "section": "skill",
+            "title": "Programming and data",
+            "ref": "pv-2ce2ebec0cdeb22f:skill-01",
+            "text": "- **Programming and data:** MATLAB, Python, R, pandas, NumPy, SciPy, Matplotlib, Seaborn, IPython Notebook, SQL, Git, Unix command line, data extraction, dataset standardization and validation, exploratory and statistical analysis, hypothesis testing, data visualization, data cleaning, feature engineering, and relational databases."
+          },
+          {
+            "evidence_id": "skill-02",
+            "section": "skill",
+            "title": "Mechanical engineering analysis",
+            "ref": "pv-2ce2ebec0cdeb22f:skill-02",
+            "text": "- **Mechanical engineering analysis:** MATLAB numerical modeling and simulation, AutoCAD, HVAC load and airflow calculations, duct-layout coordination, equipment selection, field verification, matrix-based force allocation, buoyancy and trim analysis, parameter sweeps, statistical process control, control charts, process-capability analysis, and engineering visualization."
+          },
+          {
+            "evidence_id": "skill-03",
+            "section": "skill",
+            "title": "Machine learning",
+            "ref": "pv-2ce2ebec0cdeb22f:skill-03",
+            "text": "- **Machine learning:** scikit-learn, PyTorch, Keras, TensorFlow, spaCy, classification, regression, time-series forecasting, CNNs, LSTMs, Bayesian methods, support vector machines, tree ensembles, gradient boosting, clustering, dimensionality reduction, model selection, train/validation evaluation, model metrics, and error analysis."
+          },
+          {
+            "evidence_id": "skill-04",
+            "section": "skill",
+            "title": "Data-science applications",
+            "ref": "pv-2ce2ebec0cdeb22f:skill-04",
+            "text": "- **Data-science applications:** business-case framing, statistical reporting with Knitr, scalable analytics concepts, and capstone project delivery."
+          },
+          {
+            "evidence_id": "skill-05",
+            "section": "skill",
+            "title": "Generative AI and retrieval",
+            "ref": "pv-2ce2ebec0cdeb22f:skill-05",
+            "text": "- **Generative AI and retrieval:** Ollama, local language-model integration, RAG concepts, TF-IDF retrieval, prompt/context assembly, and Gradio prototypes."
+          },
+          {
+            "evidence_id": "skill-06",
+            "section": "skill",
+            "title": "Agentic AI and AI-assisted development",
+            "ref": "pv-2ce2ebec0cdeb22f:skill-06",
+            "text": "- **Agentic AI and AI-assisted development:** agentic workflow design, LLM API integration, task orchestration, execution tracing, Claude CLI-assisted coding, and iterative development with Git/GitHub."
+          },
+          {
+            "evidence_id": "skill-07",
+            "section": "skill",
+            "title": "Business analytics",
+            "ref": "pv-2ce2ebec0cdeb22f:skill-07",
+            "text": "- **Business analytics:** Excel, SAS, dashboarding, forecasting, observational analysis, reproducible data pipelines, reporting, research communication, data-quality checks, e-commerce funnel analysis, vendor scorecards, weighted decision analysis, sensitivity analysis, and decision-support analysis."
+          },
+          {
+            "evidence_id": "skill-08",
+            "section": "skill",
+            "title": "Business and operations systems",
+            "ref": "pv-2ce2ebec0cdeb22f:skill-08",
+            "text": "- **Business and operations systems:** Microsoft 365, WordPress, Wix, Shopify, domain and DNS administration with GoDaddy and Namecheap, QuickBooks, and SOS Inventory."
+          },
+          {
+            "evidence_id": "skill-09",
+            "section": "skill",
+            "title": "Delivery",
+            "ref": "pv-2ce2ebec0cdeb22f:skill-09",
+            "text": "- **Delivery:** workflow documentation, experiment tracking, clear technical write-ups, and cross-functional communication."
+          }
+        ],
+        "refs": "Cite and plan a whole record by its ref, or one line by that line's ref."
+      },
+      "artifacts": [],
+      "seq": 34
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "LIVE model",
+      "session": "preparer-1",
+      "agent_step": 2,
+      "at": "2026-11-28T18:11:32+00:00",
+      "tool_set": "preparer-0822b4cb288c",
+      "preceding_event": 34,
+      "tool": "record_evidence_plan",
+      "arguments": {
+        "items": [
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:edu-01",
+            "decision": "include",
+            "priority": 1,
+            "reason": "Establishes the required master's degree and directly supports analytics, SQL, Python, and business-audience coursework."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:job-01",
+            "decision": "include",
+            "priority": 1,
+            "reason": "Provides the strongest direct evidence of SQL/Python analysis, data preparation, and reporting to non-technical audiences."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-06",
+            "decision": "condense",
+            "priority": 2,
+            "reason": "Shows SQL/Python funnel analysis and dashboard work relevant to reporting and analytics for business stakeholders."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-03",
+            "decision": "condense",
+            "priority": 2,
+            "reason": "Adds concrete Python analytics and dashboard evidence for quality monitoring and decision support."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-11",
+            "decision": "condense",
+            "priority": 3,
+            "reason": "Supports SQL/Python data validation and extraction, aligning with research data preparation."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-09",
+            "decision": "condense",
+            "priority": 3,
+            "reason": "Adds forecasting and Excel dashboard evidence that fits analytical reporting needs."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:edu-04",
+            "decision": "condense",
+            "priority": 3,
+            "reason": "Provides additional Python, R, SQL, and business-communication analytics training."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-01",
+            "decision": "condense",
+            "priority": 4,
+            "reason": "Summarizes the core data tools and methods relevant to this posting."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-07",
+            "decision": "condense",
+            "priority": 4,
+            "reason": "Summarizes business analytics, SAS, dashboarding, and reporting capabilities relevant to the role."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-09",
+            "decision": "condense",
+            "priority": 5,
+            "reason": "Supports concise claims about documentation and cross-functional communication."
+          }
+        ],
+        "change_note": "",
+        "why": "I need an evidence plan before drafting so the résumé and cover letter only cite job-relevant records."
+      },
+      "why": "I need an evidence plan before drafting so the résumé and cover letter only cite job-relevant records.",
+      "response_id": "resp_00009dca7b13adaa016b0b1950cd8087d1b732d5ca69409034",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.048999,
+        "preflight_input_tokens_upper": 41332,
+        "preflight_method": "anchored",
+        "status": "known",
+        "usd": 0.009436,
+        "input_tokens": 11501,
+        "cached_input_tokens": 2560,
+        "output_tokens": 564,
+        "reasoning_tokens": 27
+      },
+      "seq": 35
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 2,
+      "at": "2026-11-28T18:11:32+00:00",
+      "tool": "record_evidence_plan",
+      "ok": true,
+      "result": {
+        "saved": "plan-v1",
+        "counts": {
+          "include": 2,
+          "condense": 8,
+          "omit": 0
+        },
+        "changes": [],
+        "rule": "queued documents may cite only refs marked include or condense"
+      },
+      "artifacts": [
+        "preparer-1/evidence_plans.json"
+      ],
+      "seq": 36
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "LIVE model",
+      "session": "preparer-1",
+      "agent_step": 3,
+      "at": "2026-11-28T18:11:40+00:00",
+      "tool_set": "preparer-0822b4cb288c",
+      "preceding_event": 36,
+      "tool": "save_resume_draft",
+      "arguments": {
+        "summary": {
+          "text": "Data analyst with an M.S. in Business Analytics and Artificial Intelligence and hands-on experience extracting, preparing, analyzing, and reporting on data in Python, R, SAS, and SQL. Background in building dashboards and decision-support analyses for technical and non-technical audiences, with additional training in statistics, databases, and business analytics.",
+          "evidence_refs": [
+            "pv-2ce2ebec0cdeb22f:edu-01",
+            "pv-2ce2ebec0cdeb22f:job-01",
+            "pv-2ce2ebec0cdeb22f:proj-06",
+            "pv-2ce2ebec0cdeb22f:proj-03",
+            "pv-2ce2ebec0cdeb22f:proj-11"
+          ]
+        },
+        "sections": [
+          {
+            "heading": "Experience",
+            "entries": [
+              {
+                "heading": "Data Scientist",
+                "subheading": "Federal Health Research Agency — Research & Analytics Office | Dallas, Texas | 2026–Present",
+                "source_ref": "pv-2ce2ebec0cdeb22f:job-01",
+                "bullets": [
+                  {
+                    "text": "Build and maintain data extraction queries to retrieve, collate, and update information from research databases for analytical projects.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:job-01.3"
+                    ]
+                  },
+                  {
+                    "text": "Prepare datasets from multiple sources by standardizing fields, resolving data-quality issues, and applying validation checks before analysis.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:job-01.4"
+                    ]
+                  },
+                  {
+                    "text": "Conduct observational analyses using Python, R, SAS, and SQL to explore patterns, test hypotheses, evaluate outcomes, and support research decisions.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:job-01.5"
+                    ]
+                  },
+                  {
+                    "text": "Translate analytical results into visualizations, reports, and presentations for technical and non-technical audiences.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:job-01.7"
+                    ]
+                  }
+                ]
+              },
+              {
+                "heading": "IT Administrator & Production Engineer",
+                "subheading": "Pinecrest Beverage Systems | Dallas, Texas | 2017–2024",
+                "source_ref": "pv-2ce2ebec0cdeb22f:job-02",
+                "bullets": [
+                  {
+                    "text": "Built Excel reports for inventory, purchasing, accounting, and production, reducing weekly reporting preparation from about 5 hours to 2 hours.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:job-02.7"
+                    ]
+                  },
+                  {
+                    "text": "Configured and integrated QuickBooks and SOS Inventory and reconciled records across 100+ items, improving inventory match rates from about 85% to 96%.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:job-02.6"
+                    ]
+                  },
+                  {
+                    "text": "Documented recurring workflows and trained staff, shortening new-hire systems onboarding by about 25%.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:job-02.10"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Projects",
+            "entries": [
+              {
+                "heading": "E-Commerce Checkout Funnel Analysis",
+                "subheading": "",
+                "source_ref": "pv-2ce2ebec0cdeb22f:proj-06",
+                "bullets": [
+                  {
+                    "text": "Used SQL and Python to clean and sequence session events, define a consistent conversion funnel, and compare drop-off across mobile and desktop visitors and acquisition channels.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:proj-06.2"
+                    ]
+                  },
+                  {
+                    "text": "Built an Excel dashboard and drafted testable recommendations on checkout improvements, positioning the analysis as a planning aid rather than a claim of realized revenue gains.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:proj-06.4"
+                    ]
+                  }
+                ]
+              },
+              {
+                "heading": "Bottling-Line Fill Quality Monitor",
+                "subheading": "",
+                "source_ref": "pv-2ce2ebec0cdeb22f:proj-03",
+                "bullets": [
+                  {
+                    "text": "Used Python and pandas to validate samples and group results by filler head, shift, and production condition; built control charts to separate routine variation from signals requiring investigation.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:proj-03.2"
+                    ]
+                  },
+                  {
+                    "text": "Delivered a concise quality dashboard and documented assumptions, sampling limits, and why flagged readings require operator review before process adjustments.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:proj-03.5"
+                    ]
+                  }
+                ]
+              },
+              {
+                "heading": "Operations Data Quality Monitor",
+                "subheading": "",
+                "source_ref": "pv-2ce2ebec0cdeb22f:proj-11",
+                "bullets": [
+                  {
+                    "text": "Wrote SQL and Python validation checks to compare records across sources and surface exceptions such as unmatched purchase orders or inconsistent item totals.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:proj-11.2"
+                    ]
+                  },
+                  {
+                    "text": "Organized checks as reusable rules with clear exception categories so reviewers could trace each flag back to source records.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:proj-11.3"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Education",
+            "entries": [
+              {
+                "heading": "M.S. in Business Analytics and Artificial Intelligence",
+                "subheading": "University of Texas at Dallas | expected 2026 | GPA 4.0 | Beta Gamma Sigma",
+                "source_ref": "pv-2ce2ebec0cdeb22f:edu-01",
+                "bullets": [
+                  {
+                    "text": "Advanced Statistics for Data Science covered statistical methods for observational and experimental data and communicating findings for business audiences.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:edu-01.2"
+                    ]
+                  },
+                  {
+                    "text": "Database Foundations for Business Analytics covered SQL and NoSQL databases, data models, relational schemas, and queries.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:edu-01.3"
+                    ]
+                  },
+                  {
+                    "text": "Programming for Data Science used Python for data handling, visualization, and statistical analysis models.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:edu-01.5"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Skills",
+            "entries": [
+              {
+                "heading": "Programming and data",
+                "subheading": "",
+                "source_ref": "pv-2ce2ebec0cdeb22f:skill-01",
+                "bullets": [
+                  {
+                    "text": "Python, R, SQL, pandas, NumPy, SciPy, Matplotlib, Seaborn, Git, Unix command line, data extraction, dataset standardization and validation, exploratory and statistical analysis, data visualization, data cleaning, feature engineering, and relational databases.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:skill-01"
+                    ]
+                  }
+                ]
+              },
+              {
+                "heading": "Business analytics",
+                "subheading": "",
+                "source_ref": "pv-2ce2ebec0cdeb22f:skill-07",
+                "bullets": [
+                  {
+                    "text": "Excel, SAS, dashboarding, forecasting, observational analysis, reproducible data pipelines, reporting, research communication, data-quality checks, e-commerce funnel analysis, and decision-support analysis.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:skill-07"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "why": "I’m saving a tailored résumé draft that emphasizes the exact analytics, SQL/Python, and reporting experience required for this role."
+      },
+      "why": "I’m saving a tailored résumé draft that emphasizes the exact analytics, SQL/Python, and reporting experience required for this role.",
+      "response_id": "resp_053638a23ccd2643016b0b1954c6b887d1bbbdccc8455b4de0",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.029039,
+        "preflight_input_tokens_upper": 14719,
+        "preflight_method": "anchored",
+        "status": "known",
+        "usd": 0.008769,
+        "input_tokens": 12088,
+        "cached_input_tokens": 10880,
+        "output_tokens": 1566,
+        "reasoning_tokens": 38
+      },
+      "seq": 37
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 3,
+      "at": "2026-11-28T18:11:40+00:00",
+      "tool": "save_resume_draft",
+      "ok": true,
+      "result": {
+        "saved": "resume-v1",
+        "content_hash": "3994525be7e9cc1e",
+        "rendered": false,
+        "reviewed": false
+      },
+      "artifacts": [
+        "preparer-1/drafts/resume-v1.json"
+      ],
+      "seq": 38
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "LIVE model",
+      "session": "preparer-1",
+      "agent_step": 4,
+      "at": "2026-11-28T18:11:43+00:00",
+      "tool_set": "preparer-0822b4cb288c",
+      "preceding_event": 38,
+      "tool": "save_cover_letter_draft",
+      "arguments": {
+        "paragraphs": [
+          {
+            "text": "I’m excited to apply for the Data Analyst, Research Analytics role at Larkmoor Group. I bring an M.S. in Business Analytics and Artificial Intelligence, along with hands-on experience extracting, preparing, and analyzing data using SQL, Python, R, and SAS. In my current research analytics role, I build and maintain extraction queries, standardize and validate datasets, and translate results into reports and presentations for both technical and non-technical audiences.",
+            "evidence_refs": [
+              "pv-2ce2ebec0cdeb22f:edu-01",
+              "pv-2ce2ebec0cdeb22f:job-01"
+            ]
+          },
+          {
+            "text": "The work I do aligns closely with your need for someone who can turn research data into clear analytical output. I have used SQL and Python to clean and sequence event data, define funnels, and compare outcomes across segments, and I have also built dashboards and concise summaries to support decision-making. Earlier work in operations and reporting further strengthened my ability to create reusable checks, improve data quality, and make complex information easier for others to use.",
+            "evidence_refs": [
+              "pv-2ce2ebec0cdeb22f:proj-06",
+              "pv-2ce2ebec0cdeb22f:proj-03",
+              "pv-2ce2ebec0cdeb22f:proj-11",
+              "pv-2ce2ebec0cdeb22f:job-02"
+            ]
+          },
+          {
+            "text": "Larkmoor’s research analytics focus is a strong fit for how I like to work: combining careful data preparation with practical analysis and clear communication. I would welcome the chance to bring that approach to your team and contribute to reporting, analysis, and stakeholder support. Thank you for your time and consideration.",
+            "evidence_refs": [
+              "pv-2ce2ebec0cdeb22f:job-01",
+              "pv-2ce2ebec0cdeb22f:skill-07",
+              "pv-2ce2ebec0cdeb22f:skill-09"
+            ]
+          }
+        ],
+        "why": "I’m saving a tailored cover letter that directly addresses the role’s research analytics, SQL/Python, and reporting needs."
+      },
+      "why": "I’m saving a tailored cover letter that directly addresses the role’s research analytics, SQL/Python, and reporting needs.",
+      "response_id": "resp_0b874f76749ce1ac016b0b195c86e087d19ab24ac5801023b3",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.032738,
+        "preflight_input_tokens_upper": 19651,
+        "preflight_method": "anchored",
+        "status": "known",
+        "usd": 0.0051,
+        "input_tokens": 13658,
+        "cached_input_tokens": 10880,
+        "output_tokens": 489,
+        "reasoning_tokens": 28
+      },
+      "seq": 39
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 4,
+      "at": "2026-11-28T18:11:43+00:00",
+      "tool": "save_cover_letter_draft",
+      "ok": true,
+      "result": {
+        "saved": "cover_letter-v1",
+        "content_hash": "94c9ab2349d0a123",
+        "rendered": false,
+        "reviewed": false
+      },
+      "artifacts": [
+        "preparer-1/drafts/cover_letter-v1.json"
+      ],
+      "seq": 40
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "LIVE model",
+      "session": "preparer-1",
+      "agent_step": 5,
+      "at": "2026-11-28T18:11:45+00:00",
+      "tool_set": "preparer-0822b4cb288c",
+      "preceding_event": 40,
+      "tool": "render_draft",
+      "arguments": {
+        "version": "resume-v1",
+        "why": "I need to verify the résumé fits the page limit before sending it for claim review."
+      },
+      "why": "I need to verify the résumé fits the page limit before sending it for claim review.",
+      "response_id": "resp_0befedb5e3e2e6e0016b0b19603dc087d18e5a98ce4398553e",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.030328,
+        "preflight_input_tokens_upper": 16437,
+        "preflight_method": "anchored",
+        "status": "known",
+        "usd": 0.001937,
+        "input_tokens": 14163,
+        "cached_input_tokens": 13440,
+        "output_tokens": 86,
+        "reasoning_tokens": 43
+      },
+      "seq": 41
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 5,
+      "at": "2026-11-28T18:11:45+00:00",
+      "tool": "render_draft",
+      "ok": true,
+      "result": {
+        "version": "resume-v1",
+        "content_hash": "3994525be7e9cc1e",
+        "renderer": "reportlab",
+        "measured_pages": 2,
+        "page_limit": "1-2",
+        "within_limit": true,
+        "pages": [
+          {
+            "page": 1,
+            "characters": 2824,
+            "last_line": "back to source records."
+          },
+          {
+            "page": 2,
+            "characters": 1054,
+            "last_line": "analysis."
+          }
+        ]
+      },
+      "artifacts": [
+        "preparer-1/renders/resume-v1.pdf"
+      ],
+      "seq": 42
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "LIVE model",
+      "session": "preparer-1",
+      "agent_step": 6,
+      "at": "2026-11-28T18:11:46+00:00",
+      "tool_set": "preparer-0822b4cb288c",
+      "preceding_event": 42,
+      "tool": "render_draft",
+      "arguments": {
+        "version": "cover_letter-v1",
+        "why": "I need to verify the cover letter fits the one-page limit before sending the exact pair for claim review."
+      },
+      "why": "I need to verify the cover letter fits the one-page limit before sending the exact pair for claim review.",
+      "response_id": "resp_08bff954d7e10674016b0b1961d99087d1964b06ff1b82a5ab",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.029444,
+        "preflight_input_tokens_upper": 15259,
+        "preflight_method": "anchored",
+        "status": "known",
+        "usd": 0.001979,
+        "input_tokens": 14297,
+        "cached_input_tokens": 13440,
+        "output_tokens": 73,
+        "reasoning_tokens": 25
+      },
+      "seq": 43
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 6,
+      "at": "2026-11-28T18:11:46+00:00",
+      "tool": "render_draft",
+      "ok": true,
+      "result": {
+        "version": "cover_letter-v1",
+        "content_hash": "94c9ab2349d0a123",
+        "renderer": "reportlab",
+        "measured_pages": 1,
+        "page_limit": "1",
+        "within_limit": true,
+        "pages": [
+          {
+            "page": 1,
+            "characters": 1566,
+            "last_line": "[name omitted]"
+          }
+        ]
+      },
+      "artifacts": [
+        "preparer-1/renders/cover_letter-v1.pdf"
+      ],
+      "seq": 44
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "LIVE model",
+      "session": "preparer-1",
+      "agent_step": 7,
+      "at": "2026-11-28T18:11:48+00:00",
+      "tool_set": "preparer-0822b4cb288c",
+      "preceding_event": 44,
+      "tool": "request_review",
+      "arguments": {
+        "resume_version": "resume-v1",
+        "cover_letter_version": "cover_letter-v1",
+        "why": "I need an independent claim review of the exact résumé and cover-letter pair before queuing it."
+      },
+      "why": "I need an independent claim review of the exact résumé and cover-letter pair before queuing it.",
+      "response_id": "resp_0abd69a1ecc13216016b0b1963249887d19bfccfc0a2c0aa7b",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.029512,
+        "preflight_input_tokens_upper": 15349,
+        "preflight_method": "anchored",
+        "status": "known",
+        "usd": 0.001702,
+        "input_tokens": 14419,
+        "cached_input_tokens": 14080,
+        "output_tokens": 87,
+        "reasoning_tokens": 33
+      },
+      "seq": 45
+    },
+    {
+      "actor": "judge model",
+      "kind": "review",
+      "session": "preparer-1",
+      "review_id": "preparer-1-review-1",
+      "review_policy": "material-2026-11-28",
+      "selected_by": "LIVE model",
+      "at": "2026-11-28T18:11:56+00:00",
+      "reviewed": {
+        "resume_version": "resume-v1",
+        "resume_hash": "3994525be7e9cc1e",
+        "cover_letter_version": "cover_letter-v1",
+        "cover_letter_hash": "94c9ab2349d0a123",
+        "posting_id": "greenhouse:fixture-larkmoor:2001",
+        "posting_text_sha256": "fafc59dffd5d6b23",
+        "profile_version": "pv-2ce2ebec0cdeb22f",
+        "judge_instructions_sha256": "f8bf6df7e3422a8b",
+        "additional_evidence_sha256": "4f53cda18c2baa0c"
+      },
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.06435,
+        "preflight_input_tokens_upper": 60000,
+        "preflight_method": "byte_bound",
+        "status": "known",
+        "usd": 0.017806,
+        "input_tokens": 13541,
+        "cached_input_tokens": 0,
+        "output_tokens": 1700,
+        "reasoning_tokens": 204
+      },
+      "coverage": [
+        {
+          "document": "resume",
+          "location": "summary",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:edu-01",
+            "pv-2ce2ebec0cdeb22f:job-01",
+            "pv-2ce2ebec0cdeb22f:proj-06",
+            "pv-2ce2ebec0cdeb22f:proj-03",
+            "pv-2ce2ebec0cdeb22f:proj-11"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[0].entries[0].heading",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:job-01"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[0].entries[0].bullets[0]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:job-01.3"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[0].entries[0].bullets[1]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:job-01.4"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[0].entries[0].bullets[2]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:job-01.5"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[0].entries[0].bullets[3]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:job-01.7"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[0].entries[1].heading",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:job-02"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[0].entries[1].bullets[0]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:job-02.7"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[0].entries[1].bullets[1]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:job-02.6"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[0].entries[1].bullets[2]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:job-02.10"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[1].entries[0].heading",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:proj-06"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[1].entries[0].bullets[0]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:proj-06.2"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[1].entries[0].bullets[1]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:proj-06.4"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[1].entries[1].heading",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:proj-03"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[1].entries[1].bullets[0]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:proj-03.2"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[1].entries[1].bullets[1]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:proj-03.5"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[1].entries[2].heading",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:proj-11"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[1].entries[2].bullets[0]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:proj-11.2"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[1].entries[2].bullets[1]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:proj-11.3"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[2].entries[0].heading",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:edu-01"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[2].entries[0].bullets[0]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:edu-01.2"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[2].entries[0].bullets[1]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:edu-01.3"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[2].entries[0].bullets[2]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:edu-01.5"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[3].entries[0].heading",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:skill-01"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[3].entries[0].bullets[0]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:skill-01"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[3].entries[1].heading",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:skill-07"
+          ]
+        },
+        {
+          "document": "resume",
+          "location": "sections[3].entries[1].bullets[0]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:skill-07"
+          ]
+        },
+        {
+          "document": "cover_letter",
+          "location": "paragraphs[0]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:edu-01",
+            "pv-2ce2ebec0cdeb22f:job-01"
+          ]
+        },
+        {
+          "document": "cover_letter",
+          "location": "paragraphs[1]",
+          "verdict": "supported",
+          "refs": [
+            "pv-2ce2ebec0cdeb22f:proj-06",
+            "pv-2ce2ebec0cdeb22f:proj-03",
+            "pv-2ce2ebec0cdeb22f:proj-11",
+            "pv-2ce2ebec0cdeb22f:job-02"
+          ]
+        },
+        {
+          "document": "cover_letter",
+          "location": "paragraphs[2]",
+          "verdict": "no_factual_claim",
+          "refs": []
+        }
+      ],
+      "status": "clear",
+      "summary": "All résumé passages and the first two cover-letter paragraphs are supported by the supplied evidence. The final cover-letter paragraph contains no factual claim about the candidate, only interest and intent.",
+      "response_id": "resp_0481090d8b493ec8016b0b1964c3d087d1a2435b63310bc5fd",
+      "code_validation": {
+        "ok": true,
+        "problems": [],
+        "checked": "document/version names, excerpts in reviewed text, refs resolve (profile and additional evidence), quotes in cited evidence, issue-type citation rules, coverage of every passage"
+      },
+      "findings": [],
+      "seq": 46
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 7,
+      "at": "2026-11-28T18:11:56+00:00",
+      "tool": "request_review",
+      "ok": true,
+      "result": {
+        "review_id": "preparer-1-review-1",
+        "status": "clear",
+        "valid": true,
+        "reviewed": {
+          "resume_version": "resume-v1",
+          "resume_hash": "3994525be7e9cc1e",
+          "cover_letter_version": "cover_letter-v1",
+          "cover_letter_hash": "94c9ab2349d0a123",
+          "posting_id": "greenhouse:fixture-larkmoor:2001",
+          "posting_text_sha256": "fafc59dffd5d6b23",
+          "profile_version": "pv-2ce2ebec0cdeb22f",
+          "judge_instructions_sha256": "f8bf6df7e3422a8b",
+          "additional_evidence_sha256": "4f53cda18c2baa0c"
+        },
+        "blocking_findings": [],
+        "advisory_findings": [],
+        "summary": "All résumé passages and the first two cover-letter paragraphs are supported by the supplied evidence. The final cover-letter paragraph contains no factual claim about the candidate, only interest and intent.",
+        "release_rule": "queue_for_review needs a 'clear' review of this exact pair; any saved change needs a new render and review.",
+        "judge_calls_used": "1 of 3"
+      },
+      "artifacts": [],
+      "seq": 47
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "LIVE model",
+      "session": "preparer-1",
+      "agent_step": 8,
+      "at": "2026-11-28T18:11:58+00:00",
+      "tool_set": "preparer-0822b4cb288c",
+      "preceding_event": 47,
+      "tool": "queue_for_review",
+      "arguments": {
+        "resume_version": "resume-v1",
+        "cover_letter_version": "cover_letter-v1",
+        "note": "Tailored résumé and cover letter for Data Analyst, Research Analytics; both versions rendered within limits and passed independent claim review.",
+        "why": "I have a clear review for the exact résumé and cover-letter pair, so I can queue it for the candidate's review."
+      },
+      "why": "I have a clear review for the exact résumé and cover-letter pair, so I can queue it for the candidate's review.",
+      "response_id": "resp_037947e6312bcb11016b0b196d778487d19a88c5f2188ad89c",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.030205,
+        "preflight_input_tokens_upper": 16273,
+        "preflight_method": "anchored",
+        "status": "known",
+        "usd": 0.001958,
+        "input_tokens": 14719,
+        "cached_input_tokens": 14080,
+        "output_tokens": 94,
+        "reasoning_tokens": 7
+      },
+      "seq": 48
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 8,
+      "at": "2026-11-28T18:11:58+00:00",
+      "tool": "queue_for_review",
+      "ok": false,
+      "result": {
+        "error": "queue_for_review was not accepted; the run continues",
+        "problems": [
+          "the documents cite ['pv-2ce2ebec0cdeb22f:job-02', 'pv-2ce2ebec0cdeb22f:job-02.10', 'pv-2ce2ebec0cdeb22f:job-02.6', 'pv-2ce2ebec0cdeb22f:job-02.7'], which your latest plan does not list; record them",
+          "read the posting with read_posting before queuing"
+        ]
+      },
+      "artifacts": [],
+      "seq": 49
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "LIVE model",
+      "session": "preparer-1",
+      "agent_step": 9,
+      "at": "2026-11-28T18:12:00+00:00",
+      "tool_set": "preparer-0822b4cb288c",
+      "preceding_event": 49,
+      "tool": "read_posting",
+      "arguments": {
+        "posting_id": "greenhouse:fixture-larkmoor:2001",
+        "why": "I need the exact posting text before revising the evidence plan and queuing the drafts again."
+      },
+      "why": "I need the exact posting text before revising the evidence plan and queuing the drafts again.",
+      "response_id": "resp_02b92748daeebe46016b0b196ec47487d1b3f17bf0ab9d824b",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.03009,
+        "preflight_input_tokens_upper": 16120,
+        "preflight_method": "anchored",
+        "status": "known",
+        "usd": 0.002131,
+        "input_tokens": 14937,
+        "cached_input_tokens": 14080,
+        "output_tokens": 96,
+        "reasoning_tokens": 43
+      },
+      "seq": 50
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 9,
+      "at": "2026-11-28T18:12:00+00:00",
+      "tool": "read_posting",
+      "ok": true,
+      "result": {
+        "posting_id": "greenhouse:fixture-larkmoor:2001",
+        "title": "Data Analyst, Research Analytics",
+        "employer": "Larkmoor Group (fixture)",
+        "location": "Remote - US",
+        "source": "greenhouse job board (SIMULATED fixture)",
+        "text": "FICTIONAL fixture posting for offline verification (not a real job).\n\nThe research analytics team turns observational data into evidence for program decisions.\n\nWhat you will do:\n- Write SQL and Python to extract, clean and validate data from several research databases.\n- Build reproducible analysis pipelines and statistical models.\n- Present results in reports and dashboards for technical and non-technical audiences.\n\nRequirements:\n- Master's degree in analytics, statistics, data science, or a related field.\n- Experience writing SQL and Python for data extraction, preparation and analysis.\n- Experience building reports or dashboards for non-technical audiences.\n\nPreferred:\n- Experience with SAS or R.\n- Machine learning coursework or projects.",
+        "job_board": {
+          "identity": "greenhouse:fixture-larkmoor:2001",
+          "provider": "greenhouse",
+          "board": "fixture-larkmoor",
+          "source_posting_id": "2001",
+          "employer": "Larkmoor Group (fixture)",
+          "posting_url": "https://job-boards.greenhouse.io/fixture-larkmoor/jobs/2001",
+          "application_url": "https://job-boards.greenhouse.io/fixture-larkmoor/jobs/2001",
+          "retrieved_at": "2026-11-28T18:11:25+00:00",
+          "retrieval": "SIMULATED fixture response"
+        }
+      },
+      "artifacts": [],
+      "seq": 51
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "LIVE model",
+      "session": "preparer-1",
+      "agent_step": 10,
+      "at": "2026-11-28T18:12:04+00:00",
+      "tool_set": "preparer-0822b4cb288c",
+      "preceding_event": 51,
+      "tool": "record_evidence_plan",
+      "arguments": {
+        "items": [
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:edu-01",
+            "decision": "include",
+            "priority": 1,
+            "reason": "Establishes the required master's degree and directly supports analytics, SQL, Python, and business-audience coursework."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:job-01",
+            "decision": "include",
+            "priority": 1,
+            "reason": "Provides the strongest direct evidence of SQL/Python analysis, data preparation, and reporting to non-technical audiences."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02",
+            "decision": "condense",
+            "priority": 3,
+            "reason": "Supports dashboard/reporting experience and operational data work that complements the research analytics role."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.6",
+            "decision": "condense",
+            "priority": 4,
+            "reason": "Shows inventory reconciliation and data-system integration relevant to validation and data quality."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.7",
+            "decision": "condense",
+            "priority": 4,
+            "reason": "Shows Excel reporting and recurring reporting efficiency, aligning with dashboard and reporting work."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.10",
+            "decision": "condense",
+            "priority": 5,
+            "reason": "Shows workflow documentation and training that supports reproducible, stakeholder-ready delivery."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-06",
+            "decision": "condense",
+            "priority": 2,
+            "reason": "Shows SQL/Python funnel analysis and dashboard work relevant to reporting and analytics for business stakeholders."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-03",
+            "decision": "condense",
+            "priority": 2,
+            "reason": "Adds concrete Python analytics and dashboard evidence for quality monitoring and decision support."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-11",
+            "decision": "condense",
+            "priority": 3,
+            "reason": "Supports SQL/Python data validation and extraction, aligning with research data preparation."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-09",
+            "decision": "condense",
+            "priority": 4,
+            "reason": "Adds forecasting and Excel dashboard evidence that fits analytical reporting needs."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:edu-04",
+            "decision": "condense",
+            "priority": 4,
+            "reason": "Provides additional Python, R, SQL, and business-communication analytics training."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-01",
+            "decision": "condense",
+            "priority": 4,
+            "reason": "Summarizes the core data tools and methods relevant to this posting."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-07",
+            "decision": "condense",
+            "priority": 4,
+            "reason": "Summarizes business analytics, SAS, dashboarding, and reporting capabilities relevant to the role."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-09",
+            "decision": "condense",
+            "priority": 5,
+            "reason": "Supports concise claims about documentation and cross-functional communication."
+          }
+        ],
+        "change_note": "Added the Pinecrest work record and its cited lines because the résumé and cover letter rely on reporting and data-quality experience from that role, which must be reflected in the evidence plan.",
+        "why": "I need to align the evidence plan with the cited résumé content before queuing again."
+      },
+      "why": "I need to align the evidence plan with the cited résumé content before queuing again.",
+      "response_id": "resp_0cca676be45c8713016b0b19709bc887d1a7d1c5aac7a2d3d4",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.031022,
+        "preflight_input_tokens_upper": 17362,
+        "preflight_method": "anchored",
+        "status": "known",
+        "usd": 0.005441,
+        "input_tokens": 15324,
+        "cached_input_tokens": 14720,
+        "output_tokens": 863,
+        "reasoning_tokens": 96
+      },
+      "seq": 52
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 10,
+      "at": "2026-11-28T18:12:04+00:00",
+      "tool": "record_evidence_plan",
+      "ok": true,
+      "result": {
+        "saved": "plan-v2",
+        "counts": {
+          "include": 2,
+          "condense": 12,
+          "omit": 0
+        },
+        "changes": [
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:edu-04",
+            "from": "condense",
+            "to": "condense",
+            "priority_from": 3,
+            "priority_to": 4,
+            "reason": "Provides additional Python, R, SQL, and business-communication analytics training."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02",
+            "from": null,
+            "to": "condense",
+            "reason": "Supports dashboard/reporting experience and operational data work that complements the research analytics role."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.10",
+            "from": null,
+            "to": "condense",
+            "reason": "Shows workflow documentation and training that supports reproducible, stakeholder-ready delivery."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.6",
+            "from": null,
+            "to": "condense",
+            "reason": "Shows inventory reconciliation and data-system integration relevant to validation and data quality."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.7",
+            "from": null,
+            "to": "condense",
+            "reason": "Shows Excel reporting and recurring reporting efficiency, aligning with dashboard and reporting work."
+          },
+          {
+            "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-09",
+            "from": "condense",
+            "to": "condense",
+            "priority_from": 3,
+            "priority_to": 4,
+            "reason": "Adds forecasting and Excel dashboard evidence that fits analytical reporting needs."
+          }
+        ],
+        "rule": "queued documents may cite only refs marked include or condense"
+      },
+      "artifacts": [
+        "preparer-1/evidence_plans.json"
+      ],
+      "seq": 53
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "LIVE model",
+      "session": "preparer-1",
+      "agent_step": 11,
+      "at": "2026-11-28T18:12:06+00:00",
+      "tool_set": "preparer-0822b4cb288c",
+      "preceding_event": 53,
+      "tool": "queue_for_review",
+      "arguments": {
+        "resume_version": "resume-v1",
+        "cover_letter_version": "cover_letter-v1",
+        "note": "Tailored résumé and cover letter for Data Analyst, Research Analytics; both versions rendered within limits, the exact pair has a clear independent review, and the evidence plan now includes all cited refs.",
+        "why": "I have updated the evidence plan to match the cited content, so I can queue the exact approved pair for the candidate's review."
+      },
+      "why": "I have updated the evidence plan to match the cited content, so I can queue the exact approved pair for the candidate's review.",
+      "response_id": "resp_08a0584391820c93016b0b197537d087d1967c1ebb32377b7b",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.033801,
+        "preflight_input_tokens_upper": 21068,
+        "preflight_method": "anchored",
+        "status": "known",
+        "usd": 0.002919,
+        "input_tokens": 16454,
+        "cached_input_tokens": 15104,
+        "output_tokens": 172,
+        "reasoning_tokens": 70
+      },
+      "seq": 54
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 11,
+      "at": "2026-11-28T18:12:06+00:00",
+      "tool": "queue_for_review",
+      "ok": false,
+      "result": {
+        "error": "queue_for_review was not accepted; the run continues",
+        "problems": [
+          "the documents cite ['pv-2ce2ebec0cdeb22f:job-02'] as a whole record, but your latest plan decides that record's lines individually; cite the specific lines"
+        ]
+      },
+      "artifacts": [],
+      "seq": 55
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "LIVE model",
+      "session": "preparer-1",
+      "agent_step": 12,
+      "at": "2026-11-28T18:12:14+00:00",
+      "tool_set": "preparer-0822b4cb288c",
+      "preceding_event": 55,
+      "tool": "save_resume_draft",
+      "arguments": {
+        "summary": {
+          "text": "Data analyst with an M.S. in Business Analytics and Artificial Intelligence and hands-on experience extracting, preparing, analyzing, and reporting on data in Python, R, SAS, and SQL. Background in building dashboards and decision-support analyses for technical and non-technical audiences, with additional training in statistics, databases, and business analytics.",
+          "evidence_refs": [
+            "pv-2ce2ebec0cdeb22f:edu-01",
+            "pv-2ce2ebec0cdeb22f:job-01",
+            "pv-2ce2ebec0cdeb22f:proj-06",
+            "pv-2ce2ebec0cdeb22f:proj-03",
+            "pv-2ce2ebec0cdeb22f:proj-11"
+          ]
+        },
+        "sections": [
+          {
+            "heading": "Experience",
+            "entries": [
+              {
+                "heading": "Data Scientist",
+                "subheading": "Federal Health Research Agency — Research & Analytics Office | Dallas, Texas | 2026–Present",
+                "source_ref": "pv-2ce2ebec0cdeb22f:job-01",
+                "bullets": [
+                  {
+                    "text": "Build and maintain data extraction queries to retrieve, collate, and update information from research databases for analytical projects.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:job-01.3"
+                    ]
+                  },
+                  {
+                    "text": "Prepare datasets from multiple sources by standardizing fields, resolving data-quality issues, and applying validation checks before analysis.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:job-01.4"
+                    ]
+                  },
+                  {
+                    "text": "Conduct observational analyses using Python, R, SAS, and SQL to explore patterns, test hypotheses, evaluate outcomes, and support research decisions.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:job-01.5"
+                    ]
+                  },
+                  {
+                    "text": "Translate analytical results into visualizations, reports, and presentations for technical and non-technical audiences.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:job-01.7"
+                    ]
+                  }
+                ]
+              },
+              {
+                "heading": "IT Administrator & Production Engineer",
+                "subheading": "Pinecrest Beverage Systems | Dallas, Texas | 2017–2024",
+                "source_ref": "pv-2ce2ebec0cdeb22f:job-02.7",
+                "bullets": [
+                  {
+                    "text": "Built Excel reports for inventory, purchasing, accounting, and production, reducing weekly reporting preparation from about 5 hours to 2 hours.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:job-02.7"
+                    ]
+                  },
+                  {
+                    "text": "Configured and integrated QuickBooks and SOS Inventory and reconciled records across 100+ items, improving inventory match rates from about 85% to 96%.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:job-02.6"
+                    ]
+                  },
+                  {
+                    "text": "Documented recurring workflows and trained staff, shortening new-hire systems onboarding by about 25%.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:job-02.10"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Projects",
+            "entries": [
+              {
+                "heading": "E-Commerce Checkout Funnel Analysis",
+                "subheading": "",
+                "source_ref": "pv-2ce2ebec0cdeb22f:proj-06",
+                "bullets": [
+                  {
+                    "text": "Used SQL and Python to clean and sequence session events, define a consistent conversion funnel, and compare drop-off across mobile and desktop visitors and acquisition channels.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:proj-06.2"
+                    ]
+                  },
+                  {
+                    "text": "Built an Excel dashboard and drafted testable recommendations on checkout improvements, positioning the analysis as a planning aid rather than a claim of realized revenue gains.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:proj-06.4"
+                    ]
+                  }
+                ]
+              },
+              {
+                "heading": "Bottling-Line Fill Quality Monitor",
+                "subheading": "",
+                "source_ref": "pv-2ce2ebec0cdeb22f:proj-03",
+                "bullets": [
+                  {
+                    "text": "Used Python and pandas to validate samples and group results by filler head, shift, and production condition; built control charts to separate routine variation from signals requiring investigation.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:proj-03.2"
+                    ]
+                  },
+                  {
+                    "text": "Delivered a concise quality dashboard and documented assumptions, sampling limits, and why flagged readings require operator review before process adjustments.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:proj-03.5"
+                    ]
+                  }
+                ]
+              },
+              {
+                "heading": "Operations Data Quality Monitor",
+                "subheading": "",
+                "source_ref": "pv-2ce2ebec0cdeb22f:proj-11",
+                "bullets": [
+                  {
+                    "text": "Wrote SQL and Python validation checks to compare records across sources and surface exceptions such as unmatched purchase orders or inconsistent item totals.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:proj-11.2"
+                    ]
+                  },
+                  {
+                    "text": "Organized checks as reusable rules with clear exception categories so reviewers could trace each flag back to source records.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:proj-11.3"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Education",
+            "entries": [
+              {
+                "heading": "M.S. in Business Analytics and Artificial Intelligence",
+                "subheading": "University of Texas at Dallas | expected 2026 | GPA 4.0 | Beta Gamma Sigma",
+                "source_ref": "pv-2ce2ebec0cdeb22f:edu-01",
+                "bullets": [
+                  {
+                    "text": "Advanced Statistics for Data Science covered statistical methods for observational and experimental data and communicating findings for business audiences.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:edu-01.2"
+                    ]
+                  },
+                  {
+                    "text": "Database Foundations for Business Analytics covered SQL and NoSQL databases, data models, relational schemas, and queries.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:edu-01.3"
+                    ]
+                  },
+                  {
+                    "text": "Programming for Data Science used Python for data handling, visualization, and statistical analysis models.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:edu-01.5"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Skills",
+            "entries": [
+              {
+                "heading": "Programming and data",
+                "subheading": "",
+                "source_ref": "pv-2ce2ebec0cdeb22f:skill-01",
+                "bullets": [
+                  {
+                    "text": "Python, R, SQL, pandas, NumPy, SciPy, Matplotlib, Seaborn, Git, Unix command line, data extraction, dataset standardization and validation, exploratory and statistical analysis, data visualization, data cleaning, feature engineering, and relational databases.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:skill-01"
+                    ]
+                  }
+                ]
+              },
+              {
+                "heading": "Business analytics",
+                "subheading": "",
+                "source_ref": "pv-2ce2ebec0cdeb22f:skill-07",
+                "bullets": [
+                  {
+                    "text": "Excel, SAS, dashboarding, forecasting, observational analysis, reproducible data pipelines, reporting, research communication, data-quality checks, e-commerce funnel analysis, and decision-support analysis.",
+                    "evidence_refs": [
+                      "pv-2ce2ebec0cdeb22f:skill-07"
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "why": "I’m saving a revised résumé draft that uses specific cited lines for the Pinecrest experience so it matches the evidence plan and queueing rules."
+      },
+      "why": "I’m saving a revised résumé draft that uses specific cited lines for the Pinecrest experience so it matches the evidence plan and queueing rules.",
+      "response_id": "resp_07721a1300854631016b0b1976ed1487d1a8ec8d3682e92039",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.031375,
+        "preflight_input_tokens_upper": 17833,
+        "preflight_method": "anchored",
+        "status": "known",
+        "usd": 0.009392,
+        "input_tokens": 16626,
+        "cached_input_tokens": 15872,
+        "output_tokens": 1697,
+        "reasoning_tokens": 164
+      },
+      "seq": 56
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 12,
+      "at": "2026-11-28T18:12:14+00:00",
+      "tool": "save_resume_draft",
+      "ok": true,
+      "result": {
+        "saved": "resume-v2",
+        "content_hash": "ffd7a14123eae2ff",
+        "rendered": false,
+        "reviewed": false,
+        "changes_from_previous": {
+          "characters_before": 3395,
+          "characters_after": 3395,
+          "lines_before": 27,
+          "lines_after": 27,
+          "removed_or_rewritten": [],
+          "added_or_rewritten": []
+        }
+      },
+      "artifacts": [
+        "preparer-1/drafts/resume-v2.json"
+      ],
+      "seq": 57
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "LIVE model",
+      "session": "preparer-1",
+      "agent_step": 13,
+      "at": "2026-11-28T18:12:17+00:00",
+      "tool_set": "preparer-0822b4cb288c",
+      "preceding_event": 57,
+      "tool": "save_cover_letter_draft",
+      "arguments": {
+        "paragraphs": [
+          {
+            "text": "I’m excited to apply for the Data Analyst, Research Analytics role at Larkmoor Group. I bring an M.S. in Business Analytics and Artificial Intelligence, along with hands-on experience extracting, preparing, and analyzing data using SQL, Python, R, and SAS. In my current research analytics role, I build and maintain extraction queries, standardize and validate datasets, and translate results into reports and presentations for both technical and non-technical audiences.",
+            "evidence_refs": [
+              "pv-2ce2ebec0cdeb22f:edu-01",
+              "pv-2ce2ebec0cdeb22f:job-01.3",
+              "pv-2ce2ebec0cdeb22f:job-01.4",
+              "pv-2ce2ebec0cdeb22f:job-01.5",
+              "pv-2ce2ebec0cdeb22f:job-01.7"
+            ]
+          },
+          {
+            "text": "The work I do aligns closely with your need for someone who can turn research data into clear analytical output. I have used SQL and Python to clean and sequence event data, define funnels, and compare outcomes across segments, and I have also built dashboards and concise summaries to support decision-making. Earlier work in operations and reporting further strengthened my ability to create reusable checks, improve data quality, and make complex information easier for others to use.",
+            "evidence_refs": [
+              "pv-2ce2ebec0cdeb22f:proj-06.2",
+              "pv-2ce2ebec0cdeb22f:proj-03.2",
+              "pv-2ce2ebec0cdeb22f:proj-03.5",
+              "pv-2ce2ebec0cdeb22f:proj-11.2",
+              "pv-2ce2ebec0cdeb22f:job-02.7",
+              "pv-2ce2ebec0cdeb22f:job-02.6",
+              "pv-2ce2ebec0cdeb22f:job-02.10"
+            ]
+          },
+          {
+            "text": "Larkmoor’s research analytics focus is a strong fit for how I like to work: combining careful data preparation with practical analysis and clear communication. I would welcome the chance to bring that approach to your team and contribute to reporting, analysis, and stakeholder support. Thank you for your time and consideration.",
+            "evidence_refs": [
+              "pv-2ce2ebec0cdeb22f:skill-07",
+              "pv-2ce2ebec0cdeb22f:skill-09"
+            ]
+          }
+        ],
+        "why": "I’m saving a revised cover letter draft so every cited Pinecrest claim uses the specific lines required by the current evidence plan."
+      },
+      "why": "I’m saving a revised cover letter draft so every cited Pinecrest claim uses the specific lines required by the current evidence plan.",
+      "response_id": "resp_01c97c523d6fd4ae016b0b197e8dac87d1bff299aac02c0c14",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.036298,
+        "preflight_input_tokens_upper": 24397,
+        "preflight_method": "anchored",
+        "status": "known",
+        "usd": 0.006007,
+        "input_tokens": 18238,
+        "cached_input_tokens": 15872,
+        "output_tokens": 676,
+        "reasoning_tokens": 107
+      },
+      "seq": 58
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 13,
+      "at": "2026-11-28T18:12:17+00:00",
+      "tool": "save_cover_letter_draft",
+      "ok": true,
+      "result": {
+        "saved": "cover_letter-v2",
+        "content_hash": "4c78102cc08f0297",
+        "rendered": false,
+        "reviewed": false,
+        "changes_from_previous": {
+          "characters_before": 1288,
+          "characters_after": 1288,
+          "lines_before": 3,
+          "lines_after": 3,
+          "removed_or_rewritten": [],
+          "added_or_rewritten": []
+        }
+      },
+      "artifacts": [
+        "preparer-1/drafts/cover_letter-v2.json"
+      ],
+      "seq": 59
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "LIVE model",
+      "session": "preparer-1",
+      "agent_step": 14,
+      "at": "2026-11-28T18:12:19+00:00",
+      "tool_set": "preparer-0822b4cb288c",
+      "preceding_event": 59,
+      "tool": "render_draft",
+      "arguments": {
+        "version": "resume-v2",
+        "why": "I need to verify the revised résumé still fits the page limit before requesting a fresh review."
+      },
+      "why": "I need to verify the revised résumé still fits the page limit before requesting a fresh review.",
+      "response_id": "resp_041a775bcf347953016b0b19823ae487d1a78605f5b402c052",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.03406,
+        "preflight_input_tokens_upper": 21413,
+        "preflight_method": "anchored",
+        "status": "known",
+        "usd": 0.00243,
+        "input_tokens": 18888,
+        "cached_input_tokens": 17920,
+        "output_tokens": 80,
+        "reasoning_tokens": 36
+      },
+      "seq": 60
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 14,
+      "at": "2026-11-28T18:12:19+00:00",
+      "tool": "render_draft",
+      "ok": true,
+      "result": {
+        "version": "resume-v2",
+        "content_hash": "ffd7a14123eae2ff",
+        "renderer": "reportlab",
+        "measured_pages": 2,
+        "page_limit": "1-2",
+        "within_limit": true,
+        "pages": [
+          {
+            "page": 1,
+            "characters": 2824,
+            "last_line": "back to source records."
+          },
+          {
+            "page": 2,
+            "characters": 1054,
+            "last_line": "analysis."
+          }
+        ]
+      },
+      "artifacts": [
+        "preparer-1/renders/resume-v2.pdf"
+      ],
+      "seq": 61
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "LIVE model",
+      "session": "preparer-1",
+      "agent_step": 15,
+      "at": "2026-11-28T18:12:20+00:00",
+      "tool_set": "preparer-0822b4cb288c",
+      "preceding_event": 61,
+      "tool": "render_draft",
+      "arguments": {
+        "version": "cover_letter-v2",
+        "why": "I need to verify the revised cover letter still fits the one-page limit before requesting a fresh review of the exact pair."
+      },
+      "why": "I need to verify the revised cover letter still fits the one-page limit before requesting a fresh review of the exact pair.",
+      "response_id": "resp_0e42c91448863d3b016b0b1983af4c87d1857be7db3136d6d3",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.032998,
+        "preflight_input_tokens_upper": 19997,
+        "preflight_method": "anchored",
+        "status": "known",
+        "usd": 0.002688,
+        "input_tokens": 19022,
+        "cached_input_tokens": 17920,
+        "output_tokens": 115,
+        "reasoning_tokens": 64
+      },
+      "seq": 62
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 15,
+      "at": "2026-11-28T18:12:20+00:00",
+      "tool": "render_draft",
+      "ok": true,
+      "result": {
+        "version": "cover_letter-v2",
+        "content_hash": "4c78102cc08f0297",
+        "renderer": "reportlab",
+        "measured_pages": 1,
+        "page_limit": "1",
+        "within_limit": true,
+        "pages": [
+          {
+            "page": 1,
+            "characters": 1566,
+            "last_line": "[name omitted]"
+          }
+        ]
+      },
+      "artifacts": [
+        "preparer-1/renders/cover_letter-v2.pdf"
+      ],
+      "seq": 63
+    },
+    {
+      "actor": "preparer model",
+      "kind": "tool_call",
+      "selected_by": "LIVE model",
+      "session": "preparer-1",
+      "agent_step": 16,
+      "at": "2026-11-28T18:12:22+00:00",
+      "tool_set": "preparer-0822b4cb288c",
+      "preceding_event": 63,
+      "tool": "request_review",
+      "arguments": {
+        "resume_version": "resume-v2",
+        "cover_letter_version": "cover_letter-v2",
+        "why": "I need an independent claim review of the revised exact résumé and cover-letter pair after updating the citations."
+      },
+      "why": "I need an independent claim review of the revised exact résumé and cover-letter pair after updating the citations.",
+      "response_id": "resp_0d23124a8bf5a93e016b0b198538f487d1ae91559274dd961d",
+      "cost": {
+        "requested_model": "gpt-5.4-mini",
+        "api_reported_model": "gpt-5.4-mini-2026-03-17",
+        "preflight_upper_bound_usd": 0.033071,
+        "preflight_input_tokens_upper": 20094,
+        "preflight_method": "anchored",
+        "status": "known",
+        "usd": 0.002695,
+        "input_tokens": 19146,
+        "cached_input_tokens": 17920,
+        "output_tokens": 96,
+        "reasoning_tokens": 41
+      },
+      "seq": 64
+    },
+    {
+      "actor": "judge model",
+      "kind": "review",
+      "session": "preparer-1",
+      "review_id": "preparer-1-review-2",
+      "review_policy": "material-2026-11-28",
+      "selected_by": "LIVE model",
+      "at": "2026-11-28T18:12:22+00:00",
+      "reviewed": {
+        "resume_version": "resume-v2",
+        "resume_hash": "ffd7a14123eae2ff",
+        "cover_letter_version": "cover_letter-v2",
+        "cover_letter_hash": "4c78102cc08f0297",
+        "posting_id": "greenhouse:fixture-larkmoor:2001",
+        "posting_text_sha256": "fafc59dffd5d6b23",
+        "profile_version": "pv-2ce2ebec0cdeb22f",
+        "judge_instructions_sha256": "f8bf6df7e3422a8b",
+        "additional_evidence_sha256": "4f53cda18c2baa0c"
+      },
+      "cost": {},
+      "status": "not_completed",
+      "stop_reason": "budget_exhausted",
+      "detail": "request needs up to $0.0645; this run's own test cap ($0.12 additional) has $0.0402 left",
+      "seq": 65
+    },
+    {
+      "actor": "deterministic tool",
+      "kind": "observation",
+      "agent": "preparer",
+      "session": "preparer-1",
+      "agent_step": 16,
+      "at": "2026-11-28T18:12:22+00:00",
+      "tool": "request_review",
+      "ok": false,
+      "result": {
+        "error": "review not completed: judge call did not complete: request needs up to $0.0645; this run's own test cap ($0.12 additional) has $0.0402 left",
+        "drafts_kept": [
+          "cover_letter-v1",
+          "cover_letter-v2",
+          "resume-v1",
+          "resume-v2"
+        ],
+        "package_status": "on hold"
+      },
+      "artifacts": [],
+      "seq": 66
+    },
+    {
+      "actor": "preparer",
+      "kind": "stop",
+      "session": "preparer-1",
+      "at": "2026-11-28T18:12:22+00:00",
+      "status": "stopped",
+      "stop_reason": "budget_exhausted",
+      "detail": "review not completed: judge call did not complete: request needs up to $0.0645; this run's own test cap ($0.12 additional) has $0.0402 left",
+      "drafts_kept": [
+        "cover_letter-v1",
+        "cover_letter-v2",
+        "resume-v1",
+        "resume-v2"
+      ],
+      "seq": 67
+    },
+    {
+      "actor": "database write",
+      "kind": "reservation",
+      "at": "2026-11-28T18:12:22+00:00",
+      "posting_id": "greenhouse:fixture-larkmoor:2001",
+      "result": "released",
+      "outcome": "stopped",
+      "stop_reason": "budget_exhausted",
+      "seq": 68
+    },
+    {
+      "actor": "workflow",
+      "kind": "comparison",
+      "at": "2026-11-28T18:12:22+00:00",
+      "status": "not_run_not_requested",
+      "detail": "the paid comparison was not requested for this run; the baseline was generated",
+      "artifacts": [
+        "comparison.json"
+      ],
+      "seq": 69
+    }
+  ]
+}

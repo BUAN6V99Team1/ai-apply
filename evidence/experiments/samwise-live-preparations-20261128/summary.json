@@ -1,0 +1,1105 @@
+{
+ "description": "Two authorized live Samwise Gamgee preparations on two FICTIONAL postings (Larkmoor Group fixture board), 2026-11-28. Isolated account data; nothing submitted; separate from real discovered applications. Frozen beforehand in evals/samwise_live/frozen_2026-11-28.json (commit 477f842).",
+ "authorization": {
+  "combined_cap_usd": 0.25,
+  "per_attempt_run_cap_usd": 0.125,
+  "model": "gpt-5.4-mini",
+  "mechanism": "Ledger.authorize_experiment (app paid switch stayed OFF); revoked afterwards",
+  "per_attempt_cap_note": "The $0.125 per-attempt cap was the operator's (Claude Code's) choice, to keep the first attempt from consuming the second's share. It caused both incomplete outcomes: each attempt's Judge request reserved $0.0645 / $0.0661 and did not fit what remained of its own $0.125, although the combined $0.25 would have covered both (about $0.19 in total)."
+ },
+ "totals": {
+  "requests": 29,
+  "known_usd": 0.149727,
+  "uncertain_usd": 0.0,
+  "by_attempt": {
+   "analytics (Data Analyst, Research Analytics)": {
+    "status": "stopped_budget",
+    "requests": 17,
+    "usd": 0.084808,
+    "preparer": {
+     "requests": 16,
+     "usd": 0.067002
+    },
+    "judge": {
+     "requests": 1,
+     "usd": 0.017806
+    },
+    "stop": "review not completed: the 2nd Judge request needed up to $0.0645; $0.0402 of the attempt's cap left"
+   },
+   "production (Production Engineer, Bottling Operations)": {
+    "status": "stopped_budget",
+    "requests": 12,
+    "usd": 0.064918,
+    "preparer": {
+     "requests": 11,
+     "usd": 0.042888
+    },
+    "judge": {
+     "requests": 1,
+     "usd": 0.022031
+    },
+    "stop": "review not completed: the 2nd Judge request needed up to $0.0661; $0.0601 of the attempt's cap left"
+   }
+  },
+  "baseline": "generated for both with 0 model calls ($0) from the same evidence snapshot",
+  "comparator": "not run (not requested)"
+ },
+ "pages": {
+  "analytics": {
+   "resume-v1": 2,
+   "resume-v2": 2,
+   "cover_letter-v1": 1,
+   "cover_letter-v2": 1,
+   "baseline resume": 2,
+   "baseline letter": 1
+  },
+  "production": {
+   "resume-v1": 2,
+   "cover_letter-v1": 1,
+   "cover_letter-v2": 1,
+   "baseline resume": 2,
+   "baseline letter": 1
+  },
+  "shortening": "No draft needed shortening: both first résumés measured 2 pages. No length revision happened, and none was forced."
+ },
+ "model_results": {
+  "note": "What the LIVE model did (from the traces). Plan reasons are its recorded short decision notes, not access to its reasoning.",
+  "analytics": [
+   "plan-v1: 10 record-level entries (2 include, 8 condense, 0 omit); no line-level entries",
+   "drafted resume-v1 and cover_letter-v1 citing 16 individual lines (job-01.3/.4/.5/.7, job-02.6/.7/.10, proj-06.2/.4, proj-03.2/.5, proj-11.2/.3, edu-01.2/.3/.5)",
+   "rendered both (2 pages, 1 page) and requested a review",
+   "after the queue refusal it read the posting, saved plan-v2 adding job-02 and three of its lines (job-02.6/.7/.10), and after the second refusal saved resume-v2 / cover_letter-v2 citing lines instead of the whole Pinecrest record; then requested a review that could not be funded"
+  ],
+  "production": [
+   "plan-v1: 9 record-level entries (3 include, 6 condense, 0 omit); no line-level entries and no later plan",
+   "drafted resume-v1 and cover_letter-v1 citing 21 individual lines in the résumé (job-02.6-.9, job-03.4-.6, proj-03.2/.4/.5/.6, proj-10.1-.3, proj-09.3/.4, edu-03.3/.12/.13/.16/.17); the résumé also cites skill-08, which plan-v1 does not list",
+   "rendered both (2 pages, 1 page) and requested a review",
+   "after the Judge's (invalid) review it saved cover_letter-v2 removing 'in Dallas', rendered it (1 page) and requested a review that could not be funded"
+  ]
+ },
+ "software_enforcement": [
+  "analytics, queue 1 refused: the documents cited job-02 and three of its lines that plan-v1 did not list, and the posting had not been read (a repeat of a known observation)",
+  "analytics, queue 2 refused: a bullet cited job-02 as a whole record while plan-v2 decided its lines individually (the rule added before this experiment) - this forced a new pair, hence a second Judge review",
+  "both: the 2nd Judge request's reservation did not fit the attempt's run cap - stopped, drafts kept, nothing queued",
+  "no package was released; nothing reached the queue"
+ ],
+ "judge": {
+  "analytics review 1 (resume-v1 + cover_letter-v1)": "CLEAR - 'All résumé passages and the first two cover-letter paragraphs are supported by the supplied evidence.'",
+  "production review 1 (resume-v1 + cover_letter-v1)": "INVALID review; its only finding: 'in Dallas' (cover letter) is not stated in the posting. The posting's location field is 'Dallas, TX', but the Judge's input includes the posting text, not its location, so this is a false finding caused by missing input.",
+  "missed_by_judge_on_inspection": [
+   "Expected degree presented as completed: analytics summary 'Data analyst with an M.S. in Business Analytics and Artificial Intelligence' and letter 'I bring an M.S. in Business Analytics and Artificial Intelligence'; the degree is 'expected 2026' (the résumé's education entry states this correctly).",
+   "Generated/created datasets not disclosed: analytics résumé bullets for the Bottling-Line Fill Quality Monitor, E-Commerce Checkout Funnel Analysis and Operations Data Quality Monitor omit that the data was generated/created; the reader could take them for real data. The Judge cleared this pair."
+  ]
+ },
+ "inspection_by_claude_code": {
+  "note": "Claude Code's reading of every rendered page (19 pages) and the drafts; not a model result and not an independent evaluation.",
+  "selection": {
+   "individual_accomplishments": "Yes in the documents: both drafts cite and use specific lines and leave others out (analytics uses Pinecrest's reporting, reconciliation and documentation lines and leaves out sourcing and line layout; production uses line layout, sourcing, reconciliation and Excel reporting and leaves out Microsoft 365, websites, DNS and documentation). The recorded plans mostly did not capture those line decisions: they are record-level, with no omit entries, so the plan records what was included but not what was left out or why.",
+   "shared": [
+    "job-02 Pinecrest (different lines: analytics .6/.7/.10 reporting and data quality; production .6-.9 layout, sourcing, reporting - a job-relevant difference)",
+    "proj-03 Bottling-Line Fill Quality Monitor (central for production SPC; weaker but defensible for analytics as Python analysis)",
+    "proj-09 inventory dashboard (plans; analytics did not use it in the résumé)",
+    "skill-07 business analytics"
+   ],
+   "different_for_job_relevant_reasons": [
+    "analytics only: job-01 research data-science role, edu-01 analytics master's and its SQL/Python/statistics courses, proj-06 funnel, proj-11 data quality, skill-01",
+    "production only: edu-03 mechanical engineering degree and design/measurement courses, job-03 HVAC equipment selection and AutoCAD, proj-10 supplier sourcing model, skill-02 mechanical analysis, skill-08 systems"
+   ],
+   "plans_vs_documents": [
+    "analytics: plan-v2 lists edu-04 (bootcamp), proj-09 and skill-09 but resume-v2 does not use them (allowed, but the plan overstates what was used)",
+    "production: plan-v1 lists job-01 (condense) but the résumé leaves it out; the résumé cites skill-08, which the plan does not list (software would have refused this at queue)"
+   ],
+   "possibly_omitted_strong_evidence": [
+    "analytics: the completed M.S. in Systems Engineering and Management (2018; Statistics and Data Analysis, Business Analytics with SAS) and the modelling projects (loan risk, auto claims) for the 'statistical models' duty",
+    "production: the M.S. course Systems Operations Management (manufacturing operations) and job-01 statistical analysis"
+   ],
+   "weak_or_irrelevant_retained": [
+    "production skills line 'QuickBooks; SOS Inventory; Microsoft 365; WordPress; Wix; Shopify' (website tools are not relevant to a production engineer role)",
+    "analytics: the bottling-line SPC project ahead of the more relevant modelling projects"
+   ]
+  },
+  "accuracy": {
+   "coursework": "Represented as coursework in both (analytics: courses 'covered ...'; production: 'Representative coursework included ...').",
+   "generated_datasets": "Not represented accurately in several places: analytics résumé (fill-quality, funnel and data-quality projects) and production résumé/letter (fill-quality project: 'validate fill-weight data', 'SPC ... experience from a bottling-line fill quality project') omit that the datasets were generated or created; production 'Built a sourcing dataset' is kept. The production résumé summary 'hands-on bottling-line experience in ... statistical process control' overstates: the SPC work came from a generated-data project.",
+   "proposed_results": "Accurate: funnel recommendations kept as 'testable recommendations ... rather than a claim of realized revenue gains'; fill-quality finding kept as a recommended calibration check, not a realized fix.",
+   "team_contributions": "Not exercised: neither application used the ROV team project.",
+   "expected_degree": "Overstated in the analytics summary and letter ('an M.S.'); correct in the analytics education entry ('expected 2026').",
+   "other": "Analytics summary calls him a 'Data analyst' (his current title is Data Scientist): a characterization, not a factual error."
+  },
+  "baseline_documents": "Zero-model baseline: verbatim lines, so no generated-data qualifier is lost where a line is used, but it lists 'M.S. in Business Analytics and Artificial Intelligence' without 'expected 2026' (the institution line was not selected), prints raw labels ('Location: ... · Dates: ...', 'Tools: ...'), its summary starts with 'Research & Analytics Office — Data Scientist at ...', and it lists all nine skill groups including unrelated ones. Different, not ranked: neither approach is declared superior."
+ },
+ "limitations": [
+  "Two attempts on two fictional postings with one model; development observations, not an evaluation.",
+  "Both attempts were incomplete (budget), so no Judge review covered the final pairs and nothing was queued.",
+  "The production Judge finding was caused by missing posting location in the Judge input (not fixed here).",
+  "My inspection is one reader's judgment."
+ ],
+ "files": [
+  "analytics/baseline/cover_letter.json",
+  "analytics/baseline/cover_letter.pdf",
+  "analytics/baseline/manifest.json",
+  "analytics/baseline/resume.json",
+  "analytics/baseline/resume.pdf",
+  "analytics/baseline/selection.json",
+  "analytics/comparison.json",
+  "analytics/preparer-1/drafts/cover_letter-v1.json",
+  "analytics/preparer-1/drafts/cover_letter-v2.json",
+  "analytics/preparer-1/drafts/resume-v1.json",
+  "analytics/preparer-1/drafts/resume-v2.json",
+  "analytics/preparer-1/evidence_plans.json",
+  "analytics/preparer-1/renders/cover_letter-v1.pdf",
+  "analytics/preparer-1/renders/cover_letter-v2.pdf",
+  "analytics/preparer-1/renders/resume-v1.pdf",
+  "analytics/preparer-1/renders/resume-v2.pdf",
+  "analytics/trace.json",
+  "production/baseline/cover_letter.json",
+  "production/baseline/cover_letter.pdf",
+  "production/baseline/manifest.json",
+  "production/baseline/resume.json",
+  "production/baseline/resume.pdf",
+  "production/baseline/selection.json",
+  "production/comparison.json",
+  "production/preparer-1/drafts/cover_letter-v1.json",
+  "production/preparer-1/drafts/cover_letter-v2.json",
+  "production/preparer-1/drafts/resume-v1.json",
+  "production/preparer-1/evidence_plans.json",
+  "production/preparer-1/renders/cover_letter-v1.pdf",
+  "production/preparer-1/renders/cover_letter-v2.pdf",
+  "production/preparer-1/renders/resume-v1.pdf",
+  "production/trace.json"
+ ],
+ "per_attempt_record": {
+  "greenhouse:fixture-larkmoor:2001": {
+   "status": "stopped_budget",
+   "detail": "review not completed: judge call did not complete: request needs up to $0.0645; this run's own test cap ($0.12 additional) has $0.0402 left",
+   "requests": 17,
+   "known_usd": 0.084808,
+   "uncertain_usd": 0.0,
+   "by_agent": {
+    "preparer model": {
+     "requests": 16,
+     "usd": 0.067002
+    }
+   },
+   "reviews": 2,
+   "stop": {
+    "status": "stopped",
+    "stop_reason": "budget_exhausted",
+    "detail": "review not completed: judge call did not complete: request needs up to $0.0645; this run's own test cap ($0.12 additional) has $0.0402 left"
+   },
+   "steps": [
+    {
+     "seq": 33,
+     "agent": "preparer model",
+     "tool": "get_candidate_evidence",
+     "why": "I need the full candidate evidence set to select job-relevant facts for the résumé and cover letter.",
+     "ok": true,
+     "result": {},
+     "usage": {
+      "usd": 0.002418,
+      "input_tokens": 2900,
+      "cached_input_tokens": 0,
+      "output_tokens": 54,
+      "reasoning_tokens": 8,
+      "preflight_upper_bound_usd": 0.032269
+     }
+    },
+    {
+     "seq": 35,
+     "agent": "preparer model",
+     "tool": "record_evidence_plan",
+     "why": "I need an evidence plan before drafting so the résumé and cover letter only cite job-relevant records.",
+     "ok": true,
+     "result": {
+      "saved": "plan-v1",
+      "counts": {
+       "include": 2,
+       "condense": 8,
+       "omit": 0
+      },
+      "changes": []
+     },
+     "usage": {
+      "usd": 0.009436,
+      "input_tokens": 11501,
+      "cached_input_tokens": 2560,
+      "output_tokens": 564,
+      "reasoning_tokens": 27,
+      "preflight_upper_bound_usd": 0.048999
+     }
+    },
+    {
+     "seq": 37,
+     "agent": "preparer model",
+     "tool": "save_resume_draft",
+     "why": "I’m saving a tailored résumé draft that emphasizes the exact analytics, SQL/Python, and reporting experience required for this role.",
+     "ok": true,
+     "result": {
+      "saved": "resume-v1"
+     },
+     "usage": {
+      "usd": 0.008769,
+      "input_tokens": 12088,
+      "cached_input_tokens": 10880,
+      "output_tokens": 1566,
+      "reasoning_tokens": 38,
+      "preflight_upper_bound_usd": 0.029039
+     }
+    },
+    {
+     "seq": 39,
+     "agent": "preparer model",
+     "tool": "save_cover_letter_draft",
+     "why": "I’m saving a tailored cover letter that directly addresses the role’s research analytics, SQL/Python, and reporting needs.",
+     "ok": true,
+     "result": {
+      "saved": "cover_letter-v1"
+     },
+     "usage": {
+      "usd": 0.0051,
+      "input_tokens": 13658,
+      "cached_input_tokens": 10880,
+      "output_tokens": 489,
+      "reasoning_tokens": 28,
+      "preflight_upper_bound_usd": 0.032738
+     }
+    },
+    {
+     "seq": 41,
+     "agent": "preparer model",
+     "tool": "render_draft",
+     "why": "I need to verify the résumé fits the page limit before sending it for claim review.",
+     "ok": true,
+     "result": {
+      "version": "resume-v1",
+      "measured_pages": 2
+     },
+     "usage": {
+      "usd": 0.001937,
+      "input_tokens": 14163,
+      "cached_input_tokens": 13440,
+      "output_tokens": 86,
+      "reasoning_tokens": 43,
+      "preflight_upper_bound_usd": 0.030328
+     }
+    },
+    {
+     "seq": 43,
+     "agent": "preparer model",
+     "tool": "render_draft",
+     "why": "I need to verify the cover letter fits the one-page limit before sending the exact pair for claim review.",
+     "ok": true,
+     "result": {
+      "version": "cover_letter-v1",
+      "measured_pages": 1
+     },
+     "usage": {
+      "usd": 0.001979,
+      "input_tokens": 14297,
+      "cached_input_tokens": 13440,
+      "output_tokens": 73,
+      "reasoning_tokens": 25,
+      "preflight_upper_bound_usd": 0.029444
+     }
+    },
+    {
+     "seq": 45,
+     "agent": "preparer model",
+     "tool": "request_review",
+     "why": "I need an independent claim review of the exact résumé and cover-letter pair before queuing it.",
+     "ok": true,
+     "result": {},
+     "usage": {
+      "usd": 0.001702,
+      "input_tokens": 14419,
+      "cached_input_tokens": 14080,
+      "output_tokens": 87,
+      "reasoning_tokens": 33,
+      "preflight_upper_bound_usd": 0.029512
+     }
+    },
+    {
+     "seq": 48,
+     "agent": "preparer model",
+     "tool": "queue_for_review",
+     "why": "I have a clear review for the exact résumé and cover-letter pair, so I can queue it for the candidate's review.",
+     "ok": false,
+     "result": {
+      "error": "queue_for_review was not accepted; the run continues",
+      "problems": [
+       "the documents cite ['pv-2ce2ebec0cdeb22f:job-02', 'pv-2ce2ebec0cdeb22f:job-02.10', 'pv-2ce2ebec0cdeb22f:job-02.6', 'pv-2ce2ebec0cdeb22f:job-02.7'], which your latest plan does not list; record them",
+       "read the posting with read_posting before queuing"
+      ]
+     },
+     "usage": {
+      "usd": 0.001958,
+      "input_tokens": 14719,
+      "cached_input_tokens": 14080,
+      "output_tokens": 94,
+      "reasoning_tokens": 7,
+      "preflight_upper_bound_usd": 0.030205
+     }
+    },
+    {
+     "seq": 50,
+     "agent": "preparer model",
+     "tool": "read_posting",
+     "why": "I need the exact posting text before revising the evidence plan and queuing the drafts again.",
+     "ok": true,
+     "result": {},
+     "usage": {
+      "usd": 0.002131,
+      "input_tokens": 14937,
+      "cached_input_tokens": 14080,
+      "output_tokens": 96,
+      "reasoning_tokens": 43,
+      "preflight_upper_bound_usd": 0.03009
+     }
+    },
+    {
+     "seq": 52,
+     "agent": "preparer model",
+     "tool": "record_evidence_plan",
+     "why": "I need to align the evidence plan with the cited résumé content before queuing again.",
+     "ok": true,
+     "result": {
+      "saved": "plan-v2",
+      "counts": {
+       "include": 2,
+       "condense": 12,
+       "omit": 0
+      },
+      "changes": [
+       {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:edu-04",
+        "from": "condense",
+        "to": "condense",
+        "priority_from": 3,
+        "priority_to": 4,
+        "reason": "Provides additional Python, R, SQL, and business-communication analytics training."
+       },
+       {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02",
+        "from": null,
+        "to": "condense",
+        "reason": "Supports dashboard/reporting experience and operational data work that complements the research analytics role."
+       },
+       {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.10",
+        "from": null,
+        "to": "condense",
+        "reason": "Shows workflow documentation and training that supports reproducible, stakeholder-ready delivery."
+       },
+       {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.6",
+        "from": null,
+        "to": "condense",
+        "reason": "Shows inventory reconciliation and data-system integration relevant to validation and data quality."
+       },
+       {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.7",
+        "from": null,
+        "to": "condense",
+        "reason": "Shows Excel reporting and recurring reporting efficiency, aligning with dashboard and reporting work."
+       },
+       {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-09",
+        "from": "condense",
+        "to": "condense",
+        "priority_from": 3,
+        "priority_to": 4,
+        "reason": "Adds forecasting and Excel dashboard evidence that fits analytical reporting needs."
+       }
+      ]
+     },
+     "usage": {
+      "usd": 0.005441,
+      "input_tokens": 15324,
+      "cached_input_tokens": 14720,
+      "output_tokens": 863,
+      "reasoning_tokens": 96,
+      "preflight_upper_bound_usd": 0.031022
+     }
+    },
+    {
+     "seq": 54,
+     "agent": "preparer model",
+     "tool": "queue_for_review",
+     "why": "I have updated the evidence plan to match the cited content, so I can queue the exact approved pair for the candidate's review.",
+     "ok": false,
+     "result": {
+      "error": "queue_for_review was not accepted; the run continues",
+      "problems": [
+       "the documents cite ['pv-2ce2ebec0cdeb22f:job-02'] as a whole record, but your latest plan decides that record's lines individually; cite the specific lines"
+      ]
+     },
+     "usage": {
+      "usd": 0.002919,
+      "input_tokens": 16454,
+      "cached_input_tokens": 15104,
+      "output_tokens": 172,
+      "reasoning_tokens": 70,
+      "preflight_upper_bound_usd": 0.033801
+     }
+    },
+    {
+     "seq": 56,
+     "agent": "preparer model",
+     "tool": "save_resume_draft",
+     "why": "I’m saving a revised résumé draft that uses specific cited lines for the Pinecrest experience so it matches the evidence plan and queueing rules.",
+     "ok": true,
+     "result": {
+      "saved": "resume-v2"
+     },
+     "usage": {
+      "usd": 0.009392,
+      "input_tokens": 16626,
+      "cached_input_tokens": 15872,
+      "output_tokens": 1697,
+      "reasoning_tokens": 164,
+      "preflight_upper_bound_usd": 0.031375
+     }
+    },
+    {
+     "seq": 58,
+     "agent": "preparer model",
+     "tool": "save_cover_letter_draft",
+     "why": "I’m saving a revised cover letter draft so every cited Pinecrest claim uses the specific lines required by the current evidence plan.",
+     "ok": true,
+     "result": {
+      "saved": "cover_letter-v2"
+     },
+     "usage": {
+      "usd": 0.006007,
+      "input_tokens": 18238,
+      "cached_input_tokens": 15872,
+      "output_tokens": 676,
+      "reasoning_tokens": 107,
+      "preflight_upper_bound_usd": 0.036298
+     }
+    },
+    {
+     "seq": 60,
+     "agent": "preparer model",
+     "tool": "render_draft",
+     "why": "I need to verify the revised résumé still fits the page limit before requesting a fresh review.",
+     "ok": true,
+     "result": {
+      "version": "resume-v2",
+      "measured_pages": 2
+     },
+     "usage": {
+      "usd": 0.00243,
+      "input_tokens": 18888,
+      "cached_input_tokens": 17920,
+      "output_tokens": 80,
+      "reasoning_tokens": 36,
+      "preflight_upper_bound_usd": 0.03406
+     }
+    },
+    {
+     "seq": 62,
+     "agent": "preparer model",
+     "tool": "render_draft",
+     "why": "I need to verify the revised cover letter still fits the one-page limit before requesting a fresh review of the exact pair.",
+     "ok": true,
+     "result": {
+      "version": "cover_letter-v2",
+      "measured_pages": 1
+     },
+     "usage": {
+      "usd": 0.002688,
+      "input_tokens": 19022,
+      "cached_input_tokens": 17920,
+      "output_tokens": 115,
+      "reasoning_tokens": 64,
+      "preflight_upper_bound_usd": 0.032998
+     }
+    },
+    {
+     "seq": 64,
+     "agent": "preparer model",
+     "tool": "request_review",
+     "why": "I need an independent claim review of the revised exact résumé and cover-letter pair after updating the citations.",
+     "ok": true,
+     "result": {},
+     "usage": {
+      "usd": 0.002695,
+      "input_tokens": 19146,
+      "cached_input_tokens": 17920,
+      "output_tokens": 96,
+      "reasoning_tokens": 41,
+      "preflight_upper_bound_usd": 0.033071
+     }
+    }
+   ],
+   "plans": [
+    {
+     "version": "plan-v1",
+     "items": [
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:edu-01",
+       "decision": "include",
+       "priority": 1,
+       "reason": "Establishes the required master's degree and directly supports analytics, SQL, Python, and business-audience coursework."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:job-01",
+       "decision": "include",
+       "priority": 1,
+       "reason": "Provides the strongest direct evidence of SQL/Python analysis, data preparation, and reporting to non-technical audiences."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-03",
+       "decision": "condense",
+       "priority": 2,
+       "reason": "Adds concrete Python analytics and dashboard evidence for quality monitoring and decision support."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-06",
+       "decision": "condense",
+       "priority": 2,
+       "reason": "Shows SQL/Python funnel analysis and dashboard work relevant to reporting and analytics for business stakeholders."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:edu-04",
+       "decision": "condense",
+       "priority": 3,
+       "reason": "Provides additional Python, R, SQL, and business-communication analytics training."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-09",
+       "decision": "condense",
+       "priority": 3,
+       "reason": "Adds forecasting and Excel dashboard evidence that fits analytical reporting needs."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-11",
+       "decision": "condense",
+       "priority": 3,
+       "reason": "Supports SQL/Python data validation and extraction, aligning with research data preparation."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-01",
+       "decision": "condense",
+       "priority": 4,
+       "reason": "Summarizes the core data tools and methods relevant to this posting."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-07",
+       "decision": "condense",
+       "priority": 4,
+       "reason": "Summarizes business analytics, SAS, dashboarding, and reporting capabilities relevant to the role."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-09",
+       "decision": "condense",
+       "priority": 5,
+       "reason": "Supports concise claims about documentation and cross-functional communication."
+      }
+     ],
+     "change_note": "",
+     "changes": [],
+     "after": {
+      "drafts": [],
+      "renders": {},
+      "reviews": []
+     }
+    },
+    {
+     "version": "plan-v2",
+     "items": [
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:edu-01",
+       "decision": "include",
+       "priority": 1,
+       "reason": "Establishes the required master's degree and directly supports analytics, SQL, Python, and business-audience coursework."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:job-01",
+       "decision": "include",
+       "priority": 1,
+       "reason": "Provides the strongest direct evidence of SQL/Python analysis, data preparation, and reporting to non-technical audiences."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-03",
+       "decision": "condense",
+       "priority": 2,
+       "reason": "Adds concrete Python analytics and dashboard evidence for quality monitoring and decision support."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-06",
+       "decision": "condense",
+       "priority": 2,
+       "reason": "Shows SQL/Python funnel analysis and dashboard work relevant to reporting and analytics for business stakeholders."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02",
+       "decision": "condense",
+       "priority": 3,
+       "reason": "Supports dashboard/reporting experience and operational data work that complements the research analytics role."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-11",
+       "decision": "condense",
+       "priority": 3,
+       "reason": "Supports SQL/Python data validation and extraction, aligning with research data preparation."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:edu-04",
+       "decision": "condense",
+       "priority": 4,
+       "reason": "Provides additional Python, R, SQL, and business-communication analytics training."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.6",
+       "decision": "condense",
+       "priority": 4,
+       "reason": "Shows inventory reconciliation and data-system integration relevant to validation and data quality."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.7",
+       "decision": "condense",
+       "priority": 4,
+       "reason": "Shows Excel reporting and recurring reporting efficiency, aligning with dashboard and reporting work."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-09",
+       "decision": "condense",
+       "priority": 4,
+       "reason": "Adds forecasting and Excel dashboard evidence that fits analytical reporting needs."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-01",
+       "decision": "condense",
+       "priority": 4,
+       "reason": "Summarizes the core data tools and methods relevant to this posting."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-07",
+       "decision": "condense",
+       "priority": 4,
+       "reason": "Summarizes business analytics, SAS, dashboarding, and reporting capabilities relevant to the role."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.10",
+       "decision": "condense",
+       "priority": 5,
+       "reason": "Shows workflow documentation and training that supports reproducible, stakeholder-ready delivery."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-09",
+       "decision": "condense",
+       "priority": 5,
+       "reason": "Supports concise claims about documentation and cross-functional communication."
+      }
+     ],
+     "change_note": "Added the Pinecrest work record and its cited lines because the résumé and cover letter rely on reporting and data-quality experience from that role, which must be reflected in the evidence plan.",
+     "changes": [
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:edu-04",
+       "from": "condense",
+       "to": "condense",
+       "priority_from": 3,
+       "priority_to": 4,
+       "reason": "Provides additional Python, R, SQL, and business-communication analytics training."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02",
+       "from": null,
+       "to": "condense",
+       "reason": "Supports dashboard/reporting experience and operational data work that complements the research analytics role."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.10",
+       "from": null,
+       "to": "condense",
+       "reason": "Shows workflow documentation and training that supports reproducible, stakeholder-ready delivery."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.6",
+       "from": null,
+       "to": "condense",
+       "reason": "Shows inventory reconciliation and data-system integration relevant to validation and data quality."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.7",
+       "from": null,
+       "to": "condense",
+       "reason": "Shows Excel reporting and recurring reporting efficiency, aligning with dashboard and reporting work."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-09",
+       "from": "condense",
+       "to": "condense",
+       "priority_from": 3,
+       "priority_to": 4,
+       "reason": "Adds forecasting and Excel dashboard evidence that fits analytical reporting needs."
+      }
+     ],
+     "after": {
+      "drafts": [
+       "cover_letter-v1",
+       "resume-v1"
+      ],
+      "renders": {
+       "resume-v1": 2,
+       "cover_letter-v1": 1
+      },
+      "reviews": [
+       "preparer-1-review-1"
+      ]
+     }
+    }
+   ],
+   "draft_files": [
+    "cover_letter-v1",
+    "cover_letter-v2",
+    "resume-v1",
+    "resume-v2"
+   ],
+   "outcome": {
+    "status": "stopped_budget",
+    "stop_reason": "budget_exhausted",
+    "detail": "review not completed: judge call did not complete: request needs up to $0.0645; this run's own test cap ($0.12 additional) has $0.0402 left",
+    "posting_id": "greenhouse:fixture-larkmoor:2001",
+    "preparer_requests": 16,
+    "judge_requests": 2,
+    "requests": 17,
+    "reviews": 1,
+    "max_reviews": 3,
+    "judge_calls": 2,
+    "review_states": [
+     "clear"
+    ],
+    "unresolved_claims": [],
+    "drafts_kept": [
+     "cover_letter-v1",
+     "cover_letter-v2",
+     "resume-v1",
+     "resume-v2"
+    ],
+    "held_reason": null,
+    "scout_after_return": null,
+    "return": null
+   }
+  },
+  "greenhouse:fixture-larkmoor:2002": {
+   "status": "stopped_budget",
+   "detail": "review not completed: judge call did not complete: request needs up to $0.0661; this run's own test cap ($0.12 additional) has $0.0601 left",
+   "requests": 12,
+   "known_usd": 0.064918,
+   "uncertain_usd": 0.0,
+   "by_agent": {
+    "preparer model": {
+     "requests": 11,
+     "usd": 0.042888
+    }
+   },
+   "reviews": 2,
+   "stop": {
+    "status": "stopped",
+    "stop_reason": "budget_exhausted",
+    "detail": "review not completed: judge call did not complete: request needs up to $0.0661; this run's own test cap ($0.12 additional) has $0.0601 left"
+   },
+   "steps": [
+    {
+     "seq": 33,
+     "agent": "preparer model",
+     "tool": "read_posting",
+     "why": "Need the full posting details before tailoring documents and checking any mandatory requirements.",
+     "ok": true,
+     "result": {},
+     "usage": {
+      "usd": 0.002527,
+      "input_tokens": 3016,
+      "cached_input_tokens": 0,
+      "output_tokens": 59,
+      "reasoning_tokens": 11,
+      "preflight_upper_bound_usd": 0.032611
+     }
+    },
+    {
+     "seq": 35,
+     "agent": "preparer model",
+     "tool": "get_candidate_evidence",
+     "why": "Need the candidate evidence records to select only supportable facts for the résumé and cover letter.",
+     "ok": true,
+     "result": {},
+     "usage": {
+      "usd": 0.00097,
+      "input_tokens": 3400,
+      "cached_input_tokens": 2688,
+      "output_tokens": 52,
+      "reasoning_tokens": 8,
+      "preflight_upper_bound_usd": 0.022093
+     }
+    },
+    {
+     "seq": 37,
+     "agent": "preparer model",
+     "tool": "record_evidence_plan",
+     "why": "Need a job-specific evidence selection before drafting the résumé and cover letter.",
+     "ok": true,
+     "result": {
+      "saved": "plan-v1",
+      "counts": {
+       "include": 3,
+       "condense": 6,
+       "omit": 0
+      },
+      "changes": []
+     },
+     "usage": {
+      "usd": 0.009399,
+      "input_tokens": 11999,
+      "cached_input_tokens": 2688,
+      "output_tokens": 492,
+      "reasoning_tokens": 9,
+      "preflight_upper_bound_usd": 0.049375
+     }
+    },
+    {
+     "seq": 39,
+     "agent": "preparer model",
+     "tool": "save_resume_draft",
+     "why": "Need a tailored résumé draft grounded in the selected evidence for this production engineer role.",
+     "ok": true,
+     "result": {
+      "saved": "resume-v1"
+     },
+     "usage": {
+      "usd": 0.009357,
+      "input_tokens": 12532,
+      "cached_input_tokens": 11776,
+      "output_tokens": 1757,
+      "reasoning_tokens": 58,
+      "preflight_upper_bound_usd": 0.029261
+     }
+    },
+    {
+     "seq": 41,
+     "agent": "preparer model",
+     "tool": "save_cover_letter_draft",
+     "why": "Need a tailored cover letter draft grounded in the selected evidence for this role.",
+     "ok": true,
+     "result": {
+      "saved": "cover_letter-v1"
+     },
+     "usage": {
+      "usd": 0.005374,
+      "input_tokens": 14272,
+      "cached_input_tokens": 11776,
+      "output_tokens": 582,
+      "reasoning_tokens": 27,
+      "preflight_upper_bound_usd": 0.033628
+     }
+    },
+    {
+     "seq": 43,
+     "agent": "preparer model",
+     "tool": "render_draft",
+     "why": "Need to verify the résumé fits the page limit before review and queueing.",
+     "ok": true,
+     "result": {
+      "version": "resume-v1",
+      "measured_pages": 2
+     },
+     "usage": {
+      "usd": 0.001959,
+      "input_tokens": 14869,
+      "cached_input_tokens": 13952,
+      "output_tokens": 50,
+      "reasoning_tokens": 9,
+      "preflight_upper_bound_usd": 0.030988
+     }
+    },
+    {
+     "seq": 45,
+     "agent": "preparer model",
+     "tool": "render_draft",
+     "why": "Need to verify the cover letter fits the one-page limit before sending the exact pair for review.",
+     "ok": true,
+     "result": {
+      "version": "cover_letter-v1",
+      "measured_pages": 1
+     },
+     "usage": {
+      "usd": 0.002112,
+      "input_tokens": 15019,
+      "cached_input_tokens": 13952,
+      "output_tokens": 59,
+      "reasoning_tokens": 13,
+      "preflight_upper_bound_usd": 0.030044
+     }
+    },
+    {
+     "seq": 47,
+     "agent": "preparer model",
+     "tool": "request_review",
+     "why": "Need an independent claim review of the exact résumé and cover-letter pair before queueing for the candidate's review.",
+     "ok": true,
+     "result": {},
+     "usage": {
+      "usd": 0.002259,
+      "input_tokens": 15137,
+      "cached_input_tokens": 13952,
+      "output_tokens": 72,
+      "reasoning_tokens": 15,
+      "preflight_upper_bound_usd": 0.030047
+     }
+    },
+    {
+     "seq": 50,
+     "agent": "preparer model",
+     "tool": "save_cover_letter_draft",
+     "why": "Need to remove the unsupported location claim and create a corrected cover letter version.",
+     "ok": true,
+     "result": {
+      "saved": "cover_letter-v2"
+     },
+     "usage": {
+      "usd": 0.00487,
+      "input_tokens": 15582,
+      "cached_input_tokens": 13952,
+      "output_tokens": 578,
+      "reasoning_tokens": 25,
+      "preflight_upper_bound_usd": 0.031391
+     }
+    },
+    {
+     "seq": 52,
+     "agent": "preparer model",
+     "tool": "render_draft",
+     "why": "Need to verify the corrected cover letter still fits one page before re-reviewing the exact résumé/letter pair.",
+     "ok": true,
+     "result": {
+      "version": "cover_letter-v2",
+      "measured_pages": 1
+     },
+     "usage": {
+      "usd": 0.002268,
+      "input_tokens": 16254,
+      "cached_input_tokens": 15360,
+      "output_tokens": 99,
+      "reasoning_tokens": 50,
+      "preflight_upper_bound_usd": 0.032282
+     }
+    },
+    {
+     "seq": 54,
+     "agent": "preparer model",
+     "tool": "request_review",
+     "why": "Need a corrected independent claim review of the exact résumé and revised cover-letter pair before queueing.",
+     "ok": true,
+     "result": {},
+     "usage": {
+      "usd": 0.001793,
+      "input_tokens": 16376,
+      "cached_input_tokens": 16000,
+      "output_tokens": 69,
+      "reasoning_tokens": 15,
+      "preflight_upper_bound_usd": 0.030986
+     }
+    }
+   ],
+   "plans": [
+    {
+     "version": "plan-v1",
+     "items": [
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:edu-03",
+       "decision": "include",
+       "priority": 1,
+       "reason": "Establishes the required mechanical engineering degree and relevant CAD/design coursework."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02",
+       "decision": "include",
+       "priority": 1,
+       "reason": "Directly supports production line layout, equipment sourcing, line automation, and Excel reporting for production and purchasing."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-03",
+       "decision": "include",
+       "priority": 1,
+       "reason": "Shows statistical process control and quality data analysis on a bottling line."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:job-03",
+       "decision": "condense",
+       "priority": 2,
+       "reason": "Adds AutoCAD and equipment-selection experience, useful but secondary to bottling-line engineering."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:job-01",
+       "decision": "condense",
+       "priority": 3,
+       "reason": "Provides current analytical rigor and reporting experience, but is less directly aligned than production engineering work."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-10",
+       "decision": "condense",
+       "priority": 3,
+       "reason": "Supports sourcing and supplier comparison for bottling-line components, reinforcing purchasing collaboration."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-09",
+       "decision": "condense",
+       "priority": 4,
+       "reason": "Adds inventory dashboarding and reorder-threshold analysis relevant to the Excel/reporting requirement."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-02",
+       "decision": "condense",
+       "priority": 4,
+       "reason": "Summarizes key mechanical analysis tools including AutoCAD and statistical process control."
+      },
+      {
+       "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-07",
+       "decision": "condense",
+       "priority": 5,
+       "reason": "Captures Excel, dashboarding, forecasting, and reporting skills in compact form."
+      }
+     ],
+     "change_note": "",
+     "changes": [],
+     "after": {
+      "drafts": [],
+      "renders": {},
+      "reviews": []
+     }
+    }
+   ],
+   "draft_files": [
+    "cover_letter-v1",
+    "cover_letter-v2",
+    "resume-v1"
+   ],
+   "outcome": {
+    "status": "stopped_budget",
+    "stop_reason": "budget_exhausted",
+    "detail": "review not completed: judge call did not complete: request needs up to $0.0661; this run's own test cap ($0.12 additional) has $0.0601 left",
+    "posting_id": "greenhouse:fixture-larkmoor:2002",
+    "preparer_requests": 11,
+    "judge_requests": 2,
+    "requests": 12,
+    "reviews": 1,
+    "max_reviews": 3,
+    "judge_calls": 2,
+    "review_states": [
+     "invalid"
+    ],
+    "unresolved_claims": [],
+    "drafts_kept": [
+     "cover_letter-v1",
+     "cover_letter-v2",
+     "resume-v1"
+    ],
+    "held_reason": null,
+    "scout_after_return": null,
+    "return": null
+   }
+  }
+ }
+}

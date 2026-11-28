@@ -1,0 +1,204 @@
+{
+  "version": "resume-v1",
+  "saved_by": "model",
+  "content_hash": "3994525be7e9cc1e",
+  "profile_version": "pv-2ce2ebec0cdeb22f",
+  "content": {
+    "summary": {
+      "text": "Data analyst with an M.S. in Business Analytics and Artificial Intelligence and hands-on experience extracting, preparing, analyzing, and reporting on data in Python, R, SAS, and SQL. Background in building dashboards and decision-support analyses for technical and non-technical audiences, with additional training in statistics, databases, and business analytics.",
+      "evidence_refs": [
+        "pv-2ce2ebec0cdeb22f:edu-01",
+        "pv-2ce2ebec0cdeb22f:job-01",
+        "pv-2ce2ebec0cdeb22f:proj-06",
+        "pv-2ce2ebec0cdeb22f:proj-03",
+        "pv-2ce2ebec0cdeb22f:proj-11"
+      ]
+    },
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "heading": "Data Scientist",
+            "subheading": "Federal Health Research Agency — Research & Analytics Office | Dallas, Texas | 2026–Present",
+            "source_ref": "pv-2ce2ebec0cdeb22f:job-01",
+            "bullets": [
+              {
+                "text": "Build and maintain data extraction queries to retrieve, collate, and update information from research databases for analytical projects.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:job-01.3"
+                ]
+              },
+              {
+                "text": "Prepare datasets from multiple sources by standardizing fields, resolving data-quality issues, and applying validation checks before analysis.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:job-01.4"
+                ]
+              },
+              {
+                "text": "Conduct observational analyses using Python, R, SAS, and SQL to explore patterns, test hypotheses, evaluate outcomes, and support research decisions.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:job-01.5"
+                ]
+              },
+              {
+                "text": "Translate analytical results into visualizations, reports, and presentations for technical and non-technical audiences.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:job-01.7"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "IT Administrator & Production Engineer",
+            "subheading": "Pinecrest Beverage Systems | Dallas, Texas | 2017–2024",
+            "source_ref": "pv-2ce2ebec0cdeb22f:job-02",
+            "bullets": [
+              {
+                "text": "Built Excel reports for inventory, purchasing, accounting, and production, reducing weekly reporting preparation from about 5 hours to 2 hours.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:job-02.7"
+                ]
+              },
+              {
+                "text": "Configured and integrated QuickBooks and SOS Inventory and reconciled records across 100+ items, improving inventory match rates from about 85% to 96%.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:job-02.6"
+                ]
+              },
+              {
+                "text": "Documented recurring workflows and trained staff, shortening new-hire systems onboarding by about 25%.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:job-02.10"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Projects",
+        "entries": [
+          {
+            "heading": "E-Commerce Checkout Funnel Analysis",
+            "subheading": "",
+            "source_ref": "pv-2ce2ebec0cdeb22f:proj-06",
+            "bullets": [
+              {
+                "text": "Used SQL and Python to clean and sequence session events, define a consistent conversion funnel, and compare drop-off across mobile and desktop visitors and acquisition channels.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:proj-06.2"
+                ]
+              },
+              {
+                "text": "Built an Excel dashboard and drafted testable recommendations on checkout improvements, positioning the analysis as a planning aid rather than a claim of realized revenue gains.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:proj-06.4"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Bottling-Line Fill Quality Monitor",
+            "subheading": "",
+            "source_ref": "pv-2ce2ebec0cdeb22f:proj-03",
+            "bullets": [
+              {
+                "text": "Used Python and pandas to validate samples and group results by filler head, shift, and production condition; built control charts to separate routine variation from signals requiring investigation.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:proj-03.2"
+                ]
+              },
+              {
+                "text": "Delivered a concise quality dashboard and documented assumptions, sampling limits, and why flagged readings require operator review before process adjustments.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:proj-03.5"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Operations Data Quality Monitor",
+            "subheading": "",
+            "source_ref": "pv-2ce2ebec0cdeb22f:proj-11",
+            "bullets": [
+              {
+                "text": "Wrote SQL and Python validation checks to compare records across sources and surface exceptions such as unmatched purchase orders or inconsistent item totals.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:proj-11.2"
+                ]
+              },
+              {
+                "text": "Organized checks as reusable rules with clear exception categories so reviewers could trace each flag back to source records.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:proj-11.3"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Education",
+        "entries": [
+          {
+            "heading": "M.S. in Business Analytics and Artificial Intelligence",
+            "subheading": "University of Texas at Dallas | expected 2026 | GPA 4.0 | Beta Gamma Sigma",
+            "source_ref": "pv-2ce2ebec0cdeb22f:edu-01",
+            "bullets": [
+              {
+                "text": "Advanced Statistics for Data Science covered statistical methods for observational and experimental data and communicating findings for business audiences.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:edu-01.2"
+                ]
+              },
+              {
+                "text": "Database Foundations for Business Analytics covered SQL and NoSQL databases, data models, relational schemas, and queries.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:edu-01.3"
+                ]
+              },
+              {
+                "text": "Programming for Data Science used Python for data handling, visualization, and statistical analysis models.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:edu-01.5"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Skills",
+        "entries": [
+          {
+            "heading": "Programming and data",
+            "subheading": "",
+            "source_ref": "pv-2ce2ebec0cdeb22f:skill-01",
+            "bullets": [
+              {
+                "text": "Python, R, SQL, pandas, NumPy, SciPy, Matplotlib, Seaborn, Git, Unix command line, data extraction, dataset standardization and validation, exploratory and statistical analysis, data visualization, data cleaning, feature engineering, and relational databases.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:skill-01"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Business analytics",
+            "subheading": "",
+            "source_ref": "pv-2ce2ebec0cdeb22f:skill-07",
+            "bullets": [
+              {
+                "text": "Excel, SAS, dashboarding, forecasting, observational analysis, reproducible data pipelines, reporting, research communication, data-quality checks, e-commerce funnel analysis, and decision-support analysis.",
+                "evidence_refs": [
+                  "pv-2ce2ebec0cdeb22f:skill-07"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

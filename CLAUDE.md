@@ -256,6 +256,14 @@
       view is unchanged.
     - SCRIPTED contrasting selections: `tests/samwise_fixture.py`, `tests/test_samwise_selection.py`.
     - Report: `docs/review/samwise_demo_profile_2026-11-28.md`.
+  - **Samwise live preparations (2026-11-28, run once, authorized $0.25):**
+    - 29 requests, $0.149727. Both attempts were incomplete: the 2nd Judge request did not fit the operator-chosen
+      $0.125 per-attempt cap.
+    - Pages: résumés 2, letters 1; no shortening was needed.
+    - Model cited individual lines, but its plans stayed record-level.
+    - Generated-data qualifiers were dropped and the expected degree was shown as completed; the Judge missed both.
+    - The Judge input lacks the posting location (a false "Dallas" finding).
+    - Evidence: `evidence/experiments/samwise-live-preparations-20261128/`. **Do not rerun.**
   - Gaps: hosting (Linux, HTTPS) and Linux verification; hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.

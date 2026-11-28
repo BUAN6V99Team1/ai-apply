@@ -1,0 +1,598 @@
+{
+  "baseline_version": "baseline-rules-2026-11-30",
+  "posting_terms": 50,
+  "ranking": [
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:job-02",
+      "section": "work",
+      "title": "Pinecrest Beverage Systems — IT Administrator & Production Engineer",
+      "score": 52.8,
+      "matched_terms": [
+        "accoun",
+        "automa",
+        "bottli",
+        "compon",
+        "correc",
+        "downti",
+        "engine",
+        "equipm",
+        "excel",
+        "invent",
+        "layout",
+        "line"
+      ],
+      "decision": "condense",
+      "kept_lines": 4,
+      "total_lines": 8,
+      "rule": "work: the three most recent roles, or an older role scoring at least a quarter of the best; up to 4 best-scoring lines",
+      "cited": true
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:proj-03",
+      "section": "project",
+      "title": "Bottling-Line Fill Quality Monitor",
+      "score": 31.5,
+      "matched_terms": [
+        "analys",
+        "bottli",
+        "change",
+        "contro",
+        "excel",
+        "fill",
+        "line",
+        "monito",
+        "operat",
+        "plan",
+        "proces",
+        "produc"
+      ],
+      "decision": "condense",
+      "kept_lines": 2,
+      "total_lines": 6,
+      "rule": "project: two best-scoring; up to 2 best-scoring lines",
+      "cited": true
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:proj-11",
+      "section": "project",
+      "title": "Operations Data Quality Monitor",
+      "score": 25.65,
+      "matched_terms": [
+        "accoun",
+        "correc",
+        "data",
+        "invent",
+        "monito",
+        "operat",
+        "produc",
+        "purcha",
+        "qualit",
+        "report",
+        "source",
+        "system"
+      ],
+      "decision": "condense",
+      "kept_lines": 2,
+      "total_lines": 5,
+      "rule": "project: two best-scoring; up to 2 best-scoring lines",
+      "cited": true
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:job-03",
+      "section": "work",
+      "title": "Cedar Ridge Mechanical Design — HVAC Mechanical Engineering Associate",
+      "score": 25.5,
+      "matched_terms": [
+        "autoca",
+        "engine",
+        "equipm",
+        "excel",
+        "field",
+        "layout",
+        "lead",
+        "mechan",
+        "requir",
+        "system",
+        "verifi"
+      ],
+      "decision": "condense",
+      "kept_lines": 4,
+      "total_lines": 6,
+      "rule": "work: the three most recent roles, or an older role scoring at least a quarter of the best; up to 4 best-scoring lines",
+      "cited": true
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:proj-10",
+      "section": "project",
+      "title": "Supplier Sourcing Scenario Model",
+      "score": 24.75,
+      "matched_terms": [
+        "analys",
+        "bottli",
+        "change",
+        "compon",
+        "excel",
+        "lead",
+        "line",
+        "produc",
+        "purcha",
+        "qualit",
+        "sourci"
+      ],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "not selected by the rules above",
+      "cited": false
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:proj-01",
+      "section": "project",
+      "title": "UNH MATE ROV Competition — Chassis and Control Systems",
+      "score": 22.95,
+      "matched_terms": [
+        "accoun",
+        "analys",
+        "compon",
+        "contro",
+        "degree",
+        "layout",
+        "mechan",
+        "operat",
+        "proces",
+        "system"
+      ],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "not selected by the rules above",
+      "cited": false
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:job-01",
+      "section": "work",
+      "title": "Federal Health Research Agency — Research & Analytics Office — Data Scientist",
+      "score": 21.6,
+      "matched_terms": [
+        "analys",
+        "change",
+        "data",
+        "produc",
+        "qualit",
+        "report",
+        "source"
+      ],
+      "decision": "condense",
+      "kept_lines": 4,
+      "total_lines": 6,
+      "rule": "work: the three most recent roles, or an older role scoring at least a quarter of the best; up to 4 best-scoring lines",
+      "cited": true
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:edu-03",
+      "section": "education",
+      "title": "B.S. in Mechanical Engineering",
+      "score": 19.95,
+      "matched_terms": [
+        "analys",
+        "change",
+        "contro",
+        "data",
+        "engine",
+        "mechan",
+        "produc",
+        "report",
+        "statis",
+        "system",
+        "verifi"
+      ],
+      "decision": "condense",
+      "kept_lines": 2,
+      "total_lines": 17,
+      "rule": "education: degrees, and courses sharing a required, preferred or title term",
+      "cited": true
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:edu-02",
+      "section": "education",
+      "title": "M.S. in Systems Engineering and Management",
+      "score": 19.6,
+      "matched_terms": [
+        "accoun",
+        "analys",
+        "contro",
+        "data",
+        "engine",
+        "operat",
+        "produc",
+        "report",
+        "requir",
+        "statis",
+        "system"
+      ],
+      "decision": "condense",
+      "kept_lines": 2,
+      "total_lines": 13,
+      "rule": "education: degrees, and courses sharing a required, preferred or title term",
+      "cited": true
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:skill-02",
+      "section": "skill",
+      "title": "Mechanical engineering analysis",
+      "score": 18.0,
+      "matched_terms": [
+        "analys",
+        "autoca",
+        "contro",
+        "engine",
+        "equipm",
+        "field",
+        "layout",
+        "mechan",
+        "proces",
+        "statis",
+        "verifi"
+      ],
+      "decision": "include",
+      "kept_lines": 1,
+      "total_lines": 1,
+      "rule": "skills (all)",
+      "cited": true
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:proj-09",
+      "section": "project",
+      "title": "Inventory Demand and Reorder Dashboard",
+      "score": 14.85,
+      "matched_terms": [
+        "data",
+        "excel",
+        "invent",
+        "produc",
+        "purcha",
+        "source"
+      ],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "not selected by the rules above",
+      "cited": false
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:proj-12",
+      "section": "project",
+      "title": "Auto Claims Severity Analysis",
+      "score": 13.5,
+      "matched_terms": [
+        "analys",
+        "automa",
+        "data",
+        "excel",
+        "qualit"
+      ],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "not selected by the rules above",
+      "cited": false
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:proj-02",
+      "section": "project",
+      "title": "MATLAB ROV Buoyancy and Thruster Allocation Simulation",
+      "score": 12.6,
+      "matched_terms": [
+        "contro",
+        "degree",
+        "engine",
+        "layout",
+        "system"
+      ],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "not selected by the rules above",
+      "cited": false
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:edu-01",
+      "section": "education",
+      "title": "M.S. in Business Analytics and Artificial Intelligence",
+      "score": 11.2,
+      "matched_terms": [
+        "analys",
+        "automa",
+        "data",
+        "proces",
+        "real",
+        "statis"
+      ],
+      "decision": "condense",
+      "kept_lines": 2,
+      "total_lines": 13,
+      "rule": "education: degrees, and courses sharing a required, preferred or title term",
+      "cited": true
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:proj-04",
+      "section": "project",
+      "title": "Loan Risk Classification",
+      "score": 10.8,
+      "matched_terms": [
+        "automa",
+        "engine",
+        "excel",
+        "produc"
+      ],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "not selected by the rules above",
+      "cited": false
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:proj-06",
+      "section": "project",
+      "title": "E-Commerce Checkout Funnel Analysis",
+      "score": 9.45,
+      "matched_terms": [
+        "analys",
+        "excel",
+        "produc",
+        "source"
+      ],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "not selected by the rules above",
+      "cited": false
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:skill-01",
+      "section": "skill",
+      "title": "Programming and data",
+      "score": 9.0,
+      "matched_terms": [
+        "analys",
+        "data",
+        "engine",
+        "line",
+        "statis"
+      ],
+      "decision": "include",
+      "kept_lines": 1,
+      "total_lines": 1,
+      "rule": "skills (all)",
+      "cited": true
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:skill-07",
+      "section": "skill",
+      "title": "Business analytics",
+      "score": 9.0,
+      "matched_terms": [
+        "analys",
+        "data",
+        "excel",
+        "qualit",
+        "report"
+      ],
+      "decision": "include",
+      "kept_lines": 1,
+      "total_lines": 1,
+      "rule": "skills (all)",
+      "cited": true
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:edu-04",
+      "section": "education",
+      "title": "Data Science Bootcamp",
+      "score": 8.4,
+      "matched_terms": [
+        "analys",
+        "data",
+        "line",
+        "statis"
+      ],
+      "decision": "condense",
+      "kept_lines": 2,
+      "total_lines": 5,
+      "rule": "education: degrees, and courses sharing a required, preferred or title term",
+      "cited": true
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:proj-08",
+      "section": "project",
+      "title": "Text Sequence Modeling",
+      "score": 6.75,
+      "matched_terms": [
+        "monito",
+        "produc",
+        "qualit"
+      ],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "not selected by the rules above",
+      "cited": false
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:skill-08",
+      "section": "skill",
+      "title": "Business and operations systems",
+      "score": 6.6,
+      "matched_terms": [
+        "invent",
+        "operat",
+        "quickb",
+        "sos",
+        "system"
+      ],
+      "decision": "include",
+      "kept_lines": 1,
+      "total_lines": 1,
+      "rule": "skills (all)",
+      "cited": true
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:skill-04",
+      "section": "skill",
+      "title": "Data-science applications",
+      "score": 5.4,
+      "matched_terms": [
+        "data",
+        "report",
+        "statis"
+      ],
+      "decision": "include",
+      "kept_lines": 1,
+      "total_lines": 1,
+      "rule": "skills (all)",
+      "cited": true
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:skill-03",
+      "section": "skill",
+      "title": "Machine learning",
+      "score": 1.8,
+      "matched_terms": [
+        "analys"
+      ],
+      "decision": "include",
+      "kept_lines": 1,
+      "total_lines": 1,
+      "rule": "skills (all)",
+      "cited": true
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:proj-05",
+      "section": "project",
+      "title": "Pokémon Knowledge Assistant",
+      "score": 0.0,
+      "matched_terms": [],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "not selected by the rules above",
+      "cited": false
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:proj-07",
+      "section": "project",
+      "title": "Image Classification with a CNN",
+      "score": 0.0,
+      "matched_terms": [],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "not selected by the rules above",
+      "cited": false
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:skill-05",
+      "section": "skill",
+      "title": "Generative AI and retrieval",
+      "score": 0.0,
+      "matched_terms": [],
+      "decision": "include",
+      "kept_lines": 1,
+      "total_lines": 1,
+      "rule": "skills (all)",
+      "cited": true
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:skill-06",
+      "section": "skill",
+      "title": "Agentic AI and AI-assisted development",
+      "score": 0.0,
+      "matched_terms": [],
+      "decision": "include",
+      "kept_lines": 1,
+      "total_lines": 1,
+      "rule": "skills (all)",
+      "cited": true
+    },
+    {
+      "ref": "pv-2ce2ebec0cdeb22f:skill-09",
+      "section": "skill",
+      "title": "Delivery",
+      "score": 0.0,
+      "matched_terms": [],
+      "decision": "include",
+      "kept_lines": 1,
+      "total_lines": 1,
+      "rule": "skills (all)",
+      "cited": true
+    }
+  ],
+  "fitting": [
+    {
+      "document": "resume",
+      "removed_line": "Conduct observational analyses using Python, R, SAS, and SQL to explore patterns, test hypotheses, evaluate outcomes, an",
+      "ref": "pv-2ce2ebec0cdeb22f:job-01",
+      "rule": "lowest-scoring bullet"
+    },
+    {
+      "document": "resume",
+      "removed_line": "Build and maintain data extraction queries to retrieve, collate, and update information from research databases for anal",
+      "ref": "pv-2ce2ebec0cdeb22f:job-01",
+      "rule": "lowest-scoring bullet"
+    },
+    {
+      "document": "resume",
+      "removed_line": "Develop and support reproducible data pipelines for research and analytical work, including documented query changes and",
+      "ref": "pv-2ce2ebec0cdeb22f:job-01",
+      "rule": "lowest-scoring bullet"
+    },
+    {
+      "document": "resume",
+      "removed_line": "Applied the material through hands-on research projects and a capstone: framing a business problem, proposing an analysi",
+      "ref": "pv-2ce2ebec0cdeb22f:edu-04",
+      "rule": "lowest-scoring bullet"
+    },
+    {
+      "document": "resume",
+      "removed_line": "Advanced Statistics for Data Science (BUAN 6359): analyzes observational and experimental data with statistical methods ",
+      "ref": "pv-2ce2ebec0cdeb22f:edu-01",
+      "rule": "lowest-scoring bullet"
+    },
+    {
+      "document": "resume",
+      "removed_line": "Assisted with field verification and closeout by recording installation questions, checking equipment locations, and upd",
+      "ref": "pv-2ce2ebec0cdeb22f:job-03",
+      "rule": "lowest-scoring bullet"
+    },
+    {
+      "document": "resume",
+      "removed_line": "Created inventory, purchasing, and accounting extracts with deliberately seeded duplicates, missing identifiers, invalid",
+      "ref": "pv-2ce2ebec0cdeb22f:proj-11",
+      "rule": "lowest-scoring bullet"
+    },
+    {
+      "document": "resume",
+      "removed_line": "Configured and integrated QuickBooks and SOS Inventory; reconciled records across 100+ items, improving inventory match ",
+      "ref": "pv-2ce2ebec0cdeb22f:job-02",
+      "rule": "lowest-scoring bullet"
+    },
+    {
+      "document": "resume",
+      "removed_line": "Introduction to Engineering Design and Solid Modeling (ME 441): explores product design through team projects and labs, ",
+      "ref": "pv-2ce2ebec0cdeb22f:edu-03",
+      "rule": "lowest-scoring bullet"
+    },
+    {
+      "document": "resume",
+      "removed_line": "Statistics and Data Analysis (SYSM 6303): covers statistical and probability methods, regression, decision analysis, est",
+      "ref": "pv-2ce2ebec0cdeb22f:edu-02",
+      "rule": "lowest-scoring bullet"
+    },
+    {
+      "document": "resume",
+      "removed_line": "Delivered a concise quality dashboard and documented assumptions, sampling limits, and why flagged readings require oper",
+      "ref": "pv-2ce2ebec0cdeb22f:proj-03",
+      "rule": "lowest-scoring bullet"
+    }
+  ],
+  "answers": []
+}

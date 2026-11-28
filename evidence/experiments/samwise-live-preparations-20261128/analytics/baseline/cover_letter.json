@@ -1,0 +1,30 @@
+{
+  "paragraphs": [
+    {
+      "text": "I am applying for the Data Analyst, Research Analytics position at Larkmoor Group (fixture).",
+      "evidence_refs": []
+    },
+    {
+      "text": "My experience includes (Research & Analytics Office — Data Scientist at Federal Health Research Agency): Build and maintain data extraction queries to retrieve, collate, and update information from research databases for analytical projects; Translate analytical results into visualizations, reports, and presentations for technical and non-technical audiences.",
+      "evidence_refs": [
+        "pv-2ce2ebec0cdeb22f:job-01"
+      ]
+    },
+    {
+      "text": "Related work (Operations Data Quality Monitor): Wrote SQL and Python validation checks to compare records across sources and surface exceptions such as unmatched purchase orders or inconsistent item totals.",
+      "evidence_refs": [
+        "pv-2ce2ebec0cdeb22f:proj-11"
+      ]
+    },
+    {
+      "text": "Skills that match the posting: Python, SQL, data extraction, dataset standardization and validation, exploratory and statistical analysis, data visualization, data cleaning, and relational databases.",
+      "evidence_refs": [
+        "pv-2ce2ebec0cdeb22f:skill-01"
+      ]
+    },
+    {
+      "text": "Thank you for considering my application.",
+      "evidence_refs": []
+    }
+  ]
+}

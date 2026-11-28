@@ -1,0 +1,68 @@
+[
+  {
+    "version": "plan-v1",
+    "items": [
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:edu-03",
+        "decision": "include",
+        "priority": 1,
+        "reason": "Establishes the required mechanical engineering degree and relevant CAD/design coursework."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02",
+        "decision": "include",
+        "priority": 1,
+        "reason": "Directly supports production line layout, equipment sourcing, line automation, and Excel reporting for production and purchasing."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-03",
+        "decision": "include",
+        "priority": 1,
+        "reason": "Shows statistical process control and quality data analysis on a bottling line."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:job-03",
+        "decision": "condense",
+        "priority": 2,
+        "reason": "Adds AutoCAD and equipment-selection experience, useful but secondary to bottling-line engineering."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:job-01",
+        "decision": "condense",
+        "priority": 3,
+        "reason": "Provides current analytical rigor and reporting experience, but is less directly aligned than production engineering work."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-10",
+        "decision": "condense",
+        "priority": 3,
+        "reason": "Supports sourcing and supplier comparison for bottling-line components, reinforcing purchasing collaboration."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-09",
+        "decision": "condense",
+        "priority": 4,
+        "reason": "Adds inventory dashboarding and reorder-threshold analysis relevant to the Excel/reporting requirement."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-02",
+        "decision": "condense",
+        "priority": 4,
+        "reason": "Summarizes key mechanical analysis tools including AutoCAD and statistical process control."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-07",
+        "decision": "condense",
+        "priority": 5,
+        "reason": "Captures Excel, dashboarding, forecasting, and reporting skills in compact form."
+      }
+    ],
+    "change_note": "",
+    "changes": [],
+    "after": {
+      "drafts": [],
+      "renders": {},
+      "reviews": []
+    }
+  }
+]

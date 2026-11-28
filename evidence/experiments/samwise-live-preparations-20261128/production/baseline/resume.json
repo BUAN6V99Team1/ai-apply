@@ -1,0 +1,291 @@
+{
+  "summary": {
+    "text": "Research & Analytics Office — Data Scientist at Federal Health Research Agency; previously IT Administrator & Production Engineer at Pinecrest Beverage Systems. Skills matching this posting: Unix command line, data extraction, exploratory and statistical analysis, data visualization, data cleaning, feature engineering, AutoCAD, duct-layout coordination.",
+    "evidence_refs": [
+      "pv-2ce2ebec0cdeb22f:job-01",
+      "pv-2ce2ebec0cdeb22f:job-02",
+      "pv-2ce2ebec0cdeb22f:skill-01",
+      "pv-2ce2ebec0cdeb22f:skill-02"
+    ]
+  },
+  "sections": [
+    {
+      "heading": "Experience",
+      "entries": [
+        {
+          "heading": "Federal Health Research Agency — Research & Analytics Office — Data Scientist",
+          "subheading": "Location: Dallas, Texas. · Dates: 2026–Present; full-time.",
+          "source_ref": "pv-2ce2ebec0cdeb22f:job-01",
+          "bullets": [
+            {
+              "text": "Prepare datasets from multiple sources by standardizing fields, resolving data-quality issues, and applying validation checks before analysis.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:job-01"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Pinecrest Beverage Systems — IT Administrator & Production Engineer",
+          "subheading": "Location: Dallas, Texas. · Dates: 2017–2024; 40 hours per week.",
+          "source_ref": "pv-2ce2ebec0cdeb22f:job-02",
+          "bullets": [
+            {
+              "text": "Set reorder points using supply and demand patterns and built Excel reports for inventory, purchasing, accounting, and production, cutting weekly reporting preparation from about 5 hours to 2 hours and reducing production downtime by about 15%.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:job-02"
+              ]
+            },
+            {
+              "text": "Sourced and negotiated with 15+ suppliers for bottling-line equipment and components, including fillers; negotiated terms that reduced annual material costs by about 10%.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:job-02"
+              ]
+            },
+            {
+              "text": "Designed the production facility layout and end-to-end bottling and mixing assembly line, including equipment flow and line automation; increased output capacity by about 50%.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:job-02"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Cedar Ridge Mechanical Design — HVAC Mechanical Engineering Associate",
+          "subheading": "Location: Dallas–Fort Worth, Texas. · Dates: 2015–2017; full-time.",
+          "source_ref": "pv-2ce2ebec0cdeb22f:job-03",
+          "bullets": [
+            {
+              "text": "Prepared preliminary heating and cooling load summaries, airflow estimates, duct layouts, and equipment schedules for rooftop and split-system applications under senior engineer review.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:job-03"
+              ]
+            },
+            {
+              "text": "Updated AutoCAD mechanical plans from engineering markups, coordinated duct and equipment locations with ceiling and structural layouts, and maintained revision records.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:job-03"
+              ]
+            },
+            {
+              "text": "Tools and methods: AutoCAD, Excel, HVAC load and airflow calculations, duct-layout coordination, equipment selection, site surveys, and field documentation.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:job-03"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Projects",
+      "entries": [
+        {
+          "heading": "Bottling-Line Fill Quality Monitor",
+          "subheading": "",
+          "source_ref": "pv-2ce2ebec0cdeb22f:proj-03",
+          "bullets": [
+            {
+              "text": "Tools: Python, pandas, Excel, statistical process control, control charts, process-capability analysis.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:proj-03"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Operations Data Quality Monitor",
+          "subheading": "",
+          "source_ref": "pv-2ce2ebec0cdeb22f:proj-11",
+          "bullets": [
+            {
+              "text": "Produced a review report and documented which issues could be corrected systematically versus which required a human decision.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:proj-11"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Education",
+      "entries": [
+        {
+          "heading": "M.S. in Business Analytics and Artificial Intelligence",
+          "subheading": "",
+          "source_ref": "pv-2ce2ebec0cdeb22f:edu-01",
+          "bullets": [
+            {
+              "text": "Programming for Data Science (BUAN 6340): uses Python for data handling, visualization, and statistical analysis models.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:edu-01"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "M.S. in Systems Engineering and Management",
+          "subheading": "",
+          "source_ref": "pv-2ce2ebec0cdeb22f:edu-02",
+          "bullets": [
+            {
+              "text": "Systems Project Management in Engineering and Operations (SYSM 6311): covers project planning and control, critical paths, time-cost trade-offs, resource use, and conflict resolution.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:edu-02"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "B.S. in Mechanical Engineering",
+          "subheading": "",
+          "source_ref": "pv-2ce2ebec0cdeb22f:edu-03",
+          "bullets": [
+            {
+              "text": "Experimental Measurement and Data Analysis (ME 646): applies measurement, calibration, curve fitting, statistical and error analysis, and technical reporting in engineering labs.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:edu-03"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Data Science Bootcamp",
+          "subheading": "",
+          "source_ref": "pv-2ce2ebec0cdeb22f:edu-04",
+          "bullets": [
+            {
+              "text": "Curriculum covered data analysis with Python and R, including data wrangling, visualization, hypothesis testing, statistical modeling, and communicating findings in business contexts. Tools included NumPy, SciPy, pandas, Matplotlib, Seaborn, R tidyverse, and Knitr, alongside Unix command-line work, SQL, and GitHub.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:edu-04"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Skills",
+      "entries": [
+        {
+          "heading": "Programming and data",
+          "subheading": "",
+          "source_ref": "pv-2ce2ebec0cdeb22f:skill-01",
+          "bullets": [
+            {
+              "text": "MATLAB, Python, R, pandas, NumPy, SciPy, Matplotlib, Seaborn, IPython Notebook, SQL, Git, Unix command line, data extraction, dataset standardization and validation, exploratory and statistical analysis, hypothesis testing, data visualization, data cleaning, feature engineering, and relational databases.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:skill-01"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Mechanical engineering analysis",
+          "subheading": "",
+          "source_ref": "pv-2ce2ebec0cdeb22f:skill-02",
+          "bullets": [
+            {
+              "text": "MATLAB numerical modeling and simulation, AutoCAD, HVAC load and airflow calculations, duct-layout coordination, equipment selection, field verification, matrix-based force allocation, buoyancy and trim analysis, parameter sweeps, statistical process control, control charts, process-capability analysis, and engineering visualization.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:skill-02"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Machine learning",
+          "subheading": "",
+          "source_ref": "pv-2ce2ebec0cdeb22f:skill-03",
+          "bullets": [
+            {
+              "text": "scikit-learn, PyTorch, Keras, TensorFlow, spaCy, classification, regression, time-series forecasting, CNNs, LSTMs, Bayesian methods, support vector machines, tree ensembles, gradient boosting, clustering, dimensionality reduction, model selection, train/validation evaluation, model metrics, and error analysis.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:skill-03"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Data-science applications",
+          "subheading": "",
+          "source_ref": "pv-2ce2ebec0cdeb22f:skill-04",
+          "bullets": [
+            {
+              "text": "business-case framing, statistical reporting with Knitr, scalable analytics concepts, and capstone project delivery.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:skill-04"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Generative AI and retrieval",
+          "subheading": "",
+          "source_ref": "pv-2ce2ebec0cdeb22f:skill-05",
+          "bullets": [
+            {
+              "text": "Ollama, local language-model integration, RAG concepts, TF-IDF retrieval, prompt/context assembly, and Gradio prototypes.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:skill-05"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Agentic AI and AI-assisted development",
+          "subheading": "",
+          "source_ref": "pv-2ce2ebec0cdeb22f:skill-06",
+          "bullets": [
+            {
+              "text": "agentic workflow design, LLM API integration, task orchestration, execution tracing, Claude CLI-assisted coding, and iterative development with Git/GitHub.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:skill-06"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Business analytics",
+          "subheading": "",
+          "source_ref": "pv-2ce2ebec0cdeb22f:skill-07",
+          "bullets": [
+            {
+              "text": "Excel, SAS, dashboarding, forecasting, observational analysis, reproducible data pipelines, reporting, research communication, data-quality checks, e-commerce funnel analysis, vendor scorecards, weighted decision analysis, sensitivity analysis, and decision-support analysis.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:skill-07"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Business and operations systems",
+          "subheading": "",
+          "source_ref": "pv-2ce2ebec0cdeb22f:skill-08",
+          "bullets": [
+            {
+              "text": "Microsoft 365, WordPress, Wix, Shopify, domain and DNS administration with GoDaddy and Namecheap, QuickBooks, and SOS Inventory.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:skill-08"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Delivery",
+          "subheading": "",
+          "source_ref": "pv-2ce2ebec0cdeb22f:skill-09",
+          "bullets": [
+            {
+              "text": "workflow documentation, experiment tracking, clear technical write-ups, and cross-functional communication.",
+              "evidence_refs": [
+                "pv-2ce2ebec0cdeb22f:skill-09"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

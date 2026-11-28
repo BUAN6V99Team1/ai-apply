@@ -1,0 +1,31 @@
+{
+  "label": "Rule-based baseline (no model)",
+  "baseline_version": "baseline-rules-2026-11-30",
+  "model_calls": 0,
+  "status": "completed",
+  "inputs": {
+    "profile_version": "pv-2ce2ebec0cdeb22f",
+    "additional_evidence_sha256": "4f53cda18c2baa0c",
+    "posting_id": "greenhouse:fixture-larkmoor:2002",
+    "posting_text_sha256": "d1f1341434dd082d",
+    "inputs_key": "d867891791d69d54"
+  },
+  "documents": {
+    "resume": {
+      "json": "resume.json",
+      "pdf": "resume.pdf",
+      "measured_pages": 2,
+      "within_limit": true,
+      "content_hash": "da410b1f7ea5b51f"
+    },
+    "cover_letter": {
+      "json": "cover_letter.json",
+      "pdf": "cover_letter.pdf",
+      "measured_pages": 1,
+      "within_limit": true,
+      "content_hash": "ae0726df1a12375e"
+    }
+  },
+  "selection": "selection.json",
+  "as_of": "2026-11-28"
+}

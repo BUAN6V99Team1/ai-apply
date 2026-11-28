@@ -1,0 +1,43 @@
+{
+  "version": "cover_letter-v1",
+  "saved_by": "model",
+  "content_hash": "93e747f147172c93",
+  "profile_version": "pv-2ce2ebec0cdeb22f",
+  "content": {
+    "paragraphs": [
+      {
+        "text": "I’m applying for the Production Engineer, Bottling Operations role because it matches my background in bottling-line layout, equipment sourcing, line automation, and production reporting. At Pinecrest Beverage Systems, I designed the production facility layout and end-to-end bottling and mixing assembly line, sourced bottling-line equipment and components, and built Excel reports that supported inventory, purchasing, accounting, and production decisions.",
+        "evidence_refs": [
+          "pv-2ce2ebec0cdeb22f:job-02.7",
+          "pv-2ce2ebec0cdeb22f:job-02.8",
+          "pv-2ce2ebec0cdeb22f:job-02.9"
+        ]
+      },
+      {
+        "text": "I also bring statistical process control and quality analysis experience from a bottling-line fill quality project. There, I used Python and pandas to validate fill-weight data, build control charts, review process-capability measures, and identify a recurring high-fill pattern after changeovers that warranted calibration follow-up.",
+        "evidence_refs": [
+          "pv-2ce2ebec0cdeb22f:proj-03.2",
+          "pv-2ce2ebec0cdeb22f:proj-03.3",
+          "pv-2ce2ebec0cdeb22f:proj-03.4",
+          "pv-2ce2ebec0cdeb22f:proj-03.6"
+        ]
+      },
+      {
+        "text": "My mechanical engineering training and earlier HVAC design work add a strong technical base for equipment and layout decisions. I hold a B.S. in Mechanical Engineering, and in industry I updated AutoCAD mechanical plans, coordinated equipment locations with building constraints, and compared equipment selections and supplier quotations across capacity, efficiency, lead time, and budget.",
+        "evidence_refs": [
+          "pv-2ce2ebec0cdeb22f:edu-03",
+          "pv-2ce2ebec0cdeb22f:job-03.5",
+          "pv-2ce2ebec0cdeb22f:job-03.6",
+          "pv-2ce2ebec0cdeb22f:job-03.8"
+        ]
+      },
+      {
+        "text": "I would welcome the chance to bring this mix of production engineering, Excel reporting, supplier coordination, and practical mechanical problem-solving to Larkmoor Group’s expanding bottling operation in Dallas.",
+        "evidence_refs": [
+          "pv-2ce2ebec0cdeb22f:job-02.1",
+          "pv-2ce2ebec0cdeb22f:job-02.2"
+        ]
+      }
+    ]
+  }
+}

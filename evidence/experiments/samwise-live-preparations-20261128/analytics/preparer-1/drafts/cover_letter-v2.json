@@ -1,0 +1,39 @@
+{
+  "version": "cover_letter-v2",
+  "saved_by": "model",
+  "content_hash": "4c78102cc08f0297",
+  "profile_version": "pv-2ce2ebec0cdeb22f",
+  "content": {
+    "paragraphs": [
+      {
+        "text": "I’m excited to apply for the Data Analyst, Research Analytics role at Larkmoor Group. I bring an M.S. in Business Analytics and Artificial Intelligence, along with hands-on experience extracting, preparing, and analyzing data using SQL, Python, R, and SAS. In my current research analytics role, I build and maintain extraction queries, standardize and validate datasets, and translate results into reports and presentations for both technical and non-technical audiences.",
+        "evidence_refs": [
+          "pv-2ce2ebec0cdeb22f:edu-01",
+          "pv-2ce2ebec0cdeb22f:job-01.3",
+          "pv-2ce2ebec0cdeb22f:job-01.4",
+          "pv-2ce2ebec0cdeb22f:job-01.5",
+          "pv-2ce2ebec0cdeb22f:job-01.7"
+        ]
+      },
+      {
+        "text": "The work I do aligns closely with your need for someone who can turn research data into clear analytical output. I have used SQL and Python to clean and sequence event data, define funnels, and compare outcomes across segments, and I have also built dashboards and concise summaries to support decision-making. Earlier work in operations and reporting further strengthened my ability to create reusable checks, improve data quality, and make complex information easier for others to use.",
+        "evidence_refs": [
+          "pv-2ce2ebec0cdeb22f:proj-06.2",
+          "pv-2ce2ebec0cdeb22f:proj-03.2",
+          "pv-2ce2ebec0cdeb22f:proj-03.5",
+          "pv-2ce2ebec0cdeb22f:proj-11.2",
+          "pv-2ce2ebec0cdeb22f:job-02.7",
+          "pv-2ce2ebec0cdeb22f:job-02.6",
+          "pv-2ce2ebec0cdeb22f:job-02.10"
+        ]
+      },
+      {
+        "text": "Larkmoor’s research analytics focus is a strong fit for how I like to work: combining careful data preparation with practical analysis and clear communication. I would welcome the chance to bring that approach to your team and contribute to reporting, analysis, and stakeholder support. Thank you for your time and consideration.",
+        "evidence_refs": [
+          "pv-2ce2ebec0cdeb22f:skill-07",
+          "pv-2ce2ebec0cdeb22f:skill-09"
+        ]
+      }
+    ]
+  }
+}

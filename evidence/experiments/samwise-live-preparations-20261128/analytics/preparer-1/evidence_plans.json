@@ -1,0 +1,219 @@
+[
+  {
+    "version": "plan-v1",
+    "items": [
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:edu-01",
+        "decision": "include",
+        "priority": 1,
+        "reason": "Establishes the required master's degree and directly supports analytics, SQL, Python, and business-audience coursework."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:job-01",
+        "decision": "include",
+        "priority": 1,
+        "reason": "Provides the strongest direct evidence of SQL/Python analysis, data preparation, and reporting to non-technical audiences."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-03",
+        "decision": "condense",
+        "priority": 2,
+        "reason": "Adds concrete Python analytics and dashboard evidence for quality monitoring and decision support."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-06",
+        "decision": "condense",
+        "priority": 2,
+        "reason": "Shows SQL/Python funnel analysis and dashboard work relevant to reporting and analytics for business stakeholders."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:edu-04",
+        "decision": "condense",
+        "priority": 3,
+        "reason": "Provides additional Python, R, SQL, and business-communication analytics training."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-09",
+        "decision": "condense",
+        "priority": 3,
+        "reason": "Adds forecasting and Excel dashboard evidence that fits analytical reporting needs."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-11",
+        "decision": "condense",
+        "priority": 3,
+        "reason": "Supports SQL/Python data validation and extraction, aligning with research data preparation."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-01",
+        "decision": "condense",
+        "priority": 4,
+        "reason": "Summarizes the core data tools and methods relevant to this posting."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-07",
+        "decision": "condense",
+        "priority": 4,
+        "reason": "Summarizes business analytics, SAS, dashboarding, and reporting capabilities relevant to the role."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-09",
+        "decision": "condense",
+        "priority": 5,
+        "reason": "Supports concise claims about documentation and cross-functional communication."
+      }
+    ],
+    "change_note": "",
+    "changes": [],
+    "after": {
+      "drafts": [],
+      "renders": {},
+      "reviews": []
+    }
+  },
+  {
+    "version": "plan-v2",
+    "items": [
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:edu-01",
+        "decision": "include",
+        "priority": 1,
+        "reason": "Establishes the required master's degree and directly supports analytics, SQL, Python, and business-audience coursework."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:job-01",
+        "decision": "include",
+        "priority": 1,
+        "reason": "Provides the strongest direct evidence of SQL/Python analysis, data preparation, and reporting to non-technical audiences."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-03",
+        "decision": "condense",
+        "priority": 2,
+        "reason": "Adds concrete Python analytics and dashboard evidence for quality monitoring and decision support."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-06",
+        "decision": "condense",
+        "priority": 2,
+        "reason": "Shows SQL/Python funnel analysis and dashboard work relevant to reporting and analytics for business stakeholders."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02",
+        "decision": "condense",
+        "priority": 3,
+        "reason": "Supports dashboard/reporting experience and operational data work that complements the research analytics role."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-11",
+        "decision": "condense",
+        "priority": 3,
+        "reason": "Supports SQL/Python data validation and extraction, aligning with research data preparation."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:edu-04",
+        "decision": "condense",
+        "priority": 4,
+        "reason": "Provides additional Python, R, SQL, and business-communication analytics training."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.6",
+        "decision": "condense",
+        "priority": 4,
+        "reason": "Shows inventory reconciliation and data-system integration relevant to validation and data quality."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.7",
+        "decision": "condense",
+        "priority": 4,
+        "reason": "Shows Excel reporting and recurring reporting efficiency, aligning with dashboard and reporting work."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-09",
+        "decision": "condense",
+        "priority": 4,
+        "reason": "Adds forecasting and Excel dashboard evidence that fits analytical reporting needs."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-01",
+        "decision": "condense",
+        "priority": 4,
+        "reason": "Summarizes the core data tools and methods relevant to this posting."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-07",
+        "decision": "condense",
+        "priority": 4,
+        "reason": "Summarizes business analytics, SAS, dashboarding, and reporting capabilities relevant to the role."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.10",
+        "decision": "condense",
+        "priority": 5,
+        "reason": "Shows workflow documentation and training that supports reproducible, stakeholder-ready delivery."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:skill-09",
+        "decision": "condense",
+        "priority": 5,
+        "reason": "Supports concise claims about documentation and cross-functional communication."
+      }
+    ],
+    "change_note": "Added the Pinecrest work record and its cited lines because the résumé and cover letter rely on reporting and data-quality experience from that role, which must be reflected in the evidence plan.",
+    "changes": [
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:edu-04",
+        "from": "condense",
+        "to": "condense",
+        "priority_from": 3,
+        "priority_to": 4,
+        "reason": "Provides additional Python, R, SQL, and business-communication analytics training."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02",
+        "from": null,
+        "to": "condense",
+        "reason": "Supports dashboard/reporting experience and operational data work that complements the research analytics role."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.10",
+        "from": null,
+        "to": "condense",
+        "reason": "Shows workflow documentation and training that supports reproducible, stakeholder-ready delivery."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.6",
+        "from": null,
+        "to": "condense",
+        "reason": "Shows inventory reconciliation and data-system integration relevant to validation and data quality."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:job-02.7",
+        "from": null,
+        "to": "condense",
+        "reason": "Shows Excel reporting and recurring reporting efficiency, aligning with dashboard and reporting work."
+      },
+      {
+        "evidence_ref": "pv-2ce2ebec0cdeb22f:proj-09",
+        "from": "condense",
+        "to": "condense",
+        "priority_from": 3,
+        "priority_to": 4,
+        "reason": "Adds forecasting and Excel dashboard evidence that fits analytical reporting needs."
+      }
+    ],
+    "after": {
+      "drafts": [
+        "cover_letter-v1",
+        "resume-v1"
+      ],
+      "renders": {
+        "resume-v1": 2,
+        "cover_letter-v1": 1
+      },
+      "reviews": [
+        "preparer-1-review-1"
+      ]
+    }
+  }
+]
