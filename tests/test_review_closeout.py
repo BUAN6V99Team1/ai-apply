@@ -186,3 +186,20 @@ class TestVerifiedLunaPricing(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestDocumentLevelFindingsNameNoPassage(unittest.TestCase):
+    def test_a_location_on_a_document_level_finding_is_named_as_such(self):
+        d = docs()
+        f = {"document": "resume", "version": "resume-v1", "location": "summary", "excerpt": "",
+             "issue_type": "omitted_relevant_evidence", "dimension": "credential", "severity": "advisory",
+             "evidence_ref": f"{PV}:edu-01", "source_quote": "Lakeshore State University; completed May 2021",
+             "explanation": "SCRIPTED."}
+        raw = json.dumps({"coverage": all_supported(d), "findings": [f], "summary": "s"})
+        status, _, problems, _ = validate_review(raw, {}, d, PROFILE, "r")
+        self.assertEqual(status, "invalid")  # the contract says empty: still enforced, now with a clear message
+        self.assertEqual(len(problems), 1)
+        self.assertIn("leave excerpt and location empty", problems[0])
+        f["location"] = ""
+        self.assertEqual(validate_review(json.dumps({"coverage": all_supported(d), "findings": [f], "summary": "s"}),
+                                         {}, d, PROFILE, "r")[0], "clear")

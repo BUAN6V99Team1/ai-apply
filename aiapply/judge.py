@@ -248,6 +248,9 @@ def validate_review(raw_text: str | None, reviewed: dict[str, Any], docs: dict[s
             problems.append(f"{label}: unknown issue_type or severity")
         if not str(f["explanation"]).strip():
             problems.append(f"{label}: explanation is blank")
+        if f["issue_type"] in DOCUMENT_LEVEL and (str(f["excerpt"]).strip() or str(f["location"]).strip()):
+            problems.append(f"{label}: {f['issue_type']} is about the documents as a whole: leave excerpt and location "
+                            "empty")
         if f["issue_type"] == "omitted_relevant_evidence":
             if not f["evidence_ref"] or not str(f["source_quote"]).strip():
                 problems.append(f"{label}: omitted_relevant_evidence must cite the omitted record (evidence_ref) and "
@@ -317,7 +320,8 @@ def _coverage_problems(coverage: Any, docs: dict[str, dict[str, Any]], findings:
     if missing:
         problems.append("coverage does not assess every passage; missing: "
                         + ", ".join(f"{d} {loc}" for d, loc in missing[:12]) + (" …" if len(missing) > 12 else ""))
-    flagged = {(f["document"], f["location"]) for f in findings if f.get("location")}
+    flagged = {(f["document"], f["location"]) for f in findings if f.get("location")
+               and f.get("issue_type") not in DOCUMENT_LEVEL}  # document-level findings name no passage
     for key in flagged:
         if key in seen and seen[key]["verdict"] != "finding":
             problems.append(f"coverage marks {key[0]} {key[1]} {seen[key]['verdict']!r}, but a finding is reported there")
