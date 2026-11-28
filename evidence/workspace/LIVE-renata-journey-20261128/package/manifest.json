@@ -1,0 +1,128 @@
+{
+  "package_format": "aiapply-package-v1",
+  "status": "queued_for_human_review",
+  "approval": "UNAPPROVED DRAFT. The candidate must review it; nothing is submitted.",
+  "independent_judge": {
+    "status": "CLEAR",
+    "review_id": "preparer-1-review-1",
+    "reviewed": {
+      "resume_version": "resume-v1",
+      "resume_hash": "eeb8e63160f6ec18",
+      "cover_letter_version": "cover_letter-v1",
+      "cover_letter_hash": "518d1750d4195fad",
+      "posting_id": "greenhouse:doordashusa:8289516",
+      "posting_text_sha256": "a05da46e7ec59b4d",
+      "profile_version": "pv-c55a92e31d924277",
+      "judge_instructions_sha256": "f8bf6df7e3422a8b",
+      "additional_evidence_sha256": "4f53cda18c2baa0c"
+    },
+    "advisory_findings": [],
+    "judge_model": "gpt-5.4-mini-2026-03-17",
+    "note": "No blocking findings for exactly these versions. LLM review is not human approval."
+  },
+  "mode": "LIVE",
+  "workflow_run_id": "prep-20261128T054038Z-9f84db",
+  "queued_at": "2026-11-28T05:41:14+00:00",
+  "posting": {
+    "posting_id": "greenhouse:doordashusa:8289516",
+    "title": "Associate, Strategy & Operations, Merchant Onboarding & Experience",
+    "employer": "DoorDash",
+    "source_type": "greenhouse job board posting (LIVE provider response)",
+    "job_board": {
+      "identity": "greenhouse:doordashusa:8289516",
+      "provider": "greenhouse",
+      "board": "doordashusa",
+      "source_posting_id": "8289516",
+      "employer": "DoorDash",
+      "posting_url": "https://job-boards.greenhouse.io/doordashusa/jobs/8289516",
+      "application_url": "https://job-boards.greenhouse.io/doordashusa/jobs/8289516",
+      "retrieved_at": "2026-11-28T05:38:06+00:00",
+      "retrieval": "LIVE provider response"
+    }
+  },
+  "profile_version": "pv-c55a92e31d924277",
+  "documents": {
+    "resume": {
+      "version": "resume-v1",
+      "content_hash": "eeb8e63160f6ec18",
+      "measured_pages": 2,
+      "page_limit": "1-2",
+      "pdf": "resume.pdf",
+      "draft": "resume.json",
+      "saved_by": "model",
+      "evidence_refs": [
+        "pv-c55a92e31d924277:job-01",
+        "pv-c55a92e31d924277:job-03",
+        "pv-c55a92e31d924277:proj-01",
+        "pv-c55a92e31d924277:proj-02",
+        "pv-c55a92e31d924277:skill-02",
+        "pv-c55a92e31d924277:skill-01",
+        "pv-c55a92e31d924277:skill-04",
+        "pv-c55a92e31d924277:job-02",
+        "pv-c55a92e31d924277:skill-03",
+        "pv-c55a92e31d924277:edu-01",
+        "pv-c55a92e31d924277:cert-01"
+      ]
+    },
+    "cover_letter": {
+      "version": "cover_letter-v1",
+      "content_hash": "518d1750d4195fad",
+      "measured_pages": 1,
+      "page_limit": "1-1",
+      "pdf": "cover_letter.pdf",
+      "draft": "cover_letter.json",
+      "saved_by": "model",
+      "evidence_refs": [
+        "pv-c55a92e31d924277:job-01",
+        "pv-c55a92e31d924277:skill-04",
+        "pv-c55a92e31d924277:job-02",
+        "pv-c55a92e31d924277:skill-02",
+        "pv-c55a92e31d924277:job-03",
+        "pv-c55a92e31d924277:proj-02",
+        "pv-c55a92e31d924277:skill-03",
+        "pv-c55a92e31d924277:proj-01"
+      ]
+    }
+  },
+  "evidence_brief": "evidence_brief.md",
+  "preparer_note": "Tailored, evidence-backed package for DoorDash Associate, Strategy & Operations, Merchant Onboarding & Experience; both documents render within limits and passed clear independent review.",
+  "availability": {
+    "identity": "greenhouse:doordashusa:8289516",
+    "provider": "greenhouse",
+    "board": "doordashusa",
+    "source_posting_id": "8289516",
+    "application_url": "https://job-boards.greenhouse.io/doordashusa/jobs/8289516",
+    "checked_at": "2026-11-28T05:41:13+00:00",
+    "mode": "LIVE (read-only HTTP)",
+    "checks": [
+      {
+        "step": "official board: posting-specific endpoint",
+        "url": "https://boards-api.greenhouse.io/v1/boards/doordashusa/jobs/8289516",
+        "status": 200,
+        "final_url": "https://boards-api.greenhouse.io/v1/boards/doordashusa/jobs/8289516",
+        "redirects": [],
+        "error": null,
+        "bytes": 17845,
+        "finding": "listed"
+      },
+      {
+        "step": "application link (provider's own)",
+        "url": "https://job-boards.greenhouse.io/doordashusa/jobs/8289516",
+        "status": 200,
+        "final_url": "https://job-boards.greenhouse.io/doordashusa/jobs/8289516",
+        "redirects": [],
+        "error": null,
+        "bytes": 90966,
+        "finding": "posting-specific page"
+      }
+    ],
+    "result": "open",
+    "reason": "Posting 8289516 is listed on the official greenhouse board, and its application link answers 200 at a URL that still identifies this posting.",
+    "corroboration": "Both checks rely on greenhouse: the application link is the provider-hosted page (job-boards.greenhouse.io). This is not independent corroboration."
+  },
+  "additional_evidence": {
+    "file": "additional_evidence.json",
+    "sha256": "4f53cda18c2baa0c",
+    "items": 0
+  }
+}

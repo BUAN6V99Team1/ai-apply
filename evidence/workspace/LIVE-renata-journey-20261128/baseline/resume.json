@@ -1,0 +1,250 @@
+{
+  "summary": {
+    "text": "Distribution Operations Manager at Granite Peak Retail; previously Inventory Control Supervisor at Granite Peak Retail. Skills matching this posting: warehouse management system (RF picking, yard module), transportation management system reporting, SQL, Excel (Power Query, pivot tables), shift KPI reviews, safety committee, hiring and onboarding.",
+    "evidence_refs": [
+      "pv-c55a92e31d924277:job-01",
+      "pv-c55a92e31d924277:job-02",
+      "pv-c55a92e31d924277:skill-02",
+      "pv-c55a92e31d924277:skill-03",
+      "pv-c55a92e31d924277:skill-04"
+    ]
+  },
+  "sections": [
+    {
+      "heading": "Experience",
+      "entries": [
+        {
+          "heading": "Distribution Operations Manager | Granite Peak Retail, Groveport, OH | Mar 2022 – Present",
+          "subheading": "",
+          "source_ref": "pv-c55a92e31d924277:job-01",
+          "bullets": [
+            {
+              "text": "Manage outbound operations for a 750,000 sq ft regional distribution centre serving 160 stores: three shift supervisors and about 110 associates across two shifts.",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:job-01"
+              ]
+            },
+            {
+              "text": "Own the weekly outbound plan (labour hours, trailer schedule, wave release) and present the site KPI review to the general manager.",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:job-01"
+              ]
+            },
+            {
+              "text": "Led the 2023 move from paper pick lists to RF-directed picking in the warehouse management system, working with the WMS vendor's implementation consultant and the site IT analyst; pick accuracy rose from 99.2% to 99.7% over the next two quarters.",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:job-01"
+              ]
+            },
+            {
+              "text": "Hired and onboarded two shift supervisors in 2023, with the site HR business partner.",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:job-01"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Inventory Control Supervisor | Granite Peak Retail, Groveport, OH | Aug 2019 – Feb 2022",
+          "subheading": "",
+          "source_ref": "pv-c55a92e31d924277:job-02",
+          "bullets": [
+            {
+              "text": "Supervised a six-person inventory control team responsible for cycle counts, adjustments, and returns processing.",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:job-02"
+              ]
+            },
+            {
+              "text": "Replaced annual wall-to-wall counts with ABC-based daily cycle counts; location accuracy rose from 96.8% to 99.1% within a year.",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:job-02"
+              ]
+            },
+            {
+              "text": "Wrote the variance-investigation procedure later adopted by the company's two other distribution centres.",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:job-02"
+              ]
+            },
+            {
+              "text": "Ran a second returns shift for eight weeks during the 2020 holiday peak to clear a returns backlog of about 14,000 units.",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:job-02"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Transportation Analyst | Tri-County Freight Services, Columbus, OH | Jun 2015 – Jul 2019",
+          "subheading": "",
+          "source_ref": "pv-c55a92e31d924277:job-03",
+          "bullets": [
+            {
+              "text": "Built and maintained weekly lane-cost and on-time reports for a regional less-than-truckload carrier from SQL extracts of the transportation management system, in Excel.",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:job-03"
+              ]
+            },
+            {
+              "text": "Prepared lane-level cost and volume files for two annual customer rate reviews; the pricing manager set the rates.",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:job-03"
+              ]
+            },
+            {
+              "text": "Audited about 1,200 carrier and customer invoices per quarter and flagged billing exceptions to the billing team.",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:job-03"
+              ]
+            },
+            {
+              "text": "Built the carrier scorecard (on-time percentage, damage claims, invoice accuracy) used in quarterly carrier reviews led by the transportation manager.",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:job-03"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Logistics Intern | Tri-County Freight Services, Columbus, OH | May 2014 – Aug 2014",
+          "subheading": "",
+          "source_ref": "pv-c55a92e31d924277:job-04",
+          "bullets": [
+            {
+              "text": "Updated lane and zip-code tables in the transportation management system and filed proof-of-delivery documents.",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:job-04"
+              ]
+            },
+            {
+              "text": "Shadowed the dispatch team for two weeks during the summer peak.",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:job-04"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Projects",
+      "entries": [
+        {
+          "heading": "Outbound Labour Model (Granite Peak Retail, 2022)",
+          "subheading": "",
+          "source_ref": "pv-c55a92e31d924277:proj-02",
+          "bullets": [
+            {
+              "text": "built an Excel and Power BI model that converts forecast store orders into labour hours by function and shift; used in weekly staffing meetings since 2022. Tools: Excel (Power Query), Power BI, SQL.",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:proj-02"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Senior Capstone: Cross-Dock Layout Simulation (Lakeshore State University, 2015)",
+          "subheading": "",
+          "source_ref": "pv-c55a92e31d924277:proj-06",
+          "bullets": [
+            {
+              "text": "four-student team led by a classmate; built the dock-door arrival logic of a discrete-event simulation model in Simio and wrote the results section.",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:proj-06"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Education",
+      "entries": [
+        {
+          "heading": "B.S., Supply Chain Management (minor: business analytics), Lakeshore State University, May 2015",
+          "subheading": "",
+          "source_ref": "pv-c55a92e31d924277:edu-01",
+          "bullets": [
+            {
+              "text": "Coursework: transportation management, warehouse operations, inventory theory, operations research, business statistics, database fundamentals (SQL).",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:edu-01"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Training",
+          "subheading": "",
+          "source_ref": "pv-c55a92e31d924277:edu-02",
+          "bullets": [
+            {
+              "text": "Power BI data-analyst learning path (self-paced online course, no exam), completed 2021",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:edu-02"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Skills",
+      "entries": [
+        {
+          "heading": "Operations",
+          "subheading": "",
+          "source_ref": "pv-c55a92e31d924277:skill-01",
+          "bullets": [
+            {
+              "text": "outbound and inbound distribution, wave planning, cycle counting, returns, dock scheduling, labour planning",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:skill-01"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Systems",
+          "subheading": "",
+          "source_ref": "pv-c55a92e31d924277:skill-02",
+          "bullets": [
+            {
+              "text": "warehouse management system (RF picking, yard module), transportation management system reporting",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:skill-02"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Analysis",
+          "subheading": "",
+          "source_ref": "pv-c55a92e31d924277:skill-03",
+          "bullets": [
+            {
+              "text": "SQL, Excel (Power Query, pivot tables), Power BI, discrete-event simulation (coursework, Simio)",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:skill-03"
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "Leadership",
+          "subheading": "",
+          "source_ref": "pv-c55a92e31d924277:skill-04",
+          "bullets": [
+            {
+              "text": "supervising supervisors, shift KPI reviews, safety committee, hiring and onboarding",
+              "evidence_refs": [
+                "pv-c55a92e31d924277:skill-04"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

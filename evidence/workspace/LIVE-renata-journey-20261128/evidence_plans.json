@@ -1,0 +1,146 @@
+[
+  {
+    "version": "plan-v1",
+    "items": [
+      {
+        "evidence_ref": "pv-c55a92e31d924277:job-01",
+        "decision": "include",
+        "priority": 1,
+        "reason": "Shows current outbound operations leadership, process optimization, KPI ownership, cross-functional work, and onboarding/recruiting support relevant to merchant onboarding operations."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:proj-01",
+        "decision": "include",
+        "priority": 1,
+        "reason": "Strong example of running a pilot, improving a workflow, and producing measurable operational impact with cross-functional collaboration."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:proj-02",
+        "decision": "include",
+        "priority": 1,
+        "reason": "Directly supports data-driven staffing and operational planning using SQL, Excel, and Power BI."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:job-02",
+        "decision": "include",
+        "priority": 2,
+        "reason": "Provides prior process redesign, root-cause investigation, and standardization experience that fits process improvement and systems thinking."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:job-03",
+        "decision": "include",
+        "priority": 2,
+        "reason": "Establishes SQL-based reporting, analytical decision support, and stakeholder-facing reviews directly aligned with the role's data expectations."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:skill-03",
+        "decision": "condense",
+        "priority": 2,
+        "reason": "Useful for a concise skills section highlighting SQL, Excel, and Power BI without repeating project details."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:skill-01",
+        "decision": "condense",
+        "priority": 3,
+        "reason": "Summarizes relevant operations capabilities succinctly for the résumé skills section."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:skill-02",
+        "decision": "condense",
+        "priority": 3,
+        "reason": "Useful to show systems orientation and tooling with WMS and TMS reporting."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:skill-04",
+        "decision": "condense",
+        "priority": 3,
+        "reason": "Supports leadership and stakeholder-management framing in a compact way."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:cert-01",
+        "decision": "condense",
+        "priority": 4,
+        "reason": "Adds supply-chain credibility but is less central than the experience bullets."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:edu-01",
+        "decision": "condense",
+        "priority": 4,
+        "reason": "Relevant academic background in supply chain and business analytics with SQL coursework."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:cert-02",
+        "decision": "omit",
+        "priority": 5,
+        "reason": "Safety certification is tangential to the role's core requirements."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:edu-02",
+        "decision": "omit",
+        "priority": 5,
+        "reason": "Helpful background but weaker than the candidate's work experience and project evidence for this role."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:edu-03",
+        "decision": "omit",
+        "priority": 5,
+        "reason": "Coursework only and not a held credential, so it is less useful than other evidence."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:job-04",
+        "decision": "omit",
+        "priority": 5,
+        "reason": "Early internship experience is less relevant than later operations and analytics roles."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:job-05",
+        "decision": "omit",
+        "priority": 5,
+        "reason": "Part-time retail experience is not necessary for the targeted operations narrative."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:other-02",
+        "decision": "omit",
+        "priority": 5,
+        "reason": "Summary duplicates content we can tailor more specifically for DoorDash."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:other-03",
+        "decision": "omit",
+        "priority": 5,
+        "reason": "Volunteering is not needed unless page count forces it, and there is stronger professional evidence."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:proj-03",
+        "decision": "omit",
+        "priority": 5,
+        "reason": "Relevant but less distinctive than stronger process-improvement examples already included."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:proj-04",
+        "decision": "omit",
+        "priority": 5,
+        "reason": "Non-adopted analysis is less useful than adopted operational improvements."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:proj-05",
+        "decision": "omit",
+        "priority": 5,
+        "reason": "Overlaps with other scorecard and reporting evidence without adding much new value."
+      },
+      {
+        "evidence_ref": "pv-c55a92e31d924277:proj-06",
+        "decision": "omit",
+        "priority": 5,
+        "reason": "Academic team project is less relevant than professional operational experience."
+      }
+    ],
+    "change_note": "",
+    "changes": [],
+    "after": {
+      "drafts": [],
+      "renders": {},
+      "reviews": []
+    }
+  }
+]

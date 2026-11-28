@@ -1,0 +1,31 @@
+{
+  "label": "Rule-based baseline (no model)",
+  "baseline_version": "baseline-rules-2026-11-30",
+  "model_calls": 0,
+  "status": "completed",
+  "inputs": {
+    "profile_version": "pv-c55a92e31d924277",
+    "additional_evidence_sha256": "4f53cda18c2baa0c",
+    "posting_id": "greenhouse:doordashusa:8289516",
+    "posting_text_sha256": "a05da46e7ec59b4d",
+    "inputs_key": "fe81f297dc46552e"
+  },
+  "documents": {
+    "resume": {
+      "json": "resume.json",
+      "pdf": "resume.pdf",
+      "measured_pages": 2,
+      "within_limit": true,
+      "content_hash": "53017a36e813fbe1"
+    },
+    "cover_letter": {
+      "json": "cover_letter.json",
+      "pdf": "cover_letter.pdf",
+      "measured_pages": 1,
+      "within_limit": true,
+      "content_hash": "ea1b9fdf4320513e"
+    }
+  },
+  "selection": "selection.json",
+  "as_of": "2026-11-28"
+}

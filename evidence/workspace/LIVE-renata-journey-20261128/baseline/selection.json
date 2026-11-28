@@ -1,0 +1,422 @@
+{
+  "baseline_version": "baseline-rules-2026-11-30",
+  "posting_terms": 497,
+  "ranking": [
+    {
+      "ref": "pv-c55a92e31d924277:job-01",
+      "section": "work",
+      "title": "Distribution Operations Manager | Granite Peak Retail, Groveport, OH | Mar 2022 – Present",
+      "score": 39.0,
+      "matched_terms": [
+        "accura",
+        "associ",
+        "busine",
+        "commit",
+        "direct",
+        "hours",
+        "implem",
+        "manage",
+        "move",
+        "onboar",
+        "operat",
+        "order"
+      ],
+      "decision": "condense",
+      "kept_lines": 4,
+      "total_lines": 7,
+      "rule": "work: the three most recent roles, or an older role scoring at least a quarter of the best; up to 4 best-scoring lines",
+      "cited": true
+    },
+    {
+      "ref": "pv-c55a92e31d924277:job-03",
+      "section": "work",
+      "title": "Transportation Analyst | Tri-County Freight Services, Columbus, OH | Jun 2015 – Jul 2019",
+      "score": 28.0,
+      "matched_terms": [
+        "accura",
+        "built",
+        "excel",
+        "except",
+        "level",
+        "mainta",
+        "manage",
+        "report",
+        "review",
+        "set",
+        "sql",
+        "system"
+      ],
+      "decision": "include",
+      "kept_lines": 4,
+      "total_lines": 4,
+      "rule": "work: the three most recent roles, or an older role scoring at least a quarter of the best; up to 4 best-scoring lines",
+      "cited": true
+    },
+    {
+      "ref": "pv-c55a92e31d924277:job-02",
+      "section": "work",
+      "title": "Inventory Control Supervisor | Granite Peak Retail, Groveport, OH | Aug 2019 – Feb 2022",
+      "score": 17.05,
+      "matched_terms": [
+        "accura",
+        "clear",
+        "during",
+        "holida",
+        "locati",
+        "person",
+        "proces",
+        "replac",
+        "respon",
+        "retail",
+        "weeks"
+      ],
+      "decision": "include",
+      "kept_lines": 4,
+      "total_lines": 4,
+      "rule": "work: the three most recent roles, or an older role scoring at least a quarter of the best; up to 4 best-scoring lines",
+      "cited": true
+    },
+    {
+      "ref": "pv-c55a92e31d924277:proj-02",
+      "section": "project",
+      "title": "Outbound Labour Model (Granite Peak Retail, 2022)",
+      "score": 12.15,
+      "matched_terms": [
+        "built",
+        "excel",
+        "functi",
+        "hours",
+        "retail",
+        "sql",
+        "used"
+      ],
+      "decision": "include",
+      "kept_lines": 1,
+      "total_lines": 1,
+      "rule": "project: two best-scoring; up to 2 best-scoring lines",
+      "cited": true
+    },
+    {
+      "ref": "pv-c55a92e31d924277:edu-01",
+      "section": "education",
+      "title": "B.S., Supply Chain Management (minor: business analytics), Lakeshore State University, May 2015",
+      "score": 11.2,
+      "matched_terms": [
+        "analyt",
+        "busine",
+        "manage",
+        "operat",
+        "sql",
+        "state"
+      ],
+      "decision": "include",
+      "kept_lines": 1,
+      "total_lines": 1,
+      "rule": "education: degrees, and courses sharing a required, preferred or title term",
+      "cited": true
+    },
+    {
+      "ref": "pv-c55a92e31d924277:job-04",
+      "section": "work",
+      "title": "Logistics Intern | Tri-County Freight Services, Columbus, OH | May 2014 – Aug 2014",
+      "score": 10.0,
+      "matched_terms": [
+        "delive",
+        "during",
+        "logist",
+        "manage",
+        "system",
+        "weeks"
+      ],
+      "decision": "include",
+      "kept_lines": 2,
+      "total_lines": 2,
+      "rule": "work: the three most recent roles, or an older role scoring at least a quarter of the best; up to 4 best-scoring lines",
+      "cited": true
+    },
+    {
+      "ref": "pv-c55a92e31d924277:proj-06",
+      "section": "project",
+      "title": "Senior Capstone: Cross-Dock Layout Simulation (Lakeshore State University, 2015)",
+      "score": 9.9,
+      "matched_terms": [
+        "built",
+        "cross",
+        "door",
+        "senior",
+        "state"
+      ],
+      "decision": "include",
+      "kept_lines": 1,
+      "total_lines": 1,
+      "rule": "project: two best-scoring; up to 2 best-scoring lines",
+      "cited": true
+    },
+    {
+      "ref": "pv-c55a92e31d924277:job-05",
+      "section": "work",
+      "title": "Retail Sales Associate (part-time) | Buckeye Home & Garden, Columbus, OH | Sep 2011 – May 2014",
+      "score": 9.0,
+      "matched_terms": [
+        "associ",
+        "hours",
+        "retail",
+        "sales",
+        "time",
+        "week",
+        "worked"
+      ],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "not selected by the rules above",
+      "cited": false
+    },
+    {
+      "ref": "pv-c55a92e31d924277:proj-05",
+      "section": "project",
+      "title": "Carrier Scorecard (Tri-County Freight Services, 2017)",
+      "score": 8.55,
+      "matched_terms": [
+        "design",
+        "excel",
+        "manage",
+        "measur",
+        "review"
+      ],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "not selected by the rules above",
+      "cited": false
+    },
+    {
+      "ref": "pv-c55a92e31d924277:proj-01",
+      "section": "project",
+      "title": "Dock Door Scheduling Pilot (Granite Peak Retail, 2023–2024)",
+      "score": 7.65,
+      "matched_terms": [
+        "door",
+        "excel",
+        "hours",
+        "manage",
+        "retail",
+        "week"
+      ],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "not selected by the rules above",
+      "cited": false
+    },
+    {
+      "ref": "pv-c55a92e31d924277:edu-02",
+      "section": "education",
+      "title": "Power BI data-analyst learning path (self-paced online course, no exam), completed 2021",
+      "score": 6.3,
+      "matched_terms": [
+        "comple",
+        "data",
+        "paced"
+      ],
+      "decision": "include",
+      "kept_lines": 1,
+      "total_lines": 1,
+      "rule": "education: degrees, and courses sharing a required, preferred or title term; a one-line record, listed verbatim",
+      "cited": true
+    },
+    {
+      "ref": "pv-c55a92e31d924277:proj-03",
+      "section": "project",
+      "title": "Returns Area Re-layout (Granite Peak Retail, 2021)",
+      "score": 5.85,
+      "matched_terms": [
+        "lead",
+        "proces",
+        "retail",
+        "time"
+      ],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "not selected by the rules above",
+      "cited": false
+    },
+    {
+      "ref": "pv-c55a92e31d924277:skill-02",
+      "section": "skill",
+      "title": "Systems",
+      "score": 4.2,
+      "matched_terms": [
+        "manage",
+        "report",
+        "system"
+      ],
+      "decision": "include",
+      "kept_lines": 1,
+      "total_lines": 1,
+      "rule": "skills (all)",
+      "cited": true
+    },
+    {
+      "ref": "pv-c55a92e31d924277:other-02",
+      "section": "other",
+      "title": "SUMMARY",
+      "score": 3.15,
+      "matched_terms": [
+        "logist",
+        "manage",
+        "operat",
+        "retail",
+        "summar",
+        "time"
+      ],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "not selected by the rules above",
+      "cited": false
+    },
+    {
+      "ref": "pv-c55a92e31d924277:proj-04",
+      "section": "project",
+      "title": "Store Delivery Window Analysis (Granite Peak Retail, 2024)",
+      "score": 3.15,
+      "matched_terms": [
+        "becaus",
+        "delive",
+        "retail"
+      ],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "not selected by the rules above",
+      "cited": false
+    },
+    {
+      "ref": "pv-c55a92e31d924277:skill-04",
+      "section": "skill",
+      "title": "Leadership",
+      "score": 3.0,
+      "matched_terms": [
+        "commit",
+        "hiring",
+        "onboar",
+        "review"
+      ],
+      "decision": "include",
+      "kept_lines": 1,
+      "total_lines": 1,
+      "rule": "skills (all)",
+      "cited": true
+    },
+    {
+      "ref": "pv-c55a92e31d924277:other-01",
+      "section": "other",
+      "title": "ABOUT THIS FILE",
+      "score": 2.7,
+      "matched_terms": [
+        "career",
+        "contac",
+        "detail",
+        "employ",
+        "every",
+        "page",
+        "person"
+      ],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "not selected by the rules above",
+      "cited": false
+    },
+    {
+      "ref": "pv-c55a92e31d924277:skill-03",
+      "section": "skill",
+      "title": "Analysis",
+      "score": 2.4,
+      "matched_terms": [
+        "excel",
+        "sql"
+      ],
+      "decision": "include",
+      "kept_lines": 1,
+      "total_lines": 1,
+      "rule": "skills (all)",
+      "cited": true
+    },
+    {
+      "ref": "pv-c55a92e31d924277:skill-01",
+      "section": "skill",
+      "title": "Operations",
+      "score": 1.8,
+      "matched_terms": [
+        "operat"
+      ],
+      "decision": "include",
+      "kept_lines": 1,
+      "total_lines": 1,
+      "rule": "skills (all)",
+      "cited": true
+    },
+    {
+      "ref": "pv-c55a92e31d924277:cert-02",
+      "section": "certification",
+      "title": "OSHA 30-Hour General Industry, March 2020",
+      "score": 1.6,
+      "matched_terms": [
+        "hour",
+        "indust"
+      ],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "certification sharing no required, preferred or title term, and the posting asks for no certification",
+      "cited": false
+    },
+    {
+      "ref": "pv-c55a92e31d924277:other-03",
+      "section": "other",
+      "title": "VOLUNTEERING",
+      "score": 0.9,
+      "matched_terms": [
+        "food",
+        "lead",
+        "month"
+      ],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "not selected by the rules above",
+      "cited": false
+    },
+    {
+      "ref": "pv-c55a92e31d924277:edu-03",
+      "section": "education",
+      "title": "Lean Six Sigma Green Belt coursework, Lakeshore State University continuing education, 2025",
+      "score": 0.7,
+      "matched_terms": [
+        "state"
+      ],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "course or training sharing no required, preferred or title term",
+      "cited": false
+    },
+    {
+      "ref": "pv-c55a92e31d924277:cert-01",
+      "section": "certification",
+      "title": "Certified Supply Chain Professional (CSCP), ASCM, October 2021",
+      "score": 0.0,
+      "matched_terms": [],
+      "decision": "omit",
+      "kept_lines": 0,
+      "total_lines": null,
+      "rule": "certification sharing no required, preferred or title term, and the posting asks for no certification",
+      "cited": false
+    }
+  ],
+  "fitting": [],
+  "answers": []
+}

@@ -1,0 +1,32 @@
+{
+  "paragraphs": [
+    {
+      "text": "I am applying for the Associate, Strategy & Operations, Merchant Onboarding & Experience position at DoorDash.",
+      "evidence_refs": []
+    },
+    {
+      "text": "My experience includes (Distribution Operations Manager at Granite Peak Retail): Manage outbound operations for a 750,000 sq ft regional distribution centre serving 160 stores: three shift supervisors and about 110 associates across two shifts; Led the 2023 move from paper pick lists to RF-directed picking in the warehouse management system, working with the WMS vendor's implementation consultant and the site IT analyst; pick accuracy rose from 99.2% to 99.7% over the next two quarters.",
+      "evidence_refs": [
+        "pv-c55a92e31d924277:job-01"
+      ]
+    },
+    {
+      "text": "Related work (Transportation Analyst at Tri-County Freight Services): Built and maintained weekly lane-cost and on-time reports for a regional less-than-truckload carrier from SQL extracts of the transportation management system, in Excel.",
+      "evidence_refs": [
+        "pv-c55a92e31d924277:job-03"
+      ]
+    },
+    {
+      "text": "Skills that match the posting: warehouse management system (RF picking, yard module), transportation management system reporting, SQL, Excel (Power Query, pivot tables), shift KPI reviews, safety committee, hiring and onboarding.",
+      "evidence_refs": [
+        "pv-c55a92e31d924277:skill-02",
+        "pv-c55a92e31d924277:skill-03",
+        "pv-c55a92e31d924277:skill-04"
+      ]
+    },
+    {
+      "text": "Thank you for considering my application.",
+      "evidence_refs": []
+    }
+  ]
+}

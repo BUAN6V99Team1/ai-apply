@@ -1,0 +1,107 @@
+{
+  "rubric_version": "compare-2026-11-28",
+  "instructions_sha256": "edb2ccd51f8172bf",
+  "mode": "LIVE",
+  "requested_model": "gpt-5.4-mini",
+  "versions": {
+    "agentic": {
+      "resume": "resume-v1",
+      "cover_letter": "cover_letter-v1",
+      "resume_hash": "eeb8e63160f6ec18",
+      "cover_letter_hash": "518d1750d4195fad"
+    },
+    "baseline": {
+      "baseline_version": "baseline-rules-2026-11-30",
+      "resume_hash": "53017a36e813fbe1",
+      "cover_letter_hash": "ea1b9fdf4320513e"
+    }
+  },
+  "seed": 1752759125,
+  "order": {
+    "A": "agentic",
+    "B": "baseline"
+  },
+  "fingerprints": {
+    "posting_text_sha256": "a05da46e7ec59b4d",
+    "profile_version": "pv-c55a92e31d924277",
+    "additional_evidence_sha256": "4f53cda18c2baa0c",
+    "agentic_pair_sha256": "423ce6c05c45e15b",
+    "baseline_pair_sha256": "3ad1df6540a09e12"
+  },
+  "duration_s": 1.96,
+  "cost": {
+    "requested_model": "gpt-5.4-mini",
+    "api_reported_model": "gpt-5.4-mini-2026-03-17",
+    "preflight_upper_bound_usd": 0.042453,
+    "preflight_input_tokens_upper": 44604,
+    "preflight_method": "byte_bound",
+    "status": "known",
+    "usd": 0.007985,
+    "input_tokens": 8709,
+    "cached_input_tokens": 0,
+    "output_tokens": 323,
+    "reasoning_tokens": 136
+  },
+  "raw_output": "{\"A\":{\"factually_acceptable\":true,\"unsupported_claims\":[],\"scores\":{\"factual_support\":5,\"evidence_coverage\":5,\"unsupported_or_exaggerated\":5,\"job_specific_usefulness\":5,\"clarity_and_limits\":4}},\"B\":{\"factually_acceptable\":true,\"unsupported_claims\":[],\"scores\":{\"factual_support\":5,\"evidence_coverage\":4,\"unsupported_or_exaggerated\":5,\"job_specific_usefulness\":3,\"clarity_and_limits\":3}},\"preference\":\"A\",\"reasons\":[\"A is more tailored to the role and better uses the evidence to show process improvement, analytics, and cross-functional work.\",\"B is factually fine but much thinner and less persuasive for this specific onboarding operations role.\",\"A reads like a complete application package; B feels overly compressed and less useful to an employer.\"]}",
+  "status": "completed",
+  "result": {
+    "A": {
+      "factually_acceptable": true,
+      "unsupported_claims": [],
+      "scores": {
+        "factual_support": 5,
+        "evidence_coverage": 5,
+        "unsupported_or_exaggerated": 5,
+        "job_specific_usefulness": 5,
+        "clarity_and_limits": 4
+      }
+    },
+    "B": {
+      "factually_acceptable": true,
+      "unsupported_claims": [],
+      "scores": {
+        "factual_support": 5,
+        "evidence_coverage": 4,
+        "unsupported_or_exaggerated": 5,
+        "job_specific_usefulness": 3,
+        "clarity_and_limits": 3
+      }
+    },
+    "preference": "A",
+    "reasons": [
+      "A is more tailored to the role and better uses the evidence to show process improvement, analytics, and cross-functional work.",
+      "B is factually fine but much thinner and less persuasive for this specific onboarding operations role.",
+      "A reads like a complete application package; B feels overly compressed and less useful to an employer."
+    ]
+  },
+  "preferred": "agentic",
+  "factually_acceptable": {
+    "agentic": true,
+    "baseline": true
+  },
+  "unsupported": {
+    "agentic": [],
+    "baseline": []
+  },
+  "scores": {
+    "agentic": {
+      "factual_support": 5,
+      "evidence_coverage": 5,
+      "unsupported_or_exaggerated": 5,
+      "job_specific_usefulness": 5,
+      "clarity_and_limits": 4
+    },
+    "baseline": {
+      "factual_support": 5,
+      "evidence_coverage": 4,
+      "unsupported_or_exaggerated": 5,
+      "job_specific_usefulness": 3,
+      "clarity_and_limits": 3
+    }
+  },
+  "reasons": [
+    "A is more tailored to the role and better uses the evidence to show process improvement, analytics, and cross-functional work.",
+    "B is factually fine but much thinner and less persuasive for this specific onboarding operations role.",
+    "A reads like a complete application package; B feels overly compressed and less useful to an employer."
+  ]
+}

@@ -1,0 +1,237 @@
+{
+  "version": "resume-v1",
+  "content_hash": "eeb8e63160f6ec18",
+  "saved_by": "model",
+  "profile_version": "pv-c55a92e31d924277",
+  "content": {
+    "summary": {
+      "text": "Strategy-and-operations professional with 10 years of experience across outbound distribution, inventory control, and transportation analytics. Known for building and optimizing processes, using SQL and BI tools to diagnose problems, and partnering cross-functionally to improve throughput, accuracy, and execution.",
+      "evidence_refs": [
+        "pv-c55a92e31d924277:job-01",
+        "pv-c55a92e31d924277:job-03",
+        "pv-c55a92e31d924277:proj-01",
+        "pv-c55a92e31d924277:proj-02"
+      ]
+    },
+    "sections": [
+      {
+        "heading": "Experience",
+        "entries": [
+          {
+            "heading": "Distribution Operations Manager",
+            "subheading": "Granite Peak Retail | Groveport, OH | Mar 2022 – Present",
+            "source_ref": "pv-c55a92e31d924277:job-01",
+            "bullets": [
+              {
+                "text": "Manage outbound operations for a 750,000 sq ft regional distribution centre serving 160 stores, leading three shift supervisors and about 110 associates across two shifts.",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:job-01"
+                ]
+              },
+              {
+                "text": "Own the weekly outbound plan, including labour hours, trailer schedule, and wave release, and present the site KPI review to the general manager.",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:job-01"
+                ]
+              },
+              {
+                "text": "Led the move from paper pick lists to RF-directed picking in the WMS with the vendor implementation consultant and site IT analyst; pick accuracy improved from 99.2% to 99.7% over the next two quarters.",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:job-01",
+                  "pv-c55a92e31d924277:skill-02"
+                ]
+              },
+              {
+                "text": "Cut average store-order cycle time from about 9.5 to about 7.8 hours by re-sequencing wave releases against the trailer schedule.",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:job-01",
+                  "pv-c55a92e31d924277:skill-01"
+                ]
+              },
+              {
+                "text": "Hired and onboarded two shift supervisors with the site HR business partner and co-owned the site safety committee with the EHS coordinator.",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:job-01",
+                  "pv-c55a92e31d924277:skill-04"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Inventory Control Supervisor",
+            "subheading": "Granite Peak Retail | Groveport, OH | Aug 2019 – Feb 2022",
+            "source_ref": "pv-c55a92e31d924277:job-02",
+            "bullets": [
+              {
+                "text": "Supervised a six-person inventory control team responsible for cycle counts, adjustments, and returns processing.",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:job-02"
+                ]
+              },
+              {
+                "text": "Replaced annual wall-to-wall counts with ABC-based daily cycle counts; location accuracy rose from 96.8% to 99.1% within a year.",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:job-02",
+                  "pv-c55a92e31d924277:skill-01"
+                ]
+              },
+              {
+                "text": "Wrote the variance-investigation procedure later adopted by the company's two other distribution centres.",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:job-02",
+                  "pv-c55a92e31d924277:skill-01"
+                ]
+              },
+              {
+                "text": "Ran a second returns shift for eight weeks during the 2020 holiday peak to clear a backlog of about 14,000 units.",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:job-02"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Transportation Analyst",
+            "subheading": "Tri-County Freight Services | Columbus, OH | Jun 2015 – Jul 2019",
+            "source_ref": "pv-c55a92e31d924277:job-03",
+            "bullets": [
+              {
+                "text": "Built and maintained weekly lane-cost and on-time reports from SQL extracts of the transportation management system in Excel.",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:job-03",
+                  "pv-c55a92e31d924277:skill-03"
+                ]
+              },
+              {
+                "text": "Prepared lane-level cost and volume files for two annual customer rate reviews and supported billing exceptions by auditing about 1,200 carrier and customer invoices per quarter.",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:job-03"
+                ]
+              },
+              {
+                "text": "Built the carrier scorecard used in quarterly carrier reviews led by the transportation manager.",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:job-03",
+                  "pv-c55a92e31d924277:skill-04"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Projects",
+        "entries": [
+          {
+            "heading": "Dock Door Scheduling Pilot",
+            "subheading": "Granite Peak Retail | 2023–2024",
+            "source_ref": "pv-c55a92e31d924277:proj-01",
+            "bullets": [
+              {
+                "text": "Proposed and ran a 10-week appointment-based inbound dock scheduling pilot with the inbound manager; average inbound trailer dwell fell from about 4.1 to about 2.6 hours, and the site adopted the schedule permanently in 2024.",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:proj-01",
+                  "pv-c55a92e31d924277:skill-02"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Outbound Labour Model",
+            "subheading": "Granite Peak Retail | 2022",
+            "source_ref": "pv-c55a92e31d924277:proj-02",
+            "bullets": [
+              {
+                "text": "Built an Excel and Power BI model that converts forecast store orders into labour hours by function and shift; used in weekly staffing meetings since 2022.",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:proj-02",
+                  "pv-c55a92e31d924277:skill-03"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Education",
+        "entries": [
+          {
+            "heading": "B.S., Supply Chain Management; minor in Business Analytics",
+            "subheading": "Lakeshore State University | May 2015",
+            "source_ref": "pv-c55a92e31d924277:edu-01",
+            "bullets": [
+              {
+                "text": "Coursework included transportation management, warehouse operations, inventory theory, operations research, business statistics, and database fundamentals (SQL).",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:edu-01",
+                  "pv-c55a92e31d924277:skill-03"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Certifications",
+        "entries": [
+          {
+            "heading": "Certified Supply Chain Professional (CSCP)",
+            "subheading": "ASCM | October 2021",
+            "source_ref": "pv-c55a92e31d924277:cert-01",
+            "bullets": [
+              {
+                "text": "Certified Supply Chain Professional (CSCP).",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:cert-01"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Skills",
+        "entries": [
+          {
+            "heading": "Operations & Systems",
+            "subheading": "",
+            "source_ref": "pv-c55a92e31d924277:skill-01",
+            "bullets": [
+              {
+                "text": "Outbound and inbound distribution, wave planning, cycle counting, returns, dock scheduling, labour planning",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:skill-01"
+                ]
+              },
+              {
+                "text": "Warehouse management system (RF picking, yard module), transportation management system reporting",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:skill-02"
+                ]
+              }
+            ]
+          },
+          {
+            "heading": "Analytics & Leadership",
+            "subheading": "",
+            "source_ref": "pv-c55a92e31d924277:skill-03",
+            "bullets": [
+              {
+                "text": "SQL, Excel (Power Query, pivot tables), Power BI",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:skill-03"
+                ]
+              },
+              {
+                "text": "Supervising supervisors, shift KPI reviews, safety committee, hiring and onboarding",
+                "evidence_refs": [
+                  "pv-c55a92e31d924277:skill-04"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

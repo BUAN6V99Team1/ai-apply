@@ -15,3 +15,16 @@
 `LIVE-dana-preparation-retry-20261127.json` records the reassessment of the held Global Operations Associate job (the first return came from superseded gap notes; the degree is preferred; correction 17 cites INC-011) and the single authorized retry (run `prep-20261127T003204Z-c6a024`, $0.15 cap): 13 requests, $0.05425; drafts rendered within limits; one Judge review was invalid (an advisory finding cited no record), and the Preparer returned the job (INC-012). No package. Journey spend $0.296962 of $0.50. The search's files were checked unchanged after the run.
 
 `LIVE-dana-package-20261127/` is the first real discovered job to reach a queued package (run `prep-20261127T010203Z-d6de3b`, $0.15 cap, 14 requests, $0.055183). The LIVE Judge blocked an unsupported "shipment execution" phrase in resume-v1; the LIVE Preparer saved resume-v2, rendered it, and requested a new review, which was CLEAR; a queue attempt was refused because the posting had not been read, the Preparer chose read_posting, and the release-time availability check found the posting open. `package/` holds byte-identical copies of the PDFs, drafts, and manifest; `summary.json` lists every decision and observation. The Judge missed one characterization in the letter (INC-013). Journey spend $0.352145 of $0.50.
+
+`LIVE-renata-journey-20261128/` is the single authorized live Renata journey: search `search-20261128T053817Z-30f043`
+(44 requests, $0.219884) and preparation `prep-20261128T054038Z-9f84db` (12 requests, $0.063938), for a journey total
+of $0.283821 with $0 uncertain.
+- **Search:** it stopped on the $0.25 discovery share, with 2 recommended, 1 question pending and 11 skipped. One
+  recommendation is held by code.
+- **Preparation:** queued with resume-v1 (2 pages) and cover_letter-v1 (1 page). There was one evidence plan, with no
+  change after rendering, and the Judge returned CLEAR.
+- **Baseline:** `baseline-rules-2026-11-30`, 2 pages and 1 page.
+- **Comparison:** blinded, A = agentic; it preferred the agentic pair.
+- **Files:** `package/` and `baseline/` hold byte-identical PDFs and JSON. `comparison.json`, `evidence_plans.json`,
+  `search_results.json` and `discovery_baseline.json` are byte-identical copies. `summary.json` lists the plan with the
+  model's reasons, the costs, and Claude Code's own PDF inspection, kept separate from the Judge's findings.

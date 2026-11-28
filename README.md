@@ -28,7 +28,7 @@ What was built in M0 and still works:
 - **Evidence loader**: `aiapply/evidence.py`. Produces 12 evidence records with unique IDs, a reproducible profile version, and contact fields kept out of model input.
 - **Saved postings**: `data/jobs/*.md` (3 fictional postings) and a loader, `aiapply/postings.py`.
 - **Expected outcomes**: `evals/expected_outcomes.json`. Written by hand before any model run and stored separately from runtime inputs.
-- **Offline tests**: 434 in total (M0–M4 live, through the evidence, baseline and comparison milestone and its follow-ups). They need no API key and make no network calls.
+- **Offline tests**: 436 in total (M0–M4 live, through the evidence, baseline and comparison milestone and its follow-ups). They need no API key and make no network calls.
 
 ## Live workspace (M4)
 
@@ -69,7 +69,7 @@ What was built in M0 and still works:
 
 ### Verified (2026-11-26)
 
-- **Offline:** 434 tests, with no API key in the test process (`tests/test_accounts.py`, `tests/test_live_service.py`, `tests/test_app.py`, plus all earlier suites). They cover sign-in and revocation, account isolation (two accounts on the same synthetic profile), profile names, identical and edited uploads, version retention, legacy migration (backup, owner-only, repeatable), ledger caps and an eight-thread race for one balance, pages of 10/10/3 from a fixture with 23 assessed matches, replenishment after dismiss and prepare, full posting previews, zero model calls while browsing, duplicate preparation at $0, the additional-preparation allowance, pending questions across a restart, answer → resume with the memory observation and next action in the trace, memory correction and deletion versus old traces, the two-question limit, the three-review limit, deletion keeping spending and memory, configuration problems reported instead of substituted, and historical replay of the tracked evidence.
+- **Offline:** 436 tests, with no API key in the test process (`tests/test_accounts.py`, `tests/test_live_service.py`, `tests/test_app.py`, plus all earlier suites). They cover sign-in and revocation, account isolation (two accounts on the same synthetic profile), profile names, identical and edited uploads, version retention, legacy migration (backup, owner-only, repeatable), ledger caps and an eight-thread race for one balance, pages of 10/10/3 from a fixture with 23 assessed matches, replenishment after dismiss and prepare, full posting previews, zero model calls while browsing, duplicate preparation at $0, the additional-preparation allowance, pending questions across a restart, answer → resume with the memory observation and next action in the trace, memory correction and deletion versus old traces, the two-question limit, the three-review limit, deletion keeping spending and memory, configuration problems reported instead of substituted, and historical replay of the tracked evidence.
 - **Real browser, UI refinement (2026-11-27):** 121/121 checks, desktop (1440 px) and phone (393 px), on two isolated servers with no key and paid execution off: an offline fixture server (temporary data, 23 matches) for first visit, 10-row pages, opening a job and returning to the same page, requirements readable on a phone, unsent answers, preparation, both downloads, and the Judge → revision → recheck display; and a byte copy of the saved real data for refused versus successful saves, the real revision ("shipment execution" → "logistics operations"), selecting decisions and inspecting offered tools, an older failed run, run consistency across pages, History & Memory, Evaluation, and Deployment. Every page was checked for errors, icon codes, cut-off buttons or table cells, nested scrolling, and sideways scrolling; browsing changed no spending or reservation row. Details: `docs/review/ui_refinement_2026-11-27.md`.
 - **Real browser, UI redesign (earlier the same day):** 61/61 checks on a copy of the saved real data (no key, paid execution off, no doubles): Jobs counts agree with the stored states, original versus current assessment, Scout/Preparer event ownership, the exact revised sentence, offered tools from the trace, run picker and History keeping Scout/Preparer/Judge consistent, profile switching, downloads byte-identical, no raw values outside Technical details, phone layout without horizontal scroll or cut buttons, and no spending, run, or memory record changed.
 - **Real browser, earlier** (Playwright 1.65 with installed Chrome; tooling outside the repo; a verification server using the offline doubles, labelled TEST DOUBLE): 41/41 checks on desktop and a Pixel 5 profile, including sign-in, a second account, a sign-out/sign-in cycle, the back button after sign-out, paging, previews, a double-clicked Prepare producing one package, both PDFs downloaded and checked (page counts, the profile's name, the employer), the agent tabs, History, memory, deletion confirmation, and the migrated legacy data.
@@ -78,7 +78,13 @@ What was built in M0 and still works:
 
 ### Costs
 
-Measured live costs so far: M1a Scout $0.009108 (5 requests), M1b workflow $0.034695 (14), M2 judge cycle $0.032466 (12). The live workspace has made **no paid call yet**; the bounded smoke test above is capped at $0.15.
+Measured live costs so far: M1a Scout $0.009108 (5 requests), M1b workflow $0.034695 (14), M2 judge cycle $0.032466 (12).
+
+In the live workspace:
+- **Dana:** her first search and its two continuations cost $0.220067 (discovery). Three preparation attempts cost $0.132078, the third producing a package.
+- **Renata (2026-11-28), one journey:** discovery $0.219884 (44 requests). Preparation $0.063938 (12 requests: Preparer $0.040160, Judge $0.015793, comparison $0.007985). Journey total $0.283821, with $0 uncertain.
+
+The bounded smoke test above is capped at $0.15 and has not been run.
 
 ### Known limits and next steps
 
@@ -196,6 +202,28 @@ The Preparer page shows the outcome, "Evidence selected for this job", the actua
   and the reason it was or wasn't used.
 - The shared renderer keeps section and entry headings with the text that follows them, for both approaches.
 - Earlier baseline artifacts keep their recorded rules version.
+
+### Live Renata journey (2026-11-28, run once)
+Evidence: `evidence/workspace/LIVE-renata-journey-20261128/`. One authorized discovery and one preparation of the
+synthetic profile Renata Okafor. Paid execution was on only for each phase, and the app server was stopped throughout.
+- **Search:**
+  - 5,713 postings fetched from 24 boards; 5,107 in the U.S. or of unknown location; 108 offered in batches.
+  - The Scout read 15 and assessed 14: 2 recommended, 1 question pending (U.S. person, Anduril), 11 skipped.
+  - It stopped on its $0.25 discovery share.
+  - The code holds one recommendation (DoorDash DashMart), because one required item was never assessed.
+- **Selected job:** DoorDash *Associate, Strategy & Operations, Merchant Onboarding & Experience*, the only current
+  recommendation: a strong fit, with 8 of 8 requirements met with cited records.
+- **Preparation** (queued):
+  - The LIVE Preparer's plan included 5 records, condensed 6 and omitted 11, each with a reason.
+  - resume-v1 measured 2 pages and cover_letter-v1 1 page, so the plan did not change.
+  - Judge CLEAR (31 passages supported, 3 with no factual claim).
+  - A queue attempt was refused because the posting was unread; the Preparer chose `read_posting`, and the
+    availability check found the posting open.
+- **Baseline and comparison:**
+  - The baseline (`baseline-rules-2026-11-30`, no model) completed: 2 pages and 1 page.
+  - The blinded comparison (A = agentic) preferred the agentic pair. This is one preference, not an evaluation.
+- **Defect found:** the Prepared card showed no title or employer, because pool batches never recorded listing
+  metadata. Fixed in `30a5998`.
 
 ## Setup and tests (Linux)
 

@@ -1,0 +1,314 @@
+{
+ "description": "Sanitized summary of the single authorized live Renata journey (synthetic profile renata-okafor, 2026-11-28 UTC): one new discovery and one preparation of the job it recommended, with its factual review and one blinded baseline comparison. Files listed in 'files' are byte-identical copies; the full traces stay in the gitignored runs/ directory (their paths contain the account identifier).",
+ "authorization": "Sathya authorized exactly one discovery, one preparation of an eligible job, its normal reviews and one comparison; $0.50 journey, $0.25 discovery share, $0.25 preparation share; allowances unchanged. Paid execution was switched on only inside try and off in finally for each phase; no app server or other aiapply process was running; no open reservations before or after.",
+ "runs": {
+  "search": "search-20261128T053817Z-30f043",
+  "preparation": "prep-20261128T054038Z-9f84db",
+  "journey": "jrn-d2305065d743"
+ },
+ "models": {
+  "requested": "gpt-5.4-mini",
+  "api_reported": "gpt-5.4-mini-2026-03-17"
+ },
+ "search": {
+  "status": "stopped",
+  "stop_reason": "budget_exhausted",
+  "detail": "request needs up to $0.0327; the search's discovery share ($0.25 per search) has $0.0301 left",
+  "requests": 44,
+  "known_usd": 0.219884,
+  "uncertain_usd": 0.0,
+  "fetched_from_boards": 5713,
+  "excluded_outside_us": 606,
+  "listing_pool_us_or_unknown": 5107,
+  "offered_in_batches": 108,
+  "read_in_full": 15,
+  "assessed": 14,
+  "recommended": 2,
+  "needs_answer": 1,
+  "skipped": 11,
+  "remaining_candidates": 870,
+  "current_state": {
+   "eligible": [
+    "greenhouse:doordashusa:8289516 Associate, Strategy & Operations, Merchant Onboarding & Experience (DoorDash)"
+   ],
+   "held_by_code": [
+    "greenhouse:doordashusa:8273901 Associate, DashMart - Supply Chain Profitability Strategy & Operations (DoorDash): recommended by the LIVE Scout, held because one required item (\"succeeded at expanding businesses\") was never assessed"
+   ],
+   "question_pending": [
+    "greenhouse:andurilindustries:5270133007 Inventory Control Supervisor (Anduril): \"Are you a U.S. person ...\" (left pending; no answer added)"
+   ]
+  }
+ },
+ "selection": "The only job whose current state is recommended: strong fit, 8 of 8 stated requirements recorded as met with cited records, nothing unresolved or flagged. The other recommendation is held by the consistency check.",
+ "preparation": {
+  "status": "queued",
+  "requests": 12,
+  "preparer_requests": 10,
+  "judge_requests": 1,
+  "comparison_requests": 1,
+  "evidence_plan": {
+   "versions": 1,
+   "counts": {
+    "include": 5,
+    "condense": 6,
+    "omit": 11
+   },
+   "items": [
+    {
+     "ref": "job-01",
+     "decision": "include",
+     "priority": 1,
+     "reason": "Shows current outbound operations leadership, process optimization, KPI ownership, cross-functional work, and onboarding/recruiting support relevant to merchant onboarding operations."
+    },
+    {
+     "ref": "proj-01",
+     "decision": "include",
+     "priority": 1,
+     "reason": "Strong example of running a pilot, improving a workflow, and producing measurable operational impact with cross-functional collaboration."
+    },
+    {
+     "ref": "proj-02",
+     "decision": "include",
+     "priority": 1,
+     "reason": "Directly supports data-driven staffing and operational planning using SQL, Excel, and Power BI."
+    },
+    {
+     "ref": "job-02",
+     "decision": "include",
+     "priority": 2,
+     "reason": "Provides prior process redesign, root-cause investigation, and standardization experience that fits process improvement and systems thinking."
+    },
+    {
+     "ref": "job-03",
+     "decision": "include",
+     "priority": 2,
+     "reason": "Establishes SQL-based reporting, analytical decision support, and stakeholder-facing reviews directly aligned with the role's data expectations."
+    },
+    {
+     "ref": "skill-03",
+     "decision": "condense",
+     "priority": 2,
+     "reason": "Useful for a concise skills section highlighting SQL, Excel, and Power BI without repeating project details."
+    },
+    {
+     "ref": "skill-01",
+     "decision": "condense",
+     "priority": 3,
+     "reason": "Summarizes relevant operations capabilities succinctly for the résumé skills section."
+    },
+    {
+     "ref": "skill-02",
+     "decision": "condense",
+     "priority": 3,
+     "reason": "Useful to show systems orientation and tooling with WMS and TMS reporting."
+    },
+    {
+     "ref": "skill-04",
+     "decision": "condense",
+     "priority": 3,
+     "reason": "Supports leadership and stakeholder-management framing in a compact way."
+    },
+    {
+     "ref": "cert-01",
+     "decision": "condense",
+     "priority": 4,
+     "reason": "Adds supply-chain credibility but is less central than the experience bullets."
+    },
+    {
+     "ref": "edu-01",
+     "decision": "condense",
+     "priority": 4,
+     "reason": "Relevant academic background in supply chain and business analytics with SQL coursework."
+    },
+    {
+     "ref": "cert-02",
+     "decision": "omit",
+     "priority": 5,
+     "reason": "Safety certification is tangential to the role's core requirements."
+    },
+    {
+     "ref": "edu-02",
+     "decision": "omit",
+     "priority": 5,
+     "reason": "Helpful background but weaker than the candidate's work experience and project evidence for this role."
+    },
+    {
+     "ref": "edu-03",
+     "decision": "omit",
+     "priority": 5,
+     "reason": "Coursework only and not a held credential, so it is less useful than other evidence."
+    },
+    {
+     "ref": "job-04",
+     "decision": "omit",
+     "priority": 5,
+     "reason": "Early internship experience is less relevant than later operations and analytics roles."
+    },
+    {
+     "ref": "job-05",
+     "decision": "omit",
+     "priority": 5,
+     "reason": "Part-time retail experience is not necessary for the targeted operations narrative."
+    },
+    {
+     "ref": "other-02",
+     "decision": "omit",
+     "priority": 5,
+     "reason": "Summary duplicates content we can tailor more specifically for DoorDash."
+    },
+    {
+     "ref": "other-03",
+     "decision": "omit",
+     "priority": 5,
+     "reason": "Volunteering is not needed unless page count forces it, and there is stronger professional evidence."
+    },
+    {
+     "ref": "proj-03",
+     "decision": "omit",
+     "priority": 5,
+     "reason": "Relevant but less distinctive than stronger process-improvement examples already included."
+    },
+    {
+     "ref": "proj-04",
+     "decision": "omit",
+     "priority": 5,
+     "reason": "Non-adopted analysis is less useful than adopted operational improvements."
+    },
+    {
+     "ref": "proj-05",
+     "decision": "omit",
+     "priority": 5,
+     "reason": "Overlaps with other scorecard and reporting evidence without adding much new value."
+    },
+    {
+     "ref": "proj-06",
+     "decision": "omit",
+     "priority": 5,
+     "reason": "Academic team project is less relevant than professional operational experience."
+    }
+   ],
+   "changes_after_render_or_review": "none: one plan; resume-v1 measured 2 pages, cover_letter-v1 1 page; the review was CLEAR"
+  },
+  "documents": {
+   "resume": "resume-v1, 2 pages (renderer measurement)",
+   "cover_letter": "cover_letter-v1, 1 page",
+   "cited_records": [
+    "cert-01",
+    "edu-01",
+    "job-01",
+    "job-02",
+    "job-03",
+    "proj-01",
+    "proj-02",
+    "skill-01",
+    "skill-02",
+    "skill-03",
+    "skill-04"
+   ],
+   "all_citations_in_plan_include_or_condense": true
+  },
+  "judge": {
+   "status": "CLEAR",
+   "review_policy": "material-2026-11-28",
+   "findings": [],
+   "coverage": {
+    "supported": 31,
+    "no_factual_claim": 3,
+    "finding": 0
+   },
+   "summary": "All factual claims in the résumé and cover letter are supported by the provided evidence. Skill section headings and the closing thank-you paragraph contain no factual claim.",
+   "usd": 0.015793
+  },
+  "queue": [
+   "event 160: queue_for_review refused (posting not read)",
+   "event 162: LIVE Preparer chose read_posting",
+   "event 164: queued the same versions",
+   "event 165: availability open (official endpoint 200, application link 200, 2026-11-28T05:41:13Z)"
+  ],
+  "approval": "UNAPPROVED DRAFT. The candidate must review it; nothing is submitted."
+ },
+ "baseline": {
+  "rules": "baseline-rules-2026-11-30",
+  "model_calls": 0,
+  "status": "completed",
+  "resume_pages": 2,
+  "cover_letter_pages": 1,
+  "generated_from": "the same profile version, posting text and evidence snapshot (Renata has no saved answers)"
+ },
+ "comparison": {
+  "rubric": "compare-2026-11-28",
+  "order": {
+   "A": "agentic",
+   "B": "baseline"
+  },
+  "preferred": "agentic",
+  "result": {
+   "A": {
+    "factually_acceptable": true,
+    "unsupported_claims": [],
+    "scores": {
+     "factual_support": 5,
+     "evidence_coverage": 5,
+     "unsupported_or_exaggerated": 5,
+     "job_specific_usefulness": 5,
+     "clarity_and_limits": 4
+    }
+   },
+   "B": {
+    "factually_acceptable": true,
+    "unsupported_claims": [],
+    "scores": {
+     "factual_support": 5,
+     "evidence_coverage": 4,
+     "unsupported_or_exaggerated": 5,
+     "job_specific_usefulness": 3,
+     "clarity_and_limits": 3
+    }
+   },
+   "preference": "A",
+   "reasons": [
+    "A is more tailored to the role and better uses the evidence to show process improvement, analytics, and cross-functional work.",
+    "B is factually fine but much thinner and less persuasive for this specific onboarding operations role.",
+    "A reads like a complete application package; B feels overly compressed and less useful to an employer."
+   ]
+  },
+  "usd": 0.007985,
+  "note": "A single blinded A/B preference by gpt-5.4-mini; one journey, not an evaluation result."
+ },
+ "spend": {
+  "discovery_usd": 0.219884,
+  "preparer_usd": 0.04016,
+  "judge_usd": 0.015793,
+  "comparison_usd": 0.007985,
+  "preparation_phase_usd_ledger": 0.063937,
+  "journey_total_usd": 0.283821,
+  "uncertain_usd": 0.0,
+  "note": "Preparer + Judge + comparison = 0.063938 from per-request trace costs; the ledger records 0.063937 (rounding). Journey cap $0.50; discovery share $0.25; preparation share $0.25."
+ },
+ "inspection_by_claude_code": [
+  "Not the Judge's findings: Claude Code's own reading of the rendered PDFs.",
+  "Agentic résumé: clean two pages; follows the plan (internship, retail job, capstone, Power BI course and OSHA card omitted). The summary calls her a \"strategy-and-operations professional\", echoing the job title; the profile summary calls her a distribution operations manager (the ten years is supported).",
+  "Agentic résumé: the CSCP entry repeats its own title as its only bullet (the model's choice).",
+  "Agentic letter: one page, specific and evidence-based; \"a major theme of my career has been taking processes apart...\" is a characterization, not a factual claim.",
+  "Baseline résumé: accurate verbatim lines, no empty headings, no raw title strings in the summary; it keeps the 2014 internship and the capstone (both pass its relevance rule for this posting) and lists \"safety committee\" among skills matching this posting (keyword matching).",
+  "Baseline letter: fixed template; verbatim lines joined with semicolons (\"...shifts; Led the 2023 move...\")."
+ ],
+ "defect_found": "The Prepared card showed \"Application ·\" without title or employer: pool batches never recorded listing metadata in job history. Fixed in commit 30a5998 (no live data edited).",
+ "files": [
+  "baseline/cover_letter.json",
+  "baseline/cover_letter.pdf",
+  "baseline/manifest.json",
+  "baseline/resume.json",
+  "baseline/resume.pdf",
+  "baseline/selection.json",
+  "comparison.json",
+  "discovery_baseline.json",
+  "evidence_plans.json",
+  "package/cover_letter.json",
+  "package/cover_letter.pdf",
+  "package/manifest.json",
+  "package/resume.json",
+  "package/resume.pdf",
+  "search_results.json"
+ ]
+}

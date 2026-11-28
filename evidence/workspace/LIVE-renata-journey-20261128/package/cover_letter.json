@@ -1,0 +1,40 @@
+{
+  "version": "cover_letter-v1",
+  "content_hash": "518d1750d4195fad",
+  "saved_by": "model",
+  "profile_version": "pv-c55a92e31d924277",
+  "content": {
+    "paragraphs": [
+      {
+        "text": "I’m excited to apply for the Associate, Strategy & Operations, Merchant Onboarding & Experience role at DoorDash because it aligns closely with my background improving operational workflows, using data to guide decisions, and partnering across teams to keep complex work moving. In my current role, I manage outbound operations for a 750,000 sq ft distribution centre, own the weekly outbound plan, and work with supervisors, IT, and vendor partners to improve execution and accuracy.",
+        "evidence_refs": [
+          "pv-c55a92e31d924277:job-01",
+          "pv-c55a92e31d924277:skill-04"
+        ]
+      },
+      {
+        "text": "A major theme of my career has been taking processes apart, finding the bottlenecks, and rebuilding them into something more scalable. At Granite Peak Retail, I led the move from paper pick lists to RF-directed picking in the WMS, which improved pick accuracy. I also replaced annual wall-to-wall counts with ABC-based daily cycle counts and wrote a variance-investigation procedure that was later adopted by two other distribution centres.",
+        "evidence_refs": [
+          "pv-c55a92e31d924277:job-01",
+          "pv-c55a92e31d924277:job-02",
+          "pv-c55a92e31d924277:skill-02"
+        ]
+      },
+      {
+        "text": "I also bring a strong analytical foundation. Earlier in my career, I built SQL-based weekly lane-cost and on-time reports, prepared files for customer rate reviews, and built a carrier scorecard used in quarterly reviews. More recently, I built an Excel and Power BI labour model that translates forecast store orders into labour hours and is used in weekly staffing meetings. That combination of analysis and operational ownership is what I would bring to merchant onboarding and experience work at DoorDash.",
+        "evidence_refs": [
+          "pv-c55a92e31d924277:job-03",
+          "pv-c55a92e31d924277:proj-02",
+          "pv-c55a92e31d924277:skill-03"
+        ]
+      },
+      {
+        "text": "I would welcome the chance to bring my process-improvement mindset, cross-functional communication, and bias toward measurable execution to DoorDash. Thank you for your time and consideration.",
+        "evidence_refs": [
+          "pv-c55a92e31d924277:job-01",
+          "pv-c55a92e31d924277:proj-01"
+        ]
+      }
+    ]
+  }
+}
