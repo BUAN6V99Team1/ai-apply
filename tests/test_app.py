@@ -234,7 +234,10 @@ class TestJourney(AppBase):
         text = self.md(at)
         for heading in ("Application result", "Feedback and revision", "Explore the decisions"):
             self.assertIn(f'<div class="sec">{heading}</div>', text)
-        self.assertEqual(text.count('<div class="sec">'), 3)  # three main sections; drafts are secondary
+        # main sections: result, evidence selection, feedback, approach comparison, decisions; drafts are secondary
+        self.assertEqual(text.count('<div class="sec">'), 5)
+        for title in ("Evidence selected for this job", "Compare approaches"):
+            self.assertIn(f'<div class="sec">{title}</div>', text)
         self.assertTrue(any(e.label.startswith("Draft versions and page counts") for e in at.expander))
         self.assertIn("Both documents passed the Judge's review and were saved as an application.", text)
         self.assertEqual(at.button(key="prep-open-app").label, "Open application")
@@ -406,8 +409,9 @@ class TestJourney(AppBase):
         self.assertNotIn('<div class="quote diff">', text)
         self.assertFalse([b for b in at.button if b.key == "prep-open-app"])
         self.assertIn("not an application package", "\n".join(c.value for c in at.caption))
-        self.assertEqual(sorted(d.label for d in at.get("download_button")),
+        self.assertEqual(sorted(d.label for d in at.get("download_button") if not d.label.startswith("Baseline")),
                          ["Draft Cover letter v1 (PDF)", "Draft Résumé v1 (PDF)"])
+        self.assertIn("No application was saved in this run.", self.md(at))  # nothing to compare against
         self.assertNotIn("Next decision: Checked earlier decisions", self.md(at))  # a Scout step, not the Preparer's
         self.assertEqual(len(live_fixture.CALLS), calls)
 

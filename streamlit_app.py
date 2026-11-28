@@ -1308,8 +1308,186 @@ def page_scout() -> None:
         pid = st.selectbox("Job assessed in this run", pids, index=pids.index(default), format_func=lambda x: lab[x],
                            key=key + (f"-{focus_pid}" if focus_pid else ""))
         featured = scout_job(ctx, next(r for r in assessed if r["posting_id"] == pid), all_rows.get(pid))
+    discovery_comparison_section(src["run_id"])
     sec("Explore the decisions")
     decision_explorer(ctx, "scout", ds, featured, "Scout")
+
+
+DECISION_LABEL = {"include": "Included", "condense": "Condensed", "omit": "Left out"}
+APPROACH = {"agentic": "Agentic application", "baseline": "Rule-based baseline (no model)", "tie": "Tie",
+            "neither_acceptable": "Neither acceptable"}
+
+
+def _cited_refs(prep: dict) -> set[str]:
+    pkg = next((x for x in W.prepared(ss.profile_id) if x.get("run_id") == prep["run_id"]), None)
+    if not pkg or not pkg.get("package_usable"):
+        return set()
+    m = json.loads((Path(pkg["package_path"]) / "manifest.json").read_text(encoding="utf-8"))
+    return {r for d in m["documents"].values() for r in d.get("evidence_refs", [])}
+
+
+def evidence_selection_section(prep: dict) -> None:
+    """The Preparer's own recorded evidence selection (record_evidence_plan), never reconstructed afterwards."""
+    sec("Evidence selected for this job")
+    data = W.comparison(ss.profile_id, prep["run_id"])
+    plans = data.get("evidence_plans") or []
+    if not plans:
+        muted("Not recorded for this run: the Preparer began recording its evidence selection on 2026-11-28.")
+        return
+    latest = plans[-1]
+    cited = _cited_refs(prep)
+    titles = record_titles(W.candidate(ss.profile_id, prep.get("profile_version")).profile)
+    muted(f"Recorded by the Preparer during preparation ({latest['version']}"
+          + (f", after {len(plans) - 1} earlier version{'s' if len(plans) > 2 else ''}" if len(plans) > 1 else "")
+          + "). Reasons are its short decision notes, not its full reasoning. “Cited” means the saved documents cite "
+            "the record; a plan alone does not show that a fact was used.")
+    cols = st.columns(3)
+    for col, decision in zip(cols, ("include", "condense", "omit")):
+        items = [x for x in latest["items"] if x["decision"] == decision]
+        with col:
+            st.markdown(f"**{DECISION_LABEL[decision]}** ({len(items)})")
+            for x in items:
+                eid = x["evidence_ref"].split(":")[-1]
+                name = titles.get(eid) or ("your saved answer" if x["evidence_ref"].startswith("ae:") else eid)
+                mark = ""
+                if cited:
+                    mark = chip("cited", "ok") if x["evidence_ref"] in cited else (
+                        chip("not cited", "warn") if decision != "omit" else "")
+                st.markdown(f"{E(name)} {mark}  \n<span class=\"muted\">{E(x['reason'])}</span>",
+                            unsafe_allow_html=True)
+    if len(plans) > 1:
+        with st.expander(f"How the selection changed ({len(plans)} versions)"):
+            for pl in plans[1:]:
+                st.markdown(f"**{pl['version']}**" + (f": {E(pl['change_note'])}" if pl.get("change_note") else ""),
+                            unsafe_allow_html=True)
+                for ch in pl.get("changes") or []:
+                    eid = ch["evidence_ref"].split(":")[-1]
+                    st.markdown(f"- {E(titles.get(eid, eid))}: {DECISION_LABEL.get(ch['from'], 'not listed')} → "
+                                f"{DECISION_LABEL.get(ch['to'], 'not listed')}" + (f" — {E(ch['reason'])}" if ch.get("reason") else ""),
+                                unsafe_allow_html=True)
+
+
+def _status_chip(c: dict) -> str:
+    st_ = c.get("status")
+    mode = c.get("mode", "")
+    if st_ == "completed":
+        return chip(f"{mode} comparison", "info")
+    if st_ == "not_run_budget":
+        return chip("Not run: spending limit", "warn")
+    if st_ == "not_run_missing_documents":
+        return chip("Not run: documents missing", "warn")
+    return chip(f"{mode} comparison failed", "bad")
+
+
+def compare_section(prep: dict) -> None:
+    sec("Compare approaches")
+    data = W.comparison(ss.profile_id, prep["run_id"])
+    b, c = data.get("baseline"), data.get("comparison")
+    if b is None and c is None:
+        muted("Not generated for this run.")
+        return
+    muted("Alongside each new application, AI Apply builds a rule-based résumé and cover letter from the same posting "
+          "and evidence, with no model. The agentic application selects evidence, chooses its tools, and changes its "
+          "approach after measurements and feedback; this comparison shows how much that helps on this job. It never "
+          "replaces your application or its factual review.")
+    a_col, b_col = st.columns(2)
+    with a_col:
+        st.markdown("**Agentic application**")
+        pkg = next((x for x in W.prepared(ss.profile_id) if x.get("run_id") == prep["run_id"] and x.get("package_usable")), None)
+        if pkg:
+            download_buttons(st.container(horizontal=True), Path(pkg["package_path"]), f"cmp-{prep['run_id']}")
+        else:
+            muted("No application was saved in this run.")
+    with b_col:
+        st.markdown("**Rule-based baseline (no model)**")
+        if b is None:
+            muted("Not generated for this run.")
+        else:
+            row = st.container(horizontal=True)
+            for doc, label in (("resume", "Résumé"), ("cover_letter", "Cover letter")):
+                d = b["documents"].get(doc) or {}
+                if d.get("pdf"):
+                    path = W.document(ss.profile_id, Path(data["baseline_dir"]) / d["pdf"])
+                    row.download_button(f"Baseline {label.lower()} ({sy.plural(d['measured_pages'], 'page')})",
+                                        path.read_bytes(), file_name=f"baseline_{doc}.pdf", mime="application/pdf",
+                                        key=f"bl-{doc}-{prep['run_id']}", on_click="ignore", icon=":material/download:")
+            muted(f"Rules {b['baseline_version']}; " + ("reused for identical inputs" if b.get("reused") else "0 model calls"))
+    if c is None:
+        muted("Comparison: not generated for this run.")
+        return
+    st.markdown(_status_chip(c), unsafe_allow_html=True)
+    if c["status"] == "not_run_budget":
+        st.info("Comparison not run: spending limit reached.")
+    elif c["status"] == "not_run_missing_documents":
+        muted(c.get("detail", ""))
+    elif c["status"] != "completed":
+        muted("The comparison request did not produce a valid result, so it established nothing: "
+              + E("; ".join(c.get("problems") or [c.get("detail") or ""]))[:300])
+    else:
+        key = f"reveal-{prep['run_id']}"
+        revealed = ss.get(key, False)
+        if not revealed:
+            st.button("Show the comparison reviewer's preference", key=f"btn-{key}",
+                      on_click=lambda k=key: ss.update({k: True}))
+            muted("Hidden until you choose to see it, so you can record your own view first.")
+        else:
+            st.markdown(f"**Preference:** {E(APPROACH.get(c['preferred'], c['preferred']))}", unsafe_allow_html=True)
+            for r in c.get("reasons") or []:
+                st.markdown(f"- {E(r)}")
+            for who in ("agentic", "baseline"):
+                ok = (c.get("factually_acceptable") or {}).get(who)
+                claims = (c.get("unsupported") or {}).get(who) or []
+                st.markdown(f"{E(APPROACH[who])}: " + (chip("factually acceptable", "ok") if ok else
+                                                      chip("factual concerns", "bad")), unsafe_allow_html=True)
+                for x in claims:
+                    muted(f"“{x['excerpt']}” — {x['explanation']}")
+        cost = c.get("cost") or {}
+        muted(f"{c.get('mode')} · blinded A/B order recorded · rubric {c['rubric_version']}"
+              + (f" · ${cost['usd']:.4f}" if cost.get("usd") is not None else "")
+              + (f" · {c['duration_s']} s" if c.get("duration_s") is not None else ""))
+        human_review(prep["run_id"], c, revealed)
+    if data.get("selection"):
+        with st.expander("How the rule-based baseline selected evidence"):
+            titles = record_titles(W.candidate(ss.profile_id, prep.get("profile_version")).profile)
+            rows = [[E(titles.get(x["ref"].split(":")[-1], "your saved answer")), DECISION_LABEL.get(x["decision"], x["decision"]),
+                     str(x["score"]), E(x["rule"])] for x in data["selection"]["ranking"][:14]]
+            st.markdown(table(["Evidence", "Decision", "Score", "Rule"], rows), unsafe_allow_html=True)
+            for f in data["selection"].get("fitting") or []:
+                muted(f"Fitting the page limit: removed {E(f.get('removed_line') or f.get('removed_entry') or f.get('removed_paragraph') or '')}")
+
+
+def human_review(run_id: str, c: dict, revealed: bool) -> None:
+    fb = W.comparison(ss.profile_id, run_id).get("feedback") or []
+    with st.expander(f"Your review of this comparison ({len(fb)})"):
+        for f in fb:
+            muted(f"{f['created_at'][:16]} · {f['verdict']} · preferred {f['preferred']}"
+                  + (" · after seeing the reviewer's answer" if f["saw_judge"] else " · before seeing the reviewer's answer")
+                  + (f" — {f['explanation']}" if f.get("explanation") else ""))
+        v = st.radio("Compared with the reviewer's preference", ["Agree", "Disagree", "Unsure"], horizontal=True,
+                     key=f"fb-v-{run_id}")
+        pref = st.radio("Your preference", ["Agentic", "Baseline", "Tie", "Neither"], horizontal=True,
+                        key=f"fb-p-{run_id}")
+        note = st.text_input("Short explanation", key=f"fb-n-{run_id}")
+        if st.button("Save my review", key=f"fb-save-{run_id}"):
+            W.record_comparison_feedback(ss.profile_id, run_id, verdict=v.lower(), preferred=pref.lower(),
+                                         explanation=note, saw_judge=revealed)
+            st.rerun()
+        st.caption("Stored beside the reviewer's verdict, never replacing it. A view recorded after seeing the "
+                   "reviewer's answer is not an independent blind label.")
+
+
+def discovery_comparison_section(run_id: str) -> None:
+    d = W.discovery_comparison(ss.profile_id, run_id)
+    with st.expander("Rule-based ranking comparison (no model)"):
+        if d is None:
+            muted("Not generated for this run.")
+            return
+        muted(d["label"] + " " + d["note"])
+        rows = [[str(x["rank"]), E(f"{x['title']} · {x['employer']}"), x["rule_match"],
+                 f"{int(x['required_term_coverage'] * 100)}%", E(sy.DISPOSITION.get(x["scout_disposition"], x["scout_disposition"]))]
+                for x in d["ranking"][:25]]
+        st.markdown(table(["Rule rank", "Posting", "Keyword match", "Required terms found", "Scout's decision"], rows),
+                    unsafe_allow_html=True)
 
 
 def scout_job(ctx: dict, res_row: dict, cur: dict | None) -> int | None:
@@ -1470,6 +1648,8 @@ def page_preparer() -> None:
         elif story["renders"]:
             muted("The unreleased drafts are kept for inspection under Draft versions below; they are not an application.")
 
+    evidence_selection_section(prep)
+
     sec("Feedback and revision")
     real = [v for v in story["revisions"] if v["revised_version"] and not v["unchanged"]]
     reviews = story["reviews"]
@@ -1499,6 +1679,8 @@ def page_preparer() -> None:
         st.markdown("**Final checks**  \n" + "  \n".join(E(sy.availability_text(e)) for e in checks)
                     + '  \n<span class="muted">A software check before saving, not a model decision.</span>',
                     unsafe_allow_html=True)
+
+    compare_section(prep)
 
     sec("Explore the decisions")
     ds = [d for d in ctx["decisions"] if d.agent == "preparer"]

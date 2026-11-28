@@ -149,7 +149,10 @@ def run(*, provider: Any, budget: Any, model: str, posting: Any, profile: Any, s
                                 "profile_version": profile.version,
                                 "additional_evidence_sha256": snapshot.sha256 if snapshot is not None else None,
                                 "agentic_pair_sha256": _sha(agentic), "baseline_pair_sha256": _sha(baseline)})
+    import time
+    t0 = time.perf_counter()
     turn = call_model(provider, budget, build_request(model, posting, profile, snapshot, pairs))
+    record["duration_s"] = round(time.perf_counter() - t0, 2)
     record["cost"] = turn.cost
     if turn.response is None or turn.stop_reason:
         if turn.stop_reason in ("budget_exhausted", "paid_disabled"):
