@@ -16,8 +16,11 @@ Frozen rules ``BASELINE_VERSION`` (documented here and in README; change the ver
    bullets is *condensed*; one not used is *omitted*. Dates and location lines become the entry's subheading.
 4. **Wording.** Every résumé bullet is an original evidence line, copied verbatim (bullet marker removed). The summary
    and the letter use fixed template sentences around verbatim record titles, bullets and skill items; nothing is
-   paraphrased or invented. A saved answer is used only if its answer has at least six words and shares a posting
-   term; it is quoted together with its question. Answers that are conflicting or not active are never used.
+   paraphrased or invented. A saved answer is used only if, after dropping a leading bare "Yes"/"No" token, at least
+   six words remain and they share a posting term (an answer starting with "No" is never used); that remaining sentence (the candidate's own words) is used as one
+   résumé line and one letter sentence. A bare "yes", the question text, and question/answer markup never appear in
+   the documents. Answers that are conflicting or not active are never used. (Changed in baseline-rules-2026-11-29;
+   baseline-rules-2026-11-28 quoted the question and the raw answer.)
 5. **Limits.** The same renderer and page limits as the Preparer (résumé 1-2 pages, letter 1). While a document is
    over its limit, the lowest-scoring remaining bullet (never an entry's last bullet) is removed, then the
    lowest-scoring project or older job; each removal is recorded.
@@ -36,7 +39,21 @@ from typing import Any
 
 from aiapply.preparer.render import PAGE_LIMITS, RenderError
 
-BASELINE_VERSION = "baseline-rules-2026-11-28"
+BASELINE_VERSION = "baseline-rules-2026-11-29"
+BASELINE_HISTORY = ("baseline-rules-2026-11-29", "baseline-rules-2026-11-28")
+DISCOVERY_RULES_VERSION = "discovery-rules-2026-11-29"
+_YESNO = re.compile(r"^\s*(?:yes|no|yep|nope|correct)\b[\s.,;:!—–-]*", re.IGNORECASE)
+
+
+def answer_statement(answer: str) -> str | None:
+    """The candidate's own statement in a saved answer, without a leading bare yes/no; None when fewer than six words
+    remain (a bare "yes" only makes sense with its question, so it is never used on its own)."""
+    if re.match(r"^\s*(?:no|nope)\b", answer or "", re.IGNORECASE):
+        return None  # a negative answer is not a statement to put on a résumé
+    rest = _YESNO.sub("", answer or "").strip()
+    if len(rest.split()) < 6:
+        return None
+    return rest[0].upper() + rest[1:]
 LABEL = "Rule-based baseline (no model)"
 _STOP = set("""the and for with you your our are will can who that this from into such including include etc other
 related able ability strong years year experience demonstrated proven working work knowledge understanding skills skill
@@ -119,7 +136,7 @@ def rank_evidence(profile: Any, snapshot: Any, posting: Any) -> list[dict[str, A
         raw, hit = _score(item["question"] + " " + item["answer"], terms)
         out.append({"ref": item["ref"], "section": "answer", "title": item["question"], "score": round(raw * 0.6, 3),
                     "matched_terms": hit[:12],
-                    "usable": len(item["answer"].split()) >= 6 and bool(hit)})
+                    "usable": answer_statement(item["answer"]) is not None and bool(hit)})
     out.sort(key=lambda x: (-x["score"], x["ref"]))
     return out
 
@@ -191,9 +208,10 @@ def build(profile: Any, snapshot: Any, posting: Any) -> tuple[dict, dict, dict[s
         for a in answers[:2]:
             it = items_by_ref[a["ref"]]
             ents.append({"heading": "Additional information you provided", "subheading": "", "source_ref": a["ref"],
-                         "bullets": [{"text": it["answer"], "evidence_refs": [a["ref"]]}]})
+                         "bullets": [{"text": answer_statement(it["answer"]), "evidence_refs": [a["ref"]]}]})
             decisions[a["ref"]] = {"decision": "include", "kept_lines": 1, "total_lines": 1,
-                                   "rule": "saved answer of six or more words sharing a posting term"}
+                                   "rule": "saved answer whose own statement (without a bare yes/no) has six or more "
+                                           "words sharing a posting term"}
         sections.append({"heading": "Additional information", "entries": ents})
 
     # summary: fixed template around verbatim titles and skill items
@@ -226,7 +244,8 @@ def build(profile: Any, snapshot: Any, posting: Any) -> tuple[dict, dict, dict[s
         paras.append({"text": f"{lead} ({recs[ref].title}): " + "; ".join(top) + ".", "evidence_refs": [ref]})
     if answers:
         it = items_by_ref[answers[0]["ref"]]
-        paras.append({"text": f"Asked “{it['question']}”, I answered: “{it['answer']}”", "evidence_refs": [it["ref"]]})
+        stmt = answer_statement(it["answer"])
+        paras.append({"text": stmt if stmt.endswith((".", "!", "?")) else stmt + ".", "evidence_refs": [it["ref"]]})
     if skill_items:
         paras.append({"text": "Skills that match the posting: " + ", ".join(skill_items[:8]) + ".",
                       "evidence_refs": [str(profile.ref(r.evidence_id)) for r in skills
@@ -357,31 +376,72 @@ def rank_postings(profile: Any, snapshots: dict[str, dict[str, Any]]) -> list[di
     return out
 
 
-DISCOVERY_LABEL = ("Keyword/rule-based matching against the same saved postings: not a verified qualification "
-                   "assessment.")
+DISCOVERY_LABEL = ("Keyword/rule-based matching, not a verified qualification assessment.")
 
 
-def write_discovery_comparison(profile: Any, search_dir: Path) -> dict[str, Any] | None:
-    """Zero-model ranking of the postings this search read (its saved snapshots), next to the Scout's dispositions.
-    Written once when the search finishes; never regenerated while browsing. None when nothing was read."""
+def rank_listings(profile: Any, listings: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Listing-level ranking (discovery-rules-2026-11-29): only fields every approach could see before reading a
+    posting (title, employer, location, location eligibility). Score = number of distinct profile terms (first six
+    letters) in the title, + 0.5 if the location is U.S. or remote; ties by identity. No full text, no Scout output."""
+    prof = _words(" ".join(r.title + " " + r.text for r in profile.records))
+    out = []
+    for x in listings:
+        hit = sorted(_words(x.get("title", "")) & prof)
+        loc = 0.5 if x.get("eligibility") in ("us", "remote_us") else 0.0
+        out.append({"posting_id": x["identity"], "title": x.get("title", ""), "employer": x.get("employer", ""),
+                    "score": len(hit) + loc, "title_terms": hit})
+    out.sort(key=lambda r: (-r["score"], r["posting_id"]))
+    for i, r in enumerate(out, 1):
+        r["rank"] = i
+    return out
+
+
+def write_discovery_comparison(profile: Any, search_dir: Path, listings: list[dict[str, Any]] | None = None
+                               ) -> dict[str, Any] | None:
+    """Zero-model discovery comparison, written once when a search finishes; never regenerated while browsing.
+
+    * ``listing_level``: the whole initial eligible listing pool this search had (when saved), ranked by listing
+      fields only, independent of the Scout's selections and verdicts. The Scout's later choices are shown beside
+      it only as positions in that ranking.
+    * ``read_subset``: a full-text keyword check of only the postings the Scout chose to read. It cannot measure
+      discovery quality, because the Scout selected that subset.
+    No extra posting text is fetched for either."""
     sess = search_dir / "scout_session.json"
-    if not sess.exists():
+    snaps = json.loads(sess.read_text(encoding="utf-8")).get("posting_snapshots") or {} if sess.exists() else {}
+    if not snaps and not listings:
         return None
-    snaps = json.loads(sess.read_text(encoding="utf-8")).get("posting_snapshots") or {}
-    if not snaps:
-        return None
-    ranking = rank_postings(profile, snaps)
     scout = {}
     res = search_dir / "results.json"
     if res.exists():
         for r in json.loads(res.read_text(encoding="utf-8")).get("results") or []:
             scout[r["posting_id"]] = r.get("disposition")
-    for row in ranking:
-        row["scout_disposition"] = scout.get(row["posting_id"], "read, no disposition")
-    out = {"label": DISCOVERY_LABEL, "baseline_version": BASELINE_VERSION, "model_calls": 0,
-           "profile_version": profile.version, "postings": len(ranking), "ranking": ranking,
-           "note": ("Different recommendations do not show that either method is wrong: there are no labelled "
-                    "reference answers for these postings.")}
+    out: dict[str, Any] = {"label": DISCOVERY_LABEL, "discovery_rules_version": DISCOVERY_RULES_VERSION,
+                           "model_calls": 0, "profile_version": profile.version,
+                           "note": ("Different recommendations do not show that either method is wrong: there are no "
+                                    "labelled reference answers for these postings.")}
+    if listings:
+        ranked = rank_listings(profile, listings)
+        read = set(snaps)
+        pos = {r["posting_id"]: r["rank"] for r in ranked}
+        out["listing_level"] = {
+            "scope": (f"The initial eligible listing pool of this search: {len(ranked)} U.S. or unknown-location "
+                      f"listings across {len({x.get('employer') for x in listings})} boards, ranked by title and "
+                      "location only (fields both approaches could see before reading)."),
+            "listings": len(ranked), "top": ranked[:50],
+            "scout_read": [{"posting_id": p, "listing_rank": pos.get(p), "scout_disposition": scout.get(p, "read")}
+                           for p in sorted(read, key=lambda p: pos.get(p, 10**9))],
+            "rule_top_20_read_by_scout": sum(1 for r in ranked[:20] if r["posting_id"] in read)}
+    else:
+        out["listing_level"] = None
+        out["listing_level_note"] = ("Not available: this search did not save its initial listing pool (searches "
+                                     "before 2026-11-29), and the board cache has been refreshed since.")
+    if snaps:
+        sub = rank_postings(profile, snaps)
+        for row in sub:
+            row["scout_disposition"] = scout.get(row["posting_id"], "read, no disposition")
+        out["read_subset"] = {"scope": (f"Only the {len(sub)} postings the Scout chose to read (full text). The Scout "
+                                        "selected this subset, so it cannot measure discovery quality."),
+                              "ranking": sub}
     (search_dir / "discovery_baseline.json").write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n",
                                                          encoding="utf-8", newline="\n")
     return out

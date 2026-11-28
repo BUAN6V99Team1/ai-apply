@@ -255,13 +255,161 @@ def comparison_text(outcome: str) -> str:
                        "reasons": [f"SCRIPTED comparison: {pref}."]})
 
 
+RENATA_SOURCE = "data/candidate/profiles/renata_okafor_career_profile.txt"
+
+
+def renata_selection_script(pv: str, posting_id: str, ae_ref: str | None = None) -> list[dict[str, Any]]:
+    """SCRIPTED Preparer choices for the uploaded Renata career profile (written by a test author, not a model):
+    a plan that includes the records relevant to an operations-analyst posting and omits or condenses the rest, a
+    first résumé that a real render measures over two pages, a revised plan and résumé after that observation, a
+    letter citing only planned records (and one saved answer when ``ae_ref`` is given), a clear review, the queue,
+    and one comparison step."""
+    from aiapply.evidence import REPO_ROOT
+    from aiapply.ingest import ingest
+    from aiapply.evidence import parse_profile
+    prof = parse_profile(ingest((REPO_ROOT / RENATA_SOURCE).read_text(encoding="utf-8")).canonical_text)
+    if prof.version != pv:
+        raise ValueError(f"the renata_selection fixture expects the ingested career profile {prof.version}, got {pv}")
+    rec = {r.evidence_id: r for r in prof.records}
+    ref = lambda eid: f"{pv}:{eid}"  # noqa: E731
+    lines = lambda eid: [l[2:].strip() for l in rec[eid].text.splitlines() if l.startswith("- ")]  # noqa: E731
+
+    def entry(eid, keep=None):
+        ls = lines(eid) if keep is None else [lines(eid)[i] for i in keep]
+        return {"heading": rec[eid].title, "subheading": "", "source_ref": ref(eid),
+                "bullets": [{"text": t, "evidence_refs": [ref(eid)]} for t in ls]}
+
+    def one_liners(heading, ids):  # records whose whole content is their title line, quoted verbatim as bullets
+        return {"heading": heading, "subheading": "", "source_ref": ref(ids[0]),
+                "bullets": [{"text": rec[i].title, "evidence_refs": [ref(i)]} for i in ids]}
+
+    def skills(ids):
+        return {"heading": "Skills", "entries": [{"heading": rec[i].title, "subheading": "", "source_ref": ref(i),
+                "bullets": [{"text": rec[i].text.split(":**", 1)[1].strip(), "evidence_refs": [ref(i)]}]} for i in ids]}
+
+    summary = {"text": "Distribution operations manager with experience in transportation analysis, inventory control, "
+                       "and outbound distribution centre operations, using SQL, Excel (Power Query), and Power BI.",
+               "evidence_refs": [ref("job-01"), ref("job-02"), ref("job-03"), ref("skill-03")]}
+    edu = {"heading": "Education", "entries": [entry("edu-01"), entry("edu-03")]}
+    certs = {"heading": "Certifications", "entries": [one_liners("Certifications", ["cert-01"])]}
+    long_summary = {"text": summary["text"] + " Led the 2023 move to RF-directed picking in the WMS with the vendor's "
+                                              "consultant and the site IT analyst, built the weekly outbound labour "
+                                              "model, and ran an inbound dock scheduling pilot with the inbound manager.",
+                    "evidence_refs": summary["evidence_refs"] + [ref("proj-02"), ref("proj-01")]}
+    v1 = {"summary": long_summary, "sections": [  # the broad first pass: everything plan v1 includes
+        {"heading": "Experience", "entries": [entry("job-01"), entry("job-02"), entry("job-03"), entry("job-04"),
+                                              entry("job-05")]},
+        {"heading": "Projects", "entries": [entry("proj-02"), entry("proj-01"), entry("proj-03"), entry("proj-05"),
+                                            entry("proj-04"), entry("proj-06")]},
+        {"heading": "Education", "entries": [entry("edu-01"), entry("edu-03"), one_liners("Training", ["edu-02"])]},
+        {"heading": "Certifications", "entries": [one_liners("Certifications", ["cert-01", "cert-02"])]},
+        skills(["skill-01", "skill-02", "skill-03", "skill-04"])]}
+    v2 = {"summary": summary, "sections": [
+        {"heading": "Experience", "entries": [entry("job-01", [1, 2, 3, 5]), entry("job-02", [0, 1, 2]), entry("job-03")]},
+        {"heading": "Projects", "entries": [entry("proj-02"), entry("proj-01")]},
+        edu, certs, skills(["skill-01", "skill-03"])]}
+
+    def item(eid, decision, priority, reason):
+        return {"evidence_ref": ref(eid), "decision": decision, "priority": priority, "reason": reason}
+    keep = [
+        item("job-01", "include", 1, "Owns the weekly outbound plan and labour reporting this analyst role describes."),
+        item("job-02", "include", 1, "Cycle-count and variance work matches the inventory-variance duty."),
+        item("job-03", "include", 1, "SQL extracts and Excel reporting meet the SQL and Excel requirement."),
+        item("proj-02", "include", 2, "The labour model in Excel, Power BI and SQL matches labour-planning reports."),
+        item("proj-01", "include", 2, "A measured scheduling pilot shows operational analysis with Power BI."),
+        item("edu-01", "include", 1, "The supply chain degree with an analytics minor meets the degree requirement."),
+        item("edu-03", "include", 3, "Green Belt is preferred; stated exactly as coursework, not a credential."),
+        item("cert-01", "include", 3, "CSCP supports supply-chain knowledge."),
+        item("skill-01", "include", 2, "Operations methods match the role's labour and inventory work."),
+        item("skill-03", "include", 1, "SQL, Excel and Power BI are named in the posting.")]
+    drop = [  # irrelevant from the start
+        item("other-01", "omit", 5, "A note about the file, not evidence for the role."),
+        item("other-02", "omit", 4, "The documents use the cited records rather than the self-written summary."),
+        item("other-03", "omit", 5, "Volunteering is not relevant to this posting.")]
+    broad = [  # included in the first pass, revisited after the page count
+        item("proj-03", "include", 3, "The re-layout is a measured process improvement."),
+        item("proj-05", "include", 3, "The carrier scorecard is Excel reporting work."),
+        item("proj-04", "include", 4, "Twelve months of receiving-time analysis is related analytics."),
+        item("job-04", "include", 4, "The internship shows early TMS data work."),
+        item("edu-02", "include", 4, "The Power BI course supports the dashboard duty."),
+        item("cert-02", "include", 5, "OSHA 30 shows warehouse safety knowledge."),
+        item("skill-02", "include", 3, "Systems experience with the WMS supports the WMS-extract duty."),
+        item("skill-04", "include", 4, "Leadership shows ownership of KPI reviews."),
+        item("proj-06", "include", 5, "Simulation coursework relates to capacity analysis."),
+        item("job-05", "include", 5, "Shows a complete work history.")]
+    plan1 = keep + broad + drop
+    page = "Dropped to fit two pages: "
+    plan2 = ([item("job-01", "condense", 1, "Kept the four reporting and labour-planning lines; the page limit "
+                                             "required cutting the rest.")]
+             + [x for x in keep if x["evidence_ref"] != ref("job-01") and x["evidence_ref"] != ref("job-02")]
+             + [item("job-02", "condense", 1, "Kept the three inventory-control lines closest to variance work."),
+                item("proj-03", "omit", 4, page + "less tied to reporting than the labour model."),
+                item("proj-05", "omit", 4, page + "the analyst role already shows Excel reporting."),
+                item("proj-04", "omit", 4, page + "the proposal was not adopted, weaker than the adopted pilot."),
+                item("job-04", "omit", 5, page + "a 2014 internship adds little next to current analytics work."),
+                item("edu-02", "omit", 4, page + "workplace Power BI use is stronger evidence than the course."),
+                item("cert-02", "omit", 5, page + "safety training is not asked for in this posting."),
+                item("skill-02", "omit", 4, page + "WMS use already appears in the experience lines."),
+                item("skill-04", "omit", 4, page + "supervising supervisors is not part of this analyst role."),
+                item("proj-06", "omit", 5, page + "a 2015 coursework simulation is superseded by work experience."),
+                item("job-05", "omit", 5, page + "part-time retail work is not relevant to this analyst role.")]
+             + drop)
+    paras = [{"text": f"I am applying for this role because it centres on the weekly throughput and labour-planning "
+                      "reporting I have owned in distribution operations.", "evidence_refs": []},
+             {"text": "At Granite Peak Retail I own the weekly outbound plan (labour hours, trailer schedule, wave "
+                      "release) and built the Excel and Power BI labour model used in weekly staffing meetings.",
+              "evidence_refs": [ref("job-01"), ref("proj-02")]},
+             {"text": "As inventory control supervisor I replaced annual wall-to-wall counts with ABC-based daily cycle "
+                      "counts, and location accuracy rose from 96.8% to 99.1% within a year.",
+              "evidence_refs": [ref("job-02")]},
+             {"text": "Earlier, as a transportation analyst, I built weekly lane-cost and on-time reports from SQL "
+                      "extracts of the transportation management system in Excel.",
+              "evidence_refs": [ref("job-03")]}]
+    if ae_ref:
+        paras.append({"text": "During the dock scheduling pilot I booked inbound appointment slots directly with "
+                              "carrier dispatchers.", "evidence_refs": [ae_ref]})
+        plan1 = plan1 + [{"evidence_ref": ae_ref, "decision": "include", "priority": 2,
+                          "reason": "The saved answer documents direct carrier scheduling relevant to dock work."}]
+        plan2 = plan2 + [plan1[-1]]
+    paras.append({"text": "I would welcome the chance to discuss the role.", "evidence_refs": []})
+    letter = {"paragraphs": paras}
+    steps = [_s("read_posting", "SCRIPTED: read the selected posting.", posting_id=posting_id),
+             _s("get_candidate_evidence", "SCRIPTED: read the evidence.", evidence_ids=[]),
+             _s("record_evidence_plan", "SCRIPTED: choose evidence for an operations-analyst posting.",
+                items=plan1, change_note=""),
+             {"call": "save_resume_draft", "arguments": {**v1, "why": "SCRIPTED: first full résumé."}},
+             {"call": "save_cover_letter_draft", "arguments": {**letter, "why": "SCRIPTED: the letter."}},
+             _s("render_draft", "SCRIPTED: measure the résumé.", version="resume-v1"),
+             _s("record_evidence_plan", "SCRIPTED: the résumé measured over two pages.", items=plan2,
+                change_note="The résumé measured over the two-page limit: condensed the two Granite Peak roles to "
+                            "their most relevant lines and dropped two projects and one skill group."),
+             {"call": "save_resume_draft", "arguments": {**v2, "why": "SCRIPTED: shorter résumé from the new plan."}},
+             _s("render_draft", "SCRIPTED: measure the new résumé.", version="resume-v2"),
+             _s("render_draft", "SCRIPTED: measure the letter.", version="cover_letter-v1"),
+             _s("request_review", "SCRIPTED: ask the reviewer.", resume_version="resume-v2",
+                cover_letter_version="cover_letter-v1")]
+    out = [{"agent": "preparer", **x} for x in steps]
+    out.append({"agent": "judge", "text": JUDGE_CLEAR})
+    out.append({"agent": "preparer", **_s("queue_for_review", "SCRIPTED: within limits, clear, plan matches.",
+                                          resume_version="resume-v2", cover_letter_version="cover_letter-v1",
+                                          note="SCRIPTED Renata selection package.")})
+    compare = os.environ.get("AIAPPLY_FIXTURE_COMPARE", "A")
+    if compare != "none":
+        out.append({"agent": "comparison", "text": comparison_text(compare)})
+    return out
+
+
 CALLS: list[dict[str, Any]] = []  # every provider built, for tests that count requests
 
 
 def provider(phase: str, context: dict[str, Any]) -> ScriptedProvider:
     pid = context["profile_id"]
     if phase == "discovery":
-        p = ScriptedProvider(discovery_script(get_candidate(pid).profile.version, context.get("focus")))
+        pv = context.get("profile_version") or get_candidate(pid).profile.version
+        p = ScriptedProvider(discovery_script(pv, context.get("focus")))
+    elif os.environ.get("AIAPPLY_FIXTURE_PREP") == "renata_selection":
+        p = ScriptedProvider(renata_selection_script(context["profile_version"], context["posting_id"],
+                                                     os.environ.get("AIAPPLY_FIXTURE_AE_REF") or None))
     elif os.environ.get("AIAPPLY_FIXTURE_PREP") in ("return", "return_after_drafts"):
         # The Preparer returns the job (optionally after saving and rendering drafts); the Scout re-checks it.
         posting = context["posting_id"]

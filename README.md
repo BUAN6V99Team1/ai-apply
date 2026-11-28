@@ -28,7 +28,7 @@ What was built in M0 and still works:
 - **Evidence loader**: `aiapply/evidence.py`. Produces 12 evidence records with unique IDs, a reproducible profile version, and contact fields kept out of model input.
 - **Saved postings**: `data/jobs/*.md` (3 fictional postings) and a loader, `aiapply/postings.py`.
 - **Expected outcomes**: `evals/expected_outcomes.json`. Written by hand before any model run and stored separately from runtime inputs.
-- **Offline tests**: 421 in total (M0–M4 live, through the evidence, baseline and comparison milestone). They need no API key and make no network calls.
+- **Offline tests**: 429 in total (M0–M4 live, through the evidence, baseline and comparison milestone and its offline gaps). They need no API key and make no network calls.
 
 ## Live workspace (M4)
 
@@ -69,7 +69,7 @@ What was built in M0 and still works:
 
 ### Verified (2026-11-26)
 
-- **Offline:** 421 tests, with no API key in the test process (`tests/test_accounts.py`, `tests/test_live_service.py`, `tests/test_app.py`, plus all earlier suites). They cover sign-in and revocation, account isolation (two accounts on the same synthetic profile), profile names, identical and edited uploads, version retention, legacy migration (backup, owner-only, repeatable), ledger caps and an eight-thread race for one balance, pages of 10/10/3 from a fixture with 23 assessed matches, replenishment after dismiss and prepare, full posting previews, zero model calls while browsing, duplicate preparation at $0, the additional-preparation allowance, pending questions across a restart, answer → resume with the memory observation and next action in the trace, memory correction and deletion versus old traces, the two-question limit, the three-review limit, deletion keeping spending and memory, configuration problems reported instead of substituted, and historical replay of the tracked evidence.
+- **Offline:** 429 tests, with no API key in the test process (`tests/test_accounts.py`, `tests/test_live_service.py`, `tests/test_app.py`, plus all earlier suites). They cover sign-in and revocation, account isolation (two accounts on the same synthetic profile), profile names, identical and edited uploads, version retention, legacy migration (backup, owner-only, repeatable), ledger caps and an eight-thread race for one balance, pages of 10/10/3 from a fixture with 23 assessed matches, replenishment after dismiss and prepare, full posting previews, zero model calls while browsing, duplicate preparation at $0, the additional-preparation allowance, pending questions across a restart, answer → resume with the memory observation and next action in the trace, memory correction and deletion versus old traces, the two-question limit, the three-review limit, deletion keeping spending and memory, configuration problems reported instead of substituted, and historical replay of the tracked evidence.
 - **Real browser, UI refinement (2026-11-27):** 121/121 checks, desktop (1440 px) and phone (393 px), on two isolated servers with no key and paid execution off: an offline fixture server (temporary data, 23 matches) for first visit, 10-row pages, opening a job and returning to the same page, requirements readable on a phone, unsent answers, preparation, both downloads, and the Judge → revision → recheck display; and a byte copy of the saved real data for refused versus successful saves, the real revision ("shipment execution" → "logistics operations"), selecting decisions and inspecting offered tools, an older failed run, run consistency across pages, History & Memory, Evaluation, and Deployment. Every page was checked for errors, icon codes, cut-off buttons or table cells, nested scrolling, and sideways scrolling; browsing changed no spending or reservation row. Details: `docs/review/ui_refinement_2026-11-27.md`.
 - **Real browser, UI redesign (earlier the same day):** 61/61 checks on a copy of the saved real data (no key, paid execution off, no doubles): Jobs counts agree with the stored states, original versus current assessment, Scout/Preparer event ownership, the exact revised sentence, offered tools from the trace, run picker and History keeping Scout/Preparer/Judge consistent, profile switching, downloads byte-identical, no raw values outside Technical details, phone layout without horizontal scroll or cut buttons, and no spending, run, or memory record changed.
 - **Real browser, earlier** (Playwright 1.65 with installed Chrome; tooling outside the repo; a verification server using the offline doubles, labelled TEST DOUBLE): 41/41 checks on desktop and a Pixel 5 profile, including sign-in, a second account, a sign-out/sign-in cycle, the back button after sign-out, paging, previews, a double-clicked Prepare producing one package, both PDFs downloaded and checked (page counts, the profile's name, the employer), the agent tabs, History, memory, deletion confirmation, and the migrated legacy data.
@@ -147,6 +147,38 @@ The Preparer page shows the outcome, "Evidence selected for this job", the actua
     comprehensive injection resistance.
   - No live run has used the new tools yet.
   - Unusual résumé layouts may parse imperfectly; the parsed records are shown for checking before saving.
+
+### Offline gaps closed (2026-11-29)
+- **Saved answers end to end** (`tests/test_renata_selection.py`, SCRIPTED):
+  - One evidence snapshot reaches the baseline, the Preparer, the factual Judge and the comparison reviewer, with the
+    same hash and the same item text, including the full question, version and the candidate's limit.
+  - An active answer supports a letter claim.
+  - Conflicting answers are marked conflicting and cited nowhere. Replaced answers and old "this job only" answers
+    for other jobs are excluded.
+  - Editing Memory afterwards changes no file of the run, and reuse reports the change.
+- **Baseline rules `baseline-rules-2026-11-29`:** a saved answer is used only as the candidate's own statement, with a
+  leading bare yes removed and at least six words remaining. Answers starting with "No" are not used. The question and
+  question/answer markup never appear in documents. Earlier manifests keep `baseline-rules-2026-11-28`.
+- **Discovery comparison scope (`discovery-rules-2026-11-29`):**
+  - New searches save their initial eligible listing pool (`listing_pool.json`): every U.S. or unknown-location listing
+    already fetched, with title, employer, location and eligibility only, and no extra network requests.
+  - The **listing-level ranking** uses only those fields, over the whole pool, independent of the Scout. The Scout's
+    later choices are shown only as positions in it.
+  - The **full-text keyword check** covers only the postings the Scout chose to read, and says it cannot measure
+    discovery quality.
+  - Searches before this change say the pool was not saved; the board cache has been refreshed since, so it is not
+    used.
+  - No discovery advantage is claimed.
+- **Richer-profile selection:** in the Renata scenario (SCRIPTED; `AIAPPLY_FIXTURE_PREP=renata_selection`), the career
+  profile upload is recognised as the built-in Renata profile.
+  - Plan v1 includes 20 records and omits 3. A real render measures the broad first résumé at 3 pages.
+  - Plan v2 condenses two roles and omits 13 records, each with a reason. The revised résumé measures 2 pages.
+  - Every final citation is marked include or condense in plan v2.
+  - The baseline is built separately from the same snapshot.
+- **Baseline limitations seen on Renata:**
+  - It keeps the 2014 internship and the OSHA card (the rules take the four most recent jobs and all certifications).
+  - Its summary repeats raw "Title | Employer | dates" lines.
+  - Some entries are headings without lines (one-line records).
 
 ## Setup and tests (Linux)
 

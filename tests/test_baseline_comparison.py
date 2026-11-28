@@ -215,8 +215,54 @@ class TestDiscoveryComparison(Base):
         d = self.w.discovery_comparison(DANA, r["run_id"])
         self.assertEqual(d["model_calls"], 0)
         self.assertIn("not a verified qualification assessment", d["label"])
-        self.assertTrue(all("scout_disposition" in x and "rule_match" in x for x in d["ranking"]))
+        self.assertTrue(all("scout_disposition" in x and "rule_match" in x for x in d["read_subset"]["ranking"]))
+        self.assertIn("cannot measure discovery quality", d["read_subset"]["scope"])
         self.assertIn("no labelled reference answers", d["note"])
+
+    def test_the_listing_level_ranking_covers_the_whole_initial_pool_independent_of_the_scout(self):
+        from tests.live_fixture import NORTH_POSTINGS, SOUTH_POSTINGS
+        r = self.search()
+        d = self.w.discovery_comparison(DANA, r["run_id"])
+        ll = d["listing_level"]
+        self.assertEqual(ll["listings"], len(NORTH_POSTINGS) + len(SOUTH_POSTINGS) - 3)  # all U.S./unknown listings
+        self.assertIn("title and location only", ll["scope"])
+        self.assertEqual(d["discovery_rules_version"], "discovery-rules-2026-11-29")
+        out = Path(self.w.run(r["run_id"])[1])
+        pool = json.loads((out / "listing_pool.json").read_text(encoding="utf-8"))["listings"]
+        self.assertEqual(len(pool), ll["listings"])
+        self.assertFalse({"text", "content", "description"} & set(pool[0]))  # listing fields only
+        # ranking from the pool alone equals the stored one: no Scout selection or verdict feeds it
+        from aiapply.baseline import rank_listings
+        self.assertEqual(rank_listings(load_profile(), pool)[:50], ll["top"])
+        self.assertTrue(all(x["listing_rank"] for x in ll["scout_read"]))
+
+    def test_the_comparison_adds_no_network_requests(self):
+        from tests import live_fixture as lf
+        clients = []
+        real = lf.sources
+
+        def counting(employers):
+            reg, client = real(employers)
+            clients.append(client)
+            return reg, client
+        with mock.patch.object(lf, "sources", counting):
+            r = self.search()
+        n = clients[0].requests
+        out = Path(self.w.run(r["run_id"])[1])
+        from aiapply.baseline import write_discovery_comparison
+        pool = json.loads((out / "listing_pool.json").read_text(encoding="utf-8"))["listings"]
+        write_discovery_comparison(load_profile(), out, pool)  # rerunning it reads saved files only
+        self.assertEqual(clients[0].requests, n)
+
+    def test_an_older_search_without_a_saved_pool_says_so(self):
+        import tempfile
+        from aiapply.baseline import write_discovery_comparison
+        d = Path(tempfile.mkdtemp(prefix="aiapply-old-search-"))
+        (d / "scout_session.json").write_text(json.dumps({"posting_snapshots": {
+            "a": {"title": "Operations Analyst", "employer": "E", "text": "Requirements\n- SQL"}}}), encoding="utf-8")
+        out = write_discovery_comparison(load_profile(), d)
+        self.assertIsNone(out["listing_level"])
+        self.assertIn("did not save its initial listing pool", out["listing_level_note"])
 
     def test_rank_postings_is_deterministic(self):
         snaps = {"a": {"title": "Operations Analyst", "employer": "E", "text": "Requirements\n- SQL and Power BI reporting"},
@@ -251,7 +297,8 @@ class TestBaselineRules(unittest.TestCase):
         snap2 = Snapshot([item("ae:mem-cc@v1", "I planned outbound labor hours for two shifts every week.")])
         resume, letter, sel = build(load_profile(), snap2, load_posting("jp-2026-0388"))
         self.assertIn("ae:mem-cc@v1", json.dumps(letter))
-        self.assertIn("Have you planned outbound labor", json.dumps(letter))  # quoted with its question
+        self.assertIn("I planned outbound labor hours for two shifts every week.", json.dumps(letter))
+        self.assertNotIn("Have you planned outbound labor", json.dumps(resume) + json.dumps(letter))  # no Q/A markup
 
 
 if __name__ == "__main__":

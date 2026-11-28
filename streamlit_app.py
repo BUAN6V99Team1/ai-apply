@@ -1483,11 +1483,27 @@ def discovery_comparison_section(run_id: str) -> None:
             muted("Not generated for this run.")
             return
         muted(d["label"] + " " + d["note"])
-        rows = [[str(x["rank"]), E(f"{x['title']} · {x['employer']}"), x["rule_match"],
-                 f"{int(x['required_term_coverage'] * 100)}%", E(sy.DISPOSITION.get(x["scout_disposition"], x["scout_disposition"]))]
-                for x in d["ranking"][:25]]
-        st.markdown(table(["Rule rank", "Posting", "Keyword match", "Required terms found", "Scout's decision"], rows),
-                    unsafe_allow_html=True)
+        ll = d.get("listing_level")
+        st.markdown("**Listing-level ranking** (the same starting pool; title and location only)")
+        if ll:
+            muted(ll["scope"] + f" Of the rule ranking's top 20, the Scout read {ll['rule_top_20_read_by_scout']}.")
+            rows = [[str(x["rank"]), E(f"{x['title']} · {x['employer']}"), ", ".join(x["title_terms"][:5]) or "—"]
+                    for x in ll["top"][:15]]
+            st.markdown(table(["Rule rank", "Listing", "Title terms matching the profile"], rows), unsafe_allow_html=True)
+            rows = [[E(x["posting_id"].split(":")[-1]), str(x["listing_rank"] or "—"),
+                     E(sy.DISPOSITION.get(x["scout_disposition"], x["scout_disposition"]))] for x in ll["scout_read"]]
+            st.markdown(table(["Posting the Scout read", "Its rule rank", "Scout's decision"], rows), unsafe_allow_html=True)
+        else:
+            muted(d.get("listing_level_note") or "Not available for this run.")
+        sub = d.get("read_subset") or ({"scope": "Postings the Scout read.", "ranking": d["ranking"]} if d.get("ranking") else None)
+        if sub:
+            st.markdown("**Full-text keyword check** (only the postings the Scout chose to read)")
+            muted(sub["scope"])
+            rows = [[str(x["rank"]), E(f"{x['title']} · {x['employer']}"), x["rule_match"],
+                     f"{int(x['required_term_coverage'] * 100)}%",
+                     E(sy.DISPOSITION.get(x["scout_disposition"], x["scout_disposition"]))] for x in sub["ranking"][:25]]
+            st.markdown(table(["Rule rank", "Posting", "Keyword match", "Required terms found", "Scout's decision"], rows),
+                        unsafe_allow_html=True)
 
 
 def scout_job(ctx: dict, res_row: dict, cur: dict | None) -> int | None:

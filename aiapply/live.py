@@ -263,12 +263,20 @@ class Workspace:
         sources, _client = make_sources(employers)
         employers = [e for e in employers if sources.has(e)] or list(sources.by_name)
         pool = board_status = None
+        listings: list[dict[str, Any]] | None = None
         if not focus or continuation:
             board_status = prefetch(sources, self.app.root / "cache" / "boards", employers=employers,
                                     refresh=refresh_listings)
             if not any(b.ok for b in board_status):
                 raise ConfigProblem("No job board could be read right now, so nothing was searched or charged: "
                                     + "; ".join(f"{b.employer}: {b.error}" for b in board_status[:4]))
+            # the initial eligible listing pool this search starts from (already fetched; no extra network), kept
+            # so the rule-based discovery comparison can rank the same listings the Scout could reach
+            from aiapply.sources.location import us_eligibility
+            listings = [{"identity": sp.identity, "employer": name, "title": sp.title, "location": sp.location,
+                         "eligibility": us_eligibility(sp.location, sp.extra)}
+                        for name, fetch in sources.fetches.items() for sp in fetch.postings]
+            listings = [x for x in listings if x["eligibility"] != "non_us"]
             pool = CandidatePool.build(sources, cand.profile, cand.role_focus,
                                        exclude=set(focus.get("decided", ())) if continuation else set(),
                                        priority=set(focus.get("priority", ())) if continuation else set())
@@ -286,7 +294,8 @@ class Workspace:
                                            search_run_id=run_id)
         else:
             jid = focus["journey_id"]
-        provider = make_provider("discovery", {"profile_id": profile_id, "focus": focus, "run_id": run_id, "pool": pool})
+        provider = make_provider("discovery", {"profile_id": profile_id, "focus": focus, "run_id": run_id, "pool": pool,
+                                               "profile_version": cand.profile.version})
         budget = make_budget(self.ledger, account_id=acct.account_id, journey_id=jid, run_id=run_id, phase="discovery",
                              phase_cap=discovery_cap, mode=provider.mode, model=DEFAULT_MODEL, run_cap=run_cap)
         if budget is None:
@@ -320,7 +329,12 @@ class Workspace:
                          posting_id=focus.get("posting_id") if focus and not continuation else None,
                          title=focus.get("title") if focus else None, employer=focus.get("employer") if focus else None)
         from aiapply.baseline import write_discovery_comparison
-        write_discovery_comparison(cand.profile, Path(res.out_dir))  # zero model calls; written once per search
+        if listings is not None:
+            (Path(res.out_dir) / "listing_pool.json").write_text(json.dumps(
+                {"listings": listings, "note": "initial eligible (U.S. or unknown location) listings available to this "
+                                               "search, as fetched; titles and locations only"}, ensure_ascii=False),
+                encoding="utf-8", newline="\n")
+        write_discovery_comparison(cand.profile, Path(res.out_dir), listings)  # zero model calls; once per search
         o = res.trace["outcome"]
         return {"run_id": run_id, "status": res.status, "stop_reason": res.stop_reason, "detail": res.detail,
                 "counts": o.get("counts"), "journey_id": jid, "stop_category": o.get("stop_category"),
@@ -587,7 +601,8 @@ class Workspace:
         root_search = search["results"].get("reassessment_of") or search["results"]["run_id"]
         journey, jkind = self._prep_journey(space, profile_id, root_search, open_new=True)
         run_id = new_run_id("prep")
-        provider = make_provider("preparation", {"profile_id": profile_id, "posting_id": posting_id, "run_id": run_id})
+        provider = make_provider("preparation", {"profile_id": profile_id, "posting_id": posting_id, "run_id": run_id,
+                                                 "profile_version": cand.profile.version})
         budget = make_budget(self.ledger, account_id=space.account.account_id, journey_id=journey["journey_id"],
                              run_id=run_id, phase="preparation", phase_cap=None, mode=provider.mode, model=DEFAULT_MODEL,
                              run_cap=max_additional_usd)
