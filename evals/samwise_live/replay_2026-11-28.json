@@ -1,0 +1,93 @@
+{
+ "note": "Replay of saved outputs through the current deterministic checks; the saved files are unchanged.",
+ "analytics": {
+  "plans": [
+   {
+    "version": "plan-v1",
+    "items": 10,
+    "line_level_items": 0,
+    "omit_items": 0,
+    "now_refused_for": []
+   },
+   {
+    "version": "plan-v2",
+    "items": 14,
+    "line_level_items": 3,
+    "omit_items": 0,
+    "now_refused_for": [
+     "job-02 is decided line by line; also decide lines [3, 4, 5, 8, 9] (include, condense, or omit, each with a short reason)"
+    ]
+   }
+  ],
+  "review_requests": [
+   {
+    "seq": 45,
+    "pair": [
+     "resume-v1",
+     "cover_letter-v1"
+    ],
+    "plan_in_force": "plan-v1",
+    "historical_review": "clear",
+    "historical_judge_usd": 0.017806,
+    "now_refused_before_review": [
+     "the documents cite individual lines of ['pv-2ce2ebec0cdeb22f:edu-01', 'pv-2ce2ebec0cdeb22f:job-01', 'pv-2ce2ebec0cdeb22f:job-02', 'pv-2ce2ebec0cdeb22f:proj-03', 'pv-2ce2ebec0cdeb22f:proj-06', 'pv-2ce2ebec0cdeb22f:proj-11'], but your latest plan does not decide those records line by line; record a decision for each of their lines",
+     "the documents cite ['pv-2ce2ebec0cdeb22f:job-02', 'pv-2ce2ebec0cdeb22f:job-02.10', 'pv-2ce2ebec0cdeb22f:job-02.6', 'pv-2ce2ebec0cdeb22f:job-02.7'], which your latest plan does not list; record them"
+    ]
+   },
+   {
+    "seq": 64,
+    "pair": [
+     "resume-v2",
+     "cover_letter-v2"
+    ],
+    "plan_in_force": "plan-v2",
+    "historical_review": "not_completed",
+    "historical_judge_usd": null,
+    "now_refused_before_review": [
+     "the documents cite individual lines of ['pv-2ce2ebec0cdeb22f:edu-01', 'pv-2ce2ebec0cdeb22f:job-01', 'pv-2ce2ebec0cdeb22f:proj-03', 'pv-2ce2ebec0cdeb22f:proj-06', 'pv-2ce2ebec0cdeb22f:proj-11'], but your latest plan does not decide those records line by line; record a decision for each of their lines"
+    ]
+   }
+  ]
+ },
+ "production": {
+  "plans": [
+   {
+    "version": "plan-v1",
+    "items": 9,
+    "line_level_items": 0,
+    "omit_items": 0,
+    "now_refused_for": []
+   }
+  ],
+  "review_requests": [
+   {
+    "seq": 47,
+    "pair": [
+     "resume-v1",
+     "cover_letter-v1"
+    ],
+    "plan_in_force": "plan-v1",
+    "historical_review": "invalid",
+    "historical_judge_usd": 0.022031,
+    "now_refused_before_review": [
+     "the documents cite individual lines of ['pv-2ce2ebec0cdeb22f:edu-03', 'pv-2ce2ebec0cdeb22f:job-02', 'pv-2ce2ebec0cdeb22f:job-03', 'pv-2ce2ebec0cdeb22f:proj-03', 'pv-2ce2ebec0cdeb22f:proj-09', 'pv-2ce2ebec0cdeb22f:proj-10'], but your latest plan does not decide those records line by line; record a decision for each of their lines",
+     "the documents cite ['pv-2ce2ebec0cdeb22f:skill-08'], which your latest plan does not list; record them"
+    ]
+   },
+   {
+    "seq": 54,
+    "pair": [
+     "resume-v1",
+     "cover_letter-v2"
+    ],
+    "plan_in_force": "plan-v1",
+    "historical_review": "not_completed",
+    "historical_judge_usd": null,
+    "now_refused_before_review": [
+     "the documents cite individual lines of ['pv-2ce2ebec0cdeb22f:edu-03', 'pv-2ce2ebec0cdeb22f:job-02', 'pv-2ce2ebec0cdeb22f:job-03', 'pv-2ce2ebec0cdeb22f:proj-03', 'pv-2ce2ebec0cdeb22f:proj-09', 'pv-2ce2ebec0cdeb22f:proj-10'], but your latest plan does not decide those records line by line; record a decision for each of their lines",
+     "the documents cite ['pv-2ce2ebec0cdeb22f:skill-08'], which your latest plan does not list; record them"
+    ]
+   }
+  ]
+ }
+}
