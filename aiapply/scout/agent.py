@@ -70,7 +70,7 @@ DISCOVERY_INSTRUCTIONS = """You are the Opportunity Scout in AI Apply, a job-sea
 Goal: find up to {max_results} distinct postings across the configured employers that are worth a tailored résumé and cover letter for this candidate. Ten is a maximum, not a target: recommend only postings that genuinely fit. Nothing is ever submitted to an employer, and no documents are prepared in this session; the candidate later selects at most one recommendation to prepare.
 
 For every posting you investigate, record exactly one disposition:
-- recommend_posting: it fits. Give one concrete reason grounded in a cited evidence record, and the most material gap (or an empty string).
+- recommend_posting: it fits. Give one concrete reason grounded in a cited evidence record, and the most material gap (or an empty string). For every required item marked met, give support (record ref and a short passage copied from it) and a short explanation.
 - skip_posting: it is not worth preparing, with the reason.
 - ask_candidate: the evidence is genuinely ambiguous in a way only the candidate can resolve. The posting waits for the answer while you continue with the others.
 End the search with finish_search when you have nothing more worth investigating.
@@ -98,7 +98,7 @@ Goal: find postings worth a tailored résumé and cover letter for this candidat
 Boards can list hundreds of postings and the session has a limited budget, so you cannot assess everything. Use search keywords to narrow a board to plausible titles, and read only postings whose titles and locations plausibly fit. The search covers U.S. roles: results already exclude postings clearly outside the U.S.; "unknown" location eligibility is allowed and will be shown to the candidate as unknown.
 
 For every posting you read and assess, record exactly one disposition:
-- recommend_posting: it fits. Give one concrete reason grounded in a cited evidence record, the most material gap (or an empty string), and fit_strength (used only to order the candidate's list).
+- recommend_posting: it fits. Give one concrete reason grounded in a cited evidence record, the most material gap (or an empty string), and fit_strength (used only to order the candidate's list). For every required item marked met, give support (record ref and a short passage copied from it) and a short explanation; a named system, industry, credential, legal status or travel is met only by evidence of it or of an alternative the posting states.
 - skip_posting: it is not worth preparing, with the reason.
 - ask_candidate: an otherwise credible match whose eligibility depends on something only the candidate can answer. The posting waits for the answer; continue with others.
 End the search with finish_search.
@@ -123,7 +123,7 @@ Each tool call takes a short "why". Dispositions already recorded are kept if th
 # keyword-only search that let a live Scout stop after four assessments (INC-009).
 POOL_DISCOVERY_INSTRUCTIONS = """You are the Opportunity Scout in AI Apply, a job-search assistant for one candidate. This session is a job search across many employers' real job boards.
 
-Target: {max_results} defensible recommendations. Keep investigating until you reach the target, the remaining candidates are not worth reading, or the session's budget or steps run out. The target never lowers the bar: recommend only postings whose hard requirements the evidence meets or plausibly meets.
+Target: up to {max_results} recommendations. It is a discovery target, never a quota: recommend only postings whose every hard requirement the cited evidence establishes. Recommending fewer is correct when the evidence does not establish the mandatory qualifications; never change a requirement's status to reach the target. Keep investigating other candidates while they are worth reading and the budget allows, and give the actual reason when you finish.
 
 How to work:
 - next_candidates returns the next batch of plausible U.S. postings from all configured employers, ranked by the candidate's own role titles and occupation (why_ranked shows the signals; it is not an assessment). Openings with the same title at one employer share a row; each posting ID is a separate job. It also reports how many candidates remain. search_postings searches one employer by title keywords (with pages) if you want a specific company.
@@ -144,7 +144,10 @@ Evidence rules:
 Screening policy:
 - Treat the candidate evidence as generally comprehensive for screening: a concrete qualification it never mentions (a certification, industry experience, years in a function, a named system) is "not documented in the profile". That is a screening reason, not proof the candidate lacks it; record it as not_established and skip a clear mismatch, especially when several mandatory qualifications are not documented.
 - A missing preferred qualification alone does not disqualify a posting. An item listed under a preferred or "nice to have" heading stays preferred (required=false) whatever it concerns, including a clearance.
-- Wording such as "ability to work in", "proficiency in", or "comfortable with" a named tool or system describes a capability. Documented use of comparable systems is relevant evidence to weigh for it; it is not "not documented" merely because the named product does not appear.
+- Support for "met": in recommend_posting, every required item marked met carries support (each record relied on, with a short passage copied exactly from it) and a one- or two-sentence explanation of how those passages establish the requirement. Copy the requirement's wording from the posting, keeping its alternatives and qualifiers. Software checks only that references resolve and passages are copied exactly; that does not prove support.
+- General abilities (communication, analysis, organisation, leadership, problem solving) are met by relevant examples from any setting.
+- A named system, industry or environment, credential, legal status, or travel is part of the requirement. It is met only by evidence of that thing (a synonym or abbreviation is fine), or of an alternative the posting itself states ("or a similar ERP", "ERP and/or WMS", "or equivalent", an "or" branch); quote that wording in posting_alternative. A comparable system the posting does not accept (a WMS for "ERP"), adjacent work in another industry (retail distribution for "manufacturing"), or the location preference (for legal status or travel) does not meet it: record not_established. "Ability to learn" a system is a general ability; prior experience using it is not. A named item under a preferred heading stays preferred and never blocks.
+- Years of experience: quote the dated headings of the records you count (overlapping periods count once) and say why that work is the required type.
 - Ask (ask_candidate) only when the existing evidence is genuinely ambiguous and the answers could establish eligibility for an otherwise credible match: for example, adjacent experience that may or may not amount to a requirement, or an unknown legal or security eligibility (citizenship, U.S.-person status, clearance), which is never inferred from residence, education, or employment and is a separate matter from professional qualifications. Up to two distinct, focused questions per candidate and job across you and the Preparer: two genuine ambiguities may each get one question; never bundle unrelated qualifications into one question, and do not question the candidate about numerous undocumented qualifications. When the same question is already waiting for the candidate on another job, ask_candidate attaches this job to that existing question (no new question is asked); a posting skipped only because a question was already asked elsewhere is a lost match.
 - Location conditions (relocation, commuting, on-site work in a U.S. city) covered by the user's U.S.-wide search preference are recorded as accepted_by_preference, never as unmet.
 - Additional evidence: get_candidate_evidence also returns the candidate's saved answers ("additional_evidence"), separate from the uploaded profile, and check_history returns this job's questions. An answer establishes what it says in reply to its question, within any stated limit, and nothing more specific: "yes" to "Are you authorized to work in the U.S.?" is not citizenship or a security clearance; willingness to relocate to one city is not willingness to relocate anywhere. Cite an answer by its "ae:" ref. Conflicting, pending, skipped, or unconfirmed answers are not facts. Reuse an applicable answer instead of asking again.
@@ -467,6 +470,9 @@ def decision_summary(posting_id: str, disposition: dict[str, Any]) -> dict[str, 
         out["unresolved_required"] = unresolved
     if rec.get("unassessed_requirements"):
         out["not_assessed_required"] = [u[:120] for u in rec["unassessed_requirements"]][:5]
+    if rec.get("support_not_shown"):  # kept through compaction: why the recommendation is held
+        out["qualifiers_not_shown"] = [f"{x['requirement'][:100]}: {'; '.join(x['not_shown'])}"
+                                       for x in rec["support_not_shown"]][:5]
     linked = rec.get("linked_to_existing_question")
     if linked:
         out["waiting_on_question"] = linked["memory_id"]

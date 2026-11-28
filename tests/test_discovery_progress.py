@@ -143,6 +143,24 @@ class Base(unittest.TestCase):
 
 
 class TestPersistentProgress(Base):
+    def test_a_withdrawn_question_invalidates_nothing(self):
+        """support-2026-11-28: superseding an unanswered question after review carries no answer, so no assessment
+        (this job's or another's) is marked for a paid reassessment."""
+        from aiapply import progress as prg
+        from aiapply.memory import MemoryStore
+        self.w.find_jobs(DANA)
+        space, mem = self.w._space(), MemoryStore(self.w._space())
+        pv = space.candidate(DANA).profile.version
+        rows = self.w.rows(DANA)["rows"]
+        target = rows[0]["posting_id"]
+        rec, _ = mem.record_question(DANA, target, requirement="Eligible to obtain a U.S. security clearance",
+                                     question="Are you eligible to obtain a U.S. security clearance?", asked_by="review",
+                                     run_id=None, profile_version=pv, title="t", employer="e")
+        mem.supersede(rec["clar_id"], DANA, "no longer needed: other required items are not established")
+        prog = prg.compute(space, DANA, pv, memory=MemoryStore(space))
+        self.assertEqual(prog.stale, {})
+        self.assertEqual(mem.get(rec["clar_id"])["status"], "superseded")  # kept, not erased
+
     def test_a_second_session_after_a_stop_and_restart_reuses_progress_and_adds_matches(self):
         pool_fixture.PLAN.update(batches=1, recommend_every=3, read_per_batch=6, undecided_last=True)
         r1 = self.w.find_jobs(DANA)
@@ -358,8 +376,9 @@ class TestTruthfulFeedbackAndConsistency(unittest.TestCase):
     def test_a_held_recommendation_says_so_and_does_not_count(self):
         w, pv = self.world("FICTIONAL.\n\nRequirements:\n- 2+ years of operations analytics experience.\n"
                            "- Experience with Snowflake data warehouse administration.\n")
-        reqs = [{"requirement": "2+ years of operations analytics experience", "required": True, "status": "met",
-                 "evidence_refs": [f"{pv}:job-01"]}]
+        from aiapply.scout.support import scripted_support
+        reqs = scripted_support(w.profile, [{"requirement": "2+ years of operations analytics experience",
+                                             "required": True, "status": "met", "evidence_refs": [f"{pv}:job-01"]}])
         args = json.dumps({"posting_id": "fx:1", "requirements": reqs, "unresolved_gaps": [], "fit_reason": "SQL (job-01)",
                            "material_gap": "", "fit_strength": "strong"})
         first = w.execute("recommend_posting", args)
@@ -399,7 +418,11 @@ class TestTruthfulFeedbackAndConsistency(unittest.TestCase):
     def test_ability_in_systems_guidance_is_in_the_instructions_and_a_dev_case(self):
         """Software can only state the interpretation rule; whether a live Scout applies it is unverified."""
         from aiapply.scout.agent import POOL_DISCOVERY_INSTRUCTIONS
-        self.assertIn("describes a capability", POOL_DISCOVERY_INSTRUCTIONS)
+        # support-2026-11-28 replaced the earlier "comparable systems" capability wording (see
+        # docs/review/unsupported_recommendation_5165121007_2026-11-28.md): a comparable system the posting does not
+        # accept does not meet a named one; the ability to learn a system is a general ability.
+        self.assertIn("a WMS for \"ERP\"", POOL_DISCOVERY_INSTRUCTIONS)
+        self.assertIn('"Ability to learn" a system is a general ability', POOL_DISCOVERY_INSTRUCTIONS)
         self.assertIn("stays preferred (required=false) whatever it concerns, including a clearance",
                       POOL_DISCOVERY_INSTRUCTIONS)
         cases = json.loads(Path("evals/live_dev_cases.json").read_text(encoding="utf-8"))

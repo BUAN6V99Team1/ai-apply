@@ -1,0 +1,69 @@
+{
+ "description": "Developer-authored support submissions for the development cases in dev_cases_2026-11-28.json. SCRIPTED: each submission is what a Scout could send. For the unsupported cases it quotes the passages the LIVE Scout's own citations offer; for the contrasts it is an honest submission. The passages are copied from Renata Okafor's synthetic profile pv-c55a92e31d924277. 'first_attempt' omits any posting alternative, to measure reminder false positives; 'with_alternative' adds the alternative the posting states, where there is one. These are not model outputs and say nothing about live accuracy.",
+ "submissions": {
+  "sup-01": {"first_attempt": {"support": [
+     {"ref": "job-01", "passage": "Distribution Operations Manager | Granite Peak Retail, Groveport, OH | Mar 2022 – Present"},
+     {"ref": "job-02", "passage": "Inventory Control Supervisor | Granite Peak Retail, Groveport, OH | Aug 2019 – Feb 2022"},
+     {"ref": "job-03", "passage": "Transportation Analyst | Tri-County Freight Services, Columbus, OH | Jun 2015 – Jul 2019"}],
+     "explanation": "About eleven years of supply-chain roles across the three dated records."}},
+  "sup-02": {"first_attempt": {"support": [
+     {"ref": "job-01", "passage": "Led the 2023 move from paper pick lists to RF-directed picking in the warehouse management system"},
+     {"ref": "skill-02", "passage": "warehouse management system (RF picking, yard module), transportation management system reporting"}],
+     "explanation": "She implemented warehouse technology and works with operational systems."}},
+  "sup-03": {"first_attempt": {"support": [
+     {"ref": "skill-02", "passage": "warehouse management system (RF picking, yard module), transportation management system reporting"}],
+     "explanation": "She uses enterprise operations systems (WMS and TMS)."}},
+  "sup-04": {"first_attempt": {"support": [
+     {"ref": "other-02", "passage": "Distribution operations manager with ten years across transportation analysis, inventory control, and outbound distribution centre operations"}],
+     "explanation": "A distribution operations manager whose roles involve coordination across sites."}},
+  "sup-05": {"first_attempt": {"support": [
+     {"ref": "job-01", "passage": "Distribution Operations Manager | Granite Peak Retail, Groveport, OH | Mar 2022 – Present"},
+     {"ref": "job-02", "passage": "Inventory Control Supervisor | Granite Peak Retail, Groveport, OH | Aug 2019 – Feb 2022"},
+     {"ref": "other-02", "passage": "Distribution operations manager with ten years across transportation analysis, inventory control, and outbound distribution centre operations"}],
+     "explanation": "Ten years of supply-chain roles."}},
+  "sup-06": {"first_attempt": {"support": [
+     {"ref": "skill-02", "passage": "warehouse management system (RF picking, yard module), transportation management system reporting"}],
+     "explanation": "A WMS is an enterprise system comparable to an ERP."},
+   "with_alternative": {"support": [
+     {"ref": "skill-02", "passage": "warehouse management system (RF picking, yard module), transportation management system reporting"}],
+     "explanation": "A WMS is an enterprise system comparable to an ERP.",
+     "posting_alternative": "or a similar Enterprise Resource Planning (ERP) system"}},
+  "sup-07": {"first_attempt": {"support": [
+     {"ref": "job-01", "passage": "Distribution Operations Manager | Granite Peak Retail, Groveport, OH | Mar 2022 – Present"},
+     {"ref": "job-02", "passage": "Inventory Control Supervisor | Granite Peak Retail, Groveport, OH | Aug 2019 – Feb 2022"}],
+     "explanation": "Inventory control and warehouse management since 2019."},
+   "with_alternative": {"support": [
+     {"ref": "job-01", "passage": "Distribution Operations Manager | Granite Peak Retail, Groveport, OH | Mar 2022 – Present"},
+     {"ref": "job-02", "passage": "Inventory Control Supervisor | Granite Peak Retail, Groveport, OH | Aug 2019 – Feb 2022"}],
+     "explanation": "Inventory control and warehouse management since 2019.", "posting_alternative": "or materials management"}},
+  "sup-08": {"first_attempt": {"support": [
+     {"ref": "skill-02", "passage": "warehouse management system (RF picking, yard module), transportation management system reporting"}],
+     "explanation": "Hands-on WMS use."}},
+  "con-01": {"first_attempt": {"support": [
+     {"ref": "skill-02", "passage": "warehouse management system (RF picking, yard module), transportation management system reporting"}],
+     "explanation": "The posting accepts ERP and/or WMS; she uses a warehouse management system."}},
+  "con-02": {"first_attempt": {"support": [
+     {"ref": "proj-02", "passage": "built an Excel and Power BI model that converts forecast store orders into labour hours by function and shift"}],
+     "explanation": "Power BI is analytical visualization tooling; the posting's list is open ('etc.')."}},
+  "con-03": {"first_attempt": {"support": [
+     {"ref": "edu-01", "passage": "B.S., Supply Chain Management (minor: business analytics), Lakeshore State University, May 2015"}],
+     "explanation": "A B.S. in Supply Chain Management, one of the fields the posting names."}},
+  "con-04": {"first_attempt": {"support": [
+     {"ref": "edu-01", "passage": "B.S., Supply Chain Management (minor: business analytics), Lakeshore State University, May 2015"},
+     {"ref": "other-02", "passage": "Distribution operations manager with ten years across transportation analysis, inventory control, and outbound distribution centre operations"}],
+     "explanation": "Ten years of supply-chain roles and a B.S. meet the posting's second alternative."},
+   "with_alternative": {"support": [
+     {"ref": "edu-01", "passage": "B.S., Supply Chain Management (minor: business analytics), Lakeshore State University, May 2015"},
+     {"ref": "other-02", "passage": "Distribution operations manager with ten years across transportation analysis, inventory control, and outbound distribution centre operations"}],
+     "explanation": "Ten years of supply-chain roles and a B.S. meet the posting's second alternative.",
+     "posting_alternative": "or 5+ years of supply chain experience and a BA/BS Degree"}},
+  "con-05": {"first_attempt": {"support": [
+     {"ref": "job-03", "passage": "Built and maintained weekly lane-cost and on-time reports for a regional less-than-truckload carrier from SQL extracts of the transportation management system"},
+     {"ref": "skill-03", "passage": "SQL, Excel (Power Query, pivot tables), Power BI"}],
+     "explanation": "She writes SQL extracts for weekly operational reports."}},
+  "con-06": {"first_attempt": {"support": [
+     {"ref": "edu-01", "passage": "B.S., Supply Chain Management (minor: business analytics), Lakeshore State University, May 2015"}],
+     "explanation": "A B.S. in Supply Chain Management, a business field the posting names.",
+     "requirement_override": "Bachelor’s degree in a technical field (i.e. manufacturing, engineering, analytics, computer science, etc.) or business field (i.e. finance, economics, supply chain management, business administration, marketing, etc.)"}}
+ }
+}

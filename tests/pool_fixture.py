@@ -7,7 +7,8 @@ mechanics (batches, dispositions, finish reasons, continuation) are exercised ex
 
 Set ``PLAN`` to control the script: {"batches": n, "recommend_every": k, "finish": reason}, optionally
 "read_per_batch": n (only the first n rows of each batch are read; the rest stay offered, not assessed) and
-"undecided_last": true (one more posting is read and never decided), "hold_first": true (the first posting is
+"undecided_last": true (one more posting is read and never decided), "unsupported_first": true (the first posting's SQL item quotes a record that does not show SQL, twice, so it is
+held for support), "hold_first": true (the first posting is
 recommended twice with a required item missing, so it is recorded as held).
 """
 
@@ -101,6 +102,16 @@ def pool_script(pool: Any, pv: str, decided: set[str], plan: dict[str, Any], tar
                 steps.append(_s("recommend_posting", "SCRIPTED: same incomplete assessment again.", **bad))
                 decided = decided | {c.identity}
                 continue
+            if plan.get("unsupported_first") and recs == 0 and i == 0:  # SQL "met" quoting a record without SQL
+                weak = {"requirement": "SQL", "required": True, "status": "met", "evidence_refs": [f"{pv}:edu-02"],
+                        "support": [{"ref": f"{pv}:edu-02", "passage": "Data Visualization with Tableau (non-credit online course)"}],
+                        "explanation": "SCRIPTED: a data course, cited as SQL.", "posting_alternative": None}
+                bad = dict(posting_id=c.identity, requirements=[met[0], weak], unresolved_gaps=[], material_gap="",
+                           fit_reason=f"SCRIPTED: unsupported SQL claim for {c.title}.", fit_strength="moderate")
+                steps.append(_s("recommend_posting", "SCRIPTED: SQL support not shown.", **bad))
+                steps.append(_s("recommend_posting", "SCRIPTED: the same claim after the reminder.", **bad))
+                decided = decided | {c.identity}
+                continue
             if i % plan["recommend_every"] == 0 and recs < target:
                 recs += 1
                 steps.append(_s("recommend_posting", "SCRIPTED: hard requirements met.", posting_id=c.identity,
@@ -126,7 +137,9 @@ def provider(phase: str, context: dict[str, Any]) -> ScriptedProvider:
     focus = context.get("focus") or {}
     pv = get_candidate(pid).profile.version
     target = focus.get("target") or 10
-    p = ScriptedProvider(pool_script(context["pool"], pv, set(focus.get("decided", ())), PLAN, target))
+    from aiapply.scout.support import with_support
+    p = ScriptedProvider(with_support(get_candidate(pid).profile,
+                                      pool_script(context["pool"], pv, set(focus.get("decided", ())), PLAN, target)))
     CALLS.append({"phase": phase, "provider": p})
     return p
 

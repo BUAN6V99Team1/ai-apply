@@ -58,15 +58,20 @@ def world(text=STRATEGY, prefs=None):
 
 
 def recommend(w, requirements):
+    from aiapply.scout.support import scripted_support  # SCRIPTED support from the cited records (support-2026-11-28)
     return w.execute("recommend_posting", json.dumps({
-        "posting_id": "job-x", "requirements": requirements, "unresolved_gaps": [], "fit_reason": "SQL reporting (job-01).",
+        "posting_id": "job-x", "requirements": scripted_support(w.profile, requirements), "unresolved_gaps": [], "fit_reason": "SQL reporting (job-01).",
         "material_gap": "", "fit_strength": "moderate"}))
 
 
-COVERED = [req("3–6 years of experience in supply chain analytics or a closely related analytical role", refs=("job-01", "job-02")),
+# The posting's own wording (a recommendation must copy it, keeping alternatives and qualifiers).
+COVERED = [req("3–6 years of experience in supply chain analytics, transportation strategy, network design, or a closely "
+               "related analytical role", refs=("job-01", "job-02")),
            req("Proficiency in SQL; experience querying large operational datasets", refs=("job-01",)),
-           req("Experience with transportation or supply chain economics: shipping cost structures, carrier rate cards"),
-           req("Supply chain or network economics: freight procurement frameworks, carrier bid structures, RFP evaluation")]
+           req("Experience with transportation or supply chain economics: shipping cost structures, carrier rate cards, "
+               "zone-based pricing, network cost modeling, or equivalent"),
+           req("Supply chain or network economics—you have a solid understanding of freight procurement frameworks, "
+               "carrier bid structures, or data-driven RFP evaluation models")]
 
 
 class TestQualificationConsistency(unittest.TestCase):

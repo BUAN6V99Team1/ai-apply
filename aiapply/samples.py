@@ -40,18 +40,23 @@ PLANS: dict[str, dict[str, Any]] = {
     "dana-whitcombe": {
         "dispositions": {
             "jp-2026-0388": ("recommend", [
-                ("Bachelor's degree in industrial engineering or related", True, "met", ["edu-01"]),
-                ("2+ years of analytics in warehouse, distribution, or transportation", True, "met", ["job-01", "job-02"]),
+                ("Bachelor's degree in industrial engineering, supply chain, business analytics, or a related field",
+                 True, "met", ["edu-01"]),
+                ("2+ years of analytics experience in a warehouse, distribution, or transportation environment", True,
+                 "met", ["job-01", "job-02"]),
                 ("Proficiency in SQL and Excel", True, "met", ["skill-01"]),
-                ("Dashboards in Power BI or Tableau", True, "met", ["job-01"]),
+                ("Experience building dashboards in Power BI or Tableau", True, "met", ["job-01"]),
                 ("Labor planning (preferred)", False, "met", ["job-01"])], [],
                 "Owns the weekly labor-planning and throughput report for a grocery distribution center from WMS SQL "
                 "extracts (job-01), which is the core of this role.", ""),
             "jp-2026-0463": ("recommend", [
-                ("Bachelor's degree in industrial engineering or related", True, "met", ["edu-01"]),
-                ("2+ years of analytics in warehouse, distribution, or transportation", True, "met", ["job-01", "job-02"]),
-                ("SQL, Excel, and Power BI", True, "met", ["skill-01", "skill-02"]),
-                ("Inventory concepts such as safety stock", True, "met", ["proj-03"]),
+                ("Bachelor's degree in industrial engineering, supply chain, or a related field", True, "met", ["edu-01"]),
+                ("2+ years of analytics experience in a warehouse, distribution, or transportation setting", True, "met",
+                 ["job-01", "job-02"]),
+                ("Strong SQL and Excel skills; experience with Power BI or a similar reporting tool", True, "met",
+                 ["skill-01", "skill-02"]),
+                ("Working knowledge of inventory concepts such as safety stock and reorder points", True, "met",
+                 ["proj-03"]),
                 ("Lean Six Sigma Green Belt (preferred)", False, "not_established", [])],
                 ["Lean Six Sigma Green Belt (preferred) is not established"],
                 "Estimated safety stock by product category under a 95% service level (proj-03) and investigates "
@@ -86,10 +91,14 @@ PLANS: dict[str, dict[str, Any]] = {
     "priya-raman": {
         "dispositions": {
             "jp-2026-0317": ("recommend", [
-                ("Bachelor's degree in engineering or a related field", True, "met", ["edu-01"]),
-                ("3+ years in operations or manufacturing analytics", True, "met", ["job-01", "job-02"]),
-                ("SQL, Excel, and Power BI", True, "met", ["skill-03"]),
-                ("Statistical process control and root-cause analysis", True, "met", ["job-01", "skill-02"]),
+                ("Bachelor's degree in industrial engineering, operations management, supply chain, or a related field",
+                 True, "met", ["edu-01"]),
+                ("3+ years of experience in operations, manufacturing, or distribution analytics", True, "met",
+                 ["job-01", "job-02"]),
+                ("Strong SQL and Excel skills; experience with Power BI or a comparable reporting tool", True, "met",
+                 ["skill-03"]),
+                ("Working knowledge of statistical process control and root-cause analysis", True, "met",
+                 ["job-01", "skill-02"]),
                 ("Lean Six Sigma Green Belt certification (required)", True, "met", ["cert-01"]),
                 ("WMS or labor-management data (nice to have)", False, "not_established", [])],
                 ["WMS or labor-management system data (nice to have)"],
@@ -126,11 +135,13 @@ PLANS: dict[str, dict[str, Any]] = {
     "marcus-oyelaran": {
         "dispositions": {
             "jp-2026-0342": ("recommend", [
-                ("M.S. or Ph.D. in statistics or biostatistics", True, "met", ["edu-01"]),
-                ("6+ years of SAS programming in pharma or biotech, including clinical trial data", True, "met", ["job-01"]),
-                ("Expert knowledge of CDISC SDTM and ADaM", True, "met", ["job-01", "skill-02"]),
-                ("Supported a regulatory submission to the FDA or EMA", True, "met", ["job-01"]),
-                ("ICH E9 principles", True, "met", ["skill-02"]),
+                ("M.S. or Ph.D. in statistics, biostatistics, or a closely related quantitative field", True, "met",
+                 ["edu-01"]),
+                ("6+ years of SAS programming in the pharmaceutical or biotechnology industry, including clinical trial "
+                 "data", True, "met", ["job-01"]),
+                ("Expert knowledge of CDISC SDTM and ADaM standards", True, "met", ["job-01", "skill-02"]),
+                ("Experience supporting at least one regulatory submission to the FDA or EMA", True, "met", ["job-01"]),
+                ("Familiarity with ICH E9 statistical principles for clinical trials", True, "met", ["skill-02"]),
                 ("R for clinical reporting (preferred)", False, "met", ["proj-01"]),
                 ("Rare disease or metabolic programs (preferred)", False, "not_established", [])],
                 ["Rare disease or metabolic program experience (preferred)"],
@@ -199,7 +210,8 @@ def discovery_script(candidate: Candidate) -> list[dict[str, Any]]:
     n = sum(d[0] == "recommend" for d in plan.values())
     steps.append(_s("finish_search", "SCRIPTED: every configured employer was searched.",
                     summary=f"SCRIPTED: searched {len(FICTIONAL_EMPLOYERS)} employers; {n} recommendation(s)."))
-    return [{"agent": "scout", **s} for s in steps]
+    from aiapply.scout.support import with_support  # SCRIPTED support from the cited records
+    return with_support(candidate.profile, [{"agent": "scout", **s} for s in steps])
 
 
 def _lines(text: str) -> list[str]:

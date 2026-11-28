@@ -1,0 +1,192 @@
+"""Support for required items marked met (support-2026-11-28; aiapply/scout/support.py), offline.
+
+SCRIPTED submissions and real tools on Renata Okafor's synthetic profile. They check the software's mechanics: what
+is refused, reminded, held, kept through compaction. They do not show that a live Scout assesses more accurately.
+A passage that exists in a record is never treated as proof of support.
+"""
+
+from __future__ import annotations
+
+import json
+import unittest
+from datetime import date
+
+from aiapply.candidates import get_candidate
+from aiapply.postings import Posting
+from aiapply.scout import support
+from aiapply.scout.agent import decision_summary
+from aiapply.scout.requirements import current_state, unresolved_mandatory
+from aiapply.scout.tools import ScoutWorld
+
+REN = get_candidate("renata-okafor").profile
+PV = REN.version
+TODAY = date(2026, 11, 28)
+JOB01 = "Distribution Operations Manager | Granite Peak Retail, Groveport, OH | Mar 2022 – Present"
+JOB02 = "Inventory Control Supervisor | Granite Peak Retail, Groveport, OH | Aug 2019 – Feb 2022"
+JOB03 = "Transportation Analyst | Tri-County Freight Services, Columbus, OH | Jun 2015 – Jul 2019"
+WMS = "warehouse management system (RF picking, yard module), transportation management system reporting"
+
+
+def item(text, sup, explanation="How the passages establish it.", alt=None, required=True, status="met"):
+    refs = sorted({f"{PV}:{r}" for r, _ in sup})
+    return {"requirement": text, "required": required, "status": status, "evidence_refs": refs,
+            "support": [{"ref": f"{PV}:{r}", "passage": p} for r, p in sup] if sup else None,
+            "explanation": explanation if sup else None, "posting_alternative": alt}
+
+
+def world(*bullets, preferred=()):
+    text = "FICTIONAL posting.\n\nRequirements:\n" + "".join(f"- {b}\n" for b in bullets)
+    if preferred:
+        text += "\nPreferred qualifications:\n" + "".join(f"- {b}\n" for b in preferred)
+    w = ScoutWorld(profile=REN, postings={"fx:1": Posting("fx:1", "Material Planner", "Fixture Co", "Columbus, OH", "",
+                                                          "", "fixture", text)},
+                   employers=["Fixture Co"], history={}, discovery=True, search_preferences={"us_wide": True})
+    w.execute("read_posting", json.dumps({"posting_id": "fx:1"}))
+    return w
+
+
+def recommend(w, reqs):
+    return w.execute("recommend_posting", json.dumps({
+        "posting_id": "fx:1", "requirements": reqs, "unresolved_gaps": [], "fit_reason": "SCRIPTED fit reason.",
+        "material_gap": "", "fit_strength": "moderate"}))
+
+
+class TestContract(unittest.TestCase):
+    def test_misquoted_passage_foreign_ref_and_shortened_wording_are_refused(self):
+        full = "Bachelor's degree in a technical field (i.e. engineering, analytics, etc.) or business field (i.e. supply chain management, etc.)"
+        w = world(full)
+        bad = item(full, [("edu-01", "B.S. in Industrial Engineering")])  # not in the record
+        out = recommend(w, [bad])
+        self.assertFalse(out.ok)
+        self.assertIn("not an exact excerpt", json.dumps(out.output))
+        short = item("Bachelor's degree in a technical field or business field",
+                     [("edu-01", "B.S., Supply Chain Management (minor: business analytics)")])
+        out = recommend(w, [short])
+        self.assertIn("copy the requirement from the posting", json.dumps(out.output))
+        foreign = item(full, [("edu-01", "B.S., Supply Chain Management")])
+        foreign["support"][0]["ref"] = f"{PV}:job-01"
+        self.assertIn("not one of this item's evidence_refs", json.dumps(recommend(w, [foreign]).output))
+        self.assertNotIn("fx:1", w.dispositions)
+
+    def test_a_complete_supported_item_is_accepted_without_another_call(self):
+        w = world("Proficiency in SQL; experience querying large operational datasets.")
+        out = recommend(w, [item("Proficiency in SQL; experience querying large operational datasets.",
+                                 [("job-03", "from SQL extracts of the transportation management system"),
+                                  ("skill-03", "SQL, Excel (Power Query, pivot tables), Power BI")])])
+        self.assertTrue(out.ok, out.output)
+        self.assertEqual(out.output["recorded"], "recommended")
+        self.assertNotIn("support", json.dumps(out.output))  # the tool result stays compact
+
+    def test_quote_accuracy_is_not_described_as_proof(self):
+        self.assertIn("NOT proof", support.__doc__)
+        from aiapply.scout.agent import POOL_DISCOVERY_INSTRUCTIONS
+        self.assertIn("that does not prove support", POOL_DISCOVERY_INSTRUCTIONS)
+
+
+class TestDistinctions(unittest.TestCase):
+    def test_accurate_quotation_that_does_not_support_gets_one_reminder_then_is_held(self):
+        req = "Experience with ERP systems such as Oracle, NetSuite, and CRM systems like Salesforce."
+        w = world(req)
+        reqs = [item(req, [("skill-02", WMS)], "She uses enterprise operations systems.")]
+        first = recommend(w, reqs)
+        self.assertFalse(first.ok)
+        msg = json.dumps(first.output)
+        self.assertIn("named system: ERP", msg)
+        self.assertIn("named system: CRM", msg)
+        second = recommend(w, reqs)  # the same claim again: recorded, but not eligible
+        self.assertTrue(second.ok)
+        self.assertEqual(second.output["status"], "Held—not an eligible recommendation")
+        self.assertEqual(second.output["eligible_recommendations_so_far"], 0)
+        third = recommend(w, reqs)  # a repeated attempt does not turn it into a match
+        self.assertFalse(third.ok)
+        d = w.dispositions["fx:1"]
+        self.assertTrue(d["held"])
+        self.assertEqual(w._recommended_count(), 0)
+        brief = d["brief"]
+        self.assertEqual(brief["support_not_shown"][0]["not_shown"], ["named system: ERP", "named system: CRM"])
+        st = current_state("recommended", brief["requirements"], brief.get("unassessed_requirements"), [])
+        self.assertEqual(st["current_disposition"], "held")
+        self.assertIn("(support not shown)", st["unresolved"][0])
+        self.assertTrue(unresolved_mandatory(brief["requirements"]))  # preparation refuses it (same rule)
+        # a reviewed correction replaces the unsupported claim
+        fixed = current_state("recommended", brief["requirements"], None, [{
+            "kind": "requirement", "requirement": req, "required": 1, "status": "met", "evidence_refs": [],
+            "note": "reviewed", "category": None}])
+        self.assertEqual(fixed["current_disposition"], "recommended")
+
+    def test_explicitly_permitted_alternative_and_named_system_variants(self):
+        sap = ["Configured purchase orders in SAP S/4HANA for three plants"]
+        self.assertEqual(support.signals("Experience with ERP and/or WMS platforms (e.g., NetSuite, SAP, Oracle, or similar)",
+                                         [WMS]), [])  # WMS is explicitly accepted
+        self.assertTrue(support.signals("Oracle ERP experience required", sap))  # Oracle required: SAP is not Oracle
+        self.assertEqual(support.signals("Experience with Oracle or a similar ERP system", sap), [])  # SAP is an ERP
+        self.assertTrue(support.signals("Experience with Oracle or a similar ERP system", [WMS]))  # a WMS is not an ERP
+        self.assertEqual(support.signals("Ability to learn new systems such as Oracle", [WMS]), [])  # ability to learn
+        self.assertEqual(support.signals("Willingness to learn Oracle", [WMS]), [])
+        self.assertTrue(support.signals("2+ years of hands-on experience using Oracle", [JOB01]))  # prior use
+
+    def test_preferred_named_system_never_blocks(self):
+        w = world("Proficiency in SQL.", preferred=("Oracle ERP experience.",))
+        out = recommend(w, [item("Proficiency in SQL.", [("skill-03", "SQL, Excel (Power Query, pivot tables)")]),
+                            item("Oracle ERP experience.", [], required=False, status="not_established")])
+        self.assertTrue(out.ok, out.output)
+        self.assertEqual(out.output["recorded"], "recommended")
+
+    def test_general_transferable_experience_is_met_by_examples(self):
+        req = "Excellent communication skills; you can present analysis simply to leadership."
+        w = world(req)
+        out = recommend(w, [item(req, [("job-01", "present the site KPI review to the general manager")])])
+        self.assertTrue(out.ok, out.output)
+        self.assertEqual(out.output["recorded"], "recommended")
+
+    def test_industry_experience_is_not_established_by_adjacent_work(self):
+        req = "6+ years of experience in a supply chain or production role within a fast-paced manufacturing environment dealing with complex assemblies."
+        sig = support.signals(req, [JOB01, JOB02, JOB03], today=TODAY)
+        self.assertEqual(sig, ["industry environment: manufacturing / assemblies / production"])  # years are shown
+        plant = ["Lead kaizen events on two packaging lines in a snack-food plant with 180 production employees.",
+                 "Dates: March 2016–Present; full-time."]
+        self.assertEqual(support.signals(req, plant, today=TODAY), [])  # a plant shows a manufacturing environment
+
+    def test_legal_status_and_travel_are_not_established_by_location(self):
+        self.assertTrue(support.signals("Must be a U.S. citizen", [JOB01]))  # residence is not citizenship
+        self.assertTrue(support.signals("Ability to travel up to 10% of the time.",
+                                        ["Distribution operations manager with ten years across transportation analysis"]))
+        w = world("Ability to travel up to 10% of the time.")
+        out = recommend(w, [{"requirement": "Ability to travel up to 10% of the time.", "required": True,
+                             "status": "accepted_by_preference", "evidence_refs": [], "support": None,
+                             "explanation": None, "posting_alternative": None}])
+        self.assertIn("says nothing about willingness to travel", json.dumps(out.output))
+
+    def test_duration_needs_dated_records_with_overlaps_counted_once(self):
+        req = "6+ years of experience in supply chain or logistics operations."
+        self.assertEqual(support.signals(req, [JOB01], today=TODAY),
+                         ["6+ years: the quoted dates cover about 4.7 years"])  # one record is not enough
+        self.assertEqual(support.signals(req, [JOB01, JOB02, JOB03], today=TODAY), [])  # three dated records are
+        self.assertEqual(support.duration_years(["Jan 2020 – Dec 2022", "Jan 2021 – Dec 2021"], TODAY), 2.9)  # overlap
+        self.assertTrue(support.signals(req, ["Managed outbound operations for a regional distribution centre"]))
+        self.assertEqual(support.signals("5+ years of supply chain experience",
+                                         ["Distribution operations manager with ten years across transportation"]), [])
+
+    def test_compaction_keeps_the_unresolved_qualifier(self):
+        req = "Ability to travel up to 10% of the time."
+        w = world(req)
+        reqs = [item(req, [("other-02", "Distribution operations manager with ten years across transportation analysis")])]
+        recommend(w, reqs)
+        recommend(w, reqs)
+        short = decision_summary("fx:1", w.dispositions["fx:1"])
+        self.assertEqual(short["recorded"], "held")
+        self.assertIn("travel", short["qualifiers_not_shown"][0])
+        self.assertNotIn("support", json.dumps(short))  # passages stay in the trace and brief, not in the context
+
+
+class TestDevelopmentCases(unittest.TestCase):
+    def test_saved_unsupported_cases_are_reminded_and_supported_contrasts_accepted(self):
+        from evals.assessment_support.run_dev_cases import dev_cases
+        r = dev_cases()["first_attempt"]
+        self.assertEqual(r["unsupported_reminded"], r["unsupported_cases"])  # SCRIPTED submissions only
+        self.assertEqual(r["unsupported_missed"], [])
+        self.assertEqual(r["false_reminders"], ["con-04"])  # known: an "or" branch the Scout must quote
+
+
+if __name__ == "__main__":
+    unittest.main()

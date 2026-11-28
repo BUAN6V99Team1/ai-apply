@@ -107,7 +107,7 @@ def discovery_script(profile_version: str, focus: dict | None = None) -> list[di
     pv = profile_version
     met = [_req(pv, "Bachelor's degree in a quantitative field", True, "met", ["edu-01"]),
            _req(pv, "2+ years of operations or supply-chain analytics", True, "met", ["job-01"]),
-           _req(pv, "Strong SQL and Excel", True, "met", ["job-01"]),
+           _req(pv, "Strong SQL and Excel", True, "met", ["job-01", "job-02"]),  # job-02 shows Excel
            _req(pv, "Lean Six Sigma Green Belt", False, "not_established", [])]
     steps: list[dict[str, Any]] = []
     if focus:  # resumed after an answer: reassess the one posting
@@ -402,11 +402,33 @@ def renata_selection_script(pv: str, posting_id: str, ae_ref: str | None = None)
 CALLS: list[dict[str, Any]] = []  # every provider built, for tests that count requests
 
 
+def _cite_showing(profile, steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """SCRIPTED: the same plan for any profile, citing records of THAT profile that show each required "met" item
+    (support-2026-11-28 holds a recommendation whose quoted records do not show its qualifier)."""
+    from aiapply.scout.support import signals
+    texts = {f"{profile.version}:{r.evidence_id}": r.text for r in profile.records}
+    out = []
+    for s in steps:
+        if s.get("call") == "recommend_posting":
+            reqs = []
+            for r in s["arguments"]["requirements"]:
+                if r.get("required") and r.get("status") == "met" and signals(
+                        r["requirement"], [texts.get(x, "") for x in r["evidence_refs"]]):
+                    better = next((ref for ref, t in texts.items() if not signals(r["requirement"], [t])), None)
+                    r = {**r, "evidence_refs": [better]} if better else r
+                reqs.append(r)
+            s = {**s, "arguments": {**s["arguments"], "requirements": reqs}}
+        out.append(s)
+    return out
+
+
 def provider(phase: str, context: dict[str, Any]) -> ScriptedProvider:
     pid = context["profile_id"]
     if phase == "discovery":
         pv = context.get("profile_version") or get_candidate(pid).profile.version
-        p = ScriptedProvider(discovery_script(pv, context.get("focus")))
+        from aiapply.scout.support import with_support
+        prof = get_candidate(pid).profile
+        p = ScriptedProvider(with_support(prof, _cite_showing(prof, discovery_script(pv, context.get("focus")))))
     elif os.environ.get("AIAPPLY_FIXTURE_PREP") == "renata_selection":
         p = ScriptedProvider(renata_selection_script(context["profile_version"], context["posting_id"],
                                                      os.environ.get("AIAPPLY_FIXTURE_AE_REF") or None))

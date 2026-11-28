@@ -293,6 +293,13 @@ def requirements_html(reqs: list[dict], titles: dict[str, str], posting_text: st
         ev = evidence_words(q.get("evidence_refs"), titles)
         if status in ("met", "candidate_confirmed", "accepted_by_preference"):
             ev_html = E(ev) if ev else '<span class="muted">none cited</span>'
+            if q.get("support") and not q.get("corrected"):  # support-2026-11-28: what the Scout quoted and why
+                quotes = "; ".join(f"“{E(s['passage'])}” ({E(s['ref'].split(':')[-1])})" for s in q["support"])
+                ev_html += (f'<br><span class="muted">Quoted: {quotes}. Why: {E(q.get("explanation") or "")} '
+                            "A quote shows what was cited; it is not proof the requirement is met.</span>")
+            if q.get("support_shown") is False and not q.get("corrected"):
+                ev_html += "<br>" + chip("Support not shown", "bad") + ' <span class="muted">The quoted passages ' \
+                           "do not show this requirement's specific qualifier, so the job is held.</span>"
         elif group == "duty":
             ev_html = "No record shows prior experience of this duty." + (f' <span class="muted">Looked at: {E(ev)}</span>' if ev else "")
         else:
@@ -852,7 +859,10 @@ def waiting_tab(data: dict, L: dict) -> None:
                 topic += " (a question shared with another job)"
         elif r.get("current_disposition") == "held" and not r.get("returned_by_preparer"):
             status, kind = "Held—not an eligible recommendation", "warn"
-            topic = "required items not assessed yet"
+            topic = ("the quoted evidence does not show a required qualifier"
+                     if "support not shown" in (r.get("held_reason") or "")
+                     or any("(support not shown)" in u for u in r.get("unresolved_mandatory") or [])
+                     else "required items not assessed yet")
         else:
             status, kind, topic = "Needs another look", "warn", "the last preparation did not finish"
         with st.container(border=True):

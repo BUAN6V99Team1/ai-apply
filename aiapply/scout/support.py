@@ -1,0 +1,286 @@
+"""Support for required items a recommendation marks "met" (support-2026-11-28).
+
+For each required item marked met, ``recommend_posting`` records the posting's wording, the evidence reference(s), a
+short exact passage from each cited record, a short explanation and, optionally, the exact posting wording of an
+alternative the posting accepts. Two kinds of check follow; NEITHER decides qualification.
+
+1. **Contract (mechanical; always refused until fixed).** The requirement wording is copied from the posting, every
+   support reference is one of the item's cited references and resolves, every passage is copied from its record,
+   an explanation is given, and any ``posting_alternative`` is copied from the requirement. A passage that exists in a
+   record is NOT proof that it supports the requirement; these checks only make the claim inspectable.
+
+2. **Qualifier signals (a screening heuristic; one reminder, then held).** These cover named systems, industries or
+   environments, credentials, legal eligibility, travel and years of experience. When the quoted passages do not show
+   the requirement's specific qualifier (or a listed synonym or abbreviation), or the quoted dates do not cover the
+   stated years, the Scout is told once, concisely. If it recommends again with the qualifier still not shown, the
+   recommendation is recorded as held, not eligible.
+   - Example lists ("such as", "e.g.", "i.e.", "like", "including", "etc.", "or similar") and clauses marked
+     preferred / "a plus" / "nice to have" are not qualifiers.
+   - "X and/or Y", "X or Y", "or similar/equivalent/comparable" need any one of them; otherwise every named term in
+     a group is needed ("Oracle ERP" needs Oracle). "X and Y" (or ", and") are groups that each need their own
+     support. This is a heuristic reading of the wording, so it can be wrong (a reason it only reminds).
+   - An alternative the Scout quotes from the posting replaces the earlier branch of the requirement.
+   - A missing word is a signal, not a failure: the Scout may answer with a synonym's passage or the posting's
+     stated alternative.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date
+from typing import Any
+
+SUPPORT_VERSION = "support-2026-11-28"
+MAX_PASSAGE = 300
+MAX_EXPLANATION = 500
+
+# category -> {canonical term: [patterns that show it in evidence]}; requirement detection uses the same patterns.
+_SYSTEMS = {
+    "ERP": [r"\berps?\b", r"enterprise resource planning"], "CRM": [r"\bcrm\b", r"customer relationship management"],
+    "WMS": [r"\bwms\b", r"warehouse management system"], "TMS": [r"\btms\b", r"transportation management system"],
+    "MRP": [r"\bmrp\b", r"material requirements? planning"], "SAP": [r"\bsap\b"], "Oracle": [r"\boracle\b"],
+    "NetSuite": [r"\bnet ?suite\b"], "Salesforce": [r"\bsalesforce\b"], "Workday": [r"\bworkday\b"],
+    "Coupa": [r"\bcoupa\b"], "Tableau": [r"\btableau\b"], "Power BI": [r"\bpower ?bi\b"], "Looker": [r"\blooker\b"],
+    "Qlik": [r"\bqlik\w*"], "Snowflake": [r"\bsnowflake\b"], "SQL": [r"\bsql\b"], "Python": [r"\bpython\b"],
+    "Excel": [r"(?-i:\bExcel\b)(?!\s+at\b)", r"\bspreadsheets?\b"], "Blue Yonder": [r"\bblue yonder\b"],
+    "JIRA": [r"\bjira\b"], "Odoo": [r"\bodoo\b"], "Kinaxis": [r"\bkinaxis\b"], "AutoCAD": [r"\bautocad\b"],
+    "SolidWorks": [r"\bsolidworks\b"]}
+_INDUSTRY = {
+    "manufacturing": [r"\bmanufactur\w*"], "assemblies": [r"\bassembl\w*"], "production": [r"\bproduction\b"],
+    "hardware": [r"\bhardware\b"], "aerospace": [r"\baerospace\b"], "defense": [r"\bdefen[cs]e\b", r"\bdod\b"],
+    "automotive": [r"\bautomotive\b"], "healthcare": [r"\bhealth ?care\b", r"\bhospital\w*", r"\bclinical\b"],
+    "pharmaceutical": [r"\bpharma\w*"], "semiconductor": [r"\bsemiconductor\w*"], "e-commerce": [r"\be-?commerce\b"],
+    "freight forwarding": [r"\bfreight forward\w*"], "government": [r"\bgovernment\b", r"\bfederal\b"],
+    "insurance": [r"\binsurance\b"], "banking": [r"\bbanking\b"]}
+_CREDENTIAL = {
+    "bachelor's degree": [r"\bbachelor\w*", r"\bb\.?\s?s\.?(?=[\s,;)]|$)", r"\bb\.?\s?a\.?(?=[\s,;)/]|$)", r"\bbsc\b",
+                          r"\bba/bs\b", r"\bbs/ba\b"],
+    "master's degree": [r"\bmaster\w*", r"\bm\.?s\.?(?=[\s,;)])", r"\bmba\b", r"\bmsc\b"], "doctorate": [r"\bph\.?d\b"],
+    "certification": [r"\bcertif\w*"], "licence": [r"\blicen[cs]\w*"], "CPA": [r"\bcpa\b"], "PMP": [r"\bpmp\b"],
+    "CSCP": [r"\bcscp\b"], "CPIM": [r"\bcpim\b"], "Green Belt": [r"\bgreen belt\b"], "Black Belt": [r"\bblack belt\b"],
+    "CDL": [r"\bcdl\b"]}
+_LEGAL = {"citizenship / U.S. person / clearance / work authorization": [
+    r"\bcitizen\w*", r"\bu\.?s\.? persons?\b", r"\bclearance\b", r"\bwork authori[sz]\w*", r"\bauthori[sz]ed to work\b",
+    r"\bitar\b", r"\bexport[- ]control\w*"]}
+_TRAVEL = {"travel": [r"\btravel\w*"]}
+# Evidence of a member product shows the category ("SAP S/4HANA" shows ERP); never the other way round.
+_MEMBERS = {"ERP": [r"\bsap\b", r"\boracle\b", r"\bnet ?suite\b", r"\bodoo\b", r"\bdynamics 365\b", r"\bepicor\b"],
+            "CRM": [r"\bsalesforce\b", r"\bhubspot\b", r"\bdynamics 365\b"]}
+# Evidence-side wording that shows an industry or environment without naming it (never used to detect a requirement).
+_EVIDENCE_EXTRA = {"manufacturing": [r"\bplant\b", r"\bfactory\b", r"\bproduction (?:line|floor|employees)\b",
+                                     r"\bpackaging lines?\b"],
+                   "pharmaceutical": [r"\bbiotech\w*", r"\bclinical (?:trial|research|stud)\w*", r"\bphase [123]\b",
+                                      r"\bcro\b"],
+                   "healthcare": [r"\bpatients?\b"]}
+_LEARN = re.compile(r"\b(?:ability|able|willing\w*|eager|readiness)\s+to\s+(?:quickly\s+)?learn\b", re.I)
+CATEGORIES = {"named_system": _SYSTEMS, "industry_environment": _INDUSTRY, "credential": _CREDENTIAL,
+              "legal_eligibility": _LEGAL, "travel": _TRAVEL}
+
+_YEARS = re.compile(r"\b(\d+)\s*\+?\s*(?:(?:-|–|to)\s*\d+\s*\+?\s*)?years?\b|\b(?:minimum|at least)\s+(?:of\s+)?(\d+)\s+years?\b",
+                    re.I)
+_WORD_NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+             "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15, "twenty": 20}
+_STATED = re.compile(r"\b(\d+|" + "|".join(_WORD_NUM) + r")\s*\+?\s*years?\b", re.I)
+_MONTHS = {m: i + 1 for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov",
+                                           "dec"))}
+_POINT = r"(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+)?((?:19|20)\d\d)"
+_RANGE = re.compile(_POINT + r"\s*(?:-|–|—|to)\s*(?:(present|current|now)|" + _POINT + r")", re.I)
+
+_EXAMPLES_PAREN = re.compile(r"\((?:[^()]*?(?:\be\.?g\.?|\bi\.?e\.?|such as|including|etc\.?|or similar|or equivalent|"
+                             r"preferred|a plus|nice to have)[^()]*)\)", re.I)
+_EXAMPLES_TAIL = re.compile(r"\b(?:such as|like|e\.g\.,?|i\.e\.,?|including|for example)\b[^;()]*", re.I)
+_OPTIONAL_CLAUSE = re.compile(r"[^;]*\b(?:a plus|preferred|nice to have|bonus|desired)\b[^;]*", re.I)
+
+
+def norm(text: str) -> str:
+    t = (text or "").replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
+    t = re.sub(r"[–—‑]", "-", t)
+    t = re.sub(r"[*_#`]", "", t)
+    return re.sub(r"\s+", " ", t).strip().lower()
+
+
+def quoted_in(passage: str, text: str) -> bool:
+    p = norm(passage).strip(" .;,-")
+    return bool(p) and p in norm(text)
+
+
+def _shown(patterns: list[str], text: str) -> bool:
+    return any(re.search(p, text, re.I) for p in patterns)
+
+
+def qualifier_groups(requirement: str, posting_alternative: str | None = None) -> list[dict[str, Any]]:
+    """The qualifier groups a requirement states (each group needs its own support)."""
+    text = requirement
+    if posting_alternative and norm(posting_alternative) in norm(requirement):
+        # the quoted alternative replaces the branch before it ("A ... or B"): keep the alternative and what follows
+        i = norm(requirement).find(norm(posting_alternative))
+        before = norm(requirement)[:i]
+        if re.search(r"(?:\bor|and/or|,)\s*$", before) or re.match(r"\s*(?:or|and/or)\b", norm(posting_alternative)):
+            text = norm(requirement)[i:]
+    text = _EXAMPLES_PAREN.sub(" ", text)
+    text = _OPTIONAL_CLAUSE.sub(" ", text) if ";" in text or re.search(r"a plus|nice to have", text, re.I) else text
+    groups = []
+    for part in re.split(r",?\s+and\s+|;\s*", text):  # "and/or" has no space after "and", so it never splits
+        part = _EXAMPLES_TAIL.sub(" ", part)
+        g: dict[str, Any] = {"text": part.strip(), "categories": {}}
+        for cat, terms in CATEGORIES.items():
+            hit = [name for name, pats in terms.items() if _shown(pats, part)]
+            if cat == "named_system" and _LEARN.search(part):
+                hit = []  # the ability to learn a system is a general ability, not prior use of it
+            if " or " in part:  # "operations, manufacturing, or distribution": one short item of an "or" list
+                items = [x.strip() for x in re.split(r",\s*|\s+or\s+|\s+and/or\s+", part) if x.strip()]
+                hit = [n for n in hit if not any(len(x.split()) <= 2 and _shown(terms[n], x)
+                                                 and any(not _shown(sum(terms.values(), []), y) for y in items if y != x)
+                                                 for x in items)]
+            if hit:
+                g["categories"][cat] = hit
+        m = _YEARS.search(part)
+        if m:
+            g["years"] = int(m.group(1) or m.group(2))
+        if g["categories"] or "years" in g:
+            groups.append(g)
+    return groups
+
+
+def _months(mon: str | None, year: str) -> int:
+    return int(year) * 12 + (_MONTHS.get((mon or "jan")[:3].lower(), 1) - 1)
+
+
+def duration_years(passages: list[str], today: date | None = None) -> float | None:
+    """Years covered by the date ranges quoted in the passages (overlapping periods counted once); otherwise the
+    largest duration a passage states ("ten years"); None when the passages show neither."""
+    today = today or date.today()
+    spans = []
+    for p in passages:
+        for m in _RANGE.finditer(p):
+            start = _months(m.group(1), m.group(2))
+            end = today.year * 12 + today.month - 1 if m.group(3) else _months(m.group(4), m.group(5))
+            if end >= start:
+                spans.append((start, end))
+    if spans:
+        spans.sort()
+        total, (cs, ce) = 0, spans[0]
+        for s, e in spans[1:]:
+            if s <= ce:
+                ce = max(ce, e)
+            else:
+                total += ce - cs
+                cs, ce = s, e
+        total += ce - cs
+        return round(total / 12, 1)
+    stated = [int(m.group(1)) if m.group(1).isdigit() else _WORD_NUM[m.group(1).lower()]
+              for p in passages for m in _STATED.finditer(p)]
+    return float(max(stated)) if stated else None
+
+
+def signals(requirement: str, passages: list[str], posting_alternative: str | None = None,
+            today: date | None = None) -> list[str]:
+    """Short descriptions of qualifiers the quoted passages do not show (empty: nothing to remind about)."""
+    joined = " \n ".join(passages)
+    out = []
+    for g in qualifier_groups(requirement, posting_alternative):
+        for cat, names in g["categories"].items():
+            terms = CATEGORIES[cat]
+            shown = [_shown(terms[n] + _MEMBERS.get(n, []) + _EVIDENCE_EXTRA.get(n, []), joined) for n in names]
+            # several named terms are alternatives only when the wording offers one ("Oracle ERP" needs Oracle)
+            either = re.search(r"\bor\b|and/or|similar|equivalent|comparable", g["text"], re.I)
+            if not (any(shown) if either else all(shown)):
+                out.append(f"{cat.replace('_', ' ')}: {' / '.join(names)}")
+        if "years" in g:
+            yrs = duration_years(passages, today)
+            if yrs is None:
+                out.append(f"{g['years']}+ years: no dated record or stated duration is quoted")
+            elif yrs + 0.05 < g["years"]:
+                out.append(f"{g['years']}+ years: the quoted dates cover about {yrs:g} years")
+    return out
+
+
+def check(requirements: list[dict[str, Any]], posting_text: str, resolve, today: date | None = None
+          ) -> tuple[list[str], list[dict[str, Any]]]:
+    """(contract problems, qualifier signals per item) for the required items marked met. ``resolve(ref)`` returns
+    the cited record (with ``text``) or raises."""
+    problems: list[str] = []
+    flagged: list[dict[str, Any]] = []
+    for i, req in enumerate(requirements):
+        if not req.get("required") or req.get("status") != "met":
+            continue
+        label = f"requirements[{i}] ({(req.get('requirement') or '?')[:80]!r})"
+        start = len(problems)
+        if posting_text and not quoted_in(req.get("requirement", ""), posting_text):
+            problems.append(f"{label}: copy the requirement from the posting, keeping its alternatives and qualifiers")
+        support = req.get("support") or []
+        if not support:
+            problems.append(f"{label}: a required item marked met needs support (ref and an exact passage from it)")
+            continue
+        passages = []
+        for s in support:
+            ref, passage = (s or {}).get("ref") or "", (s or {}).get("passage") or ""
+            if ref not in (req.get("evidence_refs") or []):
+                problems.append(f"{label}: support ref {ref!r} is not one of this item's evidence_refs")
+                continue
+            try:
+                rec = resolve(ref)
+            except (ValueError, LookupError, KeyError):
+                problems.append(f"{label}: support ref {ref!r} does not resolve")
+                continue
+            if not passage.strip() or len(passage) > MAX_PASSAGE:
+                problems.append(f"{label}: each passage must be a short excerpt (at most {MAX_PASSAGE} characters)")
+            elif not quoted_in(passage, getattr(rec, "text", "") or ""):
+                problems.append(f"{label}: the passage is not an exact excerpt of {ref}")
+            else:
+                passages.append(passage)
+        expl = (req.get("explanation") or "").strip()
+        if not expl or len(expl) > MAX_EXPLANATION:
+            problems.append(f"{label}: give a short explanation (at most {MAX_EXPLANATION} characters) of how the "
+                            "passages establish this requirement")
+        alt = req.get("posting_alternative")
+        if alt and not quoted_in(alt, req.get("requirement", "")):
+            problems.append(f"{label}: posting_alternative must be copied from this requirement's wording")
+            alt = None
+        if passages and len(problems) == start:
+            sig = signals(req["requirement"], passages, alt, today)
+            if sig:
+                flagged.append({"index": i, "requirement": req["requirement"], "not_shown": sig})
+    return problems, flagged
+
+
+def scripted_support(profile, requirements: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """SCRIPTED fixtures and samples only (written by a test author, never used for a live decision): add support to
+    each required "met" item from its own cited records, quoting the record heading (for dates) and the first line
+    that shows one of the requirement's qualifiers, so scripted plans satisfy the recommendation contract."""
+    out = []
+    for req in requirements:
+        req = dict(req)
+        if req.get("required") and req.get("status") == "met" and "support" not in req:
+            sup = []
+            groups = qualifier_groups(req["requirement"])
+            wanted = [CATEGORIES[cat][n] + _MEMBERS.get(n, []) + _EVIDENCE_EXTRA.get(n, [])
+                      for g in groups for cat, names in g["categories"].items() for n in names]
+            years = any("years" in g for g in groups)
+            for ref in req.get("evidence_refs") or []:
+                lines = [ln.strip(" -#*") for ln in profile.resolve(ref).text.splitlines() if ln.strip(" -#*")]
+                pick = lines[:1]
+                for pats in wanted:  # one line per qualifier the record shows
+                    hit = next((ln for ln in lines if any(re.search(p, ln, re.I) for p in pats)), None)
+                    if hit and hit not in pick:
+                        pick.append(hit)
+                if years:
+                    dated = next((ln for ln in lines if _RANGE.search(ln)), None)
+                    if dated and dated not in pick:
+                        pick.append(dated)
+                sup += [{"ref": ref, "passage": x[:MAX_PASSAGE]} for x in pick]
+            req.update(support=sup, explanation="SCRIPTED: the quoted record covers this requirement.",
+                       posting_alternative=None)
+        out.append(req)
+    return out
+
+
+def with_support(profile, steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """SCRIPTED plans only: ``scripted_support`` applied to every scripted recommend_posting step."""
+    out = []
+    for s in steps:
+        if s.get("call") == "recommend_posting":
+            s = {**s, "arguments": {**s["arguments"],
+                                    "requirements": scripted_support(profile, s["arguments"].get("requirements") or [])}}
+        out.append(s)
+    return out

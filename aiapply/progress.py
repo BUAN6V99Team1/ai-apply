@@ -83,7 +83,7 @@ def _record_of(space: Any, run: dict[str, Any], pid: str, cache: dict[str, Any])
 def _unresolved(disp: dict[str, Any]) -> list[str]:
     rec = disp.get("brief") or disp.get("skip") or disp.get("question") or {}
     items = [r.get("requirement", "") for r in rec.get("requirements", [])
-             if r.get("required") and r.get("status") in _UNRESOLVED]
+             if r.get("required") and (r.get("status") in _UNRESOLVED or r.get("support_shown") is False)]
     return items + list(rec.get("unassessed_requirements") or [])
 
 
@@ -175,10 +175,14 @@ def compute(space: Any, profile_id: str, current_version: str, *, memory: Any = 
             for rv in revisions:
                 if rv["at"] < t:  # timestamps have one-second resolution: a change in the same second counts as after
                     continue
+                if rv["action"] == "superseded":  # a question withdrawn after review carries no answer: nothing changed
+                    continue
                 if rv["posting_id"] in own or rv["clar_id"] in linked_ids:
                     why.append(f"the candidate's response to the question about {rv['requirement'][:80]!r} changed "
                                f"({rv['action']})")
                     break
+                if rv["action"] in ("skipped", "resolved_by_preference"):  # no answer that another job could use
+                    continue
                 if rv["clar_id"] in reusable_ids and any(len(keywords(req) & keywords(f"{rv['requirement']} "
                                                                                        f"{rv['question']}")) >= 2
                                                          for req in _unresolved(disp)):

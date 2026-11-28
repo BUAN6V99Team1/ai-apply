@@ -76,6 +76,36 @@ _REQUIREMENTS = {
 }
 
 
+# recommend_posting only: support for each required item marked met (aiapply/scout/support.py). Strict schemas need
+# every property, so the fields are null for items that are not required-and-met.
+_REQUIREMENTS_SUPPORTED = {
+    **_REQUIREMENTS,
+    "description": "Posting requirements you assessed. Copy each requirement's wording from the posting, keeping its "
+                   "alternatives and qualifiers. For every required item marked met give support and an explanation; "
+                   "use null for the support fields of other items.",
+    "items": {
+        **_REQUIREMENTS["items"],
+        "properties": {
+            **_REQUIREMENTS["items"]["properties"],
+            "support": {"type": ["array", "null"], "description": "Required items marked met: one entry per record "
+                        "relied on (several when the qualification needs combined evidence, e.g. dated roles).",
+                        "items": {"type": "object", "properties": {
+                            "ref": {"type": "string", "description": "One of this item's evidence_refs."},
+                            "passage": {"type": "string", "description": "A short excerpt copied exactly from that "
+                                        "record (at most 300 characters)."}},
+                            "required": ["ref", "passage"], "additionalProperties": False}},
+            "explanation": {"type": ["string", "null"], "description": "One or two sentences: how the passages "
+                            "establish this requirement, including its named system, industry or environment, "
+                            "credential, legal status, travel or years, if any."},
+            "posting_alternative": {"type": ["string", "null"], "description": "Only when the evidence meets an "
+                                    "alternative the posting itself states ('or similar ERP', 'and/or WMS', 'or 5+ "
+                                    "years of ...'): that wording copied from the requirement. Otherwise null."},
+        },
+        "required": _REQUIREMENTS["items"]["required"] + ["support", "explanation", "posting_alternative"],
+    },
+}
+
+
 def _fn(name: str, description: str, properties: dict[str, Any]) -> dict[str, Any]:
     properties = {**properties, "why": _WHY}
     return {
@@ -150,7 +180,7 @@ DISCOVERY_TOOL_DEFINITIONS: list[dict[str, Any]] = _OBSERVATION_DEFINITIONS + [
         "start document preparation. The search continues.",
         {
             "posting_id": {"type": "string"},
-            "requirements": _REQUIREMENTS,
+            "requirements": _REQUIREMENTS_SUPPORTED,
             "unresolved_gaps": {"type": "array", "items": {"type": "string"}, "description": "Requirements the evidence does not establish."},
             "fit_reason": {"type": "string", "description": "One concrete reason this posting fits, grounded in a cited evidence record."},
             "fit_strength": {"type": "string", "enum": list(FIT_STRENGTHS),
@@ -254,6 +284,7 @@ class ScoutWorld:
     additional_evidence: Any = None  # callable(posting_id | None, posting_text) -> additional_evidence.Snapshot
     search_preferences: dict[str, Any] = field(default_factory=dict)  # user-configured search scope (not evidence)
     omission_warned: set[str] = field(default_factory=set)  # postings already told about unassessed requirements
+    support_warned: set[str] = field(default_factory=set)  # postings already reminded about qualifiers not shown
     prior_snapshots: dict[str, dict[str, Any]] = field(default_factory=dict)  # postings read in an earlier session
     prior_assessments: dict[str, dict[str, Any]] = field(default_factory=dict)  # completed in earlier sessions
 
@@ -755,6 +786,20 @@ class ScoutWorld:
                                 + " | ".join(u[:160] for u in unassessed)
                                 + ". Assess each (use the posting's wording) or mark it required=false only if the "
                                   "posting says it is preferred.")
+        # Support for required items marked met (aiapply/scout/support.py). The contract is mechanical: references
+        # resolve and passages are copied exactly, which is NOT proof of support. Qualifier signals give one concise
+        # reminder; a recommendation that still does not show them is recorded as held, not eligible.
+        from aiapply.scout import support as sup
+        contract, flagged = sup.check(requirements, snap.get("text") or "", self.profile.resolve)
+        problems += contract
+        if flagged and not problems and posting_id not in self.support_warned:
+            self.support_warned.add(posting_id)
+            problems.append("support does not show these qualifiers: " + " | ".join(
+                f"{f['requirement'][:90]!r}: {'; '.join(f['not_shown'])}" for f in flagged)
+                + ". Quote a passage that shows each one (a synonym or abbreviation is fine), or the posting's own "
+                  "stated alternative in posting_alternative; otherwise record not_established. A comparable system, "
+                  "adjacent industry or the location preference does not meet a named one. If you recommend again "
+                  "without that support, it is recorded as held, not eligible.")
         # No history suppression here: recommending prepares nothing. A job already prepared for this candidate is
         # listed and the workspace offers the saved application instead of new documents.
         if self._recommended_count() >= self.max_results:
@@ -786,18 +831,28 @@ class ScoutWorld:
             brief["us_location_eligibility"] = self.eligibility(posting_id)
         if unassessed:  # still uncovered after one reminder: recorded, and the job is not eligible to prepare
             brief["unassessed_requirements"] = unassessed
-        self.dispositions[posting_id] = {"disposition": "recommended", "brief": brief, "held": bool(unassessed)}
+        brief["support_version"] = sup.SUPPORT_VERSION
+        if flagged:  # still not shown after one reminder: recorded, and the job is not eligible to prepare
+            brief["requirements"] = [dict(r) for r in requirements]
+            for f in flagged:
+                brief["requirements"][f["index"]]["support_shown"] = False
+            brief["support_not_shown"] = [{"requirement": f["requirement"], "not_shown": f["not_shown"]} for f in flagged]
+        held = bool(unassessed or flagged)
+        self.dispositions[posting_id] = {"disposition": "recommended", "brief": brief, "held": held}
         job = self.store.job(posting_id) if self.store is not None else None
         self._record(posting_id, "recommended", fit_reason)
         count = self._recommended_count()
-        if unassessed:
+        if held:
             # Truthful feedback: the raw recommendation is recorded, but the job is NOT eligible and does not count.
             out = {"accepted": True, "recorded": "held", "posting_id": posting_id,
                    "status": "Held—not an eligible recommendation",
-                   "outstanding_required_items_not_assessed": [u[:200] for u in unassessed],
                    "eligible_recommendations_so_far": count, "target": self.max_results,
                    "note": "This job does not count toward the target and cannot be prepared until each outstanding "
-                           "item is assessed. review_assessment returns the full record."}
+                           "item is resolved. review_assessment returns the full record."}
+            if unassessed:
+                out["outstanding_required_items_not_assessed"] = [u[:200] for u in unassessed]
+            if flagged:
+                out["qualifiers_not_shown"] = [f"{f['requirement'][:120]}: {'; '.join(f['not_shown'])}" for f in flagged]
         else:
             out = {"accepted": True, "recorded": "recommended", "posting_id": posting_id,
                    "eligible_recommendations_so_far": count, "target": self.max_results,

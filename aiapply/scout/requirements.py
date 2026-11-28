@@ -261,6 +261,9 @@ def _uncovered(bullets: list[str], requirements: list[dict[str, Any]]) -> list[s
 
 def unresolved_mandatory(requirements: list[dict[str, Any]], unassessed: list[str] | None = None) -> list[str]:
     out = [r["requirement"] for r in requirements or [] if r.get("required") and r.get("status") in UNRESOLVED]
+    # recorded "met" whose specific qualifier the quoted support did not show, after the one reminder (support.py)
+    out += [f"{r['requirement']} (support not shown)" for r in requirements or []
+            if r.get("required") and r.get("status") == "met" and r.get("support_shown") is False]
     return out + [f"not yet assessed: {u}" for u in unassessed or []]
 
 
@@ -296,6 +299,7 @@ def current_state(disposition: str, requirements: list[dict[str, Any]], unassess
                "status": c["status"], "evidence_refs": c["evidence_refs"], "corrected": c["note"]}
         if hit is not None:
             hit.update({k: v for k, v in new.items() if v is not None})
+            hit.pop("support_shown", None)  # a reviewed correction replaces the unsupported claim
         else:
             reqs.append(new)
             covered = lambda u: (_norm(u)[:40] == _norm(c["requirement"])[:40]  # noqa: E731

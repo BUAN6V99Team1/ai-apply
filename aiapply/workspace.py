@@ -168,7 +168,7 @@ def _searched(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
 # Reuse across sessions: the deterministic checks are re-applied to every saved assessment for free (current_state).
 # A change to model-judgment policy is not re-run automatically for older assessments; an operator correction or an
 # explicit reassessment is needed (documented fallback in docs/review/discovery_yield_audit_2026-11-28.md).
-SCOUT_POLICY_VERSION = "scout-policy-2026-11-28"
+SCOUT_POLICY_VERSION = "scout-policy-2026-11-28-support"
 
 
 def _results(world: Any, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -197,8 +197,14 @@ def _results(world: Any, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
                    posting_text_sha256=text_sha(snap["text"]) if snap.get("text") else None)
         if d.get("held"):
             row["effective_disposition"] = "held"
-            row["held_reason"] = "required items not assessed: " + "; ".join(
-                u[:120] for u in d["brief"].get("unassessed_requirements") or [])
+            parts = []
+            if d["brief"].get("unassessed_requirements"):
+                parts.append("required items not assessed: " + "; ".join(
+                    u[:120] for u in d["brief"]["unassessed_requirements"]))
+            if d["brief"].get("support_not_shown"):
+                parts.append("support not shown for: " + "; ".join(
+                    f"{x['requirement'][:100]} ({', '.join(x['not_shown'])})" for x in d["brief"]["support_not_shown"]))
+            row["held_reason"] = " | ".join(parts)
         if d["disposition"] == "recommended":
             reqs = d["brief"].get("requirements") or []
             row.update(fit_reason=d["brief"]["fit_reason"], material_gap=d["brief"]["material_gap"],
