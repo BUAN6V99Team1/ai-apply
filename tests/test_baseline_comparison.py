@@ -303,3 +303,63 @@ class TestBaselineRules(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestBaselinePresentation(unittest.TestCase):
+    """baseline-rules-2026-11-30: no raw title strings in the summary, no empty headings, relevance-gated
+    certifications and courses, conservative answer handling."""
+
+    def renata(self):
+        from types import SimpleNamespace
+        prof = load_profile("data/candidate/profiles/renata_okafor.md")
+        post = SimpleNamespace(posting_id="fx-1", title="Distribution Operations Analyst II", employer="North Fixture Co",
+                               text=live_fixture.description("Distribution Operations Analyst II", "North Fixture Co"))
+        return prof, post, build(prof, None, post)
+
+    def test_the_summary_names_roles_in_words_not_raw_title_strings(self):
+        _, _, (resume, _, _) = self.renata()
+        s = resume["summary"]["text"]
+        self.assertNotIn(" | ", s)
+        self.assertIn("Distribution Operations Manager at Granite Peak Retail", s)
+        self.assertNotRegex(s, r"20\d\d")  # no dates copied from title lines
+
+    def test_no_entry_is_a_heading_without_lines(self):
+        _, _, (resume, _, _) = self.renata()
+        for sec in resume["sections"]:
+            for e in sec["entries"]:
+                self.assertTrue(e["bullets"], e["heading"])
+                self.assertNotEqual(e["heading"], sec["heading"])
+
+    def test_certifications_and_courses_are_kept_only_when_relevant(self):
+        prof, _, (_, _, sel) = self.renata()
+        d = {x["ref"].split(":")[1]: x for x in sel["ranking"]}
+        self.assertEqual(d["cert-02"]["decision"], "omit")  # OSHA card: no posting term, no certification asked for
+        self.assertIn("certification sharing no", d["cert-02"]["rule"])
+        self.assertNotEqual(d["cert-01"]["decision"], "omit")  # CSCP shares the supply-chain requirement
+        self.assertNotEqual(d["edu-01"]["decision"], "omit")  # degrees always
+        self.assertEqual(d["job-05"]["decision"], "omit")  # older, unrelated role
+
+    def test_answers_are_rendered_only_when_affirmative_and_unhedged(self):
+        from aiapply.baseline import answer_verdict
+        cases = {"Yes": False, "Yes, Class II.": False, "No, it lapsed in 2019.": False,
+                 "I have not configured WMS slotting rules myself at work.": False,
+                 "Some experience with SQL reporting at my last two jobs.": False,
+                 "I didn't lead it, but I booked inbound slots with carriers.": False,
+                 "Yes. During the 2023 pilot I booked inbound slots with carrier dispatchers.": True}
+        for a, ok in cases.items():
+            stmt, why = answer_verdict(a)
+            self.assertEqual(stmt is not None, ok, a)
+            self.assertEqual(bool(why), not ok, a)
+
+    def test_every_considered_answer_is_logged_with_its_question_and_reason(self):
+        from types import SimpleNamespace
+        prof, post, _ = self.renata()
+        items = [{"ref": "ae:mem-a@v1", "status": "active", "question": "Do you hold a forklift certification?",
+                  "answer": "Yes", "text": "Question: Do you hold a forklift certification?\nAnswer: Yes"}]
+        snap = SimpleNamespace(items=items, sha256="x")
+        _, _, sel = build(prof, snap, post)
+        log = sel["answers"]
+        self.assertEqual(len(log), 1)
+        self.assertEqual(log[0]["question"], "Do you hold a forklift certification?")
+        self.assertFalse(log[0]["rendered"])
+        self.assertIn("without the question", log[0]["note"])

@@ -10,17 +10,24 @@ Frozen rules ``BASELINE_VERSION`` (documented here and in README; change the ver
    distinct posting terms it contains, times a section factor (work 1.0, project 0.9, certification 0.8, education
    0.7, skill 0.6, saved answer 0.6, other 0.3); work records also get a recency bonus (+20% for the most recent,
    +10% for the second). Ties break by evidence ID. Bullet lines are scored the same way, without factors.
-3. **Selection.** Résumé: up to 4 work records (most recent first), up to 2 projects (best score first), all
-   education and certification records, all skill records; each work record keeps up to 4 bullets and each project
-   up to 2 (best-scoring bullets, original order kept). A record keeping all its bullets is *included*; one losing
-   bullets is *condensed*; one not used is *omitted*. Dates and location lines become the entry's subheading.
+3. **Selection** (baseline-rules-2026-11-30). Work: the three most recent roles always, and an older role only when
+   its score is at least a quarter of the best work score (at most 4). Projects: the two best-scoring with a positive
+   score. Education: degrees always; other education (courses, training) only when it shares a required, preferred
+   or title term. Certifications: only when they share a required, preferred or title term, or the posting asks for a
+   certification or licence. Skills: all skill records. Work records keep up to 4 best-scoring lines, projects up to
+   2 (original order kept). A record keeping all its lines is *included*, one losing lines is *condensed*, one not
+   used is *omitted*; the rule that decided is recorded. Dates and location lines become the entry's subheading.
+   Records that are a single line (a certification or course written on one line) are listed together under their
+   section as verbatim bullets, never as empty headings (no subheading when it would repeat the section name).
 4. **Wording.** Every résumé bullet is an original evidence line, copied verbatim (bullet marker removed). The summary
-   and the letter use fixed template sentences around verbatim record titles, bullets and skill items; nothing is
-   paraphrased or invented. A saved answer is used only if, after dropping a leading bare "Yes"/"No" token, at least
-   six words remain and they share a posting term (an answer starting with "No" is never used); that remaining sentence (the candidate's own words) is used as one
-   résumé line and one letter sentence. A bare "yes", the question text, and question/answer markup never appear in
-   the documents. Answers that are conflicting or not active are never used. (Changed in baseline-rules-2026-11-29;
-   baseline-rules-2026-11-28 quoted the question and the raw answer.)
+   names the two most recent roles as "<role> at <organisation>", taken verbatim from the record titles, and the
+   matching skill items; the letter uses fixed sentences around verbatim lines. Nothing is paraphrased or invented.
+   A saved answer is rendered only when, after dropping a leading "Yes", it is a self-contained statement of at
+   least six words with no negation ("not", "never", "n't", "without", ...) and no hedge ("some", "partly",
+   "maybe", ...), and shares a posting term. A bare "yes", a negative or hedged answer, and the question itself are
+   never rendered; every answer considered is listed in ``selection.json`` with its question and the reason it was
+   used or not. (Earlier versions: baseline-rules-2026-11-29 rendered any answer not starting with "No";
+   baseline-rules-2026-11-28 quoted the question and raw answer.)
 5. **Limits.** The same renderer and page limits as the Preparer (résumé 1-2 pages, letter 1). While a document is
    over its limit, the lowest-scoring remaining bullet (never an entry's last bullet) is removed, then the
    lowest-scoring project or older job; each removal is recorded.
@@ -39,21 +46,37 @@ from typing import Any
 
 from aiapply.preparer.render import PAGE_LIMITS, RenderError
 
-BASELINE_VERSION = "baseline-rules-2026-11-29"
-BASELINE_HISTORY = ("baseline-rules-2026-11-29", "baseline-rules-2026-11-28")
+BASELINE_VERSION = "baseline-rules-2026-11-30"
+BASELINE_HISTORY = ("baseline-rules-2026-11-30", "baseline-rules-2026-11-29", "baseline-rules-2026-11-28")
+_NEG = re.compile(r"\b(?:no|not|never|none|nobody|neither|nor|without|cannot|unable)\b|n't\b|n’t\b", re.IGNORECASE)
+_HEDGE = re.compile(r"\b(?:maybe|perhaps|probably|possibly|partly|partially|somewhat|some|sort of|kind of|i think|"
+                    r"i believe|not sure|unsure|limited|occasionally|a little)\b", re.IGNORECASE)
+_DEGREE = re.compile(r"\b(?:b\.?s\.?|b\.?a\.?|m\.?s\.?|m\.?b\.?a|ph\.?d|bachelor|master|associate|degree|diploma|"
+                     r"a\.?a\.?s\.?)\b", re.IGNORECASE)
 DISCOVERY_RULES_VERSION = "discovery-rules-2026-11-29"
 _YESNO = re.compile(r"^\s*(?:yes|no|yep|nope|correct)\b[\s.,;:!—–-]*", re.IGNORECASE)
 
 
-def answer_statement(answer: str) -> str | None:
-    """The candidate's own statement in a saved answer, without a leading bare yes/no; None when fewer than six words
-    remain (a bare "yes" only makes sense with its question, so it is never used on its own)."""
-    if re.match(r"^\s*(?:no|nope)\b", answer or "", re.IGNORECASE):
-        return None  # a negative answer is not a statement to put on a résumé
-    rest = _YESNO.sub("", answer or "").strip()
+def answer_verdict(answer: str) -> tuple[str | None, str]:
+    """(statement, "") when a saved answer can be rendered on its own, else (None, why not). Conservative: only an
+    affirmative, self-contained statement (after dropping a leading "Yes") of six or more words with no negation and
+    no hedge. A bare "yes" means only what its question asked, so it is never rendered without the question."""
+    a = (answer or "").strip()
+    if re.match(r"^\s*(?:no|nope)\b", a, re.IGNORECASE):
+        return None, "a negative answer is not a qualification statement"
+    rest = _YESNO.sub("", a).strip()
     if len(rest.split()) < 6:
-        return None
-    return rest[0].upper() + rest[1:]
+        return None, ("a short or bare answer (such as \"yes\") means only what its question asked; it is not "
+                      "rendered without the question")
+    if _NEG.search(rest):
+        return None, "the answer contains a negation, so it is not rendered as an affirmative statement"
+    if _HEDGE.search(rest):
+        return None, "the answer is hedged or partial, so it is not rendered as a qualification"
+    return rest[0].upper() + rest[1:], ""
+
+
+def answer_statement(answer: str) -> str | None:
+    return answer_verdict(answer)[0]
 LABEL = "Rule-based baseline (no model)"
 _STOP = set("""the and for with you your our are will can who that this from into such including include etc other
 related able ability strong years year experience demonstrated proven working work knowledge understanding skills skill
@@ -111,6 +134,21 @@ def _top_level_items(text: str) -> list[str]:
     return [i for i in items + [cur.strip()] if i]
 
 
+def _role_at(title: str) -> str:
+    """"<role> at <organisation>" from a record title, using its own words: "Role | Organisation, City | dates" or
+    "Organisation — Role". Falls back to the title unchanged."""
+    t = re.sub(r"\s+", " ", title).strip()
+    if " | " in t:
+        parts = [x.strip() for x in t.split(" | ")]
+        org = parts[1].split(",")[0].strip() if len(parts) > 1 else ""
+        return f"{parts[0]} at {org}" if org else parts[0]
+    for sep in (" — ", " – ", " - "):
+        if sep in t:
+            org, role = t.split(sep, 1)
+            return f"{role.strip()} at {org.strip()}"
+    return t
+
+
 def inputs_key(profile_version: str, snapshot_sha: str, posting_text: str) -> str:
     h = hashlib.sha256(json.dumps([BASELINE_VERSION, profile_version, snapshot_sha,
                                    hashlib.sha256(posting_text.encode("utf-8")).hexdigest()]).encode()).hexdigest()
@@ -134,9 +172,10 @@ def rank_evidence(profile: Any, snapshot: Any, posting: Any) -> list[dict[str, A
         if item.get("status") != "active":
             continue
         raw, hit = _score(item["question"] + " " + item["answer"], terms)
+        stmt, why = answer_verdict(item["answer"])
         out.append({"ref": item["ref"], "section": "answer", "title": item["question"], "score": round(raw * 0.6, 3),
-                    "matched_terms": hit[:12],
-                    "usable": answer_statement(item["answer"]) is not None and bool(hit)})
+                    "matched_terms": hit[:12], "usable": stmt is not None and bool(hit),
+                    "answer_note": why or ("" if hit else "shares no posting term")})
     out.sort(key=lambda x: (-x["score"], x["ref"]))
     return out
 
@@ -164,33 +203,71 @@ def build(profile: Any, snapshot: Any, posting: Any) -> tuple[dict, dict, dict[s
         decisions[ref] = {"decision": "include" if kept >= total else "condense", "kept_lines": kept,
                           "total_lines": total, "rule": rule}
 
+    strong = {t: w for t, w in terms.items() if w >= 2.0}  # required, preferred and title terms
+    asks_cert = bool(re.search(r"certif|licen[cs]", posting.text, re.IGNORECASE))
+
+    def one_line(ref: str) -> bool:
+        return not [l for l in _lines(recs[ref].text) if not _META.match(l)]
+
+    def section(heading: str, refs: list[str], keep: int, rule: str, group_label: str) -> dict | None:
+        if not refs:
+            return None
+        ents, singles = [], []
+        for ref in refs:
+            if one_line(ref):
+                singles.append(ref)
+                decide(ref, 1, 1, rule + "; a one-line record, listed verbatim")
+                continue
+            e, k, t = entry(ref, keep)
+            ents.append(e)
+            decide(ref, k, t, rule)
+        if singles:
+            ents.append({"heading": "" if group_label == heading else group_label, "subheading": "",
+                         "source_ref": singles[0],
+                         "bullets": [{"text": recs[r].title, "evidence_refs": [r]} for r in singles]})
+        return {"heading": heading, "entries": ents}
+
     sections = []
-    works = [str(profile.ref(r.evidence_id)) for r in profile.records if r.section == "work"][:4]
-    if works:
-        ents = []
-        for ref in works:
-            e, k, t = entry(ref, 4)
-            ents.append(e)
-            decide(ref, k, t, "work record (most recent four), up to 4 best-scoring lines")
-        sections.append({"heading": "Experience", "entries": ents})
-    projects = sorted([str(profile.ref(r.evidence_id)) for r in profile.records if r.section == "project"],
-                      key=lambda ref: (-score_of[ref]["score"], ref))[:2]
-    if projects:
-        ents = []
-        for ref in projects:
-            e, k, t = entry(ref, 2)
-            ents.append(e)
-            decide(ref, k, t, "project (two best-scoring), up to 2 best-scoring lines")
-        sections.append({"heading": "Projects", "entries": ents})
-    for sec, heading in (("education", "Education"), ("certification", "Certifications")):
-        refs = [str(profile.ref(r.evidence_id)) for r in profile.records if r.section == sec]
-        if refs:
-            ents = []
-            for ref in refs:
-                e, k, t = entry(ref, 2)
-                ents.append(e)
-                decide(ref, k, t, f"{sec} (all), up to 2 lines")
-            sections.append({"heading": heading, "entries": ents})
+    all_work = [str(profile.ref(r.evidence_id)) for r in profile.records if r.section == "work"]
+    best_work = max((score_of[r]["score"] for r in all_work), default=0)
+    works = [r for i, r in enumerate(all_work) if i < 3 or score_of[r]["score"] >= 0.25 * best_work][:4]
+    sec = section("Experience", works, 4, "work: the three most recent roles, or an older role scoring at least a "
+                                          "quarter of the best; up to 4 best-scoring lines", "Other roles")
+    if sec:
+        sections.append(sec)
+    projects = [r for r in sorted([str(profile.ref(x.evidence_id)) for x in profile.records if x.section == "project"],
+                                  key=lambda ref: (-score_of[ref]["score"], ref)) if score_of[r]["score"] > 0][:2]
+    sec = section("Projects", projects, 2, "project: two best-scoring; up to 2 best-scoring lines", "Other projects")
+    if sec:
+        sections.append(sec)
+    edu = []
+    for r in profile.records:
+        if r.section != "education":
+            continue
+        ref = str(profile.ref(r.evidence_id))
+        if _DEGREE.search(r.title) or _score(r.title + " " + r.text, strong)[0] > 0:
+            edu.append(ref)
+        else:
+            decisions[ref] = {"decision": "omit", "kept_lines": 0, "total_lines": None,
+                              "rule": "course or training sharing no required, preferred or title term"}
+    sec = section("Education", edu, 2, "education: degrees, and courses sharing a required, preferred or title term",
+                  "Training")
+    if sec:
+        sections.append(sec)
+    certs = []
+    for r in profile.records:
+        if r.section != "certification":
+            continue
+        ref = str(profile.ref(r.evidence_id))
+        if asks_cert or _score(r.title + " " + r.text, strong)[0] > 0:
+            certs.append(ref)
+        else:
+            decisions[ref] = {"decision": "omit", "kept_lines": 0, "total_lines": None,
+                              "rule": "certification sharing no required, preferred or title term, and the posting "
+                                      "asks for no certification"}
+    sec = section("Certifications", certs, 2, "certification relevant to the posting", "Certifications")
+    if sec:
+        sections.append(sec)
     skills = [r for r in profile.records if r.section == "skill"]
     if skills:
         ents = []
@@ -210,12 +287,14 @@ def build(profile: Any, snapshot: Any, posting: Any) -> tuple[dict, dict, dict[s
             ents.append({"heading": "Additional information you provided", "subheading": "", "source_ref": a["ref"],
                          "bullets": [{"text": answer_statement(it["answer"]), "evidence_refs": [a["ref"]]}]})
             decisions[a["ref"]] = {"decision": "include", "kept_lines": 1, "total_lines": 1,
-                                   "rule": "saved answer whose own statement (without a bare yes/no) has six or more "
-                                           "words sharing a posting term"}
+                                   "rule": "saved answer: an affirmative, self-contained statement of six or more words "
+                                           "sharing a posting term"}
         sections.append({"heading": "Additional information", "entries": ents})
+    answer_log = [{"ref": x["ref"], "question": x["title"], "rendered": bool(x.get("usable")) and x in answers[:2],
+                   "note": x.get("answer_note") or ""} for x in ranked if x["section"] == "answer"]
 
-    # summary: fixed template around verbatim titles and skill items
-    top_work = [recs[r].title for r in works[:2]]
+    # summary: "<role> at <organisation>" taken verbatim from the two most recent role titles, and matching skills
+    top_work = [_role_at(recs[r].title) for r in works[:2]]
     skill_items = []
     for r in skills:
         for it in _top_level_items(re.sub(r"^-\s+\*\*.+?:\*\*\s*", "", r.text).rstrip(".")):
@@ -224,7 +303,7 @@ def build(profile: Any, snapshot: Any, posting: Any) -> tuple[dict, dict, dict[s
                 skill_items.append(it)
     summary_bits = []
     if top_work:
-        summary_bits.append("Experience: " + "; ".join(top_work) + ".")
+        summary_bits.append(top_work[0] + (f"; previously {top_work[1]}" if len(top_work) > 1 else "") + ".")
     if skill_items:
         summary_bits.append("Skills matching this posting: " + ", ".join(skill_items[:8]) + ".")
     summary_refs = works[:2] + [str(profile.ref(r.evidence_id)) for r in skills
@@ -241,7 +320,7 @@ def build(profile: Any, snapshot: Any, posting: Any) -> tuple[dict, dict, dict[s
         top = sorted(body, key=lambda l: (-_score(l, terms)[0], body.index(l)))[:2 if n == 0 else 1]
         top = [t.rstrip(".") for t in sorted(top, key=body.index)]
         lead = "My experience includes" if n == 0 else "Related work"
-        paras.append({"text": f"{lead} ({recs[ref].title}): " + "; ".join(top) + ".", "evidence_refs": [ref]})
+        paras.append({"text": f"{lead} ({_role_at(recs[ref].title)}): " + "; ".join(top) + ".", "evidence_refs": [ref]})
     if answers:
         it = items_by_ref[answers[0]["ref"]]
         stmt = answer_statement(it["answer"])
@@ -257,7 +336,7 @@ def build(profile: Any, snapshot: Any, posting: Any) -> tuple[dict, dict, dict[s
         decisions.setdefault(x["ref"], {"decision": "omit", "kept_lines": 0, "total_lines": None,
                                         "rule": "not selected by the rules above"})
     selection = {"baseline_version": BASELINE_VERSION, "posting_terms": len(terms),
-                 "ranking": [{**x, **decisions[x["ref"]]} for x in ranked], "fitting": []}
+                 "ranking": [{**x, **decisions[x["ref"]]} for x in ranked], "fitting": [], "answers": answer_log}
     return resume, letter, selection
 
 

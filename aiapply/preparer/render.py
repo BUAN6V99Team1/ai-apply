@@ -1,7 +1,7 @@
 """Render exact draft versions to PDF and measure them.
 
 ``ReportLabRenderer`` lays a draft out in one fixed, readable format: US Letter,
-0.75-inch margins, 10.5 pt Helvetica body text, and bold headings. It never
+0.75-inch margins, 10.5 pt Helvetica body text, and bold headings. Headings stay with the text that follows them. It never
 changes the font, spacing, or margins to make a document fit, and it never
 truncates text. Length is controlled only by draft *content*, which the model
 chooses.
@@ -79,9 +79,11 @@ class ReportLabRenderer:
         bullet = ParagraphStyle("bullet", parent=body, leftIndent=14, bulletIndent=4, spaceAfter=1)
         name = ParagraphStyle("name", fontName="Helvetica-Bold", fontSize=16, leading=20, alignment=TA_CENTER)
         contact_style = ParagraphStyle("contact", parent=body, alignment=TA_CENTER, spaceAfter=8)
-        section = ParagraphStyle("section", fontName="Helvetica-Bold", fontSize=11.5, leading=15, spaceBefore=8, spaceAfter=3)
-        entry = ParagraphStyle("entry", fontName="Helvetica-Bold", fontSize=BODY_PT, leading=LEADING_PT, spaceBefore=4)
-        sub = ParagraphStyle("sub", fontName="Helvetica-Oblique", fontSize=BODY_PT, leading=LEADING_PT)
+        section = ParagraphStyle("section", fontName="Helvetica-Bold", fontSize=11.5, leading=15, spaceBefore=8, spaceAfter=3,
+                                 keepWithNext=1)
+        entry = ParagraphStyle("entry", fontName="Helvetica-Bold", fontSize=BODY_PT, leading=LEADING_PT, spaceBefore=4,
+                               keepWithNext=1)
+        sub = ParagraphStyle("sub", fontName="Helvetica-Oblique", fontSize=BODY_PT, leading=LEADING_PT, keepWithNext=1)
 
         contact = context["contact"]
         header_bits = [contact.get(k, "") for k in ("Phone", "Email", "Location") if contact.get(k)]
@@ -94,7 +96,8 @@ class ReportLabRenderer:
             for sec in draft["sections"]:
                 story.append(Paragraph(escape(sec["heading"].upper()), section))
                 for ent in sec["entries"]:
-                    story.append(Paragraph(escape(ent["heading"]), entry))
+                    if ent.get("heading"):
+                        story.append(Paragraph(escape(ent["heading"]), entry))
                     if ent.get("subheading"):
                         story.append(Paragraph(escape(ent["subheading"]), sub))
                     for b in ent["bullets"]:
