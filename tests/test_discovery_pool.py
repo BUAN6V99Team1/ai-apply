@@ -288,9 +288,13 @@ class TestMemoryAcrossJobs(unittest.TestCase):
                                    question="Are you fluent in English?", **kw)
         same_pending, why = mem.record_question("dana-whitcombe", "job-2", requirement="Fluency in English",
                                                 question="Do you speak English fluently?", **kw)
-        self.assertIsNone(same_pending)
-        self.assertIn("already waiting", why)
+        # 2026-11-28: the second job is linked to the pending question; no new question is created
+        self.assertEqual((same_pending["clar_id"], same_pending["linked"], why), (a["clar_id"], True, ""))
+        self.assertEqual(len(mem.pending("dana-whitcombe")), 1)
+        self.assertTrue(mem.is_paused("dana-whitcombe", "job-2"))
         mem.answer(a["clar_id"], "dana-whitcombe", "Yes, native speaker.")
+        linked = mem.for_job("dana-whitcombe", "job-2")
+        self.assertEqual([(r["clar_id"], r["status"], r.get("linked")) for r in linked], [(a["clar_id"], "answered", True)])
         again, why = mem.record_question("dana-whitcombe", "job-3", requirement="fluency in english",
                                          question="English?", **kw)
         self.assertIsNone(again)

@@ -494,39 +494,77 @@ def upload_panel() -> None:
                 st.rerun()
 
 
+def _request_id(kind: str) -> str:
+    """One ID per paid action shown on the page: a repeated click or a rerun sends the same ID and is refused by the
+    service before anything starts (aiapply/accountspace.py::claim_request)."""
+    import uuid
+    key = f"req_{kind}_{ss.profile_id}"
+    if key not in ss:
+        ss[key] = uuid.uuid4().hex
+    return ss[key]
+
+
 def find_section(data: dict) -> None:
     ov = W.search_overview(ss.profile_id) if data["search"] else None
     prev = W.preview_search()
     with st.container(border=True):
-        st.markdown("**Find jobs**")
-        if not data["search"]:
-            muted(f"No search yet for {PROFILE['name']}."
-                  + ("" if PROBLEMS else " A search reads employers' job boards for U.S. roles and assesses the "
-                     "promising postings against this profile."))
-        elif not (data.get("counts") or {}):
-            muted(f"Earlier search on {sy.day(data['search']['started_at'])} (details were not recorded then).")
-        else:
-            rem = ov.get("remaining_candidates")
-            runs = len(ov["runs"])
-            muted(f"Latest search {sy.day(data['search']['started_at'])} · "
-                  f"{sy.plural(ov['assessed'], 'job posting')} assessed"
-                  + (f" across {runs} runs" if runs > 1 else "")
-                  + (f" · {rem} more listing{'s' if rem != 1 else ''} not reviewed yet" if rem else ""))
+        progress = (ov or {}).get("progress") or {}
+        if not data["search"] or not progress.get("assessed"):
+            st.markdown("**Find jobs**")
+            if not data["search"]:
+                muted(f"No search yet for {PROFILE['name']}."
+                      + ("" if PROBLEMS else " A search reads employers' job boards for U.S. roles and assesses the "
+                         "promising postings against this profile."))
+            row = st.container(horizontal=True, vertical_alignment="center")
+            disabled = bool(PROBLEMS) or prev["available"] <= 0
+            row.button("Find jobs", key="find-jobs", type="primary", icon=":material/search:", disabled=disabled,
+                       on_click=lambda: ss.update(pending=("find", _request_id("find"))))
+            _cost_note(row, prev)
+            return
+        st.markdown("**Continue finding jobs**")
+        rem = ov.get("remaining_candidates")
+        muted(f"{sy.plural(ov['matches'], 'match', 'matches')} · {sy.plural(progress['assessed'], 'job posting')} "
+              f"assessed across {sy.plural(progress['sessions'], 'session')}"
+              + (f" · {progress['waiting_on_answers']} waiting on your answers" if progress["waiting_on_answers"] else "")
+              + (f" · {progress['held']} held" if progress["held"] else "")
+              + (f" · {rem} more listing{'s' if rem != 1 else ''} not reviewed yet" if rem else "")
+              + ". Your matches are listed below; nothing is assessed again unless something it depended on changed.")
+        nxt = ov["next_action"]
         row = st.container(horizontal=True, vertical_alignment="center")
-        disabled = bool(PROBLEMS) or prev["available"] <= 0
-        row.button("Find jobs", key="find-jobs", type="primary", icon=":material/search:", disabled=disabled,
-                   on_click=lambda: ss.update(pending=("find",)))
-        if ov and ov["can_continue"]:
-            row.button("Continue this search", key="continue-search", icon=":material/playlist_add:",
-                       on_click=lambda: ss.update(pending=("continue",)))
-        if PROBLEMS:
+        if nxt == "continue":
+            row.button("Continue finding jobs", key="continue-search", type="primary", icon=":material/playlist_add:",
+                       on_click=lambda: ss.update(pending=("continue", _request_id("continue"))))
+            row.markdown(f'<span class="muted">Uses what is left of this search\'s allowance (up to '
+                         f'{money(min(ov["discovery_available_usd"], DISCOVERY_SHARE_USD))}).</span>',
+                         unsafe_allow_html=True)
+        elif nxt == "target_reached":
+            row.markdown(f'<span class="muted">The target of {ov["target"]} matches is reached.</span>',
+                         unsafe_allow_html=True)
+        elif nxt == "unavailable":
             row.markdown(f'<span class="muted">{E(UNAVAILABLE)} Saved jobs, documents, and history stay available.'
                          "</span>", unsafe_allow_html=True)
-        elif prev["available"] <= 0:
-            row.markdown('<span class="muted">No search balance left.</span>', unsafe_allow_html=True)
         else:
-            row.markdown(f'<span class="muted">Cost limit: up to {money(min(prev["available"], DISCOVERY_SHARE_USD))} per '
-                         "search</span>", unsafe_allow_html=True)
+            muted("This search's allowance is used up. Continuing starts a new paid search session (up to "
+                  f"{money(min(prev['available'], DISCOVERY_SHARE_USD))}, within your account limits). Earlier "
+                  "spending stays recorded; your matches and assessed jobs are kept and are not reassessed.")
+            ok = st.checkbox("Start a new paid search session", key=f"confirm-new-{ss.profile_id}",
+                             disabled=prev["available"] <= 0)
+            st.button("Continue finding jobs", key="new-session", type="primary", icon=":material/playlist_add:",
+                      disabled=not ok or prev["available"] <= 0,
+                      on_click=lambda: ss.update(pending=("find", _request_id("find"))))
+            if prev["available"] <= 0:
+                muted("No search balance is available on this account.")
+
+
+def _cost_note(row, prev) -> None:
+    if PROBLEMS:
+        row.markdown(f'<span class="muted">{E(UNAVAILABLE)} Saved jobs, documents, and history stay available.'
+                     "</span>", unsafe_allow_html=True)
+    elif prev["available"] <= 0:
+        row.markdown('<span class="muted">No search balance left.</span>', unsafe_allow_html=True)
+    else:
+        row.markdown(f'<span class="muted">Cost limit: up to {money(min(prev["available"], DISCOVERY_SHARE_USD))} per '
+                     "search</span>", unsafe_allow_html=True)
 
 
 def job_lists(data: dict) -> dict:
@@ -771,6 +809,11 @@ def waiting_tab(data: dict, L: dict) -> None:
         if it["kind"] == "question":
             status, kind = ("Question waiting", "warn") if r.get("paused") else ("Answered: ready to resume", "ok")
             topic = f"about {question_topic(cur)}" if cur else "question"
+            if cur and cur.get("linked"):
+                topic += " (a question shared with another job)"
+        elif r.get("current_disposition") == "held" and not r.get("returned_by_preparer"):
+            status, kind = "Held—not an eligible recommendation", "warn"
+            topic = "required items not assessed yet"
         else:
             status, kind, topic = "Needs another look", "warn", "the last preparation did not finish"
         with st.container(border=True):
@@ -985,17 +1028,24 @@ def handle_pending() -> None:
     if not p:
         return
     if p[0] == "find":
-        r = run_with_progress(f"Finding jobs for {PROFILE['name']}", lambda cb: W.find_jobs(ss.profile_id, on_event=cb))
-        if r:
+        req = p[1] if len(p) > 1 else None
+        r = run_with_progress(f"Finding jobs for {PROFILE['name']}",
+                              lambda cb: W.find_jobs(ss.profile_id, on_event=cb, request_id=req))
+        ss.pop(f"req_find_{ss.profile_id}", None)  # the next click is a new action
+        if r and r.get("status") == "refused":
+            ss.msg = ("warning", sy.humanize(r["detail"]))
+        elif r:
             ss.sel, ss.page_no, ss.view_run, ss.focus = None, 0, None, {}
             ok = r["status"] != "stopped"
             ss.msg = ("success" if ok else "warning",
                       ("Search finished." if ok else "The search stopped early; results so far are kept.")
-                      + " The Scout page shows how it decided.")
+                      + " Earlier matches are kept. The Scout page shows how it decided.")
             ss.jobs_sub, ss.jobs_force = "Matches", True
     elif p[0] == "continue":
+        req = p[1] if len(p) > 1 else None
         r = run_with_progress(f"Continuing the search for {PROFILE['name']}",
-                              lambda cb: W.continue_search(ss.profile_id, on_event=cb))
+                              lambda cb: W.continue_search(ss.profile_id, on_event=cb, request_id=req))
+        ss.pop(f"req_continue_{ss.profile_id}", None)
         if r:
             ss.msg = ("warning", sy.humanize(r["detail"])) if r.get("status") == "refused" else \
                 ("success", "Search continued with postings not assessed before; earlier results are kept.")

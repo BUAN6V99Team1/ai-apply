@@ -72,6 +72,12 @@ CREATE TABLE IF NOT EXISTS review_flags (
 CREATE TABLE IF NOT EXISTS dismissals (
   profile_id TEXT NOT NULL, posting_id TEXT NOT NULL, search_run_id TEXT, title TEXT, employer TEXT,
   dismissed_at TEXT NOT NULL, restored_at TEXT, PRIMARY KEY (profile_id, posting_id)
+);
+CREATE TABLE IF NOT EXISTS discovery_locks (
+  profile_id TEXT PRIMARY KEY, token TEXT NOT NULL, kind TEXT, started_at TEXT NOT NULL, expires_at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS discovery_requests (
+  request_id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, kind TEXT, created_at TEXT NOT NULL
 )
 """
 
@@ -439,6 +445,54 @@ class AccountSpace:
         with self.conn() as c:
             return [dict(r) for r in c.execute("SELECT * FROM dismissals WHERE profile_id=? AND restored_at IS NULL "
                                                "ORDER BY dismissed_at DESC", (profile_id,))]
+
+
+# --- one paid discovery session at a time per profile (double clicks, reruns, two tabs) -------------------------
+
+DISCOVERY_LOCK_TTL_S = 30 * 60
+
+
+def acquire_discovery_lock(space: "AccountSpace", profile_id: str, kind: str, clock=None) -> str | None:
+    """A token when no other discovery session of this profile is running (or the previous one expired), else None.
+    Held in the account database, so it also holds across server restarts and browser tabs."""
+    import secrets
+    import time as _time
+    t = (clock or _time.time)()
+    token = secrets.token_hex(8)
+    with space.conn() as c:
+        c.execute("BEGIN IMMEDIATE")
+        row = c.execute("SELECT * FROM discovery_locks WHERE profile_id=?", (profile_id,)).fetchone()
+        if row is not None and row["expires_at"] > t:
+            c.execute("COMMIT")
+            return None
+        c.execute("INSERT OR REPLACE INTO discovery_locks VALUES (?,?,?,?,?)",
+                  (profile_id, token, kind, _now(), t + DISCOVERY_LOCK_TTL_S))
+        c.execute("COMMIT")
+    return token
+
+
+def release_discovery_lock(space: "AccountSpace", profile_id: str, token: str) -> None:
+    with space.conn() as c:
+        c.execute("DELETE FROM discovery_locks WHERE profile_id=? AND token=?", (profile_id, token))
+
+
+def discovery_lock(space: "AccountSpace", profile_id: str) -> dict[str, Any] | None:
+    import time as _time
+    with space.conn() as c:
+        row = c.execute("SELECT * FROM discovery_locks WHERE profile_id=?", (profile_id,)).fetchone()
+    return dict(row) if row is not None and row["expires_at"] > _time.time() else None
+
+
+def claim_request(space: "AccountSpace", request_id: str, profile_id: str, kind: str) -> bool:
+    """False when this request ID was already used (a repeated click or rerun of the same paid action)."""
+    with space.conn() as c:
+        c.execute("BEGIN IMMEDIATE")
+        if c.execute("SELECT 1 FROM discovery_requests WHERE request_id=?", (request_id,)).fetchone():
+            c.execute("COMMIT")
+            return False
+        c.execute("INSERT INTO discovery_requests VALUES (?,?,?,?)", (request_id, profile_id, kind, _now()))
+        c.execute("COMMIT")
+    return True
 
 
 def resolve_artifact(space: AccountSpace, path: Path | str) -> Path:

@@ -5,7 +5,10 @@ match the synthetic profiles' terms with ones that do not, U.S. and non-U.S. loc
 and a duplicated listing entry. ``provider`` builds a SCRIPTED Scout plan from the actual pool it is given, so the
 mechanics (batches, dispositions, finish reasons, continuation) are exercised exactly; it is not a model decision.
 
-Set ``PLAN`` to control the script: {"batches": n, "recommend_every": k, "finish": reason}.
+Set ``PLAN`` to control the script: {"batches": n, "recommend_every": k, "finish": reason}, optionally
+"read_per_batch": n (only the first n rows of each batch are read; the rest stay offered, not assessed) and
+"undecided_last": true (one more posting is read and never decided), "hold_first": true (the first posting is
+recommended twice with a required item missing, so it is recorded as held).
 """
 
 from __future__ import annotations
@@ -82,11 +85,22 @@ def pool_script(pool: Any, pv: str, decided: set[str], plan: dict[str, Any], tar
     steps = [_s("list_employers", "SCRIPTED: see the catalog."),
              _s("get_candidate_evidence", "SCRIPTED: read the evidence.", evidence_ids=[])]
     recs = 0
+    undecided = None
     for _ in range(plan["batches"]):
         steps.append(_s("next_candidates", "SCRIPTED: next batch."))
         batch = sim.next_batch(decided=decided)
-        for i, c in enumerate(batch):
+        n = plan.get("read_per_batch") or len(batch)  # read only the first n: the rest stay offered, not assessed
+        if plan.get("undecided_last") and len(batch) > n:
+            undecided = batch[n]  # read in full, never decided
+        for i, c in enumerate(batch[:n]):
             steps.append(_s("read_posting", "SCRIPTED: read it.", posting_id=c.identity))
+            if plan.get("hold_first") and recs == 0 and i == 0:  # omit a required item twice: recorded as HELD
+                bad = dict(posting_id=c.identity, requirements=met[:1], unresolved_gaps=[], material_gap="",
+                           fit_reason=f"SQL operations reporting (job-01) fits {c.title}.", fit_strength="moderate")
+                steps.append(_s("recommend_posting", "SCRIPTED: incomplete assessment.", **bad))
+                steps.append(_s("recommend_posting", "SCRIPTED: same incomplete assessment again.", **bad))
+                decided = decided | {c.identity}
+                continue
             if i % plan["recommend_every"] == 0 and recs < target:
                 recs += 1
                 steps.append(_s("recommend_posting", "SCRIPTED: hard requirements met.", posting_id=c.identity,
@@ -98,6 +112,8 @@ def pool_script(pool: Any, pv: str, decided: set[str], plan: dict[str, Any], tar
                 steps.append(_s("skip_posting", "SCRIPTED: not a fit.", posting_id=c.identity, requirements=met,
                                 reason="SCRIPTED: minimum qualification not established"))
             decided = decided | {c.identity}
+    if undecided is not None:
+        steps.append(_s("read_posting", "SCRIPTED: read it, decide later.", posting_id=undecided.identity))
     steps.append(_s("finish_search", "SCRIPTED: stopping here.", summary="SCRIPTED.", reason=plan["finish"]))
     return [{"agent": "scout", **s} for s in steps]
 

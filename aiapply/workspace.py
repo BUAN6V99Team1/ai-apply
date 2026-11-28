@@ -164,14 +164,21 @@ def _searched(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
+# The Scout's screening policy version recorded on each assessment (instructions and deterministic consistency checks).
+# Reuse across sessions: the deterministic checks are re-applied to every saved assessment for free (current_state).
+# A change to model-judgment policy is not re-run automatically for older assessments; an operator correction or an
+# explicit reassessment is needed (documented fallback in docs/review/discovery_yield_audit_2026-11-28.md).
+SCOUT_POLICY_VERSION = "scout-policy-2026-11-28"
+
+
 def _results(world: Any, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     seq_of: dict[tuple[str, str], int] = {}
     for e in events:
         if e.get("kind") == "observation" and e.get("ok") and e.get("tool") in ("recommend_posting", "skip_posting",
                                                                                   "ask_candidate"):
-            pid = (e.get("result") or {}).get("brief", {}).get("posting_id") or \
-                  (e.get("result") or {}).get("skip", {}).get("posting_id") or \
-                  (e.get("result") or {}).get("question", {}).get("posting_id")
+            res = e.get("result") or {}
+            pid = (res.get("posting_id") or res.get("brief", {}).get("posting_id")
+                   or res.get("skip", {}).get("posting_id") or res.get("question", {}).get("posting_id"))
             if pid:
                 seq_of[(pid, e["tool"])] = e["seq"]
     rows = []
@@ -185,6 +192,13 @@ def _results(world: Any, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
                "source": "job board" if src else "fictional saved posting"}
         if getattr(world, "us_only", False):
             row["us_location_eligibility"] = world.eligibility(pid)
+        # inputs a later session checks before reusing this assessment (aiapply/live.py::discovery_progress)
+        row.update(assessed_profile_version=world.profile.version, scout_policy=SCOUT_POLICY_VERSION,
+                   posting_text_sha256=text_sha(snap["text"]) if snap.get("text") else None)
+        if d.get("held"):
+            row["effective_disposition"] = "held"
+            row["held_reason"] = "required items not assessed: " + "; ".join(
+                u[:120] for u in d["brief"].get("unassessed_requirements") or [])
         if d["disposition"] == "recommended":
             reqs = d["brief"].get("requirements") or []
             row.update(fit_reason=d["brief"]["fit_reason"], material_gap=d["brief"]["material_gap"],
@@ -385,7 +399,9 @@ def run_discovery(candidate: Any, provider: ModelProvider, *, store: Any = None,
             "posting_snapshot": snap, "posting_text_sha256": text_sha(snap.get("text", "")) if snap else None})
     searched = _searched(events)
     outcome = {"status": scout.status, "stop_reason": scout.stop_reason, "detail": scout.detail,
-               "recommended": sum(r["disposition"] == "recommended" for r in results),
+               "recommended": sum(r["disposition"] == "recommended" and r.get("effective_disposition") != "held"
+                                  for r in results),
+               "held": sum(r.get("effective_disposition") == "held" for r in results),
                "needs_answer": sum(r["disposition"] == "needs_answer" for r in results),
                "skipped": sum(r["disposition"] == "skipped" for r in results),
                "counts": _counts(world, events, results), "requests": budget.requests_sent,

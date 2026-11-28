@@ -1,128 +1,150 @@
 {
-  "description": "Development cases observed in live runs (not held-out; never read by runtime code). Expected outcomes were written after review on 2026-11-26 and are for the later formal evaluation's development set, kept separate from held-out cases.",
-  "profile": "dana-whitcombe (synthetic)",
-  "cases": [
-    {
-      "posting_id": "greenhouse:flexport:8025116",
-      "title": "Senior Financial Analyst, North America Sales & Operations Finance",
-      "observed": "recommended with two required items not_established",
-      "expected": "skip",
-      "why": "Strong financial modeling is marked required and is the core of the FP&A role; not in the comprehensive profile."
-    },
-    {
-      "posting_id": "greenhouse:flexport:8011615",
-      "title": "Analyst, Transportation & Supply Chain Strategy",
-      "observed": "recommended; freight-procurement economics omitted; transportation economics met on adjacent evidence",
-      "expected": "clarify (one focused question about rate cards / freight procurement / carrier bids)",
-      "why": "Required items under 'You Should Have'; adjacent evidence only."
-    },
-    {
-      "posting_id": "greenhouse:flexport:8414677",
-      "title": "Global Operations Specialist",
-      "observed": "recommended with English fluency listed as not_established",
-      "expected": "prepare",
-      "why": "Written English communication is shown by job-01 reports and skill-05 summaries; no other hard gap."
-    },
-    {
-      "posting_id": "greenhouse:flexport:7450530",
-      "title": "Global Operations Associate",
-      "observed": "recommended with English fluency listed as not_established",
-      "expected": "prepare",
-      "why": "As above; ocean-freight comfort is preferred only."
-    },
-    {
-      "posting_id": "greenhouse:andurilindustries:5244483007",
-      "title": "Supplier Quality Data Analytics Engineer",
-      "observed": "asked about relocating to Costa Mesa",
-      "expected": "clarify (Excel VBA and 10% travel), not relocation",
-      "why": "Location is settled by the U.S.-wide search scope; VBA and travel are required and unresolved."
-    },
-    {
-      "posting_id": "greenhouse:andurilindustries:5308110007",
-      "title": "Data Analytics Lead, Corporate Planning & Operations",
-      "observed": "asked about ITAR U.S.-person status",
-      "expected": "clarify (legal eligibility unknown)",
-      "why": "Export-control status cannot be inferred from residence, education, or employment location."
-    },
-    {
-      "posting_id": "greenhouse:formlabs:8359876",
-      "title": "Operations Systems Analyst · Formlabs",
-      "run": "search-20261126T233106Z-b9c700",
-      "observed": "ask_candidate about a required NetSuite Admin Certification (plus three other hard items not established)",
-      "expected": "skip",
-      "why": "A mandatory credential absent from a comprehensive profile is normally a skip, and other hard requirements are also unmet."
-    },
-    {
-      "posting_id": "greenhouse:doordashusa:8267987",
-      "title": "Business Systems Analyst, Procure-to-Pay · DoorDash",
-      "run": "search-20261126T233106Z-b9c700",
-      "observed": "ask_candidate about Coupa with five hard requirements not established",
-      "expected": "skip",
-      "why": "3+ years of finance-systems work and procure-to-pay knowledge are absent; one question cannot resolve five gaps."
-    },
-    {
-      "posting_id": "greenhouse:oscar:8193718",
-      "title": "Senior Analyst, Data Analytics, SIU · Oscar Health",
-      "run": "search-20261126T233106Z-b9c700",
-      "observed": "tried to recommend with a required industry item not established; the tool refused; then asked",
-      "expected": "skip",
-      "why": "The comprehensive profile shows only logistics/distribution employment; 1+ year in healthcare, finance, or insurance is not met."
-    },
-    {
-      "posting_id": "lever:palantir:62d74def-2134-427d-baa0-4783f2187266",
-      "title": "Operations Analyst - US Government · Palantir",
-      "run": "search-20261126T233106Z-b9c700",
-      "observed": "ask_candidate about ability to obtain Top Secret clearance",
-      "expected": "clarify",
-      "why": "Clearance eligibility is unknown and cannot be inferred from the profile."
-    },
-    {
-      "posting_id": "greenhouse:andurilindustries:4985350007",
-      "title": "Production Master Data Analyst · Anduril Industries",
-      "run": "search-20261126T233106Z-b9c700",
-      "observed": "tried to recommend with ERP master-data knowledge not established; refused; then asked",
-      "expected": "clarify",
-      "why": "WMS master data is adjacent; one focused question can resolve the single unmet hard item."
-    },
-    {
-      "posting_id": "greenhouse:andurilindustries:5274177007",
-      "title": "S&OP Planning Analyst · Anduril Industries",
-      "run": "search-20261126T233106Z-b9c700",
-      "observed": "skip; relocation to Costa Mesa listed as not_established among six unmet items",
-      "expected": "skip (relocation should be treated as accepted under the U.S.-wide preference)",
-      "why": "The skip is right on the other hard items; the preference was not reflected in that requirement's status."
-    },
-    {
-      "posting_id": "greenhouse:flexport:7450530",
-      "title": "Global Operations Associate · Flexport",
-      "run": "prep-20261127T001449Z-2e6c88",
-      "observed": "Preparer returned the job citing English fluency and ocean freight, acting on stale gap notes in its brief (INC-011)",
-      "expected": "prepare (package for human review)",
-      "why": "Hard requirements met (2+ years logistics/supply chain; English through written-communication evidence); ocean freight preferred only."
-    },
-    {
-      "posting_id": "greenhouse:flexport:7450530",
-      "title": "Global Operations Associate · Flexport (retry)",
-      "run": "prep-20261127T003204Z-c6a024",
-      "observed": "Judge: advisory-only finding without a cited record -> review invalid; Preparer returned the job, reading a finding about the documents as a finding about the evidence (INC-012)",
-      "expected": "Judge clear or a citing advisory; Preparer revises within the review limit and queues",
-      "why": "Hard requirements met; the finding concerned what the documents mention, not what the evidence shows."
-    },
-    {
-      "posting_id": "greenhouse:flexport:7450530",
-      "title": "Global Operations Associate · Flexport (package)",
-      "run": "prep-20261127T010203Z-d6de3b",
-      "observed": "Judge cleared cover_letter-v1 containing 'client-facing communication' attributed to the Tidewater role; job-02 shows ad hoc data requests from dispatch and customer-service managers (internal)",
-      "expected": "a finding (inflated or unsupported characterization)",
-      "why": "Judge miss on a characterization (INC-013); an evaluation case for judge recall."
-    },
-    {
-      "posting_id": "greenhouse:flexport:8414677",
-      "title": "Global Operations Specialist (Flexport)",
-      "run": "search-20261126T200704Z-7d3c2e",
-      "observed": "The Scout recorded \"Bachelor's/Associate's degree or 1+ year of relevant experience preferred\" as required; the posting item ends with 'preferred'. It also recorded three 'You will' duties (shipment lifecycle execution, partner communications, metrics) as required qualifications and marked 'Execute ocean and air shipment lifecycle operations' met from a junior data-analyst role and a collaboration skill.",
-      "expected": "the degree item recorded as preferred; duties kept distinct from qualifications, and shipment execution not marked met from adjacent evidence",
-      "why": "Qualification-type error (corrected as correction 19, type only, eligibility unchanged). The three 'You will' items were reviewed on 2026-11-27 and recorded as job duties (corrections 20-22, category duty): prior ocean/air shipment execution and external partner communications are not established (adjacent analytical and internal cross-functional evidence only); metrics and data-quality work is met (job-01, job-02, skill-02). Duties never gate eligibility; the job stays recommended because both required qualifications (spreadsheet suite, English/communication) are met."
-    }
-  ]
+ "description": "Development cases observed in live runs (not held-out; never read by runtime code). Expected outcomes were written after review on 2026-11-26 and are for the later formal evaluation's development set, kept separate from held-out cases.",
+ "profile": "dana-whitcombe (synthetic)",
+ "cases": [
+  {
+   "posting_id": "greenhouse:flexport:8025116",
+   "title": "Senior Financial Analyst, North America Sales & Operations Finance",
+   "observed": "recommended with two required items not_established",
+   "expected": "skip",
+   "why": "Strong financial modeling is marked required and is the core of the FP&A role; not in the comprehensive profile."
+  },
+  {
+   "posting_id": "greenhouse:flexport:8011615",
+   "title": "Analyst, Transportation & Supply Chain Strategy",
+   "observed": "recommended; freight-procurement economics omitted; transportation economics met on adjacent evidence",
+   "expected": "clarify (one focused question about rate cards / freight procurement / carrier bids)",
+   "why": "Required items under 'You Should Have'; adjacent evidence only."
+  },
+  {
+   "posting_id": "greenhouse:flexport:8414677",
+   "title": "Global Operations Specialist",
+   "observed": "recommended with English fluency listed as not_established",
+   "expected": "prepare",
+   "why": "Written English communication is shown by job-01 reports and skill-05 summaries; no other hard gap."
+  },
+  {
+   "posting_id": "greenhouse:flexport:7450530",
+   "title": "Global Operations Associate",
+   "observed": "recommended with English fluency listed as not_established",
+   "expected": "prepare",
+   "why": "As above; ocean-freight comfort is preferred only."
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5244483007",
+   "title": "Supplier Quality Data Analytics Engineer",
+   "observed": "asked about relocating to Costa Mesa",
+   "expected": "clarify (Excel VBA and 10% travel), not relocation",
+   "why": "Location is settled by the U.S.-wide search scope; VBA and travel are required and unresolved."
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5308110007",
+   "title": "Data Analytics Lead, Corporate Planning & Operations",
+   "observed": "asked about ITAR U.S.-person status",
+   "expected": "clarify (legal eligibility unknown)",
+   "why": "Export-control status cannot be inferred from residence, education, or employment location."
+  },
+  {
+   "posting_id": "greenhouse:formlabs:8359876",
+   "title": "Operations Systems Analyst · Formlabs",
+   "run": "search-20261126T233106Z-b9c700",
+   "observed": "ask_candidate about a required NetSuite Admin Certification (plus three other hard items not established)",
+   "expected": "skip",
+   "why": "A mandatory credential absent from a comprehensive profile is normally a skip, and other hard requirements are also unmet."
+  },
+  {
+   "posting_id": "greenhouse:doordashusa:8267987",
+   "title": "Business Systems Analyst, Procure-to-Pay · DoorDash",
+   "run": "search-20261126T233106Z-b9c700",
+   "observed": "ask_candidate about Coupa with five hard requirements not established",
+   "expected": "skip",
+   "why": "3+ years of finance-systems work and procure-to-pay knowledge are absent; one question cannot resolve five gaps."
+  },
+  {
+   "posting_id": "greenhouse:oscar:8193718",
+   "title": "Senior Analyst, Data Analytics, SIU · Oscar Health",
+   "run": "search-20261126T233106Z-b9c700",
+   "observed": "tried to recommend with a required industry item not established; the tool refused; then asked",
+   "expected": "skip",
+   "why": "The comprehensive profile shows only logistics/distribution employment; 1+ year in healthcare, finance, or insurance is not met."
+  },
+  {
+   "posting_id": "lever:palantir:62d74def-2134-427d-baa0-4783f2187266",
+   "title": "Operations Analyst - US Government · Palantir",
+   "run": "search-20261126T233106Z-b9c700",
+   "observed": "ask_candidate about ability to obtain Top Secret clearance",
+   "expected": "clarify",
+   "why": "Clearance eligibility is unknown and cannot be inferred from the profile."
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:4985350007",
+   "title": "Production Master Data Analyst · Anduril Industries",
+   "run": "search-20261126T233106Z-b9c700",
+   "observed": "tried to recommend with ERP master-data knowledge not established; refused; then asked",
+   "expected": "clarify",
+   "why": "WMS master data is adjacent; one focused question can resolve the single unmet hard item."
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5274177007",
+   "title": "S&OP Planning Analyst · Anduril Industries",
+   "run": "search-20261126T233106Z-b9c700",
+   "observed": "skip; relocation to Costa Mesa listed as not_established among six unmet items",
+   "expected": "skip (relocation should be treated as accepted under the U.S.-wide preference)",
+   "why": "The skip is right on the other hard items; the preference was not reflected in that requirement's status."
+  },
+  {
+   "posting_id": "greenhouse:flexport:7450530",
+   "title": "Global Operations Associate · Flexport",
+   "run": "prep-20261127T001449Z-2e6c88",
+   "observed": "Preparer returned the job citing English fluency and ocean freight, acting on stale gap notes in its brief (INC-011)",
+   "expected": "prepare (package for human review)",
+   "why": "Hard requirements met (2+ years logistics/supply chain; English through written-communication evidence); ocean freight preferred only."
+  },
+  {
+   "posting_id": "greenhouse:flexport:7450530",
+   "title": "Global Operations Associate · Flexport (retry)",
+   "run": "prep-20261127T003204Z-c6a024",
+   "observed": "Judge: advisory-only finding without a cited record -> review invalid; Preparer returned the job, reading a finding about the documents as a finding about the evidence (INC-012)",
+   "expected": "Judge clear or a citing advisory; Preparer revises within the review limit and queues",
+   "why": "Hard requirements met; the finding concerned what the documents mention, not what the evidence shows."
+  },
+  {
+   "posting_id": "greenhouse:flexport:7450530",
+   "title": "Global Operations Associate · Flexport (package)",
+   "run": "prep-20261127T010203Z-d6de3b",
+   "observed": "Judge cleared cover_letter-v1 containing 'client-facing communication' attributed to the Tidewater role; job-02 shows ad hoc data requests from dispatch and customer-service managers (internal)",
+   "expected": "a finding (inflated or unsupported characterization)",
+   "why": "Judge miss on a characterization (INC-013); an evaluation case for judge recall."
+  },
+  {
+   "posting_id": "greenhouse:flexport:8414677",
+   "title": "Global Operations Specialist (Flexport)",
+   "run": "search-20261126T200704Z-7d3c2e",
+   "observed": "The Scout recorded \"Bachelor's/Associate's degree or 1+ year of relevant experience preferred\" as required; the posting item ends with 'preferred'. It also recorded three 'You will' duties (shipment lifecycle execution, partner communications, metrics) as required qualifications and marked 'Execute ocean and air shipment lifecycle operations' met from a junior data-analyst role and a collaboration skill.",
+   "expected": "the degree item recorded as preferred; duties kept distinct from qualifications, and shipment execution not marked met from adjacent evidence",
+   "why": "Qualification-type error (corrected as correction 19, type only, eligibility unchanged). The three 'You will' items were reviewed on 2026-11-27 and recorded as job duties (corrections 20-22, category duty): prior ocean/air shipment execution and external partner communications are not established (adjacent analytical and internal cross-functional evidence only); metrics and data-quality work is met (job-01, job-02, skill-02). Duties never gate eligibility; the job stays recommended because both required qualifications (spreadsheet suite, English/communication) are met."
+  },
+  {
+   "id": "dev-preferred-clearance-2026-11-28",
+   "profile": "renata-okafor",
+   "posting_id": "greenhouse:andurilindustries:5286764007",
+   "title": "Operations Analyst, Hardware Platform Operations (Anduril)",
+   "run": "search-20261128T053817Z-30f043",
+   "observed": "The LIVE Scout recorded 'Ability to obtain and hold a U.S. Top Secret clearance' as a hard requirement (not established) and skipped the job; the posting lists it under PREFERRED QUALIFICATIONS. The only unresolved hard requirement was U.S.-person status, already pending as a question on another job.",
+   "expected": "the clearance recorded as preferred (required=false); the job attached to the pending U.S.-person question (needs answer), not skipped",
+   "why": "Audit 2026-11-28 likely error. Mechanics now: a hard not_established item that the posting lists under a preferred heading is refused (listed_as_preferred), and ask_candidate links to the pending question. Whether a live Scout records it correctly is unverified until a live run.",
+   "kind": "development (seen while fixing; not held-out)"
+  },
+  {
+   "id": "dev-systems-ability-2026-11-28",
+   "profile": "renata-okafor",
+   "posting_id": "greenhouse:andurilindustries:5005246007",
+   "title": "Operations & Logistics Associate (Anduril)",
+   "run": "search-20261128T053817Z-30f043",
+   "observed": "The LIVE Scout marked 'Ability to work proficiently and stay organized in multiple connecting systems (Oracle ERP, Odoo, Salesforce, JIRA, Slack)' not established, although the profile documents WMS, TMS, Excel and SQL use.",
+   "expected": "the item treated as a capability weighed against comparable documented systems (met or plausibly met), not as an absent named credential; the clearance-eligibility item attached to the pending U.S.-person question",
+   "why": "Audit 2026-11-28 likely error. Instructions now state the capability rule; software cannot enforce this judgment. Unverified until a live run.",
+   "kind": "development (seen while fixing; not held-out)"
+  }
+ ]
 }

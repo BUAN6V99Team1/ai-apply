@@ -61,7 +61,8 @@ _REQUIREMENTS = {
                 "(this does not mean the candidate lacks it). contradicted: cited evidence directly states "
                 "something incompatible with it. candidate_confirmed: the candidate's saved answer (cite its memory_id) "
                 "says so; an assertion, not evidence. accepted_by_preference: a location condition (relocation, "
-                "commuting, on-site in a U.S. city) covered by the user's U.S.-wide search preference; no refs.",
+                "commuting, on-site in a U.S. city) covered by the user's U.S.-wide search preference; no refs. "
+                "It never covers travel: accepting any U.S. location does not establish willingness to travel.",
             },
             "evidence_refs": {
                 "type": "array",
@@ -165,7 +166,8 @@ DISCOVERY_TOOL_DEFINITIONS: list[dict[str, Any]] = _OBSERVATION_DEFINITIONS + [
     _fn(
         "ask_candidate",
         "Record one optional question for the candidate about this posting. The posting waits for the answer and cannot "
-        "be prepared until then; the search continues with other postings.",
+        "be prepared until then; the search continues with other postings. If the same question is already waiting "
+        "for the candidate on another job, this job is attached to that question instead (no new question is asked).",
         {
             "posting_id": {"type": "string"},
             "question": {"type": "string", "description": "The question for the candidate."},
@@ -175,10 +177,18 @@ DISCOVERY_TOOL_DEFINITIONS: list[dict[str, Any]] = _OBSERVATION_DEFINITIONS + [
     ),
     _fn(
         "next_candidates",
-        "Return the next batch of plausible U.S. postings from all configured employers, ranked by how well their titles "
-        "match the candidate's own terms (a cheap local ranking, not an assessment). Each item is a short summary; use "
-        "read_posting for the full text. Also reports how many candidates remain and progress toward the target.",
+        "Return the next batch of plausible U.S. postings from all configured employers, ranked by the candidate's own "
+        "role titles and occupation (a cheap local ranking, not an assessment; why_ranked shows the signals). Each row "
+        "is a short summary; openings with the same title at one employer share a row and list every posting ID (each "
+        "is a separate job). Use read_posting for the full text. Also reports how many candidates remain and progress "
+        "toward the target.",
         {},
+    ),
+    _fn(
+        "review_assessment",
+        "Return the full recorded assessment (requirements, statuses, references, reason) of a posting already "
+        "decided in this search. Read-only.",
+        {"posting_id": {"type": "string"}},
     ),
     _fn(
         "finish_search",
@@ -245,6 +255,7 @@ class ScoutWorld:
     search_preferences: dict[str, Any] = field(default_factory=dict)  # user-configured search scope (not evidence)
     omission_warned: set[str] = field(default_factory=set)  # postings already told about unassessed requirements
     prior_snapshots: dict[str, dict[str, Any]] = field(default_factory=dict)  # postings read in an earlier session
+    prior_assessments: dict[str, dict[str, Any]] = field(default_factory=dict)  # completed in earlier sessions
 
     def _emit(self, event: dict[str, Any]) -> None:
         if self.emit is not None:
@@ -337,15 +348,50 @@ class ScoutWorld:
             for c in batch:
                 if c.identity in self.postings:
                     self.store.upsert_seen(c.identity, self._meta(c.identity), self.run_id)
+        rows = []
+        for group in (self.pool.last_rows() or [[c] for c in batch]):
+            row = group[0].summary()
+            if len(group) > 1:  # distinct openings with one title: one row, every posting ID kept
+                row["same_title_openings"] = [{"posting_id": c.identity, "location": c.location[:60],
+                                               "us_location_eligibility": c.eligibility} for c in group[1:]]
+            rows.append(row)
         n = len(self.pool.batches) + 1
         self.pool.batches.append({"batch": n, "postings": [c.identity for c in batch],
                                   "employers": sorted({c.employer for c in batch})})
         rec = self._recommended_count()
-        return ToolResult(True, {"batch": n, "candidates": [c.summary() for c in batch],
-                                 "remaining_after_this_batch": len(self._remaining()),
-                                 "recommended_so_far": rec, "target": self.max_results,
-                                 "note": "Summaries only. Read a posting in full before recording its disposition."
-                                 + ("" if batch else " No candidates remain in the pool.")})
+        out = {"batch": n, "candidates": rows, "remaining_after_this_batch": len(self._remaining()),
+               "eligible_recommendations_so_far": rec, "target": self.max_results,
+               "note": "Summaries only. Read a posting in full before recording its disposition."
+               + ("" if batch else " No candidates remain in the pool.")}
+        observed = self._observed_eligibility({c.employer for c in batch})
+        if observed:
+            out["observed_in_this_session"] = observed
+        return ToolResult(True, out)
+
+    _ELIGIBILITY = re.compile(r"u\.?\s?s\.?\s+person|citizen|security clearance|\bclearance\b|\bitar\b|export[- ]control",
+                              re.IGNORECASE)
+
+    def _observed_eligibility(self, employers: set[str]) -> list[dict[str, Any]]:
+        """Counts, per employer in this batch, of postings INSPECTED IN THIS SESSION whose recorded assessment lists an
+        unresolved legal-eligibility requirement (U.S. person, citizenship, clearance, export control). A fact about
+        those postings only; it says nothing about the employer's other postings."""
+        out = []
+        for emp in sorted(employers):
+            seen = [(pid, d) for pid, d in self.dispositions.items() if pid in self.postings
+                    and self.postings[pid].employer == emp]
+            if len(seen) < 2:
+                continue
+
+            def unresolved_eligibility(d: dict[str, Any]) -> bool:
+                rec = d.get("skip") or d.get("question") or d.get("brief") or {}
+                return any(r.get("required") and r.get("status") in ("not_established", "contradicted")
+                           and self._ELIGIBILITY.search(r.get("requirement", "")) for r in rec.get("requirements", []))
+            k = sum(unresolved_eligibility(d) for _, d in seen)
+            if k:
+                out.append({"employer": emp, "inspected_this_session": len(seen),
+                            "with_unresolved_legal_eligibility_requirement": k,
+                            "scope": "only the postings inspected in this session; not a rule about this employer"})
+        return out
 
     def _tool_search_postings(self, employer: str, keywords: str = "", page: int = 1) -> ToolResult:
         match = next((e for e in self.employers if e.casefold() == employer.strip().casefold()), None)
@@ -551,7 +597,9 @@ class ScoutWorld:
                 from aiapply.scout.requirements import LOCATION
                 if not self.search_preferences.get("us_wide") or not LOCATION.search(req.get("requirement", "")):
                     problems.append(f"{label}: accepted_by_preference applies only to a location condition (relocation, "
-                                    "commuting, on-site work) under the user's U.S.-wide search preference")
+                                    "commuting, on-site work) under the user's U.S.-wide search preference. Accepting "
+                                    "any U.S. location says nothing about willingness to travel; assess travel like any "
+                                    "other requirement (not_established when the evidence is silent)")
                 continue
             if req.get("status") == "candidate_confirmed":
                 clash = [r for r in refs if r in self.conflicting_memory]
@@ -568,6 +616,15 @@ class ScoutWorld:
                     self.profile.resolve(ref)
                 except (ValueError, LookupError, KeyError) as exc:
                     problems.append(f"{label}: reference {ref!r} does not resolve ({exc})")
+        snap = self.posting_snapshots.get(posting_id) or {}
+        if snap.get("text"):
+            from aiapply.scout.requirements import listed_as_preferred
+            for i, req in enumerate(requirements):
+                if req.get("required") and req.get("status") in ("not_established", "contradicted"):
+                    heading = listed_as_preferred(req.get("requirement", ""), snap["text"])
+                    if heading:
+                        problems.append(f"requirements[{i}] ({req.get('requirement', '?')!r}) is listed under the "
+                                        f"posting's preferred heading ({heading!r}); record it with required=false")
         return problems
 
     def _tool_handoff_to_preparer(self, posting_id: str, requirements: list, unresolved_gaps: list, recommendation_reason: str) -> ToolResult:
@@ -670,7 +727,8 @@ class ScoutWorld:
         return [f"posting {posting_id} already has a disposition in this search ({d['disposition']})"] if d else []
 
     def _recommended_count(self) -> int:
-        return sum(d["disposition"] == "recommended" for d in self.dispositions.values())
+        """Eligible recommendations only: a recommendation recorded with unassessed hard requirements is held."""
+        return sum(d["disposition"] == "recommended" and not d.get("held") for d in self.dispositions.values())
 
     def _tool_recommend_posting(self, posting_id: str, requirements: list, unresolved_gaps: list, fit_reason: str,
                                 material_gap: str, fit_strength: str = "moderate") -> ToolResult:
@@ -728,12 +786,22 @@ class ScoutWorld:
             brief["us_location_eligibility"] = self.eligibility(posting_id)
         if unassessed:  # still uncovered after one reminder: recorded, and the job is not eligible to prepare
             brief["unassessed_requirements"] = unassessed
-        self.dispositions[posting_id] = {"disposition": "recommended", "brief": brief}
+        self.dispositions[posting_id] = {"disposition": "recommended", "brief": brief, "held": bool(unassessed)}
         job = self.store.job(posting_id) if self.store is not None else None
         self._record(posting_id, "recommended", fit_reason)
         count = self._recommended_count()
-        out = {"accepted": True, "recorded": "recommended", "brief": brief, "recommendations_so_far": count,
-               "max_results": self.max_results}
+        if unassessed:
+            # Truthful feedback: the raw recommendation is recorded, but the job is NOT eligible and does not count.
+            out = {"accepted": True, "recorded": "held", "posting_id": posting_id,
+                   "status": "Held—not an eligible recommendation",
+                   "outstanding_required_items_not_assessed": [u[:200] for u in unassessed],
+                   "eligible_recommendations_so_far": count, "target": self.max_results,
+                   "note": "This job does not count toward the target and cannot be prepared until each outstanding "
+                           "item is assessed. review_assessment returns the full record."}
+        else:
+            out = {"accepted": True, "recorded": "recommended", "posting_id": posting_id,
+                   "eligible_recommendations_so_far": count, "target": self.max_results,
+                   "full_record": "review_assessment returns it"}
         if job and job["state"] not in ("discovered", "recommended"):
             out["job_history_state"] = job["state"]
         if count >= self.max_results:
@@ -751,7 +819,8 @@ class ScoutWorld:
                   "reason": reason}
         self.dispositions[posting_id] = {"disposition": "skipped", "skip": record}
         self._record(posting_id, "rejected", reason)
-        return ToolResult(True, {"accepted": True, "recorded": "skipped", "skip": record})
+        return ToolResult(True, {"accepted": True, "recorded": "skipped", "posting_id": posting_id,
+                                 "full_record": "review_assessment returns it"})
 
     def _tool_ask_candidate(self, posting_id: str, question: str, blocking_requirement: str, requirements: list) -> ToolResult:
         problems = self._check_terminal(posting_id, requirements) + self._already_decided(posting_id)
@@ -796,12 +865,39 @@ class ScoutWorld:
         record = {"posting_id": posting_id, "title": posting.title, "employer": posting.employer,
                   "location": posting.location, "profile_version": self.profile.version, "question": question,
                   "blocking_requirement": blocking_requirement, "requirements": requirements}
+        linked = bool(memory_record and memory_record.get("linked"))
         if memory_record is not None:
             record["memory_id"] = memory_record["clar_id"]
+        if linked:
+            record["linked_to_existing_question"] = {"memory_id": memory_record["clar_id"],
+                                                     "question": memory_record["question"],
+                                                     "asked_for": memory_record.get("posting_title")
+                                                     or memory_record.get("posting_id")}
         self.dispositions[posting_id] = {"disposition": "needs_answer", "question": record}
-        self._record(posting_id, "clarification_requested", question, {"blocking_requirement": blocking_requirement})
-        return ToolResult(True, {"accepted": True, "recorded": "needs_answer", "question": record,
+        self._record(posting_id, "clarification_requested", memory_record["question"] if linked else question,
+                     {"blocking_requirement": blocking_requirement, "linked_memory": memory_record["clar_id"]}
+                     if linked else {"blocking_requirement": blocking_requirement})
+        if linked:
+            return ToolResult(True, {"accepted": True, "recorded": "needs_answer", "posting_id": posting_id,
+                                     "linked_question": memory_record["clar_id"],
+                                     "observation": "This job is waiting on your existing question about "
+                                                    f"{memory_record['requirement']!r} ({memory_record['clar_id']}); "
+                                                    "no new question was asked. When the candidate answers, this job "
+                                                    "needs its other requirements assessed again."})
+        return ToolResult(True, {"accepted": True, "recorded": "needs_answer", "posting_id": posting_id,
+                                 "memory_id": record.get("memory_id"),
                                  "effect": "this posting cannot be prepared until the candidate answers"})
+
+    def _tool_review_assessment(self, posting_id: str) -> ToolResult:
+        """The full recorded assessment of one posting (this session, or an earlier session of this candidate's
+        search). Read-only; returns what was recorded, never a new judgment."""
+        d = self.dispositions.get(posting_id)
+        if d is not None:
+            return ToolResult(True, {"posting_id": posting_id, "recorded_in": "this session", **d})
+        prior = (self.prior_assessments or {}).get(posting_id)
+        if prior is not None:
+            return ToolResult(True, {"posting_id": posting_id, "recorded_in": "an earlier session", **prior})
+        return _error(f"no recorded assessment for {posting_id}")
 
     def _tool_finish_search(self, summary: str, reason: str = "other") -> ToolResult:
         counts: dict[str, int] = {}

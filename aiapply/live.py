@@ -240,13 +240,37 @@ class Workspace:
     def search_target(self) -> int:
         return max(1, min(MAX_RECOMMENDATIONS, int(self.app.setting("search_target", DEFAULT_SEARCH_TARGET))))
 
-    def find_jobs(self, profile_id: str, on_event: Callable | None = None, *, employers: list[str] | None = None,
-                  focus: dict[str, Any] | None = None, journey_cap: float = JOURNEY_CAP_USD,
-                  discovery_cap: float = DISCOVERY_SHARE_USD, max_recommendations: int | None = None,
-                  run_cap: float | None = None,
-                  refresh_listings: bool = False) -> dict[str, Any]:
-        """Run the Scout over the configured job boards. Opens a new $0.50 journey. With ``focus``: a reassessment of
-        one paused job, or (``focus["continuation"]``) a continuation of the same search inside its journey.
+    def find_jobs(self, profile_id: str, on_event: Callable | None = None, *, request_id: str | None = None,
+                  **kw: Any) -> dict[str, Any]:
+        """One paid discovery session. At most one runs per profile at a time (``discovery_locks``, in the account
+        database, so it holds across reruns, tabs and restarts); ``request_id`` makes one click start at most one
+        session (a repeated click or rerun with the same ID is refused before anything is charged)."""
+        from aiapply.accountspace import acquire_discovery_lock, claim_request, release_discovery_lock
+        space = self._space()
+        focus = kw.get("focus")
+        kind = "reassessment" if focus and not focus.get("continuation") else ("continuation" if focus else "search")
+        if request_id and not claim_request(space, request_id, profile_id, kind):
+            return {"status": "refused", "requests": 0,
+                    "detail": "This paid action was already started (a repeated click or a page refresh); nothing new "
+                              "was started or charged."}
+        token = acquire_discovery_lock(space, profile_id, kind)
+        if token is None:
+            return {"status": "refused", "requests": 0,
+                    "detail": "A search for this profile is already running; nothing new was started or charged."}
+        try:
+            return self._find_jobs(profile_id, on_event, **kw)
+        finally:
+            release_discovery_lock(space, profile_id, token)
+
+    def _find_jobs(self, profile_id: str, on_event: Callable | None = None, *, employers: list[str] | None = None,
+                   focus: dict[str, Any] | None = None, journey_cap: float = JOURNEY_CAP_USD,
+                   discovery_cap: float = DISCOVERY_SHARE_USD, max_recommendations: int | None = None,
+                   run_cap: float | None = None,
+                   refresh_listings: bool = False) -> dict[str, Any]:
+        """Run the Scout over the configured job boards. Without ``focus`` and with no earlier progress: the first
+        search, in a new $0.50 journey. Without ``focus`` but with earlier progress: an explicitly started new paid
+        session (new journey) that REUSES that progress. With ``focus["continuation"]``: a continuation inside the
+        existing journey. With another ``focus``: a reassessment of one paused job.
 
         Every board is fetched first (cached, concurrent, no model call) and ranked locally into a candidate pool;
         if no board can be read, nothing is charged and the reason is reported."""
@@ -258,7 +282,7 @@ class Workspace:
         if problems:
             raise ConfigProblem(" ".join(problems))
         continuation = bool(focus and focus.get("continuation"))
-        target = (focus["target"] if continuation else None) or max_recommendations or self.search_target()
+        target = (focus.get("target") if continuation else None) or max_recommendations or self.search_target()
         employers = employers or (focus["employers"] if focus and not continuation else live_employers())
         sources, _client = make_sources(employers)
         employers = [e for e in employers if sources.has(e)] or list(sources.by_name)
@@ -277,9 +301,20 @@ class Workspace:
                          "eligibility": us_eligibility(sp.location, sp.extra)}
                         for name, fetch in sources.fetches.items() for sp in fetch.postings]
             listings = [x for x in listings if x["eligibility"] != "non_us"]
+            # progress from every earlier session of this profile (completed, read, offered; what changed since)
+            from aiapply import progress as prg
+            updates = {sp.identity: sp.extra.get("updated_at") for f in sources.fetches.values() for sp in f.postings
+                       if (sp.extra or {}).get("updated_at")}
+            prog = prg.compute(space, profile_id, cand.profile.version, memory=MemoryStore(space),
+                               store=space.store(profile_id), listing_updates=updates)
+            if prog.assessed or prog.read_undecided or prog.offered_before:
+                focus = self._progress_focus(space, profile_id, prog, focus)
+                continuation = True
+                target = focus["target"]
             pool = CandidatePool.build(sources, cand.profile, cand.role_focus,
                                        exclude=set(focus.get("decided", ())) if continuation else set(),
-                                       priority=set(focus.get("priority", ())) if continuation else set())
+                                       priority=set(focus.get("priority", ())) if continuation else set(),
+                                       offered_before=focus.get("offered_before") if continuation else None)
             if continuation and focus.get("catalog_change"):  # record the boards actually searched now
                 orig = focus["catalog_change"]["original_employers"]
                 focus["catalog_change"].update(current_employers=employers, added=[e for e in employers if e not in orig],
@@ -289,7 +324,8 @@ class Workspace:
                                                        "was charged", "remaining_candidates": 0}
         run_id = new_run_id("search")
         acct = space.account
-        if focus is None:
+        new_session = focus is None or bool(focus.get("new_session"))
+        if new_session:  # an explicit new paid session: a new search allowance; earlier spending is never reset
             jid = self.ledger.open_journey(acct.account_id, profile_id, "search", cap_usd=journey_cap,
                                            search_run_id=run_id)
         else:
@@ -306,13 +342,15 @@ class Workspace:
             extra.update(focus_postings=[focus["posting_id"]], opening_note=focus["note"])
         elif continuation:
             extra.update(opening_note=focus["note"])
-        kind = "continuation" if continuation else ("reassessment" if focus else "search")
+        kind = "search" if new_session else ("continuation" if continuation else "reassessment")
         res = run_discovery(cand, provider, store=space.store(profile_id), sources=sources, employers=employers,
                             out_root=space.runs_root, max_results=1 if focus and not continuation else target,
                             max_steps=REASSESS_MAX_STEPS if focus and not continuation else DISCOVERY_MAX_STEPS,
                             on_event=on_event, budget=budget, us_only=True,
                             hooks={**self._hooks(space, cand, "scout", run_id),
-                                   **({"prior_snapshots": focus.get("prior_snapshots") or {}} if continuation else {})},
+                                   **({"prior_snapshots": focus.get("prior_snapshots") or {},
+                                       "prior_assessments": focus.get("prior_assessments") or {}}
+                                      if continuation else {})},
                             scenario_extra=extra, run_id=run_id, pool=pool, board_status=board_status,
                             pool_decided=set(focus.get("decided", ())) if continuation else None,
                             context={"account_journey": jid, "provider_mode": provider.mode, "run_kind": kind,
@@ -322,9 +360,16 @@ class Workspace:
                                      "run_cap_usd": run_cap, "discovery_cap_usd": discovery_cap,
                                      **({"catalog_change": focus.get("catalog_change")} if continuation else {})})
         self._record_memory_uses(space, run_id, res.trace["timeline"])
+        if focus and focus.get("stale"):  # a reassessment after a change replaces the earlier assessment in the Jobs view
+            rp = Path(res.out_dir) / "results.json"
+            data = json.loads(rp.read_text(encoding="utf-8"))
+            for r in data["results"]:
+                if r["posting_id"] in focus["stale"]:
+                    r["reassessed_after_change"] = focus["stale"][r["posting_id"]]
+            rp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
         space.record_run(run_id, profile_id, kind, status=res.status, dir=res.out_dir,
                          detail=res.detail or res.stop_reason, journey_id=jid, mode=provider.mode,
-                         search_run_id=focus.get("search_run_id") if focus else None,
+                         search_run_id=None if new_session else (focus.get("search_run_id") if focus else None),
                          profile_version=cand.profile.version,
                          posting_id=focus.get("posting_id") if focus and not continuation else None,
                          title=focus.get("title") if focus else None, employer=focus.get("employer") if focus else None)
@@ -373,14 +418,33 @@ class Workspace:
                                                                                          outcome.get("stop_reason"))
         can = ((remaining or 0) > 0 or legacy) and len(recs) < target and avail >= CONTINUE_MIN_USD and \
             stop not in ("target_reached", "paid_execution_off") and not runtime_problems(self.app)
+        from aiapply import progress as prg
+        prog = prg.compute(space, profile_id, space.candidate(profile_id).profile.version, memory=MemoryStore(space))
+        waiting = sum(r["current_disposition"] == "needs_answer" or bool(r.get("paused")) for r in data["rows"])
+        held = sum(r["current_disposition"] == "held" for r in data["rows"])
+        # What the Find jobs card offers (no model call here): continue inside the remaining allowance, or, only when
+        # it is used up, an explicitly confirmed new paid session that reuses this progress.
+        if len(recs) >= target:
+            next_action = "target_reached"
+        elif runtime_problems(self.app):
+            next_action = "unavailable"
+        elif can:
+            next_action = "continue"
+        else:
+            next_action = "new_session"
+        progress = {"version": prg.PROGRESS_VERSION, "sessions": len(prg.discovery_runs(space, profile_id)),
+                    "assessed": len(prog.assessed), "reusable": len(prog.reusable), "stale": len(prog.stale),
+                    "read_undecided": len(prog.read_undecided), "offered_not_assessed": len(prog.offered_before),
+                    "waiting_on_answers": waiting, "held": held, "older_policy": len(prog.older_policy)}
         return {"search": base, "runs": [r["run_id"] for r in chain], "matches": len(recs),
+                "progress": progress, "next_action": next_action,
                 "employers": len({r["employer"] for r in recs}), "target": target, "assessed": len(data["rows"]),
                 "stop_category": stop, "remaining_candidates": remaining, "legacy_search": legacy,
                 "discovery_available_usd": avail, "can_continue": can, "outcome": outcome,
                 "coverage": outcome.get("coverage"), "batches": outcome.get("batches")}
 
     def continue_search(self, profile_id: str, on_event: Callable | None = None,
-                        max_additional_usd: float | None = None) -> dict[str, Any]:
+                        max_additional_usd: float | None = None, request_id: str | None = None) -> dict[str, Any]:
         """Explicit, paid: the Scout continues the same search from candidates not yet assessed, inside the same
         journey (the $0.25 search share and $0.50 journey keep counting; nothing is reset). ``max_additional_usd``
         further caps this continuation's own spend."""
@@ -391,34 +455,46 @@ class Workspace:
         if not ov["can_continue"]:
             return {"status": "refused", "detail": "this search cannot be continued (target reached, no candidates "
                                                    "left, or no search balance left)"}
-        data = self.rows(profile_id)
         journey = self.ledger.search_journey(space.account.account_id, ov["search"]["run_id"])
-        target = ov["target"] - ov["matches"]
         base_trace = json.loads((space.run_dir(ov["search"]) / "trace.json").read_text(encoding="utf-8"))
         original = base_trace.get("scenario", {}).get("configured_employers", [])
         current = live_employers()
         change = {"original_employers": original, "current_employers": current,
                   "added": [e for e in current if e not in original], "removed": [e for e in original if e not in current],
                   "note": "The original search's coverage snapshot is unchanged in its own results.json and trace.json."}
-        decided = {r["posting_id"] for r in data["rows"]}
-        snapshots: dict[str, Any] = {}
-        for run in [ov["search"]] + [space.run(x) for x in ov["runs"][1:]]:
-            sess = space.run_dir(run) / "scout_session.json" if run else None
-            if sess is not None and sess.exists():
-                saved = json.loads(sess.read_text(encoding="utf-8"))
-                for pid in saved.get("read_postings", []):
-                    if pid not in decided and pid in saved.get("posting_snapshots", {}):
-                        snapshots[pid] = saved["posting_snapshots"][pid]  # read before, not yet decided
-        note = (f"CONTINUED SEARCH. This is a workflow event; you did not choose it. This search already has "
-                f"{ov['matches']} recommendation(s) and {ov['assessed']} assessed posting(s); they are kept and will "
-                f"not be offered again. Target for this session: {target} more recommendation(s)."
-                + (f" {len(snapshots)} posting(s) were read in an earlier session but not decided; they come first in "
-                   "the next batch and read_posting returns their saved text." if snapshots else ""))
-        return self.find_jobs(profile_id, on_event, focus={
+        note = ("CONTINUED SEARCH inside the same search allowance (workflow event; you did not choose it).")
+        return self.find_jobs(profile_id, on_event, request_id=request_id, focus={
             "continuation": True, "journey_id": journey["journey_id"], "search_run_id": ov["search"]["run_id"],
-            "decided": [r["posting_id"] for r in data["rows"]], "target": target, "note": note,
-            "catalog_change": change, "priority": sorted(snapshots), "prior_snapshots": snapshots},
-            run_cap=max_additional_usd)
+            "note": note, "catalog_change": change}, run_cap=max_additional_usd)
+
+    def _progress_focus(self, space: AccountSpace, profile_id: str, prog: Any,
+                        focus: dict[str, Any] | None) -> dict[str, Any]:
+        """The session inputs that make a later session continue instead of starting over (aiapply/progress.py)."""
+        from aiapply import progress as prg
+        rows = self.rows(profile_id)["rows"]
+        eligible = sum(r["current_disposition"] == "recommended" for r in rows)
+        waiting = sum(r["current_disposition"] == "needs_answer" or r.get("paused") for r in rows)
+        target = max(1, self.search_target() - eligible)
+        snaps = dict(prog.read_undecided)
+        for pid in prog.stale:
+            snap = prg.snapshot_for(space, prog, pid)
+            if snap:
+                snaps[pid] = snap
+        stale_lines = "; ".join(f"{pid}: {why[0]}" for pid, why in list(prog.stale.items())[:5])
+        note = ((focus or {}).get("note", "") + " " if focus else "") + (
+            "SEARCH PROGRESS FROM EARLIER SESSIONS (workflow event; you did not choose it). "
+            f"Kept and not offered again: {len(prog.reusable)} completed assessment(s) ({eligible} eligible match(es), "
+            f"{waiting} waiting on the candidate's answers, the rest skipped or held). "
+            + (f"{len(prog.stale)} earlier assessment(s) need another look because something they depended on changed "
+               f"({stale_lines}); they come first, and review_assessment shows the earlier record. " if prog.stale else "")
+            + (f"{len(prog.read_undecided)} posting(s) were read but not decided; they come first and read_posting "
+               "returns their saved text. " if prog.read_undecided else "")
+            + f"Target for this session: {target} more eligible recommendation(s).")
+        return {**(focus or {}), "continuation": True, "new_session": focus is None,
+                "decided": sorted(prog.reusable), "priority": sorted(set(prog.read_undecided) | set(prog.stale)),
+                "prior_snapshots": snaps, "offered_before": dict(prog.offered_before),
+                "prior_assessments": prog.prior_assessments(), "stale": dict(prog.stale), "target": target,
+                "note": note.strip()}
 
     # --- the Jobs view ------------------------------------------------------------------------------
 
@@ -427,15 +503,23 @@ class Workspace:
         return runs[0] if runs else None
 
     def rows(self, profile_id: str, search_run_id: str | None = None) -> dict[str, Any]:
-        """Every assessed job of the profile's current search, with reassessments applied, plus its state."""
+        """Every assessed job of the profile, plus its current state. Without ``search_run_id``: progress across every
+        discovery session of the profile (aiapply/progress.py; the latest search is reported as ``search``). With it:
+        that one search and its own continuations and reassessments (historical view)."""
         space = self._space()
         base = space.run(search_run_id) if search_run_id else (space.runs(profile_id, kind="search") or [None])[0]
         if base is None or base["profile_id"] != profile_id:
             return {"search": None, "rows": [], "counts": None}
         results = json.loads((space.run_dir(base) / "results.json").read_text(encoding="utf-8"))
-        rows: dict[str, Row] = {r["posting_id"]: Row(r, space.run_dir(base), base["run_id"]) for r in results["results"]}
-        later = [r for k in ("reassessment", "continuation") for r in space.runs(profile_id, kind=k)
-                 if r["search_run_id"] == base["run_id"]]
+        if search_run_id is None:
+            from aiapply.progress import aggregate_results
+            rows: dict[str, Row] = {pid: Row(r, d, run["run_id"])
+                                    for pid, (r, d, run) in aggregate_results(space, profile_id).items()}
+            later: list[dict[str, Any]] = []
+        else:
+            rows = {r["posting_id"]: Row(r, space.run_dir(base), base["run_id"]) for r in results["results"]}
+            later = [r for k in ("reassessment", "continuation") for r in space.runs(profile_id, kind=k)
+                     if r["search_run_id"] == base["run_id"]]
         for re_run in sorted(later, key=lambda r: (r["started_at"], r["run_id"])):
             d = space.run_dir(re_run)
             if d is None or not (d / "results.json").exists():
@@ -465,7 +549,9 @@ class Workspace:
             r["prepared"] = bool(q and q["package_usable"])
             r["dismissed"] = pid in dismissed
             r["paused"] = mem.is_paused(profile_id, pid)
-            r["memory"] = ev_rows.get(pid, [])
+            r["memory"] = ev_rows.get(pid, []) + [  # questions this job is linked to (shared with another job)
+                {**x, "topic": x["requirement"], "restriction": "", "replaced_by": None, "legacy_scope": None,
+                 "version": 0} for x in mem.for_job(profile_id, pid) if x.get("linked")]
             r["review_flags"] = flags.get(pid, [])
             r["search_dir"], r["row_run_id"] = str(row.search_dir), row.search_run_id
             self._apply_current_state(space, profile_id, r, row.search_dir)

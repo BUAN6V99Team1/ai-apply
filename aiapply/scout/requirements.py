@@ -39,7 +39,10 @@ _CONCRETE = re.compile(
     r"\d+\s*\+?\s*(?:years|yrs)|degree|bachelor|master|ph\.?d|certif|licen[cs]e|clearance|citizen|itar|authoriz|"
     r"eligib|\bsql\b|python|\bexcel\b|tableau|power ?bi|\bsas\b|\br\b|\(required\)|experience (?:with|in|of|working with)|"
     r"expertise|proficien|knowledge of|understanding of|familiar|economics|procurement|modeling|modelling|programming|"
-    r"analytics|statistic|accounting|finance|travel|relocat|on-?site|shift|lift",
+    r"analytics|statistic|accounting|finance|travel|relocat|on-?site|shift|lift|"
+    # an explicit statement of prior use is a concrete capability whatever the topic (2026-11-28; the saved DashMart
+    # bullet "You are AI native. ... have used AI tools like Claude, Cursor, Gemini ... to enhance ... your workflows")
+    r"\bha(?:ve|s) used\b|experience using|hands-on (?:use|experience)|tools? (?:like|such as)",
     re.IGNORECASE)
 _SOFT = re.compile(
     r"mindset|attitude|self-?starter|self-?motivated|motivated|attention to detail|teamwork|team player|relationship|"
@@ -78,8 +81,30 @@ def item_preferred(line: str) -> bool:
 
 
 def is_material(bullet: str) -> bool:
-    """A concrete qualification (experience, knowledge, credential, condition), not a trait or attitude."""
-    return bool(_CONCRETE.search(bullet)) and not _SOFT.search(bullet)
+    """A concrete qualification (experience, knowledge, credential, condition), not a trait or attitude. Judged per
+    sentence (revised 2026-11-28): a bullet is material when at least one of its sentences states something concrete
+    without trait wording, so a concrete requirement is not ignored because a neighbouring sentence describes a trait
+    ("You are AI native. You ... have used AI tools like ..."). A sentence mixing both stays non-material."""
+    sentences = [x for x in re.split(r"(?<=[.!?])\s+", (bullet or "").strip()) if x]
+    return any(_CONCRETE.search(x) and not _SOFT.search(x) for x in sentences or [bullet or ""])
+
+
+def listed_as_preferred(requirement: str, posting_text: str) -> str | None:
+    """The preferred heading of the posting item this requirement text corresponds to, when the posting lists it
+    under a preferred heading (or marks the item preferred) and no required item matches it as well. A fact from the
+    posting's own structure, used to keep an assessment consistent with it; never a qualification judgment."""
+    rk = _kw(requirement)
+    if len(rk) < 2:
+        return None
+    best: tuple[int, str | None, str] | None = None
+    for kind, heading, item in posting_items(posting_text):
+        n = len(rk & _kw(item))
+        k = "preferred" if (kind == "preferred" or item_preferred(item)) else kind
+        if best is None or n > best[0] or (n == best[0] and k == "required"):
+            best = (n, k, heading)
+    if best and best[1] == "preferred" and best[0] >= max(2, (len(rk) + 1) // 2):
+        return best[2] or "preferred"
+    return None
 
 
 def _kw(text: str) -> set[str]:

@@ -126,7 +126,8 @@ POOL_DISCOVERY_INSTRUCTIONS = """You are the Opportunity Scout in AI Apply, a jo
 Target: {max_results} defensible recommendations. Keep investigating until you reach the target, the remaining candidates are not worth reading, or the session's budget or steps run out. The target never lowers the bar: recommend only postings whose hard requirements the evidence meets or plausibly meets.
 
 How to work:
-- next_candidates returns the next batch of plausible U.S. postings from all configured employers, ranked only by how well their titles match the candidate's own terms. It also reports how many candidates remain. search_postings searches one employer by title keywords (with pages) if you want a specific company.
+- next_candidates returns the next batch of plausible U.S. postings from all configured employers, ranked by the candidate's own role titles and occupation (why_ranked shows the signals; it is not an assessment). Openings with the same title at one employer share a row; each posting ID is a separate job. It also reports how many candidates remain. search_postings searches one employer by title keywords (with pages) if you want a specific company.
+- Once you record a disposition, that posting appears in this conversation only as a short record (decision, material reason, unresolved items); review_assessment returns the full record if you need it.
 - Summaries are not enough to decide: read_posting returns the full posting. Read a posting before recording its disposition.
 - For every posting you read, record exactly one disposition: recommend_posting (with one concrete evidence-based reason, the most material gap or an empty string, and fit_strength), skip_posting (with the reason), or ask_candidate (see below).
 - End with finish_search and a reason: target_reached (only when the target is met), no_relevant_candidates_remain (when what is left is not worth reading), or other (explain).
@@ -142,8 +143,9 @@ Evidence rules:
 
 Screening policy:
 - Treat the candidate evidence as generally comprehensive for screening: a concrete qualification it never mentions (a certification, industry experience, years in a function, a named system) is "not documented in the profile". That is a screening reason, not proof the candidate lacks it; record it as not_established and skip a clear mismatch, especially when several mandatory qualifications are not documented.
-- A missing preferred qualification alone does not disqualify a posting.
-- Ask (ask_candidate) only when the existing evidence is genuinely ambiguous and the answers could establish eligibility for an otherwise credible match: for example, adjacent experience that may or may not amount to a requirement, or an unknown legal or security eligibility (citizenship, U.S.-person status, clearance), which is never inferred from residence, education, or employment and is a separate matter from professional qualifications. Up to two distinct, focused questions per candidate and job across you and the Preparer: two genuine ambiguities may each get one question; never bundle unrelated qualifications into one question, and do not question the candidate about numerous undocumented qualifications.
+- A missing preferred qualification alone does not disqualify a posting. An item listed under a preferred or "nice to have" heading stays preferred (required=false) whatever it concerns, including a clearance.
+- Wording such as "ability to work in", "proficiency in", or "comfortable with" a named tool or system describes a capability. Documented use of comparable systems is relevant evidence to weigh for it; it is not "not documented" merely because the named product does not appear.
+- Ask (ask_candidate) only when the existing evidence is genuinely ambiguous and the answers could establish eligibility for an otherwise credible match: for example, adjacent experience that may or may not amount to a requirement, or an unknown legal or security eligibility (citizenship, U.S.-person status, clearance), which is never inferred from residence, education, or employment and is a separate matter from professional qualifications. Up to two distinct, focused questions per candidate and job across you and the Preparer: two genuine ambiguities may each get one question; never bundle unrelated qualifications into one question, and do not question the candidate about numerous undocumented qualifications. When the same question is already waiting for the candidate on another job, ask_candidate attaches this job to that existing question (no new question is asked); a posting skipped only because a question was already asked elsewhere is a lost match.
 - Location conditions (relocation, commuting, on-site work in a U.S. city) covered by the user's U.S.-wide search preference are recorded as accepted_by_preference, never as unmet.
 - Additional evidence: get_candidate_evidence also returns the candidate's saved answers ("additional_evidence"), separate from the uploaded profile, and check_history returns this job's questions. An answer establishes what it says in reply to its question, within any stated limit, and nothing more specific: "yes" to "Are you authorized to work in the U.S.?" is not citizenship or a security clearance; willingness to relocate to one city is not willingness to relocate anywhere. Cite an answer by its "ae:" ref. Conflicting, pending, skipped, or unconfirmed answers are not facts. Reuse an applicable answer instead of asking again.
 - Questions: prioritise genuine uncertainty that could change eligibility. A missing preferred qualification never pauses a job. Do not ask about every undocumented skill, and never suggest the answer in the question. "Not documented" is a screening reason, not proof the candidate lacks something.
@@ -415,6 +417,7 @@ def run_scout(
         input_items.extend([call_item, output_item])
         if world.discovery and result.ok and call.name in ("recommend_posting", "skip_posting", "ask_candidate"):
             _compact(input_items, events, _safe_json(call.arguments), session_label)
+            _compact_decision(input_items, events, _safe_json(call.arguments), world, session_label)
         if world.discovery and result.ok and call.name == "next_candidates":
             _compact_batches(input_items, call.call_id, world, events, session_label)
         for c in extra:  # every call_id needs an output for the next request to be valid
@@ -445,6 +448,70 @@ def _compact(input_items: list[dict[str, Any]], events: list[dict[str, Any]], ar
     if elided:
         events.append({"actor": "workflow", "kind": "context_compaction", "agent": "scout", "session": session_label,
                        "at": now(), "posting_id": pid, "elided_characters": elided})
+
+
+DECIDE_TOOLS = ("recommend_posting", "skip_posting", "ask_candidate")
+
+
+def decision_summary(posting_id: str, disposition: dict[str, Any]) -> dict[str, Any]:
+    """The short record of a completed decision that stays in the conversation (the trace keeps the full one)."""
+    rec = disposition.get("brief") or disposition.get("skip") or disposition.get("question") or {}
+    unresolved = [r.get("requirement", "")[:120] for r in rec.get("requirements", [])
+                  if r.get("required") and r.get("status") in ("not_established", "contradicted")][:5]
+    out: dict[str, Any] = {"posting_id": posting_id, "compacted": True,
+                           "recorded": "held" if disposition.get("held") else disposition.get("disposition")}
+    reason = rec.get("fit_reason") or rec.get("reason") or rec.get("question") or ""
+    if reason:
+        out["material_reason"] = reason[:240]
+    if unresolved:
+        out["unresolved_required"] = unresolved
+    if rec.get("unassessed_requirements"):
+        out["not_assessed_required"] = [u[:120] for u in rec["unassessed_requirements"]][:5]
+    linked = rec.get("linked_to_existing_question")
+    if linked:
+        out["waiting_on_question"] = linked["memory_id"]
+    elif disposition.get("disposition") == "needs_answer":
+        out["waiting_on_question"] = rec.get("memory_id") or "asked in this session"
+    out["full_record"] = "review_assessment"
+    return out
+
+
+def _compact_decision(input_items: list[dict[str, Any]], events: list[dict[str, Any]], args: Any, world: Any,
+                      session_label: str) -> None:
+    """Once a posting has a recorded disposition, the long decision arguments (every requirement with references)
+    and any refused earlier attempts for the same posting are replaced IN THE CONVERSATION by a short record:
+    posting identity, decision and current status, material reason, unresolved or unassessed items, the pending
+    question, and how to retrieve the full record (review_assessment). Call/output pairs stay intact; the trace and
+    the saved brief keep everything."""
+    pid = args.get("posting_id") if isinstance(args, dict) else None
+    d = world.dispositions.get(pid) if pid else None
+    if d is None:
+        return
+    calls = [i for i in input_items if i.get("type") == "function_call" and i.get("name") in DECIDE_TOOLS
+             and isinstance(_safe_json(i.get("arguments") or "{}"), dict)
+             and _safe_json(i.get("arguments") or "{}").get("posting_id") == pid
+             and not _safe_json(i.get("arguments") or "{}").get("compacted")]
+    if not calls:
+        return
+    ids = {i["call_id"] for i in calls}
+    last = calls[-1]["call_id"]
+    before = after = 0
+    summary = json.dumps(decision_summary(pid, d), ensure_ascii=False, separators=(",", ":"))
+    for i in input_items:
+        if i.get("type") == "function_call" and i.get("call_id") in ids:
+            before += len(i["arguments"])
+            i["arguments"] = summary if i["call_id"] == last else json.dumps(
+                {"posting_id": pid, "compacted": True, "earlier_attempt": "not accepted; superseded by the recorded "
+                 "decision"}, separators=(",", ":"))
+            after += len(i["arguments"])
+        elif i.get("type") == "function_call_output" and i.get("call_id") in ids and i["call_id"] != last                 and not i["output"].startswith('{"compacted"'):
+            before += len(i["output"])
+            i["output"] = json.dumps({"compacted": True, "note": "refusal of an earlier attempt"}, separators=(",", ":"))
+            after += len(i["output"])
+    if before > after:
+        events.append({"actor": "workflow", "kind": "context_compaction", "agent": "scout", "session": session_label,
+                       "at": now(), "posting_id": pid, "decision_characters_before": before,
+                       "decision_characters_after": after})
 
 
 def _compact_batches(input_items: list[dict[str, Any]], current_call: str, world: Any, events: list[dict[str, Any]],

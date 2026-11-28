@@ -1,0 +1,217 @@
+"""Discovery progress across sessions (discovery-progress-2026-11-28). No model calls, no network.
+
+One candidate profile in one account keeps ONE body of discovery progress, whatever button started each session
+(the first search, "Continue finding jobs" inside the same allowance, or an explicitly paid new session):
+
+* **Assessments** (recommended, held, question pending, skipped) are read from every discovery run of the profile
+  (``search``, ``continuation``, ``reassessment``) in time order. A later run overrides an earlier assessment of the
+  same posting only when it reassessed it (a focused reassessment, or a reassessment after a change, below).
+* **Reuse.** A completed assessment is reused (not offered again, not paid for again) while nothing it depended on has
+  changed. Prepared applications are reused by the preparation path (queue entries), not by discovery.
+* **Read but undecided** postings resume first in the next session from their saved text.
+* **Offered but not assessed** postings are NOT treated as assessed: they stay in the pool; within an equal score
+  they follow listings not yet offered, and their summary says they were offered before.
+
+Targeted invalidation (what makes a saved assessment *stale*, so the posting is offered again first):
+
+* **Posting content.** A Greenhouse listing's ``updated_at`` later than the assessment. Lever listings carry no update
+  time, so a changed Lever posting is detected only if its title changes (job history ``renamed``) or it is read
+  again (limitation).
+* **Profile.** The profile version changed and (recommended/held) a record the assessment cited changed or was
+  removed, or (skip/question) added or changed records share at least two keywords with an unresolved required item.
+  When the older version's text is not available, every assessment made with it is stale (conservative fallback).
+  Renaming a profile keeps its ID and text, so nothing becomes stale.
+* **Saved answers.** A question of this job (its own or one it is linked to) was answered, corrected, replaced,
+  skipped, withdrawn or deleted after the assessment; or a reusable answer elsewhere changed after the assessment and
+  shares at least two keywords with one of this job's unresolved required items.
+* **Policy.** Not automatic: the deterministic checks are re-applied to every saved assessment for free when it is
+  shown (``current_state``); a model-judgment policy change is recorded (``scout_policy`` on each row) and shown, but
+  older assessments are reassessed only by an operator correction or an explicit reassessment (documented fallback).
+
+Keyword overlap is an approximation: it can miss a relevant change or flag an unrelated one. It never changes a
+disposition by itself; it only decides which postings the next paid session offers again first.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+PROGRESS_VERSION = "discovery-progress-2026-11-28"
+DISCOVERY_KINDS = ("search", "continuation", "reassessment")
+_UNRESOLVED = ("not_established", "contradicted")
+
+
+def discovery_runs(space: Any, profile_id: str) -> list[dict[str, Any]]:
+    runs = [r for k in DISCOVERY_KINDS for r in space.runs(profile_id, kind=k)]
+    return sorted(runs, key=lambda r: (r["started_at"], r["run_id"]))
+
+
+def _load(space: Any, run: dict[str, Any], name: str) -> dict[str, Any] | None:
+    d = space.run_dir(run)
+    if d is None or not (d / name).exists():
+        return None
+    return json.loads((d / name).read_text(encoding="utf-8"))
+
+
+def aggregate_results(space: Any, profile_id: str) -> dict[str, tuple[dict[str, Any], Path, dict[str, Any]]]:
+    """posting_id -> (result row, run dir, run) across every discovery run of the profile."""
+    out: dict[str, tuple[dict[str, Any], Path, dict[str, Any]]] = {}
+    for run in discovery_runs(space, profile_id):
+        res = _load(space, run, "results.json")
+        if res is None:
+            continue
+        d = space.run_dir(run)
+        for r in res.get("results", []):
+            pid = r["posting_id"]
+            reassessed = run["kind"] == "reassessment" or r.get("reassessed_after_change")
+            if pid in out and not reassessed:
+                continue  # a later session never re-decides a completed assessment silently
+            tag = {"reassessed_in": run["run_id"]} if pid in out else {"found_in": run["run_id"]}
+            out[pid] = ({**r, **tag}, d, run)
+    return out
+
+
+def _record_of(space: Any, run: dict[str, Any], pid: str, cache: dict[str, Any]) -> dict[str, Any]:
+    if run["run_id"] not in cache:
+        cache[run["run_id"]] = (_load(space, run, "scout_session.json") or {}).get("dispositions", {})
+    return cache[run["run_id"]].get(pid) or {}
+
+
+def _unresolved(disp: dict[str, Any]) -> list[str]:
+    rec = disp.get("brief") or disp.get("skip") or disp.get("question") or {}
+    items = [r.get("requirement", "") for r in rec.get("requirements", [])
+             if r.get("required") and r.get("status") in _UNRESOLVED]
+    return items + list(rec.get("unassessed_requirements") or [])
+
+
+def _cited_ids(disp: dict[str, Any]) -> set[str]:
+    rec = disp.get("brief") or {}
+    return {ref.split(":", 1)[-1] for r in rec.get("requirements", []) for ref in r.get("evidence_refs") or []
+            if not ref.startswith(("ae:", "mem-"))}
+
+
+def _profile_change(space: Any, profile_id: str, old: str, new: str, cache: dict) -> tuple[set[str], list[str]] | None:
+    key = (old, new)
+    if key not in cache:
+        try:
+            a = {r.evidence_id: r.text for r in space.candidate(profile_id, old).profile.records}
+            b = {r.evidence_id: r.text for r in space.candidate(profile_id, new).profile.records}
+        except (KeyError, ValueError, LookupError):
+            cache[key] = None
+        else:
+            changed = {i for i in set(a) | set(b) if a.get(i) != b.get(i)}
+            cache[key] = (changed, [b[i] for i in changed if i in b])
+    return cache[key]
+
+
+@dataclass
+class Progress:
+    assessed: dict[str, dict[str, Any]] = field(default_factory=dict)   # posting -> {row, run, dir, disposition}
+    stale: dict[str, list[str]] = field(default_factory=dict)            # posting -> reasons it is offered again
+    read_undecided: dict[str, dict[str, Any]] = field(default_factory=dict)  # posting -> saved snapshot
+    offered_before: dict[str, int] = field(default_factory=dict)        # offered, never assessed
+    older_policy: set[str] = field(default_factory=set)
+
+    @property
+    def reusable(self) -> set[str]:
+        return set(self.assessed) - set(self.stale)
+
+    def prior_assessments(self) -> dict[str, dict[str, Any]]:
+        return {pid: {"recorded_in_run": a["run"]["run_id"], **a["disposition"]} for pid, a in self.assessed.items()}
+
+
+def compute(space: Any, profile_id: str, current_version: str, *, memory: Any = None, store: Any = None,
+            listing_updates: dict[str, str] | None = None) -> Progress:
+    from aiapply.memory import keywords
+    prog = Progress()
+    sessions: dict[str, Any] = {}
+    changes: dict = {}
+    agg = aggregate_results(space, profile_id)
+    revisions = []
+    if memory is not None:
+        with space.conn() as c:
+            revisions = [dict(r) for r in c.execute(
+                "SELECT r.clar_id, r.at, r.action, c.posting_id, c.requirement, c.question FROM clarification_revisions r "
+                "JOIN clarifications c ON c.clar_id = r.clar_id WHERE c.profile_id=? AND r.action != 'asked' "
+                "AND r.action != 'linked'", (profile_id,))]
+            reusable_ids = {r["clar_id"] for r in c.execute("SELECT clar_id FROM evidence_meta")}
+        links = memory.links(profile_id)
+    for pid, (row, d, run) in agg.items():
+        disp = _record_of(space, run, pid, sessions)
+        prog.assessed[pid] = {"row": row, "run": run, "dir": d, "disposition": disp}
+        t = run["started_at"]
+        why: list[str] = []
+        upd = (listing_updates or {}).get(pid)
+        if upd and str(upd) >= t:
+            why.append(f"the posting was updated on the job board ({str(upd)[:10]}) after it was assessed")
+        if store is not None:
+            renamed = [e for e in store.history(pid, limit=50)["events_newest_first"]
+                       if e.get("kind") == "renamed" and e.get("at", "") >= t]
+            if renamed:
+                why.append("the posting's title changed after it was assessed")
+        old_v = row.get("assessed_profile_version") or run.get("profile_version")
+        if old_v and old_v != current_version:
+            ch = _profile_change(space, profile_id, old_v, current_version, changes)
+            if ch is None:
+                why.append("the profile changed and the older version is not available to compare (conservative)")
+            else:
+                ids, texts = ch
+                if row.get("disposition") == "recommended":
+                    hit = sorted(_cited_ids(disp) & ids)
+                    if hit:
+                        why.append("evidence the assessment cited changed: " + ", ".join(hit))
+                else:
+                    new_kw = set().union(*(keywords(x) for x in texts)) if texts else set()
+                    for req in _unresolved(disp):
+                        if len(keywords(req) & new_kw) >= 2:
+                            why.append(f"new or changed profile evidence may address: {req[:100]}")
+                            break
+        if memory is not None:
+            own = {pid} | set()
+            linked_ids = {ln["clar_id"] for ln in links if ln["posting_id"] == pid}
+            for rv in revisions:
+                if rv["at"] < t:  # timestamps have one-second resolution: a change in the same second counts as after
+                    continue
+                if rv["posting_id"] in own or rv["clar_id"] in linked_ids:
+                    why.append(f"the candidate's response to the question about {rv['requirement'][:80]!r} changed "
+                               f"({rv['action']})")
+                    break
+                if rv["clar_id"] in reusable_ids and any(len(keywords(req) & keywords(f"{rv['requirement']} "
+                                                                                       f"{rv['question']}")) >= 2
+                                                         for req in _unresolved(disp)):
+                    why.append(f"a saved answer about {rv['requirement'][:80]!r} changed after the assessment")
+                    break
+        if row.get("scout_policy") is None or row.get("scout_policy") != _current_policy():
+            prog.older_policy.add(pid)
+        if why:
+            prog.stale[pid] = why
+    for run in discovery_runs(space, profile_id):
+        sess = _load(space, run, "scout_session.json") or {}
+        for pid in sess.get("read_postings", []):
+            if pid not in agg and pid in sess.get("posting_snapshots", {}):
+                prog.read_undecided[pid] = sess["posting_snapshots"][pid]
+        res = _load(space, run, "results.json") or {}
+        for b in (res.get("outcome") or {}).get("batches") or []:
+            for pid in b.get("postings", []):
+                if pid not in agg:
+                    prog.offered_before[pid] = prog.offered_before.get(pid, 0) + 1
+    return prog
+
+
+def _current_policy() -> str:
+    from aiapply.workspace import SCOUT_POLICY_VERSION
+    return SCOUT_POLICY_VERSION
+
+
+def snapshot_for(space: Any, prog: Progress, pid: str) -> dict[str, Any] | None:
+    """Saved posting text for a stale posting, unless the posting itself changed (then it must be read again)."""
+    if any("posting" in w and ("updated" in w or "title" in w) for w in prog.stale.get(pid, [])):
+        return None
+    a = prog.assessed.get(pid)
+    if a is None:
+        return prog.read_undecided.get(pid)
+    sess = _load(space, a["run"], "scout_session.json") or {}
+    return (sess.get("posting_snapshots") or {}).get(pid)

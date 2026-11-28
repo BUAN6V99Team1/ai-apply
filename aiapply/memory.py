@@ -9,7 +9,12 @@ Rules enforced here (not in prompts):
 * **At most two distinct questions per profile and job**, across Scout and Preparer combined. A
   question that repeats an active one (same wording or same requirement) is refused and the existing
   record is returned instead. Deleted records do not count.
-* An unanswered (``pending``) question pauses only that job.
+* An unanswered (``pending``) question pauses only that job, and the jobs **linked** to it.
+* **Shared questions (2026-11-28).** When the same question is already waiting for the candidate on another job,
+  a second job that depends on the same fact is linked to it (``question_links``) instead of being refused: no new
+  question is asked, the link counts toward that job's two-question limit, and the job waits on the existing
+  question. When the candidate answers, the answer reaches every linked job through ``for_job`` and ``applicable``
+  (marked ``linked``); each linked job still needs its other requirements assessed (``resume_job``).
 * Answers are **candidate-provided additional evidence** (``aiapply/additional_evidence.py``), kept separate
   from the uploaded profile: each is cited as ``ae:<memory id>@v<n>``, always together with its question.
 * ``skipped`` and ``pending`` never become facts: the model is told only that no answer exists.
@@ -55,6 +60,10 @@ CREATE TABLE IF NOT EXISTS clarification_revisions (
 CREATE TABLE IF NOT EXISTS memory_uses (
   id INTEGER PRIMARY KEY AUTOINCREMENT, clar_id TEXT NOT NULL, run_id TEXT, agent TEXT, event_seq INTEGER,
   used_at TEXT NOT NULL, supplied TEXT
+);
+CREATE TABLE IF NOT EXISTS question_links (
+  clar_id TEXT NOT NULL, profile_id TEXT NOT NULL, posting_id TEXT NOT NULL, posting_title TEXT, posting_employer TEXT,
+  requirement TEXT, linked_in_run TEXT, linked_at TEXT NOT NULL, PRIMARY KEY (clar_id, posting_id)
 );
 CREATE TABLE IF NOT EXISTS evidence_meta (
   clar_id TEXT PRIMARY KEY, topic TEXT, restriction TEXT, replaced_by TEXT, created_at TEXT NOT NULL,
@@ -134,8 +143,27 @@ class MemoryStore:
         snap = build(self.evidence_rows(profile_id), None, "", max_items=10_000)
         return [i for i in snap.items if i["status"] == "conflicting"]
 
+    def links(self, profile_id: str, posting_id: str | None = None) -> list[dict[str, Any]]:
+        q = "SELECT * FROM question_links WHERE profile_id=?" + (" AND posting_id=?" if posting_id else "")
+        with self.space.conn() as c:
+            return [dict(r) for r in c.execute(q + " ORDER BY linked_at", (profile_id, posting_id) if posting_id
+                                               else (profile_id,))]
+
+    def linked_jobs(self, clar_id: str) -> list[dict[str, Any]]:
+        with self.space.conn() as c:
+            return [dict(r) for r in c.execute("SELECT * FROM question_links WHERE clar_id=? ORDER BY linked_at",
+                                               (clar_id,))]
+
     def for_job(self, profile_id: str, posting_id: str) -> list[dict[str, Any]]:
-        return [r for r in self.all(profile_id) if r["posting_id"] == posting_id]
+        """This job's own questions, then questions it is linked to (each marked ``linked`` with the job it was
+        asked for)."""
+        own = [r for r in self.all(profile_id) if r["posting_id"] == posting_id]
+        linked = []
+        for ln in self.links(profile_id, posting_id):
+            r = self.get(ln["clar_id"])
+            if r is not None and r["status"] != "deleted":
+                linked.append({**r, "linked": True, "linked_at": ln["linked_at"], "asked_for_job": r["posting_id"]})
+        return own + linked
 
     def pending(self, profile_id: str) -> list[dict[str, Any]]:
         return [r for r in self.all(profile_id) if r["status"] == "pending"]
@@ -147,12 +175,15 @@ class MemoryStore:
         """What an agent may be told for this job: this job's records plus profile-scope answers from other jobs."""
         out = []
         meta = self._meta()
+        linked_ids = {ln["clar_id"] for ln in self.links(profile_id, posting_id)}
         for r in self.all(profile_id):
-            same_job = r["posting_id"] == posting_id
+            same_job = r["posting_id"] == posting_id or r["clar_id"] in linked_ids
             reusable = r["clar_id"] in meta or r["scope"] == "profile"  # an old "this job only" answer stays there
             if not same_job and not (reusable and r["status"] == "answered"):
                 continue
-            item = {"memory_id": r["clar_id"], "about_job": r["posting_id"] if not same_job else "this job",
+            item = {"memory_id": r["clar_id"], "about_job": r["posting_id"] if not same_job else (
+                        "this job" if r["posting_id"] == posting_id else
+                        f"this job (linked; asked for {r['posting_title'] or r['posting_id']})"),
                     "requirement": r["requirement"], "question": r["question"], "asked_by": r["asked_by"],
                     "asked_at": r["asked_at"], "scope": r["scope"]}
             if r["status"] == "pending":
@@ -217,9 +248,28 @@ class MemoryStore:
                     return None, (f"the candidate already answered this ({r['clar_id']}); use that additional "
                                   "evidence (get_candidate_evidence) instead of asking again")
                 if r["status"] == "pending":
+                    own_active = len(active)
+                    already = c.execute("SELECT COUNT(*) FROM question_links WHERE profile_id=? AND posting_id=?",
+                                        (profile_id, posting_id)).fetchone()[0]
+                    if c.execute("SELECT 1 FROM question_links WHERE clar_id=? AND posting_id=?",
+                                 (r["clar_id"], posting_id)).fetchone():
+                        c.execute("COMMIT")
+                        return None, f"this job is already waiting on that question ({r['clar_id']})"
+                    if any(x["status"] == "pending" for x in active):
+                        c.execute("COMMIT")
+                        return None, "a question about this job is already waiting for the candidate's answer"
+                    if own_active + already >= MAX_QUESTIONS_PER_JOB:
+                        c.execute("COMMIT")
+                        return None, (f"at most {MAX_QUESTIONS_PER_JOB} distinct questions per profile and job "
+                                      "(including questions shared with other jobs); decide with the evidence")
+                    c.execute("INSERT INTO question_links(clar_id, profile_id, posting_id, posting_title, "
+                              "posting_employer, requirement, linked_in_run, linked_at) VALUES (?,?,?,?,?,?,?,?)",
+                              (r["clar_id"], profile_id, posting_id, title, employer, requirement.strip(), run_id,
+                               _now()))
+                    self._revise(c, r["clar_id"], "linked", None, {"posting_id": posting_id, "run_id": run_id,
+                                                                    "requirement": requirement})
                     c.execute("COMMIT")
-                    return None, (f"the same question is already waiting for the candidate's answer on another job "
-                                  f"({r['clar_id']}, {r['posting_title'] or r['posting_id']})")
+                    return {**dict(r), "linked": True, "linked_job": posting_id}, ""
             for r in active:
                 if _norm(r["question"]) == _norm(question) or _norm(r["requirement"]) == _norm(requirement):
                     c.execute("COMMIT")
