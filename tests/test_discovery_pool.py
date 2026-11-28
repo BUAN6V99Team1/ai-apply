@@ -105,6 +105,22 @@ class TestPoolMechanics(unittest.TestCase):
         self.assertIn("remaining_after_this_batch", nb.output)
 
 
+    def test_postings_offered_in_a_batch_are_recorded_with_listing_metadata(self):
+        """Found in the first live Renata journey: batches did not record title or employer in job history."""
+        from aiapply.history import HistoryStore
+        reg = registry()
+        prefetch(reg, self.cache)
+        pool = CandidatePool.build(reg, DANA.profile, DANA.role_focus)
+        store = HistoryStore(":memory:", candidate="dana-whitcombe")
+        w = ScoutWorld(profile=DANA.profile, postings={}, employers=list(reg.by_name), history={}, discovery=True,
+                       max_results=10, sources=reg, pool=pool, us_only=True, store=store, run_id="r1")
+        nb = w.execute("next_candidates", "{}")
+        self.assertTrue(nb.ok and nb.output["candidates"])
+        for c in nb.output["candidates"]:
+            job = store.job(c["posting_id"])
+            self.assertTrue(job and job["title"] and job["employer"], c["posting_id"])
+
+
 class TestSearchAndContinue(unittest.TestCase):
     def setUp(self):
         env = {k: v for k, v in os.environ.items() if not k.startswith("AIAPPLY_") and k != "OPENAI_API_KEY"}

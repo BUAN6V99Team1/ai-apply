@@ -483,7 +483,14 @@ class HistoryStore:
         for identity in ids:
             entry = self.queue_entry(identity)
             job = self.job(identity) or {}
-            out.append({**entry, "title": job.get("title"), "employer": job.get("employer"), "state": job.get("state"),
+            title, employer = job.get("title"), job.get("employer")
+            if not (title and employer) and entry.get("package_usable"):
+                # older pool searches did not record listing metadata for the job row; the package's own verified
+                # manifest names the posting it was prepared for
+                posting = json.loads((Path(entry["package_path"]) / "manifest.json").read_text(encoding="utf-8")
+                                     ).get("posting") or {}
+                title, employer = title or posting.get("title"), employer or posting.get("employer")
+            out.append({**entry, "title": title, "employer": employer, "state": job.get("state"),
                         "state_reason": job.get("state_reason")})
         return out
 

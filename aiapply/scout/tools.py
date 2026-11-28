@@ -333,6 +333,10 @@ class ScoutWorld:
             sp = self.sources.postings.get(c.identity)
             if sp is not None and c.identity not in self.postings:
                 self.postings[c.identity] = to_posting(sp)
+        if self.store is not None:  # offered postings are recorded as seen, with their listing metadata
+            for c in batch:
+                if c.identity in self.postings:
+                    self.store.upsert_seen(c.identity, self._meta(c.identity), self.run_id)
         n = len(self.pool.batches) + 1
         self.pool.batches.append({"batch": n, "postings": [c.identity for c in batch],
                                   "employers": sorted({c.employer for c in batch})})

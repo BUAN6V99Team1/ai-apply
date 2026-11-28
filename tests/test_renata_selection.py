@@ -84,6 +84,22 @@ class TestRenataSelection(RenataBase):
         self.assertTrue(all(b["documents"][d]["within_limit"] for d in ("resume", "cover_letter")))
 
 
+class TestPreparedListNamesTheJob(RenataBase):
+    """Found in the first live Renata journey (2026-11-28): pool batches never recorded listing metadata, so the
+    Prepared card read "Application ·" with no title or employer. (The batch fix itself is tested in
+    tests/test_discovery_pool.py.)"""
+
+    def test_the_prepared_list_names_the_job_even_for_rows_saved_without_metadata(self):
+        r = self.prepare()
+        self.assertEqual(r["status"], "queued")
+        store = self.w._space().store(self.pid)
+        with store._conn() as c:  # an older search's row: no listing metadata
+            c.execute("UPDATE jobs SET title=NULL, employer=NULL WHERE candidate=? AND identity=?",
+                      (self.pid, self.row["posting_id"]))
+        item = next(x for x in self.w.prepared(self.pid) if x["identity"] == self.row["posting_id"])
+        self.assertEqual((item["title"], item["employer"]), (self.row["title"], self.row["employer"]))
+
+
 class TestSavedAnswersEndToEnd(RenataBase):
     def setUp(self):
         super().setUp()
