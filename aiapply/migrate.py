@@ -142,7 +142,9 @@ def migrate_legacy(space: Any, legacy_root: Path = LEGACY_ROOT) -> dict[str, Any
         if ans:
             a = json.loads(ans["detail"] or "{}").get("answer")
             if a:
-                mem.answer(rec["clar_id"], r["candidate"], a, "job")
+                # the legacy answer applied to that job only; the limit is kept as written text
+                mem.answer(rec["clar_id"], r["candidate"], a,
+                           restriction=f"Saved as applying only to {job['title'] if job else r['identity']}.")
     src.close()
 
     known = {x["run_id"] for x in space.runs()}

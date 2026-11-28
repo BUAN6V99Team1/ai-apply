@@ -279,7 +279,7 @@ class TestMemory(Base):
         refused = w2.resume_job("dana-whitcombe", ASK_ID)
         self.assertEqual(refused["status"], "needs_answer")
         n = self.provider_calls()
-        w2.answer("dana-whitcombe", mem[0]["clar_id"], "Yes, I earned it in 2025.", "job")
+        w2.answer("dana-whitcombe", mem[0]["clar_id"], "Yes, I earned it in 2025.")
         self.assertEqual(self.provider_calls(), n)  # answering never calls a model
         r = w2.resume_job("dana-whitcombe", ASK_ID)
         self.assertIn(r["status"], ("search_complete", "search_finished"))  # a one-posting reassessment
@@ -288,7 +288,7 @@ class TestMemory(Base):
         t = json.loads((w2.run(r["run_id"])[1] / "trace.json").read_text(encoding="utf-8"))
         ev = next(e for e in t["timeline"] if e["kind"] == "memory_retrieval")
         self.assertEqual(ev["supplied"][0]["answer"], "Yes, I earned it in 2025.")
-        self.assertIn("candidate-provided assertion", ev["supplied"][0]["label"])
+        self.assertIn("additional evidence", ev["supplied"][0]["label"])
         nxt = next(e for e in t["timeline"] if e["kind"] == "tool_call" and e["seq"] > ev["seq"])
         self.assertEqual(nxt["tool"], "read_posting")  # the action the model chose after seeing the memory
         uses = w2.memory("dana-whitcombe")[0]["uses"]
@@ -297,9 +297,9 @@ class TestMemory(Base):
     def test_correction_and_deletion_change_future_runs_but_not_old_traces(self):
         self.search()
         cid = self.w.memory("dana-whitcombe")[0]["clar_id"]
-        self.w.answer("dana-whitcombe", cid, "Yes.", "job")
+        self.w.answer("dana-whitcombe", cid, "Yes.")
         r1 = self.w.resume_job("dana-whitcombe", ASK_ID)
-        self.w.answer("dana-whitcombe", cid, "No, I only took the course.", "job")
+        self.w.answer("dana-whitcombe", cid, "No, I only took the course.")
         store = MemoryStore(self.w._space())
         self.assertEqual(store.applicable("dana-whitcombe", ASK_ID, "x")[0]["answer"], "No, I only took the course.")
         old = json.loads((self.w.run(r1["run_id"])[1] / "trace.json").read_text(encoding="utf-8"))
@@ -317,7 +317,7 @@ class TestMemory(Base):
                                        asked_by="preparer", **kw)
         self.assertIsNone(dup)
         self.assertIn("already asked", why)
-        mem.answer(a["clar_id"], "dana-whitcombe", "Yes", "job")
+        mem.answer(a["clar_id"], "dana-whitcombe", "Yes")
         b, _ = mem.record_question("dana-whitcombe", "job-1", requirement="Forklift licence", question="Licence?",
                                    asked_by="preparer", **kw)
         self.assertIsNotNone(b)
@@ -329,8 +329,7 @@ class TestMemory(Base):
         app = mem.applicable("dana-whitcombe", "job-1", "pv-x")
         self.assertEqual({x["status"] for x in app}, {"answered", "skipped"})
         self.assertNotIn("answer", next(x for x in app if x["status"] == "skipped"))  # a skip is never a fact
-        self.assertEqual(mem.applicable("dana-whitcombe", "job-2", "pv-x"), [])  # job scope stays with its job
-        mem.answer(a["clar_id"], "dana-whitcombe", "Yes, certified in 2025", "profile")
+        # an answer is kept for the candidate's later jobs (no job-only/profile-wide choice any more)
         self.assertEqual([x["memory_id"] for x in mem.applicable("dana-whitcombe", "job-2", "pv-x")], [a["clar_id"]])
 
     def test_profile_update_asks_for_confirmation_of_a_related_answer(self):
@@ -342,7 +341,7 @@ class TestMemory(Base):
         rec, _ = mem.record_question(pid, "job-1", requirement="Tableau Desktop Specialist certification",
                                      question="Tableau certification?", asked_by="scout", run_id="r",
                                      profile_version=self.w.candidate(pid).profile.version)
-        mem.answer(rec["clar_id"], pid, "Not yet", "job")
+        mem.answer(rec["clar_id"], pid, "Not yet")
         edited = text.replace("Tableau", "Tableau (certified 2026)", 1)
         self.assertNotEqual(edited, text)
         res = self.w.update_profile(pid, edited, "a.md")

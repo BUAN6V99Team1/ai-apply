@@ -88,7 +88,7 @@ class TestValidityIsNotAFinding(Base):
 
     def test_issue_type_citation_rules(self):
         def status(*f):
-            return validate_review(judge_text(*f), {}, docs(), PROFILE, "r")[0]
+            return validate_review(judge_text(*f), {}, docs(), PROFILE, "r", require_coverage=False)[0]
         self.assertEqual(status(omitted()), "clear")
         self.assertEqual(status(omitted(source_quote="")), "invalid")  # must quote the omitted record
         self.assertEqual(status(omitted(source_quote="text that is not in the record")), "invalid")

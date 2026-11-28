@@ -18,7 +18,7 @@
   - The LIVE Preparer saved `resume-v1`, which rendered to 2 pages, and `cover_letter-v1`, which rendered to 1. It tried to queue (event 25) and was refused by Python because the posting had not been read (event 26). It then chose `read_posting` (event 27) and queued the same versions (events 29–30).
   - **Do not rerun this scenario live.**
 - **Still SCRIPTED only (with real tool execution):** the 3 → 1 page revision, the Preparer → Scout return, refusal of an unsupported credential claim, and every non-success stop path.
-- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 349 tests, OK.
+- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 366 tests, OK.
 - **Traces:** `runs/` holds routine output and is gitignored. Curated traces are copied into `evidence/`, byte-identical, with provenance and redaction notes. Do not edit earlier traces. New traces record `requested_model`, `api_reported_model`, and `cached_input_tokens`, with `null` meaning unknown.
 - **M2, the independent judge and revision cycle, is complete and pushed.** It has three commits: the policy commit `5a821c0`, the judge commit `36d4982`, and an evidence/docs commit on top of them.
   - Judge entry point: `aiapply/judge.py::review_pair`, made by `make_reviewer`, reachable only through the Preparer tool `request_review`. It is a separate call with its own instructions, fresh input (posting, the 12 evidence records with refs, the exact pair as passages), and strict JSON output.
@@ -109,6 +109,22 @@
     review lines from that same state. Saved data: no eligibility change. Tests: `tests/test_nested_headings.py`.
     Open limitations: "Excellent" can still match the `excel` pattern; the new tests fail on the old code only on
     import (not shown to detect the old behaviour); the review-lines table is unit-tested but not browser-checked.
+  - **Evidence and review reliability (2026-11-27, local commit, not pushed):** notes in
+    `docs/review/evidence_review_reliability_2026-11-27.md`; cost analysis and the proposed (unrun) model comparison
+    in `docs/model_cost_comparison.md`.
+    - INC-013 investigated: the Judge had all 12 records and no Scout or Preparer justification (input rebuilt from the
+      recorded hashes). The Scout's "client-facing communication: met" rests on internal managers only. A proposed
+      correction to not_established (the job would become held) is **not applied**.
+    - Judge contract: per-passage `coverage` (supported / no_factual_claim / finding, with refs), finding `dimension`,
+      `writer_cited_refs` labelled as claims. Software checks coverage, refs and quotes. Live output must include
+      coverage; old scripted fixtures are exempt (scripted mode or `legacy_judge_fixture`).
+    - Additional evidence (`aiapply/additional_evidence.py`, `memory.evidence_meta`): saved answers cited as
+      `ae:<memory id>@v<n>`, always with their question. They are versioned, can carry the candidate's limit, and
+      are active, conflicting or replaced. The old job-only scope is kept for old answers; there is no scope choice.
+      Each preparation has a fixed snapshot shared with the Judge and bound into the review key and the package
+      manifest; reuse reports a changed snapshot.
+    - Tests: `tests/test_evidence_review.py` (expected outcomes first in `evals/evidence_review_mechanics.json`).
+      Fresh Judge cases for human labelling are in `evals/judge_fresh_cases.json`, with labels blank.
   - Gaps: hosting (Linux, HTTPS) and Linux verification; hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.

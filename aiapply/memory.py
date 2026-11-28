@@ -10,12 +10,15 @@ Rules enforced here (not in prompts):
   question that repeats an active one (same wording or same requirement) is refused and the existing
   record is returned instead. Deleted records do not count.
 * An unanswered (``pending``) question pauses only that job.
-* Answers are **candidate-provided assertions**, never profile evidence: the agents see them labelled
-  that way, and they cannot be cited as evidence references.
+* Answers are **candidate-provided additional evidence** (``aiapply/additional_evidence.py``), kept separate
+  from the uploaded profile: each is cited as ``ae:<memory id>@v<n>``, always together with its question.
 * ``skipped`` and ``pending`` never become facts: the model is told only that no answer exists.
-* **Scope.** ``job`` (default): applies to that posting only. ``profile``: the candidate said it is a
-  general fact (for example, holding a certification), so it may inform other jobs for this profile.
-  A job-specific preference therefore never becomes a universal fact unless the candidate chose so.
+* **Scope (revised 2026-11-27).** There is no job-only/profile-wide choice any more. An answer is kept for the
+  candidate's future work, limited by its question's meaning and any limit the candidate writes
+  (``evidence_meta.restriction``). Answers saved under the old choice keep it: "this job only" answers stay
+  limited to that job; "any job" answers stay general. Nothing in ``clarifications`` is rewritten.
+* **Versions.** Each save of an answer is a new version (counted from ``clarification_revisions``); an answer
+  can be marked as replaced by another (``replaced_by``). Conflicts are shown, never resolved silently.
 * **Edits and deletion** change what future runs receive. Historical traces keep the exact memory
   observation they were given (it is part of the trace), and ``clarification_revisions`` records every
   change. ``memory_uses`` records each time a record was supplied to a model (run, agent, event).
@@ -33,8 +36,8 @@ from datetime import datetime, timezone
 from typing import Any
 
 MAX_QUESTIONS_PER_JOB = 2
-SCOPES = ("job", "profile")
-ASSERTION_LABEL = "candidate-provided assertion (not profile evidence; never cite it as an evidence reference)"
+SCOPES = ("job", "profile")  # legacy values of clarifications.scope (no longer chosen)
+ASSERTION_LABEL = "candidate-provided additional evidence (cite its ref, never the uploaded profile)"
 _STOP = {"with", "have", "from", "that", "this", "your", "year", "years", "experience", "required", "preferred",
          "must", "will", "able", "work", "role", "least", "minimum", "plus", "knowledge", "strong"}
 
@@ -52,6 +55,10 @@ CREATE TABLE IF NOT EXISTS clarification_revisions (
 CREATE TABLE IF NOT EXISTS memory_uses (
   id INTEGER PRIMARY KEY AUTOINCREMENT, clar_id TEXT NOT NULL, run_id TEXT, agent TEXT, event_seq INTEGER,
   used_at TEXT NOT NULL, supplied TEXT
+);
+CREATE TABLE IF NOT EXISTS evidence_meta (
+  clar_id TEXT PRIMARY KEY, topic TEXT, restriction TEXT, replaced_by TEXT, created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
 )
 """
 
@@ -91,6 +98,42 @@ class MemoryStore:
                                                (profile_id,))]
         return rows if include_deleted else [r for r in rows if r["status"] != "deleted"]
 
+    def _meta(self) -> dict[str, dict[str, Any]]:
+        with self.space.conn() as c:
+            return {r["clar_id"]: dict(r) for r in c.execute("SELECT * FROM evidence_meta")}
+
+    def answer_version(self, clar_id: str) -> int:
+        """1 for the first saved answer, +1 for each later correction (from the revision history)."""
+        with self.space.conn() as c:
+            return c.execute("SELECT COUNT(*) FROM clarification_revisions WHERE clar_id=? AND action IN "
+                             "('answered', 'corrected')", (clar_id,)).fetchone()[0]
+
+    def evidence_rows(self, profile_id: str) -> list[dict[str, Any]]:
+        """Every record of this candidate with its additional-evidence fields: version, topic, restriction,
+        replaced_by, and legacy_scope (the old job/profile choice, kept for answers saved before evidence_meta)."""
+        meta = self._meta()
+        out = []
+        for r in self.all(profile_id):
+            m = meta.get(r["clar_id"])
+            r = dict(r)
+            r["topic"] = (m or {}).get("topic") or r["requirement"]
+            r["restriction"] = (m or {}).get("restriction") or ""
+            r["replaced_by"] = (m or {}).get("replaced_by")
+            r["legacy_scope"] = None if m else r["scope"]
+            r["version"] = self.answer_version(r["clar_id"]) if r["status"] == "answered" else 0
+            out.append(r)
+        return out
+
+    def additional_evidence(self, profile_id: str, posting_id: str | None, posting_text: str = ""):
+        from aiapply.additional_evidence import build
+        return build(self.evidence_rows(profile_id), posting_id, posting_text)
+
+    def conflicts(self, profile_id: str) -> list[dict[str, Any]]:
+        """Active answers that conflict (same topic, different answers), across all of this candidate's jobs."""
+        from aiapply.additional_evidence import build
+        snap = build(self.evidence_rows(profile_id), None, "", max_items=10_000)
+        return [i for i in snap.items if i["status"] == "conflicting"]
+
     def for_job(self, profile_id: str, posting_id: str) -> list[dict[str, Any]]:
         return [r for r in self.all(profile_id) if r["posting_id"] == posting_id]
 
@@ -103,9 +146,11 @@ class MemoryStore:
     def applicable(self, profile_id: str, posting_id: str, current_version: str) -> list[dict[str, Any]]:
         """What an agent may be told for this job: this job's records plus profile-scope answers from other jobs."""
         out = []
+        meta = self._meta()
         for r in self.all(profile_id):
             same_job = r["posting_id"] == posting_id
-            if not same_job and not (r["scope"] == "profile" and r["status"] == "answered"):
+            reusable = r["clar_id"] in meta or r["scope"] == "profile"  # an old "this job only" answer stays there
+            if not same_job and not (reusable and r["status"] == "answered"):
                 continue
             item = {"memory_id": r["clar_id"], "about_job": r["posting_id"] if not same_job else "this job",
                     "requirement": r["requirement"], "question": r["question"], "asked_by": r["asked_by"],
@@ -126,7 +171,9 @@ class MemoryStore:
                             meaning="an earlier answer exists but the profile changed since; the candidate has not "
                                     "confirmed it still holds, so do not rely on it")
             else:
+                from aiapply.additional_evidence import make_ref
                 item.update(status="answered", answer=r["answer"], answered_at=r["answered_at"], label=ASSERTION_LABEL,
+                            ref=make_ref(r["clar_id"], self.answer_version(r["clar_id"])),
                             recorded_with_profile_version=r["profile_version"],
                             profile_changed_since=r["profile_version"] != current_version)
             out.append(item)
@@ -163,10 +210,12 @@ class MemoryStore:
                                (profile_id, posting_id)):
                 if _norm(r["requirement"]) != _norm(requirement) and _norm(r["question"]) != _norm(question):
                     continue
-                if r["status"] == "answered" and r["scope"] == "profile":
+                reusable = r["scope"] == "profile" or c.execute("SELECT 1 FROM evidence_meta WHERE clar_id=?",
+                                                                  (r["clar_id"],)).fetchone() is not None
+                if r["status"] == "answered" and reusable:
                     c.execute("COMMIT")
-                    return None, (f"the candidate already answered this for any job ({r['clar_id']}, profile scope); "
-                                  "it is in candidate_assertions from get_candidate_evidence")
+                    return None, (f"the candidate already answered this ({r['clar_id']}); use that additional "
+                                  "evidence (get_candidate_evidence) instead of asking again")
                 if r["status"] == "pending":
                     c.execute("COMMIT")
                     return None, (f"the same question is already waiting for the candidate's answer on another job "
@@ -191,6 +240,8 @@ class MemoryStore:
                        run_id, _now(), profile_version, "pending", _now()))
             self._revise(c, clar_id, "asked", None, {"question": question, "requirement": requirement,
                                                       "asked_by": asked_by, "run_id": run_id})
+            c.execute("INSERT INTO evidence_meta(clar_id, topic, restriction, replaced_by, created_at, updated_at) "
+                      "VALUES (?,?,?,?,?,?)", (clar_id, requirement.strip(), "", None, _now(), _now()))
             c.execute("COMMIT")
         return self.get(clar_id), ""
 
@@ -208,14 +259,48 @@ class MemoryStore:
                          {k: fields.get(k, before[k]) for k in ("status", "answer", "scope")})
         return self.get(clar_id)
 
-    def answer(self, clar_id: str, profile_id: str, answer: str, scope: str = "job") -> dict[str, Any]:
+    def _set_meta(self, clar_id: str, **fields: Any) -> None:
+        cur = self.get(clar_id) or {}
+        with self.space.conn() as c:
+            if c.execute("SELECT 1 FROM evidence_meta WHERE clar_id=?", (clar_id,)).fetchone() is None:
+                c.execute("INSERT INTO evidence_meta(clar_id, topic, restriction, replaced_by, created_at, updated_at) "
+                          "VALUES (?,?,?,?,?,?)", (clar_id, cur.get("requirement"), "", None, _now(), _now()))
+            if fields:
+                sets = ", ".join(f"{k}=?" for k in fields)
+                c.execute(f"UPDATE evidence_meta SET {sets}, updated_at=? WHERE clar_id=?",
+                          (*fields.values(), _now(), clar_id))
+
+    def answer(self, clar_id: str, profile_id: str, answer: str, restriction: str | None = None) -> dict[str, Any]:
+        """Save (or correct) an answer as a new version of additional evidence. ``restriction`` is the candidate's
+        own limit on it (for example "only for Costa Mesa"); None keeps the existing limit. An answer saved under
+        the old "this job only" scope keeps that limit as written text when it is corrected."""
         if not answer.strip():
             raise ValueError("write an answer, or choose Skip")
-        if scope not in SCOPES:
-            raise ValueError(f"scope must be one of {SCOPES}")
-        action = "answered" if (self.get(clar_id) or {}).get("status") in ("pending", "skipped") else "corrected"
-        return self._update(clar_id, profile_id, action, status="answered", answer=answer.strip(), scope=scope,
-                            answered_at=_now(), needs_confirmation=0, confirmation_note=None)
+        before = self.get(clar_id) or {}
+        if before and before.get("profile_id") != profile_id:
+            raise PermissionError("that memory record is not part of this profile")
+        had_meta = clar_id in self._meta()
+        if not had_meta and before.get("status") == "answered" and before.get("scope") == "job" and restriction is None:
+            restriction = (f"Saved as applying only to {before.get('posting_title') or before.get('posting_id')}"
+                           + (f" at {before['posting_employer']}" if before.get("posting_employer") else "") + ".")
+        action = "answered" if before.get("status") in ("pending", "skipped") else "corrected"
+        rec = self._update(clar_id, profile_id, action, status="answered", answer=answer.strip(),
+                           answered_at=_now(), needs_confirmation=0, confirmation_note=None)
+        self._set_meta(clar_id, **({"restriction": restriction.strip()} if restriction is not None else {}))
+        return rec
+
+    def replace(self, old_id: str, new_id: str, profile_id: str) -> dict[str, Any]:
+        """The candidate says answer ``new_id`` replaces ``old_id`` (a conflict resolved by the candidate). The old
+        answer stays in the history and is no longer supplied as evidence."""
+        old, new = self.get(old_id), self.get(new_id)
+        if not old or not new or old["profile_id"] != profile_id or new["profile_id"] != profile_id:
+            raise PermissionError("both answers must belong to this profile")
+        if new["status"] != "answered":
+            raise ValueError("the replacing answer must be an answered question")
+        self._set_meta(old_id, replaced_by=new_id)
+        with self.space.conn() as c:
+            self._revise(c, old_id, "replaced", {"replaced_by": None}, {"replaced_by": new_id})
+        return self.get(old_id)
 
     def resolve_by_preference(self, clar_id: str, profile_id: str, note: str) -> dict[str, Any]:
         """The question is settled by a search preference the user configured (not an answer from the candidate).

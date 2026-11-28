@@ -118,11 +118,16 @@ STOP = {
 NOT_RECORDED = "Not recorded for this run."
 
 # Documented Judge misses (docs/incident_log.md). Constants, so runtime code never reads the evaluation files.
+# "found_by" names who found the issue after the run: no second Judge reviews the Judge.
 KNOWN_JUDGE_MISSES = [
-    {"incident": "INC-013", "run": "prep-20261127T010203Z-d6de3b",
+    {"incident": "INC-013", "run": "prep-20261127T010203Z-d6de3b", "document": "cover_letter-v1",
+     "found_by": "Claude Code (an AI coding assistant), by manual claim checking after the run, 2026-11-27",
+     "reviewer_kind": "Claude",
      "text": "Passed a cover letter saying the Tidewater role strengthened “client-facing communication”; the record "
              "shows data requests from internal managers."},
-    {"incident": "INC-005", "run": "wf-20261116T025741Z-eb465c",
+    {"incident": "INC-005", "run": "wf-20261116T025741Z-eb465c", "document": "resume-v2",
+     "found_by": "Claude Code (an AI coding assistant), by inspection after the run, 2026-11-16",
+     "reviewer_kind": "Claude",
      "text": "After a correct catch and repair, missed an unrequested edit (“a measured result” became “measured "
              "results”), which the evidence supports only in the singular."},
 ]

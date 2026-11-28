@@ -27,6 +27,7 @@ DANA, PRIYA, MARCUS = (get_candidate(c) for c in ("dana-whitcombe", "priya-raman
 class LiveBilledDouble(ScriptedProvider):
     """TEST DOUBLE: scripted responses whose placeholder usage is charged as if live, to test the shared allowance."""
     mode = "live"
+    legacy_judge_fixture = True  # its scripted judge outputs predate the coverage contract
 
 
 class Base(unittest.TestCase):

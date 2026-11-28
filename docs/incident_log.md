@@ -198,4 +198,18 @@ Course requirement: the final project needs at least four genuine **induced** en
 - What changed: nothing in the package (it is an unapproved draft for the candidate's review, preserved as produced). The case is recorded in `evals/live_dev_cases.json` for the judge evaluation.
 - How the change was verified: not applicable; the miss is an evaluation finding, like INC-005.
 
+- Investigation (added 2026-11-27; the entry above is unchanged):
+  - **Facts.** The exact Judge input was rebuilt from the code at the previous commit and matches every recorded hash
+    (instructions `a81f712f5a4c328c`, posting `e211c815e1b0748e`, both draft hashes). It held all 12 evidence records,
+    the full posting and all 33 passages, with no Scout brief or Preparer explanation. It did include the writer's
+    per-passage citations (`job-02`, `skill-05` on the paragraph). The output was CLEAR with no findings, and 255 of its
+    290 output tokens were reasoning. The Scout had assessed "Effective communication in client-facing interactions"
+    as required and met from `job-02` and `skill-05`. Both records describe only internal managers, teams and site
+    leadership.
+  - **Hypotheses (not established).** A low-effort, document-level review with no per-passage obligation; a phrase that
+    reads as a trait rather than an audience claim; the writer's citations signalling support.
+  - **Changes.** The Judge must now return per-passage coverage, checked by software, and audience is a named
+    dimension. A proposed correction of the Scout's "met" to not_established (the job would become held) is
+    documented in `docs/review/evidence_review_reliability_2026-11-27.md` and is not applied.
+
 **Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009, INC-010, INC-011, INC-012, INC-013.

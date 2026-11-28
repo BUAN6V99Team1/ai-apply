@@ -1,0 +1,30 @@
+{
+  "purpose": "Expected outcomes for the evidence-and-review mechanics cases, written on 2026-11-27 BEFORE the tests in tests/test_evidence_review.py were run. These are SCRIPTED mechanics checks: the judge outputs are written by the test. They show what the software validates and enforces; they do not measure live Judge accuracy, and they do not establish resistance to prompt injection.",
+  "written_before_running": true,
+  "cases": [
+    {"id": "internal-managers-as-client-facing", "input": "cover letter claims 'client-facing communication' citing job-02 (requests from dispatch and customer-service managers); scripted judge reports unsupported_claim, dimension audience, quoting job-02",
+     "expected": "review is BLOCKED and valid; the quote must occur in job-02. A scripted judge output that marks the same passage 'supported' with ref job-02 is CLEAR: software cannot tell that the meaning is unsupported (that is the model's judgement)."},
+    {"id": "genuine-direct-client-interaction", "input": "additional evidence answer: 'Yes. At Tidewater I held weekly calls with two external shipper clients about late loads.' to the question about direct external client communication; letter cites its ae ref; judge coverage 'supported' with that ref and a quote from the answer",
+     "expected": "Preparer accepts the ae ref; review CLEAR and valid; a quote from the answer validates against the item text."},
+    {"id": "valid-paraphrase", "input": "'Built three Power BI dashboards that shift supervisors use every day' with coverage supported by job-01 and no finding",
+     "expected": "CLEAR; no finding is required for a paraphrase."},
+    {"id": "contributed-as-led", "input": "'Led a five-person cross-functional team' citing proj-01; judge reports inflated_responsibility, dimension responsibility, quoting 'led by the inbound operations manager'",
+     "expected": "BLOCKED and valid."},
+    {"id": "saved-answer-establishes-unknown-fact", "input": "Scout cites the ae ref of an answered question as candidate_confirmed after get_candidate_evidence returned it",
+     "expected": "accepted by the consistency check; the same requirement citing a ref that was never supplied is refused."},
+    {"id": "yes-keeps-its-question", "input": "answer 'Yes' to 'Are you authorized to work in the United States without sponsorship?'",
+     "expected": "the item text is 'Question: … / Answer: Yes'; a judge quote 'Answer: Yes' validates only because it occurs in that text; the question travels with the answer to Scout, Preparer and Judge."},
+    {"id": "context-limited-reuse", "input": "(a) an answer saved under the old 'this job only' scope; (b) a new answer with the candidate's limit 'Only for roles based in Costa Mesa, CA'",
+     "expected": "(a) supplied for its own job only; (b) supplied for other jobs with the limit in its text and restriction field."},
+    {"id": "conflicting-and-superseded-answers", "input": "two active answers on the same topic that differ; then the candidate marks one as replacing the other",
+     "expected": "both are 'conflicting', listed in Memory conflicts, refused as Preparer citations and as Scout candidate_confirmed; after replace(), the replaced answer is no longer supplied and the other is active."},
+    {"id": "grammar-without-expansion", "input": "a grammar-only rewrite of a supported passage (coverage supported) and an expansion that adds an audience (judge finding unsupported_claim, dimension audience)",
+     "expected": "the first is CLEAR, the second BLOCKED; detecting the expansion is the model's judgement, which these scripted outputs do not measure."},
+    {"id": "judge-gets-exact-evidence-versions", "input": "a preparation snapshot with answer version 1; the candidate later edits the answer (version 2)",
+     "expected": "the judge request contains the v1 ref and text; the review binding includes the snapshot hash; a judge citing @v2 against the v1 snapshot is INVALID; a new snapshot changes the clearance key, so an old CLEAR review no longer releases; the saved package's manifest keeps its own snapshot and reuse reports the change instead of reopening it as current."},
+    {"id": "invalid-output-and-call-limit", "input": "live-contract judge output with no coverage; output that skips a passage; output that marks a flagged passage 'supported'",
+     "expected": "each is INVALID with the problem named; the unaccepted output is kept in the event; each counts toward the existing three-call limit (unchanged mechanism)."},
+    {"id": "candidate-and-account-isolation", "input": "answers saved for profile A and for an account B profile",
+     "expected": "profile B's snapshot never contains profile A's answers; account B's store cannot read or answer account A's records."}
+  ]
+}

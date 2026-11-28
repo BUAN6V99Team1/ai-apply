@@ -195,6 +195,10 @@ DISCOVERY_TOOL_NAMES = tuple(t["name"] for t in DISCOVERY_TOOL_DEFINITIONS)
 POOLLESS_DISCOVERY_TOOL_DEFINITIONS = [t for t in DISCOVERY_TOOL_DEFINITIONS if t["name"] != "next_candidates"]
 
 
+def _norm_words(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", (text or "").casefold()).strip()
+
+
 @dataclass
 class ToolResult:
     ok: bool
@@ -235,7 +239,9 @@ class ScoutWorld:
     pool: Any = None  # aiapply.sources.pool.CandidatePool: every configured board, prefetched and locally ranked
     pool_decided: set[str] = field(default_factory=set)  # assessed in earlier sessions of this search (continuation)
     pool_errors: dict[str, str] = field(default_factory=dict)  # boards that could not be fetched this time
-    answered_memory: set[str] = field(default_factory=set)  # answered memory ids supplied to the model this session
+    answered_memory: set[str] = field(default_factory=set)  # answered memory ids / ae: refs supplied this session
+    conflicting_memory: set[str] = field(default_factory=set)  # supplied answers in conflict (not citable)
+    additional_evidence: Any = None  # callable(posting_id | None, posting_text) -> additional_evidence.Snapshot
     search_preferences: dict[str, Any] = field(default_factory=dict)  # user-configured search scope (not evidence)
     omission_warned: set[str] = field(default_factory=set)  # postings already told about unassessed requirements
     prior_snapshots: dict[str, dict[str, Any]] = field(default_factory=dict)  # postings read in an earlier session
@@ -462,7 +468,15 @@ class ScoutWorld:
         for r in records:
             r["ref"] = str(self.profile.ref(r["evidence_id"]))
         out: dict[str, Any] = {"profile_version": self.profile.version, "records": records}
-        if self.profile_memory is not None:
+        if self.additional_evidence is not None:
+            snap = self.additional_evidence(None, "")
+            if snap.items:
+                out["additional_evidence"] = snap.for_model()
+                self._note_snapshot(snap)
+                self._emit({"actor": "database lookup", "kind": "memory_retrieval", "via": "get_candidate_evidence",
+                            "posting_id": None, "memory_ids": [i["memory_id"] for i in snap.items],
+                            "additional_evidence_sha256": snap.sha256, "supplied": snap.items})
+        elif self.profile_memory is not None:
             mem = self.profile_memory()
             if mem:
                 out["candidate_assertions"] = mem
@@ -473,6 +487,13 @@ class ScoutWorld:
                 self._emit({"actor": "database lookup", "kind": "memory_retrieval", "via": "get_candidate_evidence",
                             "posting_id": None, "memory_ids": [m["memory_id"] for m in mem], "supplied": mem})
         return ToolResult(True, out)
+
+    def _note_snapshot(self, snap: Any) -> None:
+        for i in snap.items:
+            if i["status"] == "active":
+                self.answered_memory |= {i["memory_id"], i["ref"]}
+            else:
+                self.conflicting_memory |= {i["memory_id"], i["ref"]}
 
     def _tool_check_history(self, posting_id: str) -> ToolResult:
         if posting_id not in self.postings:
@@ -486,14 +507,25 @@ class ScoutWorld:
         if self.memory is not None:
             mem = self.memory(posting_id)
             out["candidate_answers"] = mem
-            out["candidate_answers_note"] = ("Clarification memory for this job: earlier questions and the candidate's "
-                                             "answers. Answers are candidate-provided assertions, not evidence; pending "
-                                             "or skipped questions are not facts.")
+            out["candidate_answers_note"] = ("Questions asked for this job and the candidate's answers. An answered one is "
+                                             "candidate-provided additional evidence (cite its ref): it establishes the "
+                                             "answer to that question as asked, nothing more specific. Pending, skipped, "
+                                             "or unconfirmed questions are not facts.")
             if "database" in out:
                 out["database"].pop("clarification", None)
             self.answered_memory |= {m["memory_id"] for m in mem if m.get("status") == "answered"}
+            self.answered_memory |= {m["ref"] for m in mem if m.get("status") == "answered" and m.get("ref")}
             self._emit({"actor": "database lookup", "kind": "memory_retrieval", "via": "check_history",
                         "posting_id": posting_id, "memory_ids": [m["memory_id"] for m in mem], "supplied": mem})
+        if self.additional_evidence is not None:  # conflicts across this candidate's answers are shown, not hidden
+            snap = self.additional_evidence(posting_id, self.postings[posting_id].text)
+            self._note_snapshot(snap)
+            clash = [i for i in snap.items if i["status"] == "conflicting"]
+            if clash:
+                out["conflicting_answers"] = clash
+                out["conflicting_answers_note"] = ("These saved answers disagree on the same topic. Neither can be "
+                                                   "cited until the candidate resolves it in Memory.")
+            self.answered_memory -= self.conflicting_memory
         return ToolResult(True, out)
 
     # --- terminal actions ----------------------------------------------------
@@ -518,10 +550,14 @@ class ScoutWorld:
                                     "commuting, on-site work) under the user's U.S.-wide search preference")
                 continue
             if req.get("status") == "candidate_confirmed":
-                bad = [r for r in refs if r not in self.answered_memory]
+                clash = [r for r in refs if r in self.conflicting_memory]
+                bad = [r for r in refs if r not in self.answered_memory and r not in clash]
+                if clash:
+                    problems.append(f"{label}: {clash} conflict with another saved answer on the same topic; the "
+                                    "candidate must resolve that in Memory before it can establish a requirement")
                 if not refs or bad:
-                    problems.append(f"{label}: candidate_confirmed must cite the memory_id of an answered question "
-                                    "returned by check_history or get_candidate_evidence in this session")
+                    problems.append(f"{label}: candidate_confirmed must cite the ref (ae:…) or memory_id of an answered "
+                                    "question returned by check_history or get_candidate_evidence in this session")
                 continue
             for ref in refs:
                 try:
@@ -736,6 +772,13 @@ class ScoutWorld:
                 "requirement as acceptable for this search. The preference is not evidence and says nothing about work "
                 "authorization, citizenship, or export-control status; those remain unknown unless evidence or an "
                 "answer establishes them."])
+        # Consistency with the Scout's own assessment (not a qualification decision): an item the assessment records
+        # as preferred never pauses a job.
+        preferred = {_norm_words(r.get("requirement", "")) for r in requirements if not r.get("required")}
+        if _norm_words(blocking_requirement) in preferred:
+            return _rejected_action("ask_candidate", [
+                "your assessment records this as a preferred item (required=false); a missing preferred qualification "
+                "does not pause a job. Record the disposition instead."])
         memory_record = None
         if self.ask_hook is not None:
             memory_record, why = self.ask_hook(posting_id, question, blocking_requirement, posting)

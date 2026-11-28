@@ -798,21 +798,23 @@ def question_panel(r: dict) -> None:
     cid = m["clar_id"]
     if m["status"] == "pending":
         st.text_input("Your answer", key=f"ans-{cid}", value=ss.drafts.get(cid, ""), on_change=_keep_draft, args=(cid,))
-        scope = st.radio("Applies to", ["This job only", "Any job for this profile"], horizontal=True, key=f"scope-{cid}")
+        st.text_input("Limits, if any (optional)", key=f"lim-{cid}", placeholder="For example: only for roles in Costa Mesa, CA")
         row = st.container(horizontal=True)
         text = ss.get(f"ans-{cid}") or ss.drafts.get(cid, "")
         if row.button("Save answer", key=f"save-{cid}", type="primary", disabled=not text.strip()):
-            W.answer(ss.profile_id, cid, text, "job" if scope == "This job only" else "profile")
+            W.answer(ss.profile_id, cid, text, (ss.get(f"lim-{cid}") or "").strip())
             ss.drafts.pop(cid, None)
             st.rerun()
         if row.button("Skip this question", key=f"skip-{cid}"):
             W.skip(ss.profile_id, cid)
             st.rerun()
-        st.caption("Your answer is your own statement, not evidence; documents never present it as a verified fact.")
+        st.caption("Your answer is saved as additional evidence for this profile, always together with this question. "
+                   "Later jobs may use it only within the question's meaning and any limit you write. Your uploaded "
+                   "profile document is not changed.")
     else:
         shown = f"“{m['answer']}”" if m["status"] == "answered" else "Skipped (not used as a fact)"
-        st.markdown(f"**Your answer:** {shown} · applies to {'this job' if m['scope'] == 'job' else 'any job for this profile'}. "
-                    "Edit it in History & Memory.")
+        st.markdown(f"**Your answer:** {shown}" + (f" · limit: {E(m['restriction'])}" if m.get("restriction") else "")
+                    + ". Edit it in History & Memory.", unsafe_allow_html=True)
         row = st.container(horizontal=True, vertical_alignment="center")
         row.button("Resume this job", key=f"resume-{r['posting_id']}", type="primary", disabled=bool(PROBLEMS),
                    on_click=lambda p=r["posting_id"]: ss.update(pending=("resume", p)))
@@ -1577,12 +1579,18 @@ def page_judge() -> None:
                 if e.get("correction_of"):
                     st.markdown(f"Correction of `{e['correction_of']}`; input: "
                                 + json.dumps(e.get("correction_input") or {}, ensure_ascii=False))
-    sec("Known limitations")
-    st.markdown("A passed review does not guarantee that every claim is correct. Documented misses:")
-    for m in sy.KNOWN_JUDGE_MISSES:
-        here = " " + chip("this run", "warn") if m["run"] in prep["run_id"] else ""
-        st.markdown(f"- **{m['incident']}**{here}: {E(m['text'])}", unsafe_allow_html=True)
-    st.caption("Agreement with independent human labels is not measured yet (see Evaluation).")
+    here = [m for m in sy.KNOWN_JUDGE_MISSES if m["run"] in prep["run_id"]]
+    if here:
+        sec("Found during later review")
+        for m in here:
+            with st.container(border=True):
+                st.markdown(chip(m["incident"], "warn") + chip(f"in {sy.doc_version(m['document'])}", "info"),
+                            unsafe_allow_html=True)
+                st.markdown(E(m["text"]))
+                muted(f"Found by {m['found_by']}. This was a later check outside the app, not another Judge; the "
+                      "Judge's recorded verdict is kept as it was.")
+    st.caption("A passed review does not guarantee that every claim is correct. Agreement with independent human "
+               "labels is not measured yet; the incident catalogue is on Evaluation.")
 
 
 def finding_chain(it: dict, titles: dict[str, str], key: str) -> None:
@@ -1667,15 +1675,34 @@ def open_run(r: dict) -> None:
     ss.page = "Preparer" if r["kind"] == "preparation" else "Scout"
 
 
+EVIDENCE_STATUS = {"active": ("Active evidence", "ok"), "conflicting": ("Conflicts with another answer", "bad"),
+                   "replaced": ("Superseded by a later answer", "warn")}
 MEM_STATUS = {"pending": "Waiting for your answer", "answered": "Answered", "skipped": "Skipped: not used as a fact",
               "superseded": "No longer needed", "resolved_by_preference": "Settled by your search preference",
               "deleted": "Deleted"}
 
 
 def memory_tab() -> None:
-    st.caption("Questions the agents asked and your answers. An answer is your own statement, not evidence. Changes "
-               "affect future runs only; past runs keep what they were given.")
+    st.markdown("**Additional evidence you’ve provided for this profile**")
+    st.caption("Your answers to the agents' questions, each kept with its question. They are separate from your "
+               "uploaded profile document, which View profile shows unchanged. The Scout, the Preparer and the Judge "
+               "may use an active answer within its question's meaning and any limit you wrote. Changes reach future "
+               "runs only; past runs and saved applications keep exactly what they were given.")
+    names = [p["name"] + (" (selected)" if p["profile_id"] == ss.profile_id else "") for p in PROFILES]
+    muted("Profiles in this account: " + ", ".join(names) + ". Each profile's answers stay with that profile.")
     mem = W.memory(ss.profile_id)
+    clash = [m for m in mem if m.get("evidence_status") == "conflicting"]
+    if clash:
+        st.warning(f"{sy.plural(len(clash), 'answer')} disagree on the same topic, so none of them is used until you "
+                   "choose which one is right.")
+        by_id = {m["clar_id"]: m for m in mem}
+        for m in clash:
+            row = st.container(horizontal=True, vertical_alignment="center")
+            row.markdown(f"“{E(m['question'])}” → **“{E(m['answer'])}”**", unsafe_allow_html=True)
+            for other in m.get("conflicts_with") or []:
+                if other in by_id:
+                    row.button("Keep this answer", key=f"m-keep-{m['clar_id']}-{other}",
+                               on_click=lambda o=other, n=m["clar_id"]: W.replace_answer(ss.profile_id, o, n))
     pending = [m for m in mem if m["status"] == "pending"]
     answered = [m for m in mem if m["status"] == "answered"]
     skipped = [m for m in mem if m["status"] == "skipped"]
@@ -1713,11 +1740,16 @@ def memory_card(m: dict, editable: bool) -> None:
         st.markdown(f"**{E(m.get('posting_title') or 'A job')}** · {E(m.get('posting_employer') or '')}  \n"
                     f'<span class="muted">{E(who)} · {E(sy.day(m["asked_at"]))}</span>', unsafe_allow_html=True)
         st.markdown(f"“{m['question']}”  \nAbout: {m['requirement']}")
-        scope = "this job" if m["scope"] == "job" else "any job for this profile"
         if m["status"] == "answered":
-            st.markdown(f"**Your answer:** “{m['answer']}” · applies to {scope}")
+            st.markdown(f"**Your answer:** “{m['answer']}”")
+            if m.get("restriction"):
+                muted(f"Limit: {m['restriction']}")
+            elif m.get("legacy_scope") == "job":
+                muted("Saved earlier as applying to this job only; it stays limited to this job.")
         uses = m["uses"]
-        st.markdown(chip(MEM_STATUS.get(m["status"], m["status"]), "ok" if m["status"] == "answered" else "warn")
+        label, tone = EVIDENCE_STATUS.get(m.get("evidence_status") or "", (MEM_STATUS.get(m["status"], m["status"]),
+                                                                          "ok" if m["status"] == "answered" else "warn"))
+        st.markdown(chip(label, tone) + (chip(f"version {m['version']}", "info") if m.get("ref") else "")
                     + (chip(f"Used in {sy.plural(len(uses), 'later decision')}", "info") if uses else ""),
                     unsafe_allow_html=True)
         if m["needs_confirmation"]:
@@ -1726,18 +1758,19 @@ def memory_card(m: dict, editable: bool) -> None:
         if editable:
             with st.expander("Change or delete"):
                 new = st.text_input("Answer", value=m.get("answer") or "", key=f"m-ans-{cid}")
-                sc = st.radio("Applies to", ["This job only", "Any job for this profile"], horizontal=True,
-                              index=0 if m["scope"] == "job" else 1, key=f"m-scope-{cid}")
+                lim = st.text_input("Limits, if any", value=m.get("restriction") or "", key=f"m-lim-{cid}")
+                st.caption("Saving creates a new version for future runs; past runs keep the version they used.")
                 x, y = st.columns(2)
                 if x.button("Save change", key=f"m-save-{cid}", disabled=not new.strip()):
-                    W.answer(ss.profile_id, cid, new, "job" if sc == "This job only" else "profile")
+                    W.answer(ss.profile_id, cid, new, lim.strip())
                     st.rerun()
                 if y.button("Delete answer", key=f"m-del-{cid}"):
                     W.delete_memory(ss.profile_id, cid)
                     st.rerun()
         with tech():
-            st.markdown(f"Question `{cid}` · asked in run `{m.get('asked_in_run') or 'not recorded'}` · profile version "
-                        f"`{m['profile_version']}` · status `{m['status']}` · scope `{m['scope']}`")
+            st.markdown(f"Question `{cid}` · reference `{m.get('ref') or '—'}` · asked in run "
+                        f"`{m.get('asked_in_run') or 'not recorded'}` · profile version `{m['profile_version']}` · "
+                        f"status `{m['status']}`" + (f" · original scope `{m['legacy_scope']}`" if m.get("legacy_scope") else ""))
             for u in uses:
                 st.markdown(f"- used by the {u['agent']} in run `{u['run_id']}` at event #{u['event_seq']} ({sy.when(u['used_at'])})")
             for rv in m.get("revisions") or []:
@@ -1748,6 +1781,9 @@ def memory_card(m: dict, editable: bool) -> None:
 # Evaluation and Deployment (project level; independent of the selected run)
 # =========================================================================================================
 
+# Fixed software defects vs model errors that code did not fix (the incident catalogue's own descriptions).
+SOFTWARE_DEFECTS_FIXED = {"INC-004", "INC-009", "INC-011", "INC-012"}
+MODEL_ERRORS_UNRESOLVED = {"INC-005", "INC-013"}
 INCIDENTS = [("INC-004", "Induced", "A mutation experiment found that no test caught an ignored Judge stop signal; fixed "
                                     "and a test added."),
              ("INC-005", "Induced", "Live Judge run with a planted leadership claim: caught and repaired; the Judge "
@@ -1801,19 +1837,13 @@ def _after_fix(path: Path) -> dict:
 
 def page_evaluation() -> None:
     page_title("Evaluation", "Project-level results. This page does not depend on the selected profile or run.")
-    sec("Formal evaluation")
-    st.markdown(table(["Requirement", "Status"], [[E(a), chip(b, "ok" if b.startswith("Done") else "warn")] for a, b in [
-        ("5–10 cases with expected answers written before running", "Pending"),
-        ("Metric and pass threshold", "Pending"),
-        ("Baseline shown next to our system", "Not measured yet"),
-        ("Misses explained", "Pending"),
-        ("5 independently hand-labelled Judge cases with an agreement result", "Not measured yet"),
-        ("Deliberately break a behaviour and show the evaluation score drop", "Pending"),
-        ("At least four documented induced incidents", "Done: INC-004, INC-005, INC-007, INC-008")]]),
-        unsafe_allow_html=True)
-    st.info("Passing unit tests shows that code paths behave as specified; it is not a measure of model accuracy. A test "
-            "that catches a code mutation is different evidence from an evaluation score that drops.")
-    sec("Development evidence")
+    sec("Demonstrated capabilities")
+    st.markdown("Each was observed in a recorded live run (traces in the repository's evidence folder):\n"
+                "- The Scout chose its own next tools after seeing earlier results, and asked a focused question instead "
+                "of guessing (M1a).\n"
+                "- The Judge caught a planted leadership claim; the Preparer rewrote it and passed a fresh review (M2).\n"
+                "- A real Flexport posting went from search to an application ready for the candidate's review, with "
+                "one Judge-requested revision (preparation attempt 3).")
     pkg = REPO_ROOT / "evidence/workspace/LIVE-dana-package-20261127/summary.json"
     if pkg.exists():
         s = json.loads(pkg.read_text(encoding="utf-8"))
@@ -1824,14 +1854,45 @@ def page_evaluation() -> None:
                 "Judge: passed", "Final check: open", "Ready for review")), unsafe_allow_html=True)
             st.markdown(f"{s['outcome']['requests']} requests, ${s['outcome']['known_usd']} for the successful attempt; "
                         f"${s['spend']['journey_total_usd']} of the ${s['spend']['journey_cap_usd']:.2f} journey limit "
-                        "including the search and two earlier attempts. One Judge miss was found by manual checking "
-                        "(INC-013).")
+                        "including the search and two earlier attempts. One Judge miss was found afterwards by manual "
+                        "checking (INC-013).")
+    sec("Safeguards")
+    st.markdown("Software, not the model, enforces these: spending is reserved before every request; a package needs "
+                "in-limit renders and a valid passing review bound to the exact versions and evidence; a posting is "
+                "re-checked before saving; one preparation per job at a time; the Judge's quotations and references "
+                "are validated, and every passage must be covered.")
+    _safeguard_experiments()
+    sec("Comparison status")
+    st.markdown(table(["Requirement", "Status"], [[E(a), chip(b, "ok" if b.startswith("Done") else "warn")] for a, b in [
+        ("5–10 cases with expected answers written before running", "Pending"),
+        ("Metric and pass threshold", "Pending"),
+        ("Baseline shown next to our system", "Not measured yet"),
+        ("Misses explained", "Pending"),
+        ("5 independently hand-labelled Judge cases with an agreement result", "Not measured yet"),
+        ("Deliberately break a behaviour and show the evaluation score drop", "Pending"),
+        ("At least four documented induced incidents", "Done: INC-004, INC-005, INC-007, INC-008")]]),
+        unsafe_allow_html=True)
+    st.info("No model accuracy, baseline comparison, or human agreement is claimed: none has been measured yet. Passing "
+            "unit tests shows that code paths behave as specified; a test that catches a code mutation is different "
+            "evidence from an evaluation score that drops. A model comparison is proposed, not run "
+            "(docs/model_cost_comparison.md).")
+    sec("Misses")
+    fixed = [x for x in INCIDENTS if x[0] in SOFTWARE_DEFECTS_FIXED]
+    model = [x for x in INCIDENTS if x[0] in MODEL_ERRORS_UNRESOLVED]
+    st.markdown(table(["Incident", "Kind", "What happened"], [[a, b, E(c)] for a, b, c in fixed],
+                      caption="Software defects (fixed)"), unsafe_allow_html=True)
+    st.markdown(table(["Incident", "Kind", "What happened"], [[a, b, E(c)] for a, b, c in model],
+                      caption="Model errors (not fixed by code; recorded as evaluation cases)"), unsafe_allow_html=True)
+    other = [x for x in INCIDENTS if x[0] not in SOFTWARE_DEFECTS_FIXED | MODEL_ERRORS_UNRESOLVED]
+    if other:
+        st.markdown(table(["Incident", "Kind", "What happened"], [[a, b, E(c)] for a, b, c in other],
+                          caption="Induced safeguard experiments"), unsafe_allow_html=True)
+    sec("Costs")
     st.markdown(table(["Run", "Requests", "Known cost", "Result"], [[E(a), b, c, E(d)] for a, b, c, d in LIVE_COSTS],
                       caption="Measured live costs"), unsafe_allow_html=True)
-    sec("Known misses and incidents")
-    st.markdown(table(["Incident", "Kind", "What happened"], [[a, b, E(c)] for a, b, c in INCIDENTS]),
-                unsafe_allow_html=True)
-    sec("Deliberate failure tests")
+
+
+def _safeguard_experiments() -> None:
     before = {p: _before_fix(REPO_ROOT / f"evidence/m3/concurrent-queue/{p}/trace.json") for p in ("proc-a", "proc-b")}
     after = {p: _after_fix(REPO_ROOT / f"evidence/m3/concurrent-reserved/{p}.summary.json") for p in ("proc-a", "proc-b")}
     rows = [[when_, p.replace("proc-", "Process ").upper().replace("PROCESS ", "Process "), str(v["Preparer"]),
@@ -1859,7 +1920,13 @@ def page_deployment() -> None:
         judge [label="Judge\\n(independent reviewer)", fillcolor="#fff4dc"];
         boards [label="Employer job boards\\n(Greenhouse, Lever;\\nread-only)"]; ledger [label="Spending protection\\n(reserve before\\nevery model call)", fillcolor="#e3f4e8"];
         store [label="Your account's storage\\n(profiles, runs,\\ndocuments, answers)"]; model [label="Model provider\\n(OpenAI)"];
+        upload [label="Uploaded profile\\n(original document)", fillcolor="#f3eefa"];
+        extra [label="Additional evidence\\n(your saved answers,\\nwith their questions)", fillcolor="#f3eefa"];
+        snap [label="Evidence snapshot\\n(exact versions\\nused by the drafts)", fillcolor="#f3eefa"];
         browser -> app [label="HTTPS (pending)"]; app -> scout; app -> prep; scout -> boards; prep -> judge [label="review request"];
+        store -> upload [style=dashed]; store -> extra [style=dashed];
+        upload -> scout; upload -> prep; extra -> scout [label="applicable"]; extra -> prep [label="applicable"];
+        prep -> snap [label="fixed per run"]; snap -> judge;
         scout -> ledger; prep -> ledger; judge -> ledger; ledger -> model; app -> store;
     }""", width="stretch")
     c1, c2 = st.columns(2)
@@ -1872,8 +1939,13 @@ def page_deployment() -> None:
         st.markdown("**Storage.** Each account has its own database and folder on the server, outside the code "
                     "repository. Deleting an application removes its files but keeps the spending record.")
     with c2:
-        st.markdown("**API secrets.** The model key lives only in the server's environment. It is never shown in the "
-                    "app, written to files, or sent to the browser.")
+        st.markdown("**API secrets.** For local setup the model key is read from a `.env` file in the project folder, "
+                    "which Git ignores (only `.env.example`, with placeholders, is tracked). On a server it comes from the "
+                    "server's environment. Either way the credentials stay on the server, outside Git; the app never shows "
+                    "them, writes them to other files, or sends them to the browser.")
+        st.markdown("**Evidence.** The Scout and the Preparer read your uploaded profile and, separately, the saved "
+                    "answers that apply to the job. Each preparation fixes an exact snapshot of those answers; the Judge "
+                    "reviews the drafts against the same snapshot, and the saved application keeps it.")
         led = W.spending()
         st.markdown(f"**Spending protection.** Before each model request, its worst-case cost is reserved against "
                     f"several limits at once: {money(JOURNEY_CAP_USD)} per search plus one application (the search "
@@ -1886,17 +1958,16 @@ def page_deployment() -> None:
     with a:
         st.markdown("**Implemented**")
         st.markdown("- Assigned accounts, server-side sessions, account isolation\n- Real job boards (read-only) with "
-                    "U.S. filtering\n- Scout, Preparer, and Judge with spending protection\n- Clarification memory you "
-                    "can view and edit\n- Release-time posting availability check\n- Browsing, downloads, and history "
+                    "U.S. filtering\n- Scout, Preparer, and Judge with spending protection\n- Additional evidence (saved "
+                    "answers) you can view and edit\n- Release-time posting availability check\n- Browsing, downloads, and history "
                     "without model calls")
     with b:
         st.markdown("**Pending**")
         st.markdown("- Hosted HTTPS address (Linux deployment)\n- Linux verification\n- Hosted smoke test with synthetic "
                     "data before presenting\n- Switch paid access off after presenting\n- Sessions that survive a browser "
                     "refresh (not planned: no cookie by design)")
-    if ACCOUNT.is_admin:
-        sec("Administrator")
-        with st.container(border=True):
+    if ACCOUNT.is_admin:  # administrators only, collapsed by default
+        with st.expander("Administrator controls", expanded=False):
             on = APP.paid_enabled()
             st.markdown(table(["Item", "Status"], [
                 ["Paid execution switch", chip("On", "warn") if on else chip("Off", "ok")],

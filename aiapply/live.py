@@ -217,11 +217,11 @@ class Workspace:
         def ask(posting_id, question, requirement, posting):
             return mem.record_question(pid, posting_id, requirement=requirement, question=question, asked_by=asked_by,
                                        run_id=run_id, profile_version=ver, title=posting.title, employer=posting.employer)
-        hooks = {"memory": lambda posting_id: mem.applicable(pid, posting_id, ver), "ask_hook": ask}
+        hooks = {"memory": lambda posting_id: mem.applicable(pid, posting_id, ver), "ask_hook": ask,
+                 # candidate-provided additional evidence (saved answers), a snapshot per job, for both agents
+                 "additional_evidence": lambda posting_id, text="": mem.additional_evidence(pid, posting_id, text)}
         if asked_by == "scout":
             hooks["search_preferences"] = self.app.setting("search_preferences", DEFAULT_SEARCH_PREFERENCES)
-        if asked_by == "scout":
-            hooks["profile_memory"] = lambda: mem.applicable(pid, "\x00no job\x00", ver)
         return hooks
 
     def _record_memory_uses(self, space: AccountSpace, run_id: str, events: list[dict[str, Any]]) -> None:
@@ -433,13 +433,16 @@ class Workspace:
         for fl in space.review_flags(profile_id):
             flags.setdefault(fl["posting_id"], []).append(fl)
         out = []
+        ev_rows: dict[str, list[dict[str, Any]]] = {}
+        for x in mem.evidence_rows(profile_id):  # with each answer's limit, version and original scope
+            ev_rows.setdefault(x["posting_id"], []).append(x)
         for pid, row in rows.items():
             r = dict(row.data)
             q = store.queue_entry(pid)
             r["prepared"] = bool(q and q["package_usable"])
             r["dismissed"] = pid in dismissed
             r["paused"] = mem.is_paused(profile_id, pid)
-            r["memory"] = mem.for_job(profile_id, pid)
+            r["memory"] = ev_rows.get(pid, [])
             r["review_flags"] = flags.get(pid, [])
             r["search_dir"], r["row_run_id"] = str(row.search_dir), row.search_run_id
             self._apply_current_state(space, profile_id, r, row.search_dir)
@@ -562,7 +565,10 @@ class Workspace:
         entry = json.loads((sd / row["brief_file"]).read_text(encoding="utf-8"))
         posting, _ = _posting_for(entry)
         kind, existing, why = reuse_decision(store, posting_id, cand.profile.version,
-                                             text_sha(posting.text) if posting else None)
+                                             text_sha(posting.text) if posting else None,
+                                             MemoryStore(space).additional_evidence(profile_id, posting_id,
+                                                                                    posting.text).sha256
+                                             if posting else None)
         if kind == "reuse" and not new_version:
             return {"status": "existing_package", "detail": why, "requests": 0, "existing": existing,
                     "spent_usd": 0.0}
@@ -639,11 +645,26 @@ class Workspace:
         if space.profile_row(profile_id) is None:
             raise PermissionError("that profile is not in this account")
         mem = MemoryStore(space)
-        return [{**r, "uses": mem.uses(r["clar_id"]), "revisions": mem.revisions(r["clar_id"])}
-                for r in mem.all(profile_id)]
+        from aiapply.additional_evidence import make_ref
+        clash = {i["memory_id"]: i for i in mem.conflicts(profile_id)}
+        out = []
+        for r in mem.evidence_rows(profile_id):
+            ev = None
+            if r["status"] == "answered" and not r["needs_confirmation"]:
+                ev = ("replaced" if r["replaced_by"] else "conflicting" if r["clar_id"] in clash else "active")
+            out.append({**r, "uses": mem.uses(r["clar_id"]), "revisions": mem.revisions(r["clar_id"]),
+                        "ref": make_ref(r["clar_id"], r["version"]) if r["status"] == "answered" else None,
+                        "evidence_status": ev,
+                        "conflicts_with": [x.split("@")[0][3:] for x in (clash.get(r["clar_id"]) or {}).get("conflicts_with", [])]})
+        return out
 
-    def answer(self, profile_id: str, clar_id: str, text: str, scope: str = "job"):
-        return MemoryStore(self._space()).answer(clar_id, profile_id, text, scope)
+    def answer(self, profile_id: str, clar_id: str, text: str, restriction: str | None = None):
+        """Save an answer as additional evidence (a new version). ``restriction`` is the candidate's own limit."""
+        return MemoryStore(self._space()).answer(clar_id, profile_id, text, restriction=restriction)
+
+    def replace_answer(self, profile_id: str, old_id: str, new_id: str):
+        """The candidate resolves a conflict: ``new_id`` replaces ``old_id`` for future work."""
+        return MemoryStore(self._space()).replace(old_id, new_id, profile_id)
 
     def skip(self, profile_id: str, clar_id: str):
         return MemoryStore(self._space()).skip(clar_id, profile_id)

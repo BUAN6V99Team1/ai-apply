@@ -273,7 +273,8 @@ class TestJourney(AppBase):
         self.assertIn('<span class="chip ok">Passed review</span>', text)
         self.assertIn("**The Judge's concern:**", text)  # Claim → evidence → feedback → response → recheck, stacked
         self.assertIn("**Recheck:**", text)
-        self.assertIn("Known limitations", text)
+        self.assertNotIn("Found during later review", text)  # only for a run with a documented later finding
+        self.assertIn("incident catalogue is on Evaluation", "\n".join(c.value for c in at.caption))
         self.assertIn("independent reviewer", text)
         self.assert_no_leaks(at, "Judge")
 
@@ -343,7 +344,9 @@ class TestJourney(AppBase):
         at.session_state["hist_force"] = True
         at.run()
         self.assertIn("#### Saved answers (1)", self.md(at))
-        self.assertIn("An answer is your own statement, not evidence", "\n".join(c.value for c in at.caption))
+        self.assertIn("Additional evidence you’ve provided for this profile", self.md(at))
+        self.assertIn("separate from your uploaded profile document", "\n".join(c.value for c in at.caption))
+        self.assertIn("Profiles in this account:", self.md(at))
         self.assert_no_leaks(at, "Memory")
         at.text_input(key=f"m-ans-{cid}").input("No, only the course.").run()
         at.button(key=f"m-save-{cid}").click().run()

@@ -207,6 +207,9 @@ class PreparerWorld:
     max_reviews: int | None = None  # live workspace: at most 3 judge calls (corrections included) per attempt
     review_calls: int = 0
     memory: Any = None  # callable(posting_id) -> clarification memory for this job (aiapply/memory.py)
+    # The exact candidate-provided additional evidence of this run (aiapply/additional_evidence.Snapshot), fixed at
+    # the start; a callable(posting_id, text) is resolved once by run_preparer. Drafts may cite only its active refs.
+    additional_evidence: Any = None
     ask_hook: Any = None  # callable(posting_id, question, requirement, posting) -> (record | None, refusal)
 
     # --- dispatch -------------------------------------------------------------
@@ -232,8 +235,17 @@ class PreparerWorld:
         return f"{self.artifact_prefix}/{path}" if self.artifact_prefix else path
 
     def _ref_problems(self, refs: list[str], label: str) -> list[str]:
+        from aiapply.additional_evidence import is_ref
         problems = []
         for ref in refs:
+            if is_ref(ref):
+                if self.additional_evidence is None:
+                    problems.append(f"{label}: reference {ref!r} does not resolve (no additional evidence in this run)")
+                else:
+                    item, why = self.additional_evidence.citable(ref)
+                    if item is None:
+                        problems.append(f"{label}: reference {ref!r} cannot be cited ({why})")
+                continue
             try:
                 self.profile.resolve(ref)
             except (ValueError, LookupError, KeyError) as exc:
@@ -319,7 +331,10 @@ class PreparerWorld:
             records = [r for r in records if r["evidence_id"] in set(evidence_ids)]
         for r in records:
             r["ref"] = str(self.profile.ref(r["evidence_id"]))
-        return ToolResult(True, {"profile_version": self.profile.version, "records": records})
+        out: dict[str, Any] = {"profile_version": self.profile.version, "records": records}
+        if self.additional_evidence is not None and self.additional_evidence.items:
+            out["additional_evidence"] = self.additional_evidence.for_model()
+        return ToolResult(True, out)
 
     def _tool_save_resume_draft(self, summary: dict, sections: list) -> ToolResult:
         return self.save("resume", {"summary": summary, "sections": sections})
@@ -431,7 +446,9 @@ class PreparerWorld:
         return {"resume_version": r.version, "resume_hash": r.content_hash, "cover_letter_version": l.version,
                 "cover_letter_hash": l.content_hash, "posting_id": self.posting.posting_id,
                 "posting_text_sha256": sha(self.posting.text), "profile_version": self.profile.version,
-                "judge_instructions_sha256": INSTRUCTIONS_SHA}
+                "judge_instructions_sha256": INSTRUCTIONS_SHA,
+                **({"additional_evidence_sha256": self.additional_evidence.sha256}
+                   if self.additional_evidence is not None else {})}
 
     def _clearance(self, resume_version: str, letter_version: str) -> tuple[Any, list[str]]:
         r, l = self.drafts.get(resume_version), self.drafts.get(letter_version)
@@ -490,7 +507,8 @@ class PreparerWorld:
             if refusal is not None:
                 return refusal
         files = ("manifest.json", "resume.pdf", "cover_letter.pdf", "resume.json", "cover_letter.json",
-                 "evidence_brief.md", "posting.md")
+                 "evidence_brief.md", "posting.md") + (("additional_evidence.json",)
+                                                      if self.additional_evidence is not None else ())
         return ToolResult(True, {"accepted": True, "package": manifest}, terminal="queued",
                           artifacts=[self.rel(f"package/{f}") for f in files])
 
@@ -641,7 +659,13 @@ def write_package(world: PreparerWorld, resume_version: str, letter_version: str
     gaps = [f"- {g}" for g in world.brief.get("unresolved_gaps", [])] or ["- none listed"]
     lines += ["", "## Unresolved gaps", ""] + gaps
     lines += ["", "## Evidence cited in the documents", ""]
+    from aiapply.additional_evidence import is_ref
     for ref in used:
+        if is_ref(ref):
+            item = world.additional_evidence.by_ref[ref]
+            lines.append(f"- `{ref}` (additional evidence you provided): {item['text'].splitlines()[0]} "
+                         f"{item['text'].splitlines()[1]}")
+            continue
         rec = world.profile.resolve(ref)
         lines.append(f"- `{ref}`: {rec.title}")
     if clearing is not None:
@@ -685,6 +709,12 @@ def write_package(world: PreparerWorld, resume_version: str, letter_version: str
     }
     if availability is not None:
         manifest["availability"] = availability
+    if world.additional_evidence is not None:  # the exact saved-answer versions this package could cite
+        (pkg / "additional_evidence.json").write_text(json.dumps(world.additional_evidence.to_json(), indent=2,
+                                                                 ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+        manifest["additional_evidence"] = {"file": "additional_evidence.json",
+                                           "sha256": world.additional_evidence.sha256,
+                                           "items": len(world.additional_evidence.items)}
     (pkg / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     pkg.rename(final)  # atomic on one filesystem: the package appears complete or not at all
     world.package_dir = final

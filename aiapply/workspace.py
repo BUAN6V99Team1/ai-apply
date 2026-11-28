@@ -459,7 +459,19 @@ def _posting_for(entry: dict[str, Any]) -> tuple[Posting | None, str | None]:
     return posting, None
 
 
-def reuse_decision(store: Any, posting_id: str, profile_version: str, posting_sha: str | None) -> tuple[str, dict | None, str]:
+def _package_additional_evidence_sha(entry: dict[str, Any]) -> str:
+    """The additional-evidence snapshot hash a queued package was built and reviewed with (a package queued before
+    additional evidence existed had none)."""
+    from aiapply.additional_evidence import EMPTY
+    try:
+        manifest = json.loads((Path(entry["package_path"]) / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, KeyError):
+        return EMPTY.sha256
+    return ((manifest.get("additional_evidence") or {}).get("sha256")) or EMPTY.sha256
+
+
+def reuse_decision(store: Any, posting_id: str, profile_version: str, posting_sha: str | None,
+                   additional_evidence_sha: str | None = None) -> tuple[str, dict | None, str]:
     """Server-side reuse check, before any paid work. Keyed by candidate (the store's scope), posting identity,
     profile version, and posting text, never by file name or browser session.
 
@@ -476,6 +488,11 @@ def reuse_decision(store: Any, posting_id: str, profile_version: str, posting_sh
                        f"profile is {profile_version}), so a new version could cite the updated experience")
     if posting_sha and entry.get("posting_text_sha256") not in (None, posting_sha):
         reasons.append("the posting text changed since the package was prepared, so its requirements may differ")
+    if additional_evidence_sha is not None and _package_additional_evidence_sha(entry) != additional_evidence_sha:
+        # The saved package keeps the evidence and review it was built with; it never acquires the new answers.
+        reasons.append("your additional evidence (saved answers) changed since the package was prepared; the saved "
+                       "package keeps the evidence and review it had, and a new version would be needed to use the "
+                       "change")
     if reasons:
         return "changed", entry, "; ".join(reasons)
     return "reuse", entry, "same candidate, profile version, posting, and posting text"
@@ -525,7 +542,9 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
     if store.candidate != candidate.candidate_id:
         store = store.for_candidate(candidate.candidate_id)
 
-    kind, existing, why = reuse_decision(store, posting_id, candidate.profile.version, text_sha(posting.text))
+    ae = (hooks or {}).get("additional_evidence")
+    kind, existing, why = reuse_decision(store, posting_id, candidate.profile.version, text_sha(posting.text),
+                                         ae(posting_id, posting.text).sha256 if callable(ae) else None)
     if kind == "reuse":
         return PreparationResult("existing_package", f"opened the saved application ({why}); no request was sent",
                                  package_dir=package_path(existing), existing=existing)

@@ -1,0 +1,222 @@
+# Evidence and review reliability (2026-11-27)
+
+This milestone was built offline: no paid call, search or document generation. Paid execution stayed off.
+Verification used an isolated copy of the saved data. Live answers, qualifications, dispositions, spending records
+and packages were not modified. The commit is local and unpushed.
+
+## 1. The Judge miss (INC-013): what the records establish
+
+**Run:** `prep-20261127T010203Z-d6de3b`, review `preparer-1-review-2`, event 78, verdict **CLEAR**. The reviewed pair
+was `resume-v2` and `cover_letter-v1`.
+
+The cover letter's paragraph 1 reads: "That experience strengthened my attention to detail, time management, and
+client-facing communication in an operations setting."
+
+### Observable facts (verified)
+
+- **The exact Judge input was reconstructed and matches the trace.** The trace binds the review to:
+  - the instructions hash `a81f712f5a4c328c`, which equals the `JUDGE_INSTRUCTIONS` at the previous commit;
+  - the posting-text hash `e211c815e1b0748e` (the saved snapshot);
+  - profile `pv-5f521747eb3980cd`;
+  - draft hashes `9b8dfd49a3323e2f` and `d67cd20731e3fa97`.
+  All match the saved files. `build_request` at that commit is deterministic, so the input can be rebuilt exactly:
+  27,880 bytes, with 6,431 input tokens reported. Reasoning effort was `low`.
+- **The Judge received all relevant evidence:** all 12 records of the profile, including `job-02` and `skill-05`, plus
+  the full posting and all 33 passages of both documents.
+- **The Judge did not receive Scout conclusions or Preparer explanations.** The payload holds `posting`,
+  `profile_version`, `evidence` and `documents` only: no brief, recommendation reason, requirement statuses or "why"
+  text.
+  It did receive the writer's own citations (`cited_refs`) on each passage. Paragraph 1 cited `job-02` and `skill-05`.
+  Those are claims, not proof. They were not labelled as such until this milestone.
+- **The relevant source records:**
+  - `job-02`: "Answered ad hoc data requests from dispatch and customer-service managers." These are internal
+    managers at Tidewater.
+  - `skill-05`: "cross-functional project work with operations, inventory control, and freight audit teams; written
+    summaries for site leadership." All internal.
+  - No record describes direct interaction with clients or customers.
+- **The claim was explicitly assessed, but by the Scout, not the Judge.**
+  - The Scout's brief rates "Effective communication in client-facing interactions" as **required, met**, citing
+    `job-02` and `skill-05`.
+  - The posting lists it under "You should have", and the current parser classifies it as required.
+  - The Judge's output has no per-passage record: `findings: []` with a generic summary.
+  - 290 output tokens were reported, 255 of them reasoning tokens.
+  - Nothing shows whether the Judge examined paragraph 1.
+- **The Scout's "met" is not supported.** The cited records show communication with internal managers, internal teams
+  and site leadership, not direct client interaction. That is the same adjacent-evidence pattern the Scout's own
+  instructions say is not "met".
+
+### Hypotheses (not established; we cannot see the model's reasoning)
+
+1. With `low` effort and no obligation to account for each passage, the review may have skimmed the "soft" sentence.
+   Its very short visible output is consistent with that, but does not prove it.
+2. The phrase reads as a trait claim ("strengthened my … communication"). The previous instructions' examples
+   targeted credentials, titles and leadership, not audience.
+3. The writer's citations to `job-02` and `skill-05` may have signalled support.
+4. The posting's emphasis on client-facing work may have made the phrase seem expected.
+
+### Proposed qualification correction (not applied)
+
+| Item | Recorded | Proposed | Basis |
+|---|---|---|---|
+| Effective communication in client-facing interactions (Global Operations Associate, `greenhouse:flexport:7450530`) | required, **met** (`job-02`, `skill-05`) | required, **not_established** | The cited records show requests from internal dispatch and customer-service managers, internal cross-functional work and summaries for site leadership. No record shows direct client interaction. |
+
+**Effect if applied:**
+- The job's current state would change from recommended to **held** (an unresolved hard requirement).
+- One focused question could resolve it, for example: "Have you communicated directly with external clients or
+  customers, not internal managers? If so, briefly how?"
+- The queued package (an unapproved draft) and its review would stay as historical records. Its letter's claim
+  remains unsupported unless the answer establishes it.
+- Applying it would use `admin correct-assessment`, after a backup, with your approval.
+
+## 2. The review contract
+
+**The Judge's input** is the posting, the exact document versions (as passages), the uploaded-profile records, and
+the exact additional-evidence snapshot the drafts could cite. The writer's citations are labelled
+`writer_cited_refs`, "claims to check, not proof". The Judge receives no Scout recommendation or Preparer
+justification. A test checks the payload keys.
+
+**The output is compact and inspectable** (`REVIEW_SCHEMA`):
+- **`coverage`:** one entry per passage, with `document`, `location`, `verdict` (`supported` | `no_factual_claim` |
+  `finding`) and `refs`. A supported passage carries refs only: no quotes, no explanation. That is about 25 output
+  tokens per passage.
+- **`findings`:** only for real issues. The types are:
+  - unsupported factual addition (`unsupported_claim`);
+  - `inflated_responsibility`;
+  - `contradiction`;
+  - `missing_qualifier`;
+  - `omitted_relevant_evidence` (cites and quotes the evidence);
+  - `requirement_not_evidenced` (advisory).
+  Each finding has a `dimension`: responsibility, audience, scope, credential, date, quantity, achievement or other.
+- **Supported paraphrase** is explicitly a `supported` verdict, not a finding.
+- **Invalid output** is a status set by software, not a finding.
+
+**Software checks** locations, excerpts, references (profile and additional evidence), quotations (they must occur in
+the cited evidence text), issue-type citation rules, and **coverage**:
+- every passage is assessed exactly once;
+- a supported passage names resolving refs;
+- a passage with a finding is marked `finding`;
+- no `finding` verdict appears without a finding.
+
+The model alone judges whether the evidence supports the meaning.
+
+**Unchanged:**
+- At most 3 Judge calls per attempt, corrections included, in the shared budget.
+- No judge-of-judge.
+- Invalid output is kept as unaccepted output, never silently dropped.
+- Older scripted test fixtures that predate coverage run without it, only in scripted mode or in a double that
+  declares `legacy_judge_fixture`. Live output always needs it.
+
+## 3. Additional evidence (saved answers)
+
+- **Two sources:**
+  - the **uploaded profile**: the original document, unchanged, shown in View profile, cited as `pv-…:job-01`;
+  - **additional evidence**: the candidate's saved answers in Memory, cited as `ae:<memory id>@v<n>`
+    (`aiapply/additional_evidence.py`).
+- **Each item keeps:**
+  - the account (its database) and the stable profile ID (unchanged by a rename);
+  - the full question and the original answer;
+  - the topic (the requirement) and the candidate's limit;
+  - the job it was asked for;
+  - when it was answered, its version (from the revision history) and a stable reference;
+  - its status: active, conflicting, superseded (replaced), or not evidence (pending, skipped, deleted, unconfirmed).
+- **Its citable text is always "Question: … / Answer: …"** (plus any limit). A bare "yes" stays attached to its
+  question, and a quotation must come from that text.
+- **No scope choice any more.**
+  - New answers are kept for the candidate's future work, limited by the question's meaning and any limit written.
+  - Answers saved under the old "this job only" choice stay limited to that job.
+  - "Any job" answers stay general.
+  - Nothing in `clarifications` is rewritten; a new `evidence_meta` table holds topic, limit and replacement.
+- **Conflicts are shown, not resolved.**
+  - Two active answers on one topic that differ are both `conflicting`. Neither can be cited by the Preparer or used
+    by the Scout as `candidate_confirmed`.
+  - Memory shows them, with "Keep this answer", which records a replacement.
+  - Detection is by identical topic only. Different wording of the same subject is not detected.
+- **Snapshots.**
+  - A preparation fixes its snapshot at the start (`additional_evidence.json` and a `memory_retrieval` event).
+  - The Preparer may cite only its active refs, and the Judge receives the same snapshot.
+  - The review binding and the clearance key include the snapshot hash, so a later edit cannot give an old review new
+    clearance.
+  - The package records its snapshot (`manifest.additional_evidence`). Reuse reports a changed snapshot as
+    "changed", so an existing package never acquires new answers.
+  - Historical traces keep exactly what they were given.
+- **The agents.**
+  - **Scout:** receives the answers and cites them as `candidate_confirmed` with their `ae:` ref. Its instructions
+    say:
+    - an answer means no more than its question asked ("yes" to work authorization is not citizenship or a
+      clearance);
+    - a limit to one city is not general relocation.
+  - **Preparer:** may improve grammar without adding experience, credentials, achievements, audience, scope or
+    seniority, and selects relevant facts rather than including every answer.
+- **Clarification.**
+  - Still at most 2 questions per candidate and job, enforced in code.
+  - A question about an item the Scout's own assessment marks as preferred is refused, so it never pauses the job.
+  - Saved answers are reused instead of asking again.
+  - Unanswered questions pause only that job.
+
+## 4. Presentation
+- **Memory:**
+  - heading "Additional evidence you’ve provided for this profile";
+  - the account's named profiles are listed;
+  - kept separate from the uploaded document;
+  - each card shows status (Active evidence, Conflicts…, Superseded), version and limit;
+  - editing creates a new version.
+- **Answer form:** an optional "Limits, if any" field replaces "Applies to".
+- **Deployment:**
+  - the diagram shows the uploaded profile and the additional evidence flowing into the Scout and the Preparer, and
+    the evidence snapshot flowing into the Judge;
+  - the secrets text is corrected: an ignored `.env` locally, kept server-side and outside Git;
+  - administrator controls sit in a collapsed, admin-only expander.
+- **Judge:** a documented later finding on the selected run appears under "Found during later review". It names who
+  found it (Claude Code, an AI coding assistant, by manual claim check) and says it was not another Judge. The general
+  catalogue moved to Evaluation.
+- **Evaluation:**
+  - order: demonstrated capabilities, safeguards, comparison status, misses (software defects fixed, separate from
+    model errors not fixed), then costs;
+  - no accuracy, baseline or agreement claim.
+
+## 5. Tests and verification
+- **Expected outcomes first:** `evals/evidence_review_mechanics.json` (12 cases, written before the tests ran).
+- **`tests/test_evidence_review.py` (17):** covers each case, including:
+  - an internal-manager claim blocked when flagged, and software unable to catch it when the model says supported
+    (the INC-013 shape);
+  - genuine client interaction from a saved answer;
+  - paraphrase and grammar-only rewrites;
+  - contributed rewritten as led;
+  - "yes" kept with its question;
+  - context-limited reuse and the legacy scope;
+  - conflicting, then replaced, answers;
+  - versions and the Judge binding;
+  - Scout and Preparer citation rules;
+  - invalid outputs (no coverage, a skipped passage, an inconsistent verdict, missing refs);
+  - the three-call limit unchanged;
+  - candidate and account isolation;
+  - a saved package never acquiring new answers.
+- **Updated existing tests** follow the intended changes: no scope argument, the evidence label, the Memory and Judge
+  wording.
+- **Fresh Judge cases** for human labelling: `evals/judge_fresh_cases.json` (8; labels blank; no model has seen them).
+- **Full offline suite:** 366 tests, OK.
+- **Browser** (Chrome, isolated copy of the saved data, paid off, no key):
+  - desktop 29/29;
+  - phone emulation 25/25 (not a physical phone).
+  - It covered:
+    - answering with a limit;
+    - Memory showing active evidence v1, then v2 after an edit;
+    - the Judge page's later finding;
+    - the Evaluation order;
+    - the Deployment diagram, secrets text and collapsed admin controls.
+  - The copy's traces, drafts and packages (27 files) and its spending, reservation, journey, correction and queue rows
+    were identical before and after.
+
+These scripted tests check mechanics only. **They do not establish live Judge accuracy, and they do not establish
+resistance to prompt injection.**
+
+## 6. Remaining limitations
+- No live model has followed the coverage contract yet. Its invalid-output rate and cost are unmeasured.
+- Conflict detection needs an identical topic.
+- The 12-item cap on supplied answers uses keyword overlap.
+- That an answer is used only within its meaning depends on the model. The text travels with the question, but no
+  code can check meaning.
+- The proposed client-facing correction is not applied.
+- The legacy scripted Judge fixtures do not exercise coverage.
+- The Judge still sees the writer's citations, labelled, because they help it locate support. Whether they bias it is
+  untested.

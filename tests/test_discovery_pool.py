@@ -274,18 +274,20 @@ class TestMemoryAcrossJobs(unittest.TestCase):
                                                 question="Do you speak English fluently?", **kw)
         self.assertIsNone(same_pending)
         self.assertIn("already waiting", why)
-        mem.answer(a["clar_id"], "dana-whitcombe", "Yes, native speaker.", "profile")
+        mem.answer(a["clar_id"], "dana-whitcombe", "Yes, native speaker.")
         again, why = mem.record_question("dana-whitcombe", "job-3", requirement="fluency in english",
                                          question="English?", **kw)
         self.assertIsNone(again)
-        self.assertIn("profile scope", why)
+        self.assertIn("already answered", why)
         reused = mem.applicable("dana-whitcombe", "job-3", "pv-x")
-        self.assertEqual([(x["memory_id"], x["status"], x["scope"]) for x in reused], [(a["clar_id"], "answered", "profile")])
-        self.assertIn("candidate-provided assertion", reused[0]["label"])
+        self.assertEqual([(x["memory_id"], x["status"]) for x in reused], [(a["clar_id"], "answered")])
+        self.assertIn("additional evidence", reused[0]["label"])
         self.assertEqual(mem.applicable("dana-whitcombe", "job-3", "pv-x")[0]["about_job"], "job-1")  # provenance
-        # a job-scoped answer is not reused and does not block a question elsewhere
+        # an answer saved under the old "this job only" scope keeps it: not reused, does not block a question elsewhere
         b, _ = mem.record_question("dana-whitcombe", "job-4", requirement="Forklift certification", question="Forklift?", **kw)
-        mem.answer(b["clar_id"], "dana-whitcombe", "Yes", "job")
+        mem.answer(b["clar_id"], "dana-whitcombe", "Yes")
+        with mem.space.conn() as conn:  # the shape of a pre-migration answer: no evidence_meta row, scope 'job'
+            conn.execute("DELETE FROM evidence_meta WHERE clar_id=?", (b["clar_id"],))
         c, _ = mem.record_question("dana-whitcombe", "job-5", requirement="Forklift certification", question="Forklift?", **kw)
         self.assertIsNotNone(c)
 

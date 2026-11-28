@@ -51,7 +51,7 @@ def judge_text(*findings, summary="SCRIPTED judge output"):
 
 
 def validate(raw, d=None):
-    return validate_review(raw, {}, d or docs(), PROFILE, "r1")
+    return validate_review(raw, {}, d or docs(), PROFILE, "r1", require_coverage=False)  # finding rules only
 
 
 class TestCodeValidationOfJudgeOutput(unittest.TestCase):
