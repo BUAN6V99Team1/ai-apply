@@ -120,18 +120,23 @@ STOP = {
 NOT_RECORDED = "Not recorded for this run."
 
 # Documented Judge misses (docs/incident_log.md). Constants, so runtime code never reads the evaluation files.
+# The app shows only a short "Review this claim" notice on the affected package, with "check" on demand.
 # "found_by" names who found the issue after the run: no second Judge reviews the Judge.
 KNOWN_JUDGE_MISSES = [
     {"incident": "INC-013", "run": "prep-20261127T010203Z-d6de3b", "document": "cover_letter-v1",
      "found_by": "Claude Code (an AI coding assistant), by manual claim checking after the run, 2026-11-27",
      "reviewer_kind": "Claude",
      "text": "Passed a cover letter saying the Tidewater role strengthened “client-facing communication”; the record "
-             "shows data requests from internal managers."},
+             "shows data requests from internal managers.",
+     "check": "The cover letter says the Tidewater role strengthened “client-facing communication”. The cited record "
+              "describes data requests from internal managers, not clients. Reword or remove this claim."},
     {"incident": "INC-005", "run": "wf-20261116T025741Z-eb465c", "document": "resume-v2",
      "found_by": "Claude Code (an AI coding assistant), by inspection after the run, 2026-11-16",
      "reviewer_kind": "Claude",
      "text": "After a correct catch and repair, missed an unrequested edit (“a measured result” became “measured "
-             "results”), which the evidence supports only in the singular."},
+             "results”), which the evidence supports only in the singular.",
+     "check": "The résumé summary says “measured results”; the evidence documents one measured result. Use the "
+              "singular."},
 ]
 
 _TOOL_RE = re.compile(r"\b(" + "|".join(sorted(ACTIONS, key=len, reverse=True)) + r")\b")
@@ -746,8 +751,8 @@ def scout_basis(job: dict[str, Any] | None, requirements: list[dict[str, Any]]) 
     return out
 
 
-# Documented problems with specific recorded runs (docs/incident_log.md). Shown next to the run's own recorded
-# reason; the recorded reason itself is never changed.
+# Documented problems with specific recorded runs (docs/incident_log.md). Kept for development reports;
+# the run views show only the run's own recorded reason.
 KNOWN_RUN_ISSUES = {
     "search-20261126T200704Z-7d3c2e": {
         "incident": "INC-009",

@@ -276,8 +276,9 @@ class TestJourney(AppBase):
         self.assertIn('<span class="chip ok">Passed review</span>', text)
         self.assertIn("**The Judge's concern:**", text)  # Claim → evidence → feedback → response → recheck, stacked
         self.assertIn("**Recheck:**", text)
-        self.assertNotIn("Found during later review", text)  # only for a run with a documented later finding
-        self.assertIn("incident catalogue is on Evaluation", "\n".join(c.value for c in at.caption))
+        self.assertNotIn("Found during later review", text)  # recorded in-app activity only
+        self.assertNotIn("incident", "\n".join(c.value for c in at.caption).lower())
+        self.assertIn("Rule-based versus agentic comparison", text)
         self.assertIn("independent reviewer", text)
         self.assert_no_leaks(at, "Judge")
 
@@ -409,8 +410,12 @@ class TestJourney(AppBase):
         self.assertNotIn('<div class="quote diff">', text)
         self.assertFalse([b for b in at.button if b.key == "prep-open-app"])
         self.assertIn("not an application package", "\n".join(c.value for c in at.caption))
-        self.assertEqual(sorted(d.label for d in at.get("download_button") if not d.label.startswith("Baseline")),
+        labels = [d.label for d in at.get("download_button")]
+        self.assertEqual(sorted(x for x in labels if not x.startswith(("Baseline", "Unreleased"))),
                          ["Draft Cover letter v1 (PDF)", "Draft Résumé v1 (PDF)"])
+        # the comparison shows the run's latest drafts, labelled as never released
+        self.assertEqual(sorted(x for x in labels if x.startswith("Unreleased")),
+                         ["Unreleased cover letter (v1)", "Unreleased résumé (v1)"])
         self.assertIn("No application was saved in this run.", self.md(at))  # nothing to compare against
         self.assertNotIn("Next decision: Checked earlier decisions", self.md(at))  # a Scout step, not the Preparer's
         self.assertEqual(len(live_fixture.CALLS), calls)

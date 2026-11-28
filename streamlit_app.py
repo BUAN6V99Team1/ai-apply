@@ -140,6 +140,9 @@ def table(head: list[str], rows: list[list[str]], caption: str = "", stack: bool
 def sign_in_screen(note: str = "") -> None:
     st.markdown("## AI Apply")
     st.markdown("Sign in with the account you were assigned.")
+    if os.environ.get("AIAPPLY_REVIEW_WORKSPACE"):
+        st.markdown(chip("EXPERIMENT REVIEW WORKSPACE", "warn") + " Saved experiment runs, browse only; paid execution "
+                    "is off.", unsafe_allow_html=True)
     if note:
         st.warning(note)
     with st.form("signin"):
@@ -239,6 +242,10 @@ with h3:
 if len(PROFILE["name"]) > 30:
     with st.container(key="mob-fullname"):
         st.caption(f"Profile: {PROFILE['name']}")
+if os.environ.get("AIAPPLY_REVIEW_WORKSPACE"):  # a read-only review instance over saved experiment artifacts
+    st.markdown(chip("EXPERIMENT REVIEW WORKSPACE", "warn") + " " + E(os.environ["AIAPPLY_REVIEW_WORKSPACE"])
+                + " Paid execution is off: nothing here runs a model, and nothing here is a real application.",
+                unsafe_allow_html=True)
 if test_double_active():
     st.markdown(chip("TEST DOUBLE", "warn") + " This server uses offline verification doubles (fixture boards and "
                 "scripted model outputs). Results are not real jobs or model decisions.", unsafe_allow_html=True)
@@ -959,14 +966,14 @@ def another_look_panel(r: dict, a: dict | None) -> None:
                   on_click=lambda x=run_id: go("Preparer", view_run=x))
 
 
-def later_review_notice(run_id: str | None) -> bool:
-    """A saved application whose documents a later review (outside the app's Judge) found to contain an unsupported
-    claim: say so, keep the Judge's original verdict visible as history, and ask for the candidate's review."""
+def later_review_notice(run_id: str | None, key: str = "") -> bool:
+    """A saved application with a known claim problem recorded after the run: a short actionable notice, with the
+    specific claim on demand. The run's own review is shown unchanged on the Judge page."""
     hits = [m for m in sy.KNOWN_JUDGE_MISSES if run_id and m["run"] in run_id]
     for m in hits:
-        st.warning(f"**Found during later review ({m['incident']}):** {m['text']} The Judge's original verdict for "
-                   f"these documents was “passed” and is kept as history. Review and correct "
-                   f"{sy.doc_version(m['document']).lower()} before using this application.")
+        st.warning(f"Review this claim before using the document ({sy.doc_version(m['document']).lower()}).")
+        with st.expander("What to check"):
+            st.markdown(E(m["check"]), unsafe_allow_html=True)
     return bool(hits)
 
 
@@ -989,7 +996,7 @@ def prepared_tab(data: dict, L: dict) -> None:
             if not p.get("package_usable"):
                 st.warning("The files of this application are missing; it cannot be opened.")
                 continue
-            if not later_review_notice(p.get("run_id")):
+            if not later_review_notice(p.get("run_id"), "jobs"):
                 st.markdown("Ready for your review. Nothing has been submitted.")
             row = st.container(horizontal=True)
             row.button("Close application" if opened else "Open application", key=f"open-{pid}",
@@ -1399,9 +1406,6 @@ def page_scout() -> None:
     st.markdown(E(scope) + "  \n" + chip(f"{sm['matches']} recommended", "ok") + chip(f"{sm['questions']} questions", "warn")
                 + chip(f"{sm['skipped']} skipped"), unsafe_allow_html=True)
     st.markdown(f"**Why it stopped:** {E(sm['stop'])}", unsafe_allow_html=True)
-    issue = sy.run_issue(src["run_id"])
-    if issue:
-        st.warning(issue["text"])
     st.caption((f"{sm['fetched']} listings were fetched from the job boards without any model call; the Scout read "
                 f"{sm['read']} in full." if sm["fetched"] is not None else "")
                + (f" {sm['remaining']} promising listings were not reviewed." if sm["remaining"] else "")
@@ -1530,10 +1534,31 @@ def _status_chip(c: dict) -> str:
 
 def compare_section(prep: dict) -> None:
     sec("Compare approaches")
+    comparison_view(prep, "pre")
+
+
+def _latest_drafts(prep: dict) -> list[tuple[str, Path, int | None]]:
+    """(label, pdf, pages) of the latest rendered résumé and letter of a run that saved no application."""
+    try:
+        run_dir = Path(W.run(prep["run_id"])[1])
+    except Exception:
+        return []
+    out = []
+    for doc, label in (("resume", "résumé"), ("cover_letter", "cover letter")):
+        pdfs = sorted((run_dir / "preparer-1" / "renders").glob(f"{doc}-v*.pdf"),
+                      key=lambda f: int(f.stem.rsplit("-v", 1)[1]))
+        if pdfs:
+            out.append((f"Unreleased {label} (v{pdfs[-1].stem.rsplit('-v', 1)[1]})", pdfs[-1], None))
+    return out
+
+
+def comparison_view(prep: dict, where: str) -> None:
+    """The recorded rule-based versus agentic comparison of one run, the same on every page. Reads saved files only:
+    browsing never runs a comparison or any model call."""
     data = W.comparison(ss.profile_id, prep["run_id"])
     b, c = data.get("baseline"), data.get("comparison")
     if b is None and c is None:
-        muted("Not generated for this run.")
+        muted("No comparison was generated for this run (no rule-based baseline and no comparison reviewer).")
         return
     muted("Alongside each new application, AI Apply builds a rule-based résumé and cover letter from the same posting "
           "and evidence, with no model. The agentic application selects evidence, chooses its tools, and changes its "
@@ -1544,9 +1569,17 @@ def compare_section(prep: dict) -> None:
         st.markdown("**Agentic application**")
         pkg = next((x for x in W.prepared(ss.profile_id) if x.get("run_id") == prep["run_id"] and x.get("package_usable")), None)
         if pkg:
-            download_buttons(st.container(horizontal=True), Path(pkg["package_path"]), f"cmp-{prep['run_id']}")
+            download_buttons(st.container(horizontal=True), Path(pkg["package_path"]), f"cmp-{where}-{prep['run_id']}")
         else:
-            muted("No application was saved in this run.")
+            drafts = _latest_drafts(prep)
+            muted("No application was saved in this run." + (" The latest drafts are shown; they were never released."
+                                                             if drafts else ""))
+            row = st.container(horizontal=True)
+            for label, pdf, _ in drafts:
+                path = W.document(ss.profile_id, pdf)
+                row.download_button(label, path.read_bytes(), file_name=pdf.name, mime="application/pdf",
+                                    key=f"cmpd-{where}-{pdf.stem}-{prep['run_id']}", on_click="ignore",
+                                    icon=":material/download:")
     with b_col:
         st.markdown("**Rule-based baseline (no model)**")
         if b is None:
@@ -1559,13 +1592,17 @@ def compare_section(prep: dict) -> None:
                     path = W.document(ss.profile_id, Path(data["baseline_dir"]) / d["pdf"])
                     row.download_button(f"Baseline {label.lower()} ({sy.plural(d['measured_pages'], 'page')})",
                                         path.read_bytes(), file_name=f"baseline_{doc}.pdf", mime="application/pdf",
-                                        key=f"bl-{doc}-{prep['run_id']}", on_click="ignore", icon=":material/download:")
+                                        key=f"bl-{where}-{doc}-{prep['run_id']}", on_click="ignore",
+                                        icon=":material/download:")
             muted(f"Rules {b['baseline_version']}; " + ("reused for identical inputs" if b.get("reused") else "0 model calls"))
     if c is None:
-        muted("Comparison: not generated for this run.")
+        muted("Comparison reviewer: not run for this run.")
         return
     st.markdown(_status_chip(c), unsafe_allow_html=True)
-    if c["status"] == "not_run_budget":
+    if c["status"] == "not_run_not_requested":
+        st.info("The comparison reviewer was not run for this run (not requested). Both document pairs are above; no "
+                "preference was recorded.")
+    elif c["status"] == "not_run_budget":
         st.info("Comparison not run: spending limit reached.")
     elif c["status"] == "not_run_missing_documents":
         muted(c.get("detail", ""))
@@ -1576,7 +1613,7 @@ def compare_section(prep: dict) -> None:
         key = f"reveal-{prep['run_id']}"
         revealed = ss.get(key, False)
         if not revealed:
-            st.button("Show the comparison reviewer's preference", key=f"btn-{key}",
+            st.button("Show the comparison reviewer's preference", key=f"btn-{where}-{key}",
                       on_click=lambda k=key: ss.update({k: True}))
             muted("Hidden until you choose to see it, so you can record your own view first.")
         else:
@@ -1594,7 +1631,10 @@ def compare_section(prep: dict) -> None:
         muted(f"{c.get('mode')} · blinded A/B order recorded · rubric {c['rubric_version']}"
               + (f" · ${cost['usd']:.4f}" if cost.get("usd") is not None else "")
               + (f" · {c['duration_s']} s" if c.get("duration_s") is not None else ""))
-        human_review(prep["run_id"], c, revealed)
+        muted("A preference is not a factual approval: the Judge's review and your own review decide whether a "
+              "document can be used.")
+        if where == "pre":
+            human_review(prep["run_id"], c, revealed)
     if data.get("selection"):
         with st.expander("How the rule-based baseline selected evidence"):
             titles = record_titles(W.candidate(ss.profile_id, prep.get("profile_version")).profile)
@@ -1805,7 +1845,7 @@ def page_preparer() -> None:
                     unsafe_allow_html=True)
         pkg = next((p for p in W.prepared(ss.profile_id) if p.get("run_id") == prep["run_id"] and p.get("package_usable")), None)
         if pkg:
-            later_review_notice(prep["run_id"])
+            later_review_notice(prep["run_id"], "prep")
             row = st.container(horizontal=True)
             row.button("Open application", key="prep-open-app", type="primary", icon=":material/folder_open:",
                        on_click=lambda x=pkg["identity"]: go_jobs("Prepared", open_docs=x))
@@ -1947,18 +1987,12 @@ def page_judge() -> None:
                 if e.get("correction_of"):
                     st.markdown(f"Correction of `{e['correction_of']}`; input: "
                                 + json.dumps(e.get("correction_input") or {}, ensure_ascii=False))
-    here = [m for m in sy.KNOWN_JUDGE_MISSES if m["run"] in prep["run_id"]]
-    if here:
-        sec("Found during later review")
-        for m in here:
-            with st.container(border=True):
-                st.markdown(chip(m["incident"], "warn") + chip(f"in {sy.doc_version(m['document'])}", "info"),
-                            unsafe_allow_html=True)
-                st.markdown(E(m["text"]))
-                muted(f"Found by {m['found_by']}. This was a later check outside the app, not another Judge; the "
-                      "Judge's recorded verdict is kept as it was.")
-    st.caption("A passed review does not guarantee that every claim is correct. Agreement with independent human "
-               "labels is not measured yet; the incident catalogue is on Evaluation.")
+    st.caption("A passed review is the Judge's recorded verdict on these exact versions; it does not guarantee that "
+               "every claim is correct. Your own review decides whether a document is used.")
+    sec("Rule-based versus agentic comparison")
+    muted("A preference between two document pairs, recorded separately from the factual review above. A preferred "
+          "pair is not thereby factually acceptable or approved for submission.")
+    comparison_view(prep, "judge")
 
 
 def finding_chain(it: dict, titles: dict[str, str], key: str) -> None:
@@ -2149,131 +2183,69 @@ def memory_card(m: dict, editable: bool) -> None:
 # Evaluation and Deployment (project level; independent of the selected run)
 # =========================================================================================================
 
-# Fixed software defects vs model errors that code did not fix (the incident catalogue's own descriptions).
-SOFTWARE_DEFECTS_FIXED = {"INC-004", "INC-009", "INC-011", "INC-012"}
-MODEL_ERRORS_UNRESOLVED = {"INC-005", "INC-013"}
-INCIDENTS = [("INC-004", "Induced", "A mutation experiment found that no test caught an ignored Judge stop signal; fixed "
-                                    "and a test added."),
-             ("INC-005", "Induced", "Live Judge run with a planted leadership claim: caught and repaired; the Judge "
-                                    "missed a later unrequested plural (“measured results”)."),
-             ("INC-007", "Induced", "A posting closes between discovery and saving: the application is held and the "
-                                    "drafts are kept."),
-             ("INC-008", "Induced", "Two processes prepare the same posting: duplicate saving prevented; duplicate "
-                                    "spending fixed with a preparation reservation."),
-             ("INC-009", "Discovered", "The first real search stopped after 4 assessments while results were cut off "
-                                       "at 25 per employer; paging and a shared candidate pool added."),
-             ("INC-011", "Discovered", "First real preparation returned the job on stale gap notes; fixed."),
-             ("INC-012", "Discovered", "A malformed Judge review was treated as a finding; review validity is now "
-                                       "separate, with a bounded correction."),
-             ("INC-013", "Discovered", "The Judge passed one unsupported characterization in the first real "
-                                       "application; recorded as an evaluation case.")]
-
-LIVE_COSTS = [("M1a Scout smoke test", "5", "$0.009108", "fixture postings"),
-              ("M1b Scout → Preparer workflow", "14", "$0.034695", "fixture posting"),
-              ("M2 Judge revision cycle", "12", "$0.032466", "planted claim caught and repaired"),
-              ("Real job search (3 employers)", "16", "$0.052179", "stopped early (INC-009)"),
-              ("Search continued (24 employers)", "12", "$0.045407", "1 new match"),
-              ("Search continued again", "28", "$0.122481", "questions and skips"),
-              ("Preparation attempt 1", "5", "$0.022645", "returned (INC-011)"),
-              ("Preparation attempt 2", "13", "$0.05425", "returned after an invalid review (INC-012)"),
-              ("Preparation attempt 3", "14", "$0.055183", "ready for review: first real job end to end")]
-
-
-def _before_fix(path: Path) -> dict:
-    t = json.loads(path.read_text(encoding="utf-8"))
-    tl = t.get("timeline", [])
-    prep = sum(1 for e in tl if e.get("kind") == "tool_call" and e.get("actor") == "preparer model")
-    judge = sum(1 for e in tl if e.get("kind") == "review")
-    q = [e for e in tl if e.get("kind") == "observation" and e.get("tool") == "queue_for_review"]
-    saved = any(e.get("ok") for e in q)
-    outcome = "Saved the application" if saved else \
-        "Ran a full preparation; saving was refused as a duplicate" if q else "No save attempted"
-    return {"Preparer": prep, "Judge": judge, "outcome": outcome}
-
-
-def _after_fix(path: Path) -> dict:
-    s = json.loads(path.read_text(encoding="utf-8"))
-    a = s["request_attempts"]
-    if s.get("status") == "queued":
-        outcome = "Saved the application"
-    elif a.get("preparer", 0) == 0 and a.get("judge", 0) == 0 and "preparation in progress" in json.dumps(s.get("handoff_observation")):
-        outcome = "Refused before any Preparer or Judge request: preparation in progress"
-    else:
-        outcome = sy.RUN_STATUS.get(s.get("status"), str(s.get("status")))
-    return {"Preparer": a.get("preparer", 0), "Judge": a.get("judge", 0), "outcome": outcome}
+LIVE_COSTS = [("Scout smoke test (M1a)", "5", "$0.009108", "fixture postings"),
+              ("Scout → Preparer workflow (M1b)", "14", "$0.034695", "fixture posting"),
+              ("Judge revision cycle (M2)", "12", "$0.032466", "fixture posting, planted claim"),
+              ("First real job search (Dana)", "16", "$0.052179", "stopped early"),
+              ("Search continued, 24 employers", "12", "$0.045407", "stopped at its cost limit"),
+              ("Search continued again", "28", "$0.122481", "stopped at the discovery share"),
+              ("Preparation attempt 1", "5", "$0.022645", "returned to the Scout"),
+              ("Preparation attempt 2", "13", "$0.05425", "returned after an invalid review"),
+              ("Preparation attempt 3", "14", "$0.055183", "application ready for review"),
+              ("Renata: search", "44", "$0.219884", "stopped at the discovery share"),
+              ("Renata: preparation with comparison", "12", "$0.063938", "application ready for review")]
 
 
 def page_evaluation() -> None:
-    page_title("Evaluation", "Project-level results. This page does not depend on the selected profile or run.")
-    sec("Demonstrated capabilities")
-    st.markdown("Each was observed in a recorded live run (traces in the repository's evidence folder):\n"
-                "- The Scout chose its own next tools after seeing earlier results, and asked a focused question instead "
-                "of guessing (M1a).\n"
-                "- The Judge caught a planted leadership claim; the Preparer rewrote it and passed a fresh review (M2).\n"
-                "- A real Flexport posting went from search to an application ready for the candidate's review, with "
-                "one Judge-requested revision (preparation attempt 3).")
-    pkg = REPO_ROOT / "evidence/workspace/LIVE-dana-package-20261127/summary.json"
-    if pkg.exists():
-        s = json.loads(pkg.read_text(encoding="utf-8"))
-        with st.container(border=True):
-            st.markdown("**First real job, end to end** (Global Operations Associate at Flexport, synthetic profile)")
-            st.markdown(" → ".join(chip(x, "info") for x in (
-                "Real job board", "Scout recommended", "Preparer drafted", "Judge: changes needed", "Preparer revised",
-                "Judge: passed", "Final check: open", "Ready for review")), unsafe_allow_html=True)
-            st.markdown(f"{s['outcome']['requests']} requests, ${s['outcome']['known_usd']} for the successful attempt; "
-                        f"${s['spend']['journey_total_usd']} of the ${s['spend']['journey_cap_usd']:.2f} journey limit "
-                        "including the search and two earlier attempts. One Judge miss was found afterwards by manual "
-                        "checking (INC-013).")
-    sec("Safeguards")
-    st.markdown("Software, not the model, enforces these: spending is reserved before every request; a package needs "
-                "in-limit renders and a valid passing review bound to the exact versions and evidence; a posting is "
-                "re-checked before saving; one preparation per job at a time; the Judge's quotations and references "
-                "are validated, and every passage must be covered.")
-    _safeguard_experiments()
-    sec("Comparison status")
-    st.markdown(table(["Requirement", "Status"], [[E(a), chip(b, "ok" if b.startswith("Done") else "warn")] for a, b in [
-        ("5–10 cases with expected answers written before running", "Pending"),
-        ("Metric and pass threshold", "Pending"),
-        ("Baseline shown next to our system", "Not measured yet"),
-        ("Misses explained", "Pending"),
-        ("5 independently hand-labelled Judge cases with an agreement result", "Not measured yet"),
-        ("Deliberately break a behaviour and show the evaluation score drop", "Pending"),
-        ("At least four documented induced incidents", "Done: INC-004, INC-005, INC-007, INC-008")]]),
+    page_title("Evaluation", "What is evaluated, how, and what has been published so far. The last section shows the "
+               "selected run's recorded comparison.")
+    sec("What is evaluated")
+    st.markdown("- **Scout:** whether each posting is recommended, skipped, or turned into a question as expected, "
+                "using cases whose expected answers are written before the run.\n"
+                "- **Preparer:** whether the résumé and cover letter fit their page limits and cite evidence that "
+                "supports each claim, including material qualifications (a degree still in progress, generated data, "
+                "project work versus workplace work, proposals versus realized results).\n"
+                "- **Judge:** whether its review verdicts agree with independent human labels on the same documents.\n"
+                "- **Rule-based versus agentic:** whether the agentic documents are preferred over documents built "
+                "by fixed rules from the same posting and evidence, without a model.")
+    sec("Metrics and baseline")
+    st.markdown(table(["Part", "Metric", "Compared with"], [
+        ["Scout", "Share of 5–10 pre-labelled cases decided as expected; threshold fixed before running",
+         "Rule-based keyword ranking of the same postings"],
+        ["Judge", "Agreement with five independently hand-labelled cases", "The human labels"],
+        ["Documents", "Comparison reviewer's preference (agentic, rule-based, tie, or neither) with factual concerns",
+         "Rule-based résumé and cover letter (no model)"],
+        ["Cost", "Known and uncertain spend per request, recorded by the ledger", "The $0.50 journey ceiling"]]),
         unsafe_allow_html=True)
-    st.info("No model accuracy, baseline comparison, or human agreement is claimed: none has been measured yet. Passing "
-            "unit tests shows that code paths behave as specified; a test that catches a code mutation is different "
-            "evidence from an evaluation score that drops. A model comparison is proposed, not run "
-            "(docs/model_cost_comparison.md).")
-    sec("Misses")
-    fixed = [x for x in INCIDENTS if x[0] in SOFTWARE_DEFECTS_FIXED]
-    model = [x for x in INCIDENTS if x[0] in MODEL_ERRORS_UNRESOLVED]
-    st.markdown(table(["Incident", "Kind", "What happened"], [[a, b, E(c)] for a, b, c in fixed],
-                      caption="Software defects (fixed)"), unsafe_allow_html=True)
-    st.markdown(table(["Incident", "Kind", "What happened"], [[a, b, E(c)] for a, b, c in model],
-                      caption="Model errors (not fixed by code; recorded as evaluation cases)"), unsafe_allow_html=True)
-    other = [x for x in INCIDENTS if x[0] not in SOFTWARE_DEFECTS_FIXED | MODEL_ERRORS_UNRESOLVED]
-    if other:
-        st.markdown(table(["Incident", "Kind", "What happened"], [[a, b, E(c)] for a, b, c in other],
-                          caption="Induced safeguard experiments"), unsafe_allow_html=True)
-    sec("Costs")
+    muted("A preference is not a factual check: a preferred document can still contain an unsupported claim, and only "
+          "the Judge's review and your own review decide whether it can be used.")
+    sec("Published results")
+    st.markdown("- Real job board to a saved application, end to end: observed in two recorded live journeys (Dana, "
+                "after one Judge-requested revision; Renata, passed on its first review).\n"
+                "- One recorded comparison reviewer result (Renata's DoorDash application): it preferred the agentic "
+                "pair. One case is an example, not a measurement.\n"
+                "- Safeguards enforced by software (spending reservations, release checks bound to exact versions, "
+                "availability re-check, one preparation per job) are covered by the offline test suite.")
     st.markdown(table(["Run", "Requests", "Known cost", "Result"], [[E(a), b, c, E(d)] for a, b, c, d in LIVE_COSTS],
                       caption="Measured live costs"), unsafe_allow_html=True)
-
-
-def _safeguard_experiments() -> None:
-    before = {p: _before_fix(REPO_ROOT / f"evidence/m3/concurrent-queue/{p}/trace.json") for p in ("proc-a", "proc-b")}
-    after = {p: _after_fix(REPO_ROOT / f"evidence/m3/concurrent-reserved/{p}.summary.json") for p in ("proc-a", "proc-b")}
-    rows = [[when_, p.replace("proc-", "Process ").upper().replace("PROCESS ", "Process "), str(v["Preparer"]),
-             str(v["Judge"]), E(v["outcome"])]
-            for when_, group in (("Before the fix", before), ("After the reservation fix", after)) for p, v in group.items()]
-    st.markdown(table(["Experiment", "Process", "Preparer requests", "Judge requests", "Outcome"], rows,
-                      caption="Two processes prepare the same posting (INC-008, scripted model)"), unsafe_allow_html=True)
-    exa = rp.availability_example()
-    cap, chk = exa["capture"], exa["check"]
-    st.markdown("**A posting that looks open but is closed (saved real observation)**")
-    st.markdown(f"The employer's careers page answered HTTP {cap['employer_page']['status']} (a generic page), while the "
-                f"official posting endpoint answered HTTP {cap['official_posting_endpoint']['status']}. The availability "
-                f"check classified the posting as **{chk['result']}** ({sy.when(chk['checked_at'])}).")
+    sec("Limitations")
+    st.markdown("- **Not measured yet:** Scout accuracy on held-out cases, agreement of the Judge with independent "
+                "human labels, and the agentic system's advantage over the baseline. No accuracy or superiority is "
+                "claimed.\n"
+                "- Development cases were used to shape instructions and policies, so they cannot serve as an accuracy "
+                "estimate.\n"
+                "- Passing tests show that code behaves as specified; they are not an evaluation score.\n"
+                "- Known errors and their analysis are recorded in the repository's development reports "
+                "(docs/incident_log.md and docs/review/), not on this page.")
+    sec("Recorded comparison for the selected run")
+    runs = profile_runs()
+    current = selected_run(runs)
+    prep = prep_run_for(runs, current) if current else None
+    if prep is None:
+        st.info("No application preparation is recorded for this profile, so there is no comparison to show.")
+        return
+    run_bar(runs, prep, "evaluation", kinds=("preparation",))
+    comparison_view(prep, "eval")
 
 
 def page_deployment() -> None:

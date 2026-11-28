@@ -1,0 +1,68 @@
+"""Run views show recorded in-app activity only; developer evaluation stays in repository reports.
+
+Source-level checks of the Streamlit pages (no app start, no model, no key)."""
+import ast
+import unittest
+from pathlib import Path
+
+from aiapply import story as sy
+
+APP = Path(__file__).resolve().parents[1] / "streamlit_app.py"
+SRC = APP.read_text(encoding="utf-8")
+TREE = ast.parse(SRC)
+
+
+def fn(name: str) -> str:
+    node = next(n for n in ast.walk(TREE) if isinstance(n, ast.FunctionDef) and n.name == name)
+    return ast.get_source_segment(SRC, node)
+
+
+class TestRunViews(unittest.TestCase):
+    def test_judge_page_has_no_external_review_sections(self):
+        src = fn("page_judge")
+        for gone in ("KNOWN_JUDGE_MISSES", "Found during later review", "incident", "Agreement with independent"):
+            self.assertNotIn(gone, src)
+        self.assertIn('comparison_view(prep, "judge")', src)
+        self.assertIn("not thereby factually acceptable or approved", src)
+
+    def test_scout_page_shows_only_the_recorded_stop_reason(self):
+        self.assertNotIn("run_issue(", SRC)
+
+    def test_evaluation_is_static_plus_the_selected_runs_comparison(self):
+        src = fn("page_evaluation")
+        for gone in ("INC-", "INCIDENTS", "KNOWN_JUDGE_MISSES", "_safeguard_experiments"):
+            self.assertNotIn(gone, src)
+        self.assertIn('comparison_view(prep, "eval")', src)
+        self.assertIn("No accuracy or superiority is", src)
+        self.assertNotIn("INC-", SRC[SRC.index("LIVE_COSTS = ["):SRC.index("def page_evaluation")])
+
+    def test_one_comparison_component_on_every_page(self):
+        self.assertEqual(SRC.count("comparison_view(prep, "), 3)  # Preparer, Judge, Evaluation
+        self.assertIn('comparison_view(prep, "pre")', fn("compare_section"))
+
+    def test_comparison_view_reads_saved_records_only(self):
+        src = fn("comparison_view")
+        self.assertIn("W.comparison(", src)
+        for spending in ("find_jobs", "prepare(", "resume_job", "continue_search", "run_comparison", "compare_pair"):
+            self.assertNotIn(spending, src)
+        self.assertIn("No comparison was generated for this run", src)
+        self.assertIn("not_run_not_requested", src)
+        self.assertIn("A preference is not a factual approval", src)
+        self.assertIn('if where == "pre":', src)  # the human feedback form appears once
+
+    def test_known_claim_problem_is_a_short_notice_with_details_on_demand(self):
+        src = fn("later_review_notice")
+        self.assertIn("Review this claim before using the document", src)
+        self.assertIn('st.expander("What to check")', src)
+        self.assertNotIn("incident", src)
+        self.assertNotIn("found_by", src)
+        for m in sy.KNOWN_JUDGE_MISSES:
+            self.assertTrue(m["check"] and "INC-" not in m["check"] and "Claude" not in m["check"])
+
+    def test_review_workspace_banner(self):
+        self.assertIn("EXPERIMENT REVIEW WORKSPACE", SRC)
+        self.assertIn("nothing here is a real application", SRC)
+
+
+if __name__ == "__main__":
+    unittest.main()
