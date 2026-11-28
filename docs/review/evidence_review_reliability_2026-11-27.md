@@ -323,7 +323,7 @@ resistance to prompt injection.**
 ### Rubric calibration: AI-assisted human review
 - The eight cases in `evals/judge_fresh_cases.json` were discussed with AI assistance and informed this policy. They
   are now a **rubric-calibration set**, not held-out cases.
-- Sathya's judgments are in `evals/judge_calibration_2026-11-28.json`. He reviewed them after seeing ChatGPT's
+- Sathya's judgments are in `evals/judge_calibration_2026-11-28.json`. Sathya reviewed them after seeing ChatGPT's
   suggested labels:
 
   | Case | Judgment |
