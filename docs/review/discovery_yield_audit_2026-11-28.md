@@ -427,3 +427,131 @@ Same-title listings among the 108 offered (multi-location postings): Glossier "(
 | 43 | skip_posting | Samsara: Manager, Operations Program Management | 29,824 | 27,776 | 635 / 29 | 0.006477 | 0.0315 | recorded skipped |
 | 44 | next_candidates |  | 29,082 | 25,344 | 86 / 48 | 0.005091 | 0.0341 | batch 9: 12 summaries |
 
+## Addendum: fixes implemented (2026-11-28, offline; no model call, no live board request, paid execution OFF)
+
+### 1. Shortlist ranking (`ranking-2026-11-28`, `aiapply/sources/pool.py`)
+- **Occupation terms:** built only from role titles. The role is found by role noun whatever the separator, or in the
+  record's first lines when the heading names only the employer. A structured `role` field wins when present.
+  Employer names, cities, dates, months and role-focus notes such as "detailed master career profile" are never terms.
+  Internships, part-time and seasonal jobs set neither occupation nor level.
+- **Matching:** whole words and phrases after documented normalization (British spellings, plural "s"). Control ≠
+  Contract, County ≠ Country, and "DC" is not a distribution-centre term (Washington, DC).
+- **Vocabulary:** a small occupation vocabulary (warehouse / distribution / fulfillment, inventory / materials,
+  transportation / logistics, supply chain / planning, …) used as retrieval signals only.
+- **Weights:**
+  - Domain groups count more than function groups ("operations analysis").
+  - Held role phrases count by specificity.
+  - Role fit uses held role nouns; a technical or unrelated role never held is pushed down.
+  - Seniority is compared with the highest level held, so "manager" is kept for a manager.
+  - A small penalty applies for a field outside the candidate's roles (sales, security, recruiting, …).
+  - A workplace named in the location ("Dallas Warehouse") is a weak signal.
+- **Inspectable:** every component is returned, and the Scout sees `why_ranked`.
+- **Ties:** interleaved across employers in hash order, never alphabetically; listings already offered in an earlier
+  session follow fresh ones of the same score. Diversity never outranks a higher score.
+- **Same-title openings** at one employer share one batch row that keeps every posting ID; each remains a separate job.
+- No employer is blocked and no employer order is hard-coded.
+
+**Development comparison** (`evals/ranking_dev/`; 122 listing-relevance labels frozen in commit `177b583` BEFORE the
+change; the old ranker reproduces all 108 live batch slots). Measured in the order the Scout is shown (batches of 12):
+
+| Profile | P@12 old → new | P@36 old → new | Relevant offered within 108 | Labelled-irrelevant in first 36 | Shortlist |
+|---|---|---|---|---|---|
+| Renata | 0.17 → 0.58 | 0.17 → 0.44 | 34% → 63% | 6 → 0 | 978 → 313 |
+| Dana | 0.33 → 0.50 | 0.19 → 0.22 | 50% → 94% | 5 → 4 | 739 → 169 |
+| Priya | 0.08 → 0.08 | 0.06 → 0.08 | 50% → 83% | 2 → 0 | 2,568 → 494 |
+
+- **Unlabelled listings count as not relevant.** 20–33 of each profile's first 36 are unlabelled.
+- **Dev results are optimistic.** The labels were frozen first, but the ranker was adjusted twice while viewing these
+  results (the Washington "DC" collision, the field penalty, the location signal, a cap on the below-level penalty).
+  This is a development result, not a held-out evaluation.
+- **Remaining misses and tradeoffs:**
+  - Renata still sees Formlabs "Materials Program Manager" (likely a materials-science collision) and Flexport
+    air/ocean freight managers (plausible but unlabelled).
+  - Dana's first batch still contains generic operations-analyst roles (Oscar plan loading, Palantir US Government).
+  - Priya has too few labels to judge.
+
+Before/after first batch for Renata:
+- **Old:** DashMart S&O, Flexport Transportation Strategy, Anduril Data Analytics Lead, Faire Brand Operations
+  Supervisor, Nuro Shift Supervisor, Anduril AFSIM Operations Analyst, …
+- **New:** Anduril Inventory Control Supervisor (×2 openings), Anduril Senior Materials Manager – Warehouse, DoorDash
+  Manager – Dasher & Logistics Capacity Planning, DoorDash Regional Operations Manager (Parcel), Zipline Material Flow
+  Manager, Thrive Market Area Manager – Frozen Fulfillment, Relativity Manager – Materials Management, …
+
+### 2. Persistent progress across sessions (`aiapply/progress.py`, `aiapply/live.py`)
+- **One body of progress per account and profile:**
+  - The Jobs view aggregates every discovery session.
+  - Completed assessments (recommended, held, questions, skips) are reused and never offered or paid for again.
+  - Read-but-undecided postings resume first from saved text.
+  - Offered-but-unassessed postings stay in the pool, marked as offered before.
+  - Prepared applications are reused through the existing queue.
+- **Paying to continue:**
+  - **"Continue finding jobs"** uses only the remaining balance of the existing allowance.
+  - When that is used up, continuing needs an explicitly confirmed **new paid session** (a new search allowance under
+    the account and application limits), which reuses all progress. Earlier spending stays recorded.
+  - One discovery session runs at a time per profile (a lock in the account database), and each paid action carries a
+    one-time request ID, so a double click, a rerun or a second tab starts nothing.
+- **Targeted invalidation:**
+  - A Greenhouse posting updated after its assessment, or a renamed listing.
+  - A profile change touching cited evidence (recommendations), or sharing keywords with an unresolved requirement
+    (skips and questions).
+  - A changed answer to this job's own or linked question, or to a reusable answer on the same topic.
+  - **Not detected:** a changed Lever posting whose title is unchanged, until it is read again (Lever lists no update
+    time).
+  - Policy changes are recorded per assessment; the deterministic checks are re-applied for free, but model-judgment
+    changes are not re-run automatically (documented fallback).
+  - Keyword overlap is approximate.
+- **Scripted demonstration** (`evals/discovery_context/demo_reuse_2026-11-28.json`): after a stop and a restart, the
+  second session reads 0 of the 6 already-assessed postings and makes 19 requests to reach 10 eligible matches. With
+  reuse disabled (the earlier behaviour) it reads all 6 again, makes 23 requests and ends with 6 matches.
+
+### 3. Shared pending questions (`aiapply/memory.py`)
+- When the same question is pending on another job, `ask_candidate` links the job to it (`question_links`) and replies
+  "This job is waiting on your existing question about …". The link counts toward the job's two-question limit.
+- The answer reaches every linked job. Linked jobs become stale for reassessment, never automatically eligible.
+- Batches report per-employer counts of postings inspected **in this session** with an unresolved legal-eligibility
+  requirement, with an explicit scope note. They are facts, not exclusions.
+
+### 4. Context (`aiapply/scout/agent.py`, `aiapply/scout/tools.py`)
+- **Compaction:** after a decision is recorded, its long arguments and any refused earlier attempts become a short
+  record in the conversation. The record keeps the posting ID, decision and status, material reason,
+  unresolved / not-assessed items, pending question, and a pointer to `review_assessment`. Call/output pairs stay
+  intact, and the trace keeps everything.
+- **Shorter outputs:** decision outputs no longer echo the full requirement list.
+- **Replayed on the saved live Renata conversation** (`evals/discovery_context/results_2026-11-28.json`; character
+  counts exact, tokens estimated at 4 characters per token):
+  - Decision text falls from 64,476 to 10,736 characters.
+  - The last request falls from 29,082 actual input tokens to about 15,650 (estimate).
+  - Across all 44 requests, input tokens fall by about 31% (estimate). Caching means the cost effect is smaller.
+- Safety margins and uncertain-charge handling are unchanged.
+
+### 5. Truthful feedback and interpretation rules
+- **Held results:** a recommendation with required items still unassessed after the one reminder now returns
+  `"Held—not an eligible recommendation"` with the outstanding items. It does not count toward the target, and the UI
+  shows it as held. The raw model recommendation is kept separately.
+- **Trait rule:** the "AI native" bullet was not excluded by the trait list; it simply had no concrete pattern.
+  Materiality is now judged per sentence, and an explicit statement of prior use ("have used …", "tools like …") is
+  concrete. The saved bullet's second sentence states prior use of named tools, so it is material.
+- **Refusals and interpretation rules:**
+  - A hard `not_established` item that the posting lists under a preferred heading is refused, with the heading named.
+  - `accepted_by_preference` for travel is refused with "says nothing about willingness to travel".
+  - The instructions state the capability rule for "ability to work in" a set of systems.
+  - Two regression dev cases are added to `evals/live_dev_cases.json`.
+  - Scripted tests prove the mechanics only; whether a live Scout judges these correctly is unverified.
+
+### Proposed corrections to Renata's live records (NOT applied)
+- **Anduril Hardware Platform Operations (5286764007):** record the Top Secret item as preferred and reassess as
+  waiting on the pending U.S.-person question (`admin correct-assessment`).
+- **Anduril Operations & Logistics Associate (5005246007):** review the systems item (comparable systems documented),
+  and treat clearance eligibility as dependent on the same pending question.
+- **Anduril Inventory Control Supervisor (5270133007):** add a review flag. "Manufacturing environment" was credited
+  from retail-DC evidence.
+- **DashMart (8273901):** stays held. Under the per-sentence rule, the AI-tool-use bullet is also an unassessed
+  required item.
+- **Anduril Inventory Control Supervisor, Materials (5186086007):** no correction. It resumes first in the next
+  session from its saved text.
+
+### Remaining live uncertainties
+- Whether a live Scout reads better-ranked postings and records more eligible matches per dollar.
+- Whether it uses shared questions and the preferred / capability rules correctly.
+- Actual (not estimated) token savings.
+- All require one bounded live session.

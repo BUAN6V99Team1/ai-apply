@@ -28,7 +28,7 @@ What was built in M0 and still works:
 - **Evidence loader**: `aiapply/evidence.py`. Produces 12 evidence records with unique IDs, a reproducible profile version, and contact fields kept out of model input.
 - **Saved postings**: `data/jobs/*.md` (3 fictional postings) and a loader, `aiapply/postings.py`.
 - **Expected outcomes**: `evals/expected_outcomes.json`. Written by hand before any model run and stored separately from runtime inputs.
-- **Offline tests**: 436 in total (M0–M4 live, through the evidence, baseline and comparison milestone and its follow-ups). They need no API key and make no network calls.
+- **Offline tests**: 458 in total (M0–M4 live, through the discovery fixes of 2026-11-28). They need no API key and make no network calls.
 
 ## Live workspace (M4)
 
@@ -69,7 +69,7 @@ What was built in M0 and still works:
 
 ### Verified (2026-11-26)
 
-- **Offline:** 436 tests, with no API key in the test process (`tests/test_accounts.py`, `tests/test_live_service.py`, `tests/test_app.py`, plus all earlier suites). They cover sign-in and revocation, account isolation (two accounts on the same synthetic profile), profile names, identical and edited uploads, version retention, legacy migration (backup, owner-only, repeatable), ledger caps and an eight-thread race for one balance, pages of 10/10/3 from a fixture with 23 assessed matches, replenishment after dismiss and prepare, full posting previews, zero model calls while browsing, duplicate preparation at $0, the additional-preparation allowance, pending questions across a restart, answer → resume with the memory observation and next action in the trace, memory correction and deletion versus old traces, the two-question limit, the three-review limit, deletion keeping spending and memory, configuration problems reported instead of substituted, and historical replay of the tracked evidence.
+- **Offline:** 458 tests, with no API key in the test process (`tests/test_accounts.py`, `tests/test_live_service.py`, `tests/test_app.py`, plus all earlier suites). They cover sign-in and revocation, account isolation (two accounts on the same synthetic profile), profile names, identical and edited uploads, version retention, legacy migration (backup, owner-only, repeatable), ledger caps and an eight-thread race for one balance, pages of 10/10/3 from a fixture with 23 assessed matches, replenishment after dismiss and prepare, full posting previews, zero model calls while browsing, duplicate preparation at $0, the additional-preparation allowance, pending questions across a restart, answer → resume with the memory observation and next action in the trace, memory correction and deletion versus old traces, the two-question limit, the three-review limit, deletion keeping spending and memory, configuration problems reported instead of substituted, and historical replay of the tracked evidence.
 - **Real browser, UI refinement (2026-11-27):** 121/121 checks, desktop (1440 px) and phone (393 px), on two isolated servers with no key and paid execution off: an offline fixture server (temporary data, 23 matches) for first visit, 10-row pages, opening a job and returning to the same page, requirements readable on a phone, unsent answers, preparation, both downloads, and the Judge → revision → recheck display; and a byte copy of the saved real data for refused versus successful saves, the real revision ("shipment execution" → "logistics operations"), selecting decisions and inspecting offered tools, an older failed run, run consistency across pages, History & Memory, Evaluation, and Deployment. Every page was checked for errors, icon codes, cut-off buttons or table cells, nested scrolling, and sideways scrolling; browsing changed no spending or reservation row. Details: `docs/review/ui_refinement_2026-11-27.md`.
 - **Real browser, UI redesign (earlier the same day):** 61/61 checks on a copy of the saved real data (no key, paid execution off, no doubles): Jobs counts agree with the stored states, original versus current assessment, Scout/Preparer event ownership, the exact revised sentence, offered tools from the trace, run picker and History keeping Scout/Preparer/Judge consistent, profile switching, downloads byte-identical, no raw values outside Technical details, phone layout without horizontal scroll or cut buttons, and no spending, run, or memory record changed.
 - **Real browser, earlier** (Playwright 1.65 with installed Chrome; tooling outside the repo; a verification server using the offline doubles, labelled TEST DOUBLE): 41/41 checks on desktop and a Pixel 5 profile, including sign-in, a second account, a sign-out/sign-in cycle, the back button after sign-out, paging, previews, a double-clicked Prepare producing one package, both PDFs downloaded and checked (page counts, the profile's name, the employer), the agent tabs, History, memory, deletion confirmation, and the migrated legacy data.
@@ -224,6 +224,42 @@ synthetic profile Renata Okafor. Paid execution was on only for each phase, and 
   - The blinded comparison (A = agentic) preferred the agentic pair. This is one preference, not an evaluation.
 - **Defect found:** the Prepared card showed no title or employer, because pool batches never recorded listing
   metadata. Fixed in `30a5998`.
+
+### Discovery fixes (2026-11-28, offline; details in `docs/review/discovery_yield_audit_2026-11-28.md`)
+- **The cause of the low yield** (one eligible match from 5,713 fetched listings) was the title shortlist, not the
+  budget's safety margin:
+  - Employer names, cities, dates and profile notes were treated as occupation terms.
+  - Five-letter prefixes collided (Control/Contract, County/Country).
+  - A 68-way score tie was broken alphabetically by employer, so one defense employer filled every batch's first rows.
+  - Clearance-bound reads, uncompacted decision context, and a held recommendation reported as "recommended" added to
+    it.
+- **Ranking `ranking-2026-11-28`:**
+  - It works from role titles in any format, whole-word matching and a small occupation vocabulary.
+  - Role fit and seniority come from the candidate's own roles; every score component can be inspected.
+  - Ties are spread across employers without alphabetical bias.
+  - Same-title openings share a batch row but keep their posting IDs.
+  - **Development set**, frozen before the change (`evals/ranking_dev/`): Renata P@12 0.17 → 0.58 and P@36 0.17 →
+    0.44; Dana P@12 0.33 → 0.50; Priya unchanged at P@12. These are development figures, not held-out.
+- **Persistent progress** (`aiapply/progress.py`):
+  - One body of progress per account and profile; completed assessments are reused.
+  - Unfinished reads resume first, and offered-but-unassessed postings stay in the pool.
+  - "Continue finding jobs" uses the remaining allowance. Once it is used up, an explicitly confirmed new paid session
+    reuses everything and resets no spending.
+  - One session runs at a time per profile, and one-time request IDs block duplicate clicks.
+  - Invalidation is targeted where possible. Known limits: a changed Lever posting goes undetected until it is re-read,
+    and keyword matching is approximate.
+- **Shared questions:** a second job depending on the same pending question is linked to it instead of being skipped,
+  within the two-question limit per job.
+- **Context:** completed decisions become short records in the conversation (the trace keeps everything). On the saved
+  live Renata conversation, decision text falls from 64,476 to 10,736 characters, and input tokens fall by an
+  estimated ~31% across the 44 requests.
+- **Truthful feedback:** a held recommendation returns "Held—not an eligible recommendation" and is never counted or
+  shown as a match. Materiality is judged per sentence, a preferred clearance can't be recorded as required, and the
+  relocation preference never covers travel.
+- **Verification (offline):** 458 tests (22 new). The browser check on an isolated fixture account passed 13/13 on
+  desktop and 3/3 on phone, including continuation wording, the held display, a double click starting one session,
+  kept spending, and accumulated matches.
+- **Still unverified live:** whether the live Scout finds more eligible matches per dollar with the new shortlist.
 
 ## Setup and tests (Linux)
 

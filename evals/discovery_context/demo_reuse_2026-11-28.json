@@ -1,0 +1,33 @@
+{
+ "mode": "SCRIPTED offline test double (plans written by a test; tools, ledger, files real)",
+ "with_reuse": {
+  "reuse": true,
+  "session_1": {
+   "requests": 17,
+   "assessed": 6,
+   "eligible_matches": 2
+  },
+  "session_2": {
+   "requests": 19,
+   "postings_read": 8,
+   "already_assessed_postings_read_again": 0,
+   "eligible_matches_after": 10
+  },
+  "journeys": 2
+ },
+ "without_reuse_as_before": {
+  "reuse": false,
+  "session_1": {
+   "requests": 17,
+   "assessed": 6,
+   "eligible_matches": 2
+  },
+  "session_2": {
+   "requests": 23,
+   "postings_read": 10,
+   "already_assessed_postings_read_again": 6,
+   "eligible_matches_after": 6
+  },
+  "journeys": 2
+ }
+}

@@ -1,0 +1,370 @@
+{
+ "source": "live Renata search search-20261128T053817Z-30f043 (saved conversation and usage)",
+ "decisions": 14,
+ "decision_characters_before": 64476,
+ "decision_characters_after": 10736,
+ "final_context_characters_before": 101483,
+ "final_context_characters_after_estimate": 47743,
+ "last_request": {
+  "request": 44,
+  "actual_input_tokens": 29082,
+  "estimated_tokens_removed": 13435,
+  "estimated_input_tokens_after": 15647
+ },
+ "all_requests_actual_input_tokens": 768757,
+ "all_requests_estimated_input_tokens_after": 527578,
+ "estimated_reduction": 0.314,
+ "note": "token figures after compaction are estimates (characters / 4); actual tokens are provider-reported",
+ "per_request": [
+  {
+   "request": 1,
+   "actual_input_tokens": 2785,
+   "estimated_tokens_removed": 0,
+   "estimated_input_tokens_after": 2785
+  },
+  {
+   "request": 2,
+   "actual_input_tokens": 3648,
+   "estimated_tokens_removed": 0,
+   "estimated_input_tokens_after": 3648
+  },
+  {
+   "request": 3,
+   "actual_input_tokens": 6144,
+   "estimated_tokens_removed": 0,
+   "estimated_input_tokens_after": 6144
+  },
+  {
+   "request": 4,
+   "actual_input_tokens": 8424,
+   "estimated_tokens_removed": 0,
+   "estimated_input_tokens_after": 8424
+  },
+  {
+   "request": 5,
+   "actual_input_tokens": 9017,
+   "estimated_tokens_removed": 0,
+   "estimated_input_tokens_after": 9017
+  },
+  {
+   "request": 6,
+   "actual_input_tokens": 8447,
+   "estimated_tokens_removed": 1843,
+   "estimated_input_tokens_after": 6604
+  },
+  {
+   "request": 7,
+   "actual_input_tokens": 8655,
+   "estimated_tokens_removed": 1843,
+   "estimated_input_tokens_after": 6812
+  },
+  {
+   "request": 8,
+   "actual_input_tokens": 10935,
+   "estimated_tokens_removed": 1843,
+   "estimated_input_tokens_after": 9092
+  },
+  {
+   "request": 9,
+   "actual_input_tokens": 9892,
+   "estimated_tokens_removed": 2702,
+   "estimated_input_tokens_after": 7190
+  },
+  {
+   "request": 10,
+   "actual_input_tokens": 11856,
+   "estimated_tokens_removed": 2702,
+   "estimated_input_tokens_after": 9154
+  },
+  {
+   "request": 11,
+   "actual_input_tokens": 12462,
+   "estimated_tokens_removed": 2702,
+   "estimated_input_tokens_after": 9760
+  },
+  {
+   "request": 12,
+   "actual_input_tokens": 14611,
+   "estimated_tokens_removed": 2702,
+   "estimated_input_tokens_after": 11909
+  },
+  {
+   "request": 13,
+   "actual_input_tokens": 13780,
+   "estimated_tokens_removed": 3718,
+   "estimated_input_tokens_after": 10062
+  },
+  {
+   "request": 14,
+   "actual_input_tokens": 14061,
+   "estimated_tokens_removed": 3718,
+   "estimated_input_tokens_after": 10343
+  },
+  {
+   "request": 15,
+   "actual_input_tokens": 15717,
+   "estimated_tokens_removed": 3718,
+   "estimated_input_tokens_after": 11999
+  },
+  {
+   "request": 16,
+   "actual_input_tokens": 14759,
+   "estimated_tokens_removed": 4086,
+   "estimated_input_tokens_after": 10673
+  },
+  {
+   "request": 17,
+   "actual_input_tokens": 16554,
+   "estimated_tokens_removed": 4086,
+   "estimated_input_tokens_after": 12468
+  },
+  {
+   "request": 18,
+   "actual_input_tokens": 16778,
+   "estimated_tokens_removed": 4086,
+   "estimated_input_tokens_after": 12692
+  },
+  {
+   "request": 19,
+   "actual_input_tokens": 15372,
+   "estimated_tokens_removed": 4342,
+   "estimated_input_tokens_after": 11030
+  },
+  {
+   "request": 20,
+   "actual_input_tokens": 15623,
+   "estimated_tokens_removed": 4342,
+   "estimated_input_tokens_after": 11281
+  },
+  {
+   "request": 21,
+   "actual_input_tokens": 17285,
+   "estimated_tokens_removed": 4342,
+   "estimated_input_tokens_after": 12943
+  },
+  {
+   "request": 22,
+   "actual_input_tokens": 16318,
+   "estimated_tokens_removed": 4703,
+   "estimated_input_tokens_after": 11615
+  },
+  {
+   "request": 23,
+   "actual_input_tokens": 18856,
+   "estimated_tokens_removed": 4703,
+   "estimated_input_tokens_after": 14153
+  },
+  {
+   "request": 24,
+   "actual_input_tokens": 17208,
+   "estimated_tokens_removed": 5300,
+   "estimated_input_tokens_after": 11908
+  },
+  {
+   "request": 25,
+   "actual_input_tokens": 17440,
+   "estimated_tokens_removed": 5300,
+   "estimated_input_tokens_after": 12140
+  },
+  {
+   "request": 26,
+   "actual_input_tokens": 19094,
+   "estimated_tokens_removed": 5300,
+   "estimated_input_tokens_after": 13794
+  },
+  {
+   "request": 27,
+   "actual_input_tokens": 18251,
+   "estimated_tokens_removed": 5728,
+   "estimated_input_tokens_after": 12523
+  },
+  {
+   "request": 28,
+   "actual_input_tokens": 19966,
+   "estimated_tokens_removed": 5728,
+   "estimated_input_tokens_after": 14238
+  },
+  {
+   "request": 29,
+   "actual_input_tokens": 19250,
+   "estimated_tokens_removed": 6403,
+   "estimated_input_tokens_after": 12847
+  },
+  {
+   "request": 30,
+   "actual_input_tokens": 19558,
+   "estimated_tokens_removed": 6403,
+   "estimated_input_tokens_after": 13155
+  },
+  {
+   "request": 31,
+   "actual_input_tokens": 21422,
+   "estimated_tokens_removed": 6403,
+   "estimated_input_tokens_after": 15019
+  },
+  {
+   "request": 32,
+   "actual_input_tokens": 20736,
+   "estimated_tokens_removed": 7239,
+   "estimated_input_tokens_after": 13497
+  },
+  {
+   "request": 33,
+   "actual_input_tokens": 23000,
+   "estimated_tokens_removed": 7239,
+   "estimated_input_tokens_after": 15761
+  },
+  {
+   "request": 34,
+   "actual_input_tokens": 22730,
+   "estimated_tokens_removed": 8744,
+   "estimated_input_tokens_after": 13986
+  },
+  {
+   "request": 35,
+   "actual_input_tokens": 22965,
+   "estimated_tokens_removed": 8744,
+   "estimated_input_tokens_after": 14221
+  },
+  {
+   "request": 36,
+   "actual_input_tokens": 25175,
+   "estimated_tokens_removed": 8744,
+   "estimated_input_tokens_after": 16431
+  },
+  {
+   "request": 37,
+   "actual_input_tokens": 24951,
+   "estimated_tokens_removed": 10356,
+   "estimated_input_tokens_after": 14595
+  },
+  {
+   "request": 38,
+   "actual_input_tokens": 26251,
+   "estimated_tokens_removed": 10356,
+   "estimated_input_tokens_after": 15895
+  },
+  {
+   "request": 39,
+   "actual_input_tokens": 26927,
+   "estimated_tokens_removed": 10356,
+   "estimated_input_tokens_after": 16571
+  },
+  {
+   "request": 40,
+   "actual_input_tokens": 26812,
+   "estimated_tokens_removed": 11805,
+   "estimated_input_tokens_after": 15007
+  },
+  {
+   "request": 41,
+   "actual_input_tokens": 27032,
+   "estimated_tokens_removed": 11805,
+   "estimated_input_tokens_after": 15227
+  },
+  {
+   "request": 42,
+   "actual_input_tokens": 29104,
+   "estimated_tokens_removed": 11805,
+   "estimated_input_tokens_after": 17299
+  },
+  {
+   "request": 43,
+   "actual_input_tokens": 29824,
+   "estimated_tokens_removed": 11805,
+   "estimated_input_tokens_after": 18019
+  },
+  {
+   "request": 44,
+   "actual_input_tokens": 29082,
+   "estimated_tokens_removed": 13435,
+   "estimated_input_tokens_after": 15647
+  }
+ ],
+ "per_decision": [
+  {
+   "posting_id": "greenhouse:doordashusa:8273901",
+   "calls": 2,
+   "characters_before": 8213,
+   "characters_after": 841
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5270133007",
+   "calls": 1,
+   "characters_before": 4007,
+   "characters_after": 569
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5231775007",
+   "calls": 1,
+   "characters_before": 4991,
+   "characters_after": 931
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5005246007",
+   "calls": 1,
+   "characters_before": 2128,
+   "characters_after": 652
+  },
+  {
+   "posting_id": "lever:palantir:62d74def-2134-427d-baa0-4783f2187266",
+   "calls": 2,
+   "characters_before": 1757,
+   "characters_after": 736
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5239548007",
+   "calls": 1,
+   "characters_before": 2068,
+   "characters_after": 622
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5286764007",
+   "calls": 1,
+   "characters_before": 2897,
+   "characters_after": 511
+  },
+  {
+   "posting_id": "lever:palantir:26032bad-d713-429d-8b04-2de7db93b5c3",
+   "calls": 1,
+   "characters_before": 2320,
+   "characters_after": 608
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:4481618007",
+   "calls": 1,
+   "characters_before": 3576,
+   "characters_after": 875
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5252504007",
+   "calls": 1,
+   "characters_before": 4380,
+   "characters_after": 1036
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5295272007",
+   "calls": 1,
+   "characters_before": 7014,
+   "characters_after": 995
+  },
+  {
+   "posting_id": "greenhouse:doordashusa:8289516",
+   "calls": 1,
+   "characters_before": 6939,
+   "characters_after": 489
+  },
+  {
+   "posting_id": "greenhouse:formlabs:7391184",
+   "calls": 2,
+   "characters_before": 6537,
+   "characters_after": 743
+  },
+  {
+   "posting_id": "greenhouse:samsara:8358633",
+   "calls": 2,
+   "characters_before": 7649,
+   "characters_after": 1128
+  }
+ ]
+}
