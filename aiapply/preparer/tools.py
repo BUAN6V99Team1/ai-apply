@@ -448,6 +448,48 @@ class PreparerWorld:
             return plan.get(m.group(1)) if m else None
         omitted = sorted(r for r in cited if decision(r) == "omit")
         missing = sorted(r for r in cited if decision(r) is None)
+        # A record whose lines the plan decides one by one must be cited by line, not by the record (the record ref
+        # stays allowed as an entry's heading source), and the documents may not repeat a line the plan omits.
+        line_ref = re.compile(r"(.+:(?:edu|job|proj|cert|other)-\d+)\.(\d+)")
+        split = {line_ref.fullmatch(r).group(1) for r in plan if line_ref.fullmatch(r)}
+        content_refs, texts = set(), []
+        for v in (resume_version, letter_version):
+            d = self.drafts.get(v)
+            if d is None:
+                continue
+            if d.document == "resume":
+                content_refs |= set(d.content["summary"].get("evidence_refs") or [])
+                texts.append(d.content["summary"].get("text") or "")
+                for sec in d.content["sections"]:
+                    for ent in sec["entries"]:
+                        for b in ent["bullets"]:
+                            content_refs |= set(b.get("evidence_refs") or [])
+                            texts.append(b.get("text") or "")
+            else:
+                for para in d.content["paragraphs"]:
+                    content_refs |= set(para.get("evidence_refs") or [])
+                    texts.append(para.get("text") or "")
+        by_record = sorted(r for r in content_refs if r in split)
+        if by_record:
+            problems.append(f"the documents cite {by_record} as a whole record, but your latest plan decides that "
+                            "record's lines individually; cite the specific lines")
+        profile = getattr(self, "profile", None)
+        if profile is not None:
+            def norm(t):
+                return re.sub(r"\s+", " ", t).strip().lower()
+            body = norm(" ".join(texts))
+            repeated = []
+            for r, dec in plan.items():
+                m = line_ref.fullmatch(r)
+                if dec == "omit" and m:
+                    try:
+                        line = norm(profile.resolve(r).text.split("\n- ")[-1])
+                    except (KeyError, LookupError, ValueError):
+                        continue
+                    if line and line[:80] in body:
+                        repeated.append(r)
+            if repeated:
+                problems.append(f"the documents repeat {sorted(repeated)}, which your latest plan marks omit")
         if omitted:
             problems.append(f"the documents cite {omitted}, which your latest plan ({self.evidence_plans[-1]['version']}) "
                             "marks omit; update the plan or the documents")

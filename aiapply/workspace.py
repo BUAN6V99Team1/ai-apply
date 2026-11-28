@@ -530,12 +530,14 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
                      run_id: str | None = None, context: dict[str, Any] | None = None,
                      effective_requirements: list[dict[str, Any]] | None = None,
                      preserve_search_files: bool = False, compare: bool = False,
-                     baseline_cache: Path | None = None, comparison_seed: int | None = None) -> PreparationResult:
+                     baseline_cache: Path | None = None, comparison_seed: int | None = None,
+                     comparator: bool = True) -> PreparationResult:
     """Prepare the one posting the candidate selected, from its saved Scout brief.
 
     Reuse comes first: a usable package for the same candidate, profile version, and posting text is returned
     with no request. ``new_version=True`` (an explicit user choice) keeps an older package built from different
-    evidence or posting text and prepares a new one."""
+    evidence or posting text and prepares a new one. ``compare`` generates the zero-model baseline from the same
+    snapshot and, unless ``comparator=False``, the one paid blinded comparison."""
     from aiapply.preparer.agent import run_preparer
     from aiapply.workflow import derive_judge_cycles
 
@@ -669,7 +671,13 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
         if prep.status == "returned_to_scout":
             scout_after = _resume_scout_after_return(Path(search_dir), prep.result, candidate, provider, budget, store,
                                                      sources, events, tool_sets, model, persist=not preserve_search_files)
-        if compare:
+        if compare and not comparator:  # baseline only: the paid comparison was not requested for this run
+            comparison = {"status": "not_run_not_requested", "detail": "the paid comparison was not requested for "
+                                                                       "this run; the baseline was generated"}
+            _write_json(out_dir / "comparison.json", comparison)
+            events.append({"actor": "workflow", "kind": "comparison", "at": now(), "status": comparison["status"],
+                           "detail": comparison["detail"], "artifacts": ["comparison.json"]})
+        elif compare:
             comparison = _compare(prep, baseline, out_dir, provider, budget, model, posting, candidate.profile,
                                   snapshot, comparison_seed)
             events.append({"actor": "comparison reviewer" if comparison.get("cost") else "workflow",

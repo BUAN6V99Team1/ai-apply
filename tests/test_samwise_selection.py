@@ -103,13 +103,81 @@ class TestLineRefs(unittest.TestCase):
                 {"heading": "h", "subheading": "", "source_ref": cited[0], "bullets": [
                     {"text": "x", "evidence_refs": cited[1:]}]}]}]}
             ns = SimpleNamespace(evidence_plans=[{"version": "plan-v1", "items": plan_items}], require_plan=True,
-                                 drafts={"r": SimpleNamespace(document="resume", content=content)})
+                                 profile=self.prof, drafts={"r": SimpleNamespace(document="resume", content=content)})
             return PreparerWorld._plan_problems(ns, "r", "missing")
         rec = [{"evidence_ref": f"{pv}:job-02", "decision": "condense"}]
         self.assertEqual(problems(rec, [f"{pv}:job-02", f"{pv}:job-02.9"]), [])  # covered by the record
         omit_line = rec + [{"evidence_ref": f"{pv}:job-02.3", "decision": "omit"}]
         self.assertIn("marks omit", problems(omit_line, [f"{pv}:job-02", f"{pv}:job-02.3"])[0])  # a left-out line
         self.assertIn("does not list", problems([], [f"{pv}:job-02", f"{pv}:job-02.9"])[0])
+
+
+class TestLineContextAndBypass(unittest.TestCase):
+    def setUp(self):
+        self.prof = get_candidate("samwise-gamgee").profile
+        self.pv = self.prof.version
+
+    def test_a_selected_project_line_keeps_qualifications_stated_on_other_lines(self):
+        cases = {"proj-03.4": "Generated an eight-week production dataset",  # generated data
+                 "proj-02.3": "rather than claiming validated hydrodynamic performance",  # unvalidated result
+                 "proj-06.4": "Created a six-month event dataset",  # created data; the line itself says hypotheses
+                 "proj-01.2": "Contributed to the University of New Hampshire ROV team",  # a team contribution
+                 "proj-07.2": "multi-class image-classification course project",  # coursework
+                 "edu-01.5": "expected 2026"}  # a degree not yet completed
+        for ref, wording in cases.items():
+            text = self.prof.resolve(f"{self.pv}:{ref}").text
+            self.assertIn(wording, text, ref)
+            self.assertIn(f"Selected line ({ref}):", text)
+        work = self.prof.resolve(f"{self.pv}:job-02.9").text  # a job keeps where/when, not unrelated duties
+        self.assertIn("Dates: 2017–2024", work)
+        self.assertNotIn("Microsoft 365", work)
+        self.assertIn("under senior engineer review", self.prof.resolve(f"{self.pv}:job-03.4").text)
+
+    def test_citing_the_parent_record_cannot_bypass_a_line_omission(self):
+        from aiapply.preparer.tools import PreparerWorld
+        pv, prof = self.pv, self.prof
+        layout = prof.items("job-02")[8][1]  # job-02.9, the line-layout accomplishment
+
+        def problems(plan_items, bullets):
+            content = {"summary": {"text": "x", "evidence_refs": []}, "sections": [{"heading": "E", "entries": [
+                {"heading": "h", "subheading": "", "source_ref": f"{pv}:job-02", "bullets": bullets}]}]}
+            ns = SimpleNamespace(evidence_plans=[{"version": "plan-v1", "items": plan_items}], require_plan=True,
+                                 profile=prof, drafts={"r": SimpleNamespace(document="resume", content=content)})
+            return " | ".join(PreparerWorld._plan_problems(ns, "r", "missing"))
+        plan = [{"evidence_ref": f"{pv}:job-02", "decision": "condense"},
+                {"evidence_ref": f"{pv}:job-02.9", "decision": "omit"},
+                {"evidence_ref": f"{pv}:job-02.8", "decision": "include"}]
+        self.assertEqual(problems(plan, [{"text": prof.items("job-02")[7][1], "evidence_refs": [f"{pv}:job-02.8"]}]), "")
+        via_parent = problems(plan, [{"text": layout, "evidence_refs": [f"{pv}:job-02"]}])
+        self.assertIn("as a whole record", via_parent)
+        self.assertIn("repeat", via_parent)  # the omitted line's own text is caught too
+        reworded = problems(plan, [{"text": "Laid out the bottling line.", "evidence_refs": [f"{pv}:job-02"]}])
+        self.assertIn("as a whole record", reworded)
+        whole = [{"evidence_ref": f"{pv}:job-02", "decision": "include"}]  # no line entries: the record may be cited
+        self.assertEqual(problems(whole, [{"text": layout, "evidence_refs": [f"{pv}:job-02"]}]), "")
+
+
+class TestBaselineWithoutComparator(unittest.TestCase):
+    def test_the_experiment_harness_dry_run_builds_baselines_and_skips_the_paid_comparator(self):
+        """SCRIPTED dry run of evals/samwise_live/run_live_preparations.py (no key, no ledger)."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "run_live_preparations", REPO_ROOT / "evals/samwise_live/run_live_preparations.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        out = Path(tempfile.mkdtemp(prefix="aiapply-samwise-dry-"))
+        self.addCleanup(shutil.rmtree, out, True)
+        env = {k: v for k, v in os.environ.items() if k != "OPENAI_API_KEY" and not k.startswith("AIAPPLY_")}
+        env["AIAPPLY_NO_DOTENV"] = "1"
+        with mock.patch.dict(os.environ, env, clear=True):
+            r = mod.run("dry-run", out)
+        self.assertEqual([a["status"] for a in r["attempts"]], ["queued", "queued"])
+        for a in r["attempts"]:
+            d = Path(a["out_dir"])
+            self.assertEqual(json.loads((d / "comparison.json").read_text(encoding="utf-8"))["status"],
+                             "not_run_not_requested")
+            base = json.loads((d / "baseline/manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(base.get("model_calls", 0), 0)
 
 
 class TestTwoContrastingSelections(unittest.TestCase):

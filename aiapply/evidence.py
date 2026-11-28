@@ -115,15 +115,16 @@ class CandidateProfile:
             if record.evidence_id == evidence_id:
                 return record
         m = _ITEM_ID.fullmatch(evidence_id or "")
-        if m:  # one line of a record: the line, with the record's title and its context lines (where, when)
+        if m:  # one line of a record, with the record's context and qualifications (see line_context)
             parent = self.get(m.group(1))
             lines = record_lines(parent)
             n = int(m.group(2))
             if 1 <= n <= len(lines):
-                context = [f"- {x}" for i, x in enumerate(lines)
-                           if (_CONTEXT_LINE.match(x) or (i == 0 and _CONTEXT_YEAR.search(x))) and x != lines[n - 1]]
-                return EvidenceRecord(evidence_id, parent.section, parent.title,
-                                      "\n".join([f"### {parent.title}", ""] + context + [f"- {lines[n - 1]}"]))
+                context = [f"- {x}" for x in line_context(parent, lines, n)]
+                return EvidenceRecord(evidence_id, parent.section, parent.title, "\n".join(
+                    [f"### {parent.title}", ""]
+                    + (["Context from the same record (qualifies the selected line):"] + context + [""] if context else [])
+                    + [f"Selected line ({evidence_id}):", f"- {lines[n - 1]}"]))
         raise KeyError(f"no evidence record {evidence_id!r} in profile {self.version}")
 
     def items(self, evidence_id: str) -> list[tuple[str, str]]:
@@ -179,6 +180,25 @@ class CandidateProfile:
 _ITEM_ID = re.compile(r"((?:edu|job|proj|cert|other)-\d+)\.(\d+)")
 _CONTEXT_YEAR = re.compile(r"\b(?:19|20)\d\d\b")  # a record's first line with a year: institution or dates
 _CONTEXT_LINE = re.compile(r"^(?:Location|Dates?|Employer|Organi[sz]ation|Institution|Where|When)\s*:", re.IGNORECASE)
+
+
+# Wording that qualifies other lines of the same record: where the data came from, what was only proposed or
+# simplified, whose work it was, and what is not complete (used for work records; project, education and other
+# records keep all their other lines, since they are short and every line can qualify the rest).
+_QUALIFIER = re.compile(
+    r"\b(?:generat\w*|synthetic|simulat\w*|creat\w*|built a [\w -]*dataset|dataset|course\w*|class project|propos\w*|"
+    r"recommend\w*|hypothes\w*|rather than|not (?:yet )?(?:validated|adopted|implemented|claimed)|simplified|"
+    r"assum\w*|limitation\w*|team|contribut\w*|helped|assist\w*|under [\w -]*review|expected|in progress|draft\w*|"
+    r"prototype|pilot)\b", re.IGNORECASE)
+
+
+def line_context(record: EvidenceRecord, lines: list[str], n: int) -> list[str]:
+    """The other lines of ``record`` that travel with its line ``n`` (1-based) when that line is cited alone."""
+    others = [x for i, x in enumerate(lines, 1) if i != n]
+    if record.section != "work":
+        return others
+    return [x for i, x in enumerate(lines, 1) if i != n and (
+        _CONTEXT_LINE.match(x) or (i == 1 and _CONTEXT_YEAR.search(x)) or _QUALIFIER.search(x))]
 
 
 def record_lines(record: EvidenceRecord) -> list[str]:

@@ -1496,6 +1496,8 @@ def _status_chip(c: dict) -> str:
         return chip("Not run: spending limit", "warn")
     if st_ == "not_run_missing_documents":
         return chip("Not run: documents missing", "warn")
+    if st_ == "not_run_not_requested":
+        return chip("Not run: not requested", "info")
     return chip(f"{mode} comparison failed", "bad")
 
 
