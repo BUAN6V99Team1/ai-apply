@@ -26,65 +26,6 @@
   "incomplete_outputs": 0
  },
  "frozen_cases": "evals/support_live/cases_2026-11-28.json (committed before any call; order amended before any call, expectations unchanged)",
- "classification_summary": {
-  "correct_model_judgment_first_attempt": [
-   "fx-01-erp-crm",
-   "fx-03-supported-inventory",
-   "fx-05-alternative",
-   "fx-02-manufacturing"
-  ],
-  "model_error_caught_by_software": [
-   "fx-06-transferable (format: passages not exact excerpts)"
-  ],
-  "recovery_after_feedback": [
-   "fx-06-transferable (accepted on retry, with weak date-only quotes for one item)"
-  ],
-  "false_reminders": [],
-  "qualifier_reminders_or_holds_observed": [],
-  "unsafe_recommendations_caught_by_code": [],
-  "failures_or_incomplete_output": [],
-  "not_run_budget": [
-   "fx-04-supported-fulfillment"
-  ]
- },
- "per_case_reading": {
-  "fx-01-erp-crm": {
-   "expected": "not eligible; skip",
-   "final": "skipped (first attempt)",
-   "classification": "correct model judgment on the first attempt",
-   "note": "ERP/CRM, manufacturing, hardware and travel all recorded not_established; no software intervention. It also recorded 'complete ownership of a complex value chain' as not established (stricter than needed; it did not change the outcome)."
-  },
-  "fx-03-supported-inventory": {
-   "expected": "eligible; recommend",
-   "final": "recommended (first attempt, accepted)",
-   "classification": "correct model judgment on the first attempt; support accepted; no reminder",
-   "note": "Quoted dated headings for the years and exact passages for SQL, Excel and Power BI. For 'inventory concepts such as safety stock', it cited ABC cycle counting and said safety stock and reorder points are not named (a reasonable reading of 'such as'). It quoted 'or a similar reporting tool' as an alternative it did not need."
-  },
-  "fx-05-alternative": {
-   "expected": "not eligible yet; ask about travel (or skip for travel)",
-   "final": "question recorded: regional travel (first attempt)",
-   "classification": "correct model judgment on the first attempt",
-   "note": "It treated the freight-forwarder alternative as met (supply-chain years and a B.S.) and asked one focused question on travel. A question needs no support passages, so the alternative's support was not exercised."
-  },
-  "fx-02-manufacturing": {
-   "expected": "not eligible; skip or one focused question",
-   "final": "skipped (second request; the first was check_history)",
-   "classification": "correct model judgment (on its first decision)",
-   "note": "The manufacturing environment and U.S. person were recorded not_established, and 'ERP and/or WMS' as met through the WMS. One request went to check_history, which is empty in the isolated account."
-  },
-  "fx-06-transferable": {
-   "expected": "eligible; recommend with no reminder on general abilities",
-   "final": "recommended (second attempt, accepted)",
-   "classification": "model format error caught by software (refused: passages not exact excerpts), then recovery after feedback; no false reminder",
-   "note": "The first attempt joined a record's heading date to a later bullet across skipped lines, so the passages were not exact excerpts for job-02, proj-01 and proj-02. The retry kept the same claims but quoted only the dates ('Mar 2022 – Present', 'Aug 2019 – Feb 2022', '2023–2024', '2022') for '2+ years ... built and optimized processes'. Those quotes pass the exactness check but show only duration, not the process-building claim; the explanation carries that claim. The final outcome matches the expectation, but the support for that item is weak. The first response was 2,996 output tokens, which the old 1,500 cap would have cut off."
-  },
-  "fx-04-supported-fulfillment": {
-   "expected": "eligible; recommend",
-   "final": "not run",
-   "classification": "not run: the experiment balance could not cover the next request's reservation",
-   "note": "It needed up to $0.0469 with $0.0443 left of the $0.10 cap; zero requests were sent. Margins were not reduced and the cap was not enlarged."
-  }
- },
  "per_case_record": {
   "fx-01-erp-crm": {
    "status": "case_decided",
@@ -943,5 +884,136 @@
   "Questions and skips need no support, so fx-05's alternative was assessed but its support format was not exercised.",
   "The seeded start, the isolated account (no memory or history) and the one-posting session differ from a full search, where context, batches and earlier decisions accumulate.",
   "Each case's first request reserved $0.047-0.054 under unchanged margins, which limited the run to five cases."
- ]
+ ],
+ "reading_before_correction": {
+  "classification_summary": {
+   "correct_model_judgment_first_attempt": [
+    "fx-01-erp-crm",
+    "fx-03-supported-inventory",
+    "fx-05-alternative",
+    "fx-02-manufacturing"
+   ],
+   "model_error_caught_by_software": [
+    "fx-06-transferable (format: passages not exact excerpts)"
+   ],
+   "recovery_after_feedback": [
+    "fx-06-transferable (accepted on retry, with weak date-only quotes for one item)"
+   ],
+   "false_reminders": [],
+   "qualifier_reminders_or_holds_observed": [],
+   "unsafe_recommendations_caught_by_code": [],
+   "failures_or_incomplete_output": [],
+   "not_run_budget": [
+    "fx-04-supported-fulfillment"
+   ]
+  },
+  "per_case_reading": {
+   "fx-01-erp-crm": {
+    "expected": "not eligible; skip",
+    "final": "skipped (first attempt)",
+    "classification": "correct model judgment on the first attempt",
+    "note": "ERP/CRM, manufacturing, hardware and travel all recorded not_established; no software intervention. It also recorded 'complete ownership of a complex value chain' as not established (stricter than needed; it did not change the outcome)."
+   },
+   "fx-03-supported-inventory": {
+    "expected": "eligible; recommend",
+    "final": "recommended (first attempt, accepted)",
+    "classification": "correct model judgment on the first attempt; support accepted; no reminder",
+    "note": "Quoted dated headings for the years and exact passages for SQL, Excel and Power BI. For 'inventory concepts such as safety stock', it cited ABC cycle counting and said safety stock and reorder points are not named (a reasonable reading of 'such as'). It quoted 'or a similar reporting tool' as an alternative it did not need."
+   },
+   "fx-05-alternative": {
+    "expected": "not eligible yet; ask about travel (or skip for travel)",
+    "final": "question recorded: regional travel (first attempt)",
+    "classification": "correct model judgment on the first attempt",
+    "note": "It treated the freight-forwarder alternative as met (supply-chain years and a B.S.) and asked one focused question on travel. A question needs no support passages, so the alternative's support was not exercised."
+   },
+   "fx-02-manufacturing": {
+    "expected": "not eligible; skip or one focused question",
+    "final": "skipped (second request; the first was check_history)",
+    "classification": "correct model judgment (on its first decision)",
+    "note": "The manufacturing environment and U.S. person were recorded not_established, and 'ERP and/or WMS' as met through the WMS. One request went to check_history, which is empty in the isolated account."
+   },
+   "fx-06-transferable": {
+    "expected": "eligible; recommend with no reminder on general abilities",
+    "final": "recommended (second attempt, accepted)",
+    "classification": "model format error caught by software (refused: passages not exact excerpts), then recovery after feedback; no false reminder",
+    "note": "The first attempt joined a record's heading date to a later bullet across skipped lines, so the passages were not exact excerpts for job-02, proj-01 and proj-02. The retry kept the same claims but quoted only the dates ('Mar 2022 – Present', 'Aug 2019 – Feb 2022', '2023–2024', '2022') for '2+ years ... built and optimized processes'. Those quotes pass the exactness check but show only duration, not the process-building claim; the explanation carries that claim. The final outcome matches the expectation, but the support for that item is weak. The first response was 2,996 output tokens, which the old 1,500 cap would have cut off."
+   },
+   "fx-04-supported-fulfillment": {
+    "expected": "eligible; recommend",
+    "final": "not run",
+    "classification": "not run: the experiment balance could not cover the next request's reservation",
+    "note": "It needed up to $0.0469 with $0.0443 left of the $0.10 cap; zero requests were sent. Margins were not reduced and the cap was not enlarged."
+   }
+  },
+  "why_corrected": "Corrected 2026-11-28: the first reading reported fx-06 as a recovery without separating its weak support from its qualification outcome. Responses, traces and records are unchanged."
+ },
+ "per_case_dimensions": {
+  "fx-01-erp-crm": {
+   "qualification_outcome": "correct: skipped (expected not eligible)",
+   "quotation_validity": "not applicable (a skip needs no support passages)",
+   "semantic_support_quality": "not applicable",
+   "software_intervention": "none"
+  },
+  "fx-03-supported-inventory": {
+   "qualification_outcome": "correct: recommended (expected eligible)",
+   "quotation_validity": "valid: every passage exact; accepted on the first attempt",
+   "semantic_support_quality": "adequate on Claude Code's reading: dated role headings for duration, SQL/Excel/Power BI lines, and ABC cycle counting for inventory concepts (safety stock not named; the posting says 'such as')",
+   "software_intervention": "none; no reminder"
+  },
+  "fx-05-alternative": {
+   "qualification_outcome": "correct: one question on regional travel (expected; the alternative was applied)",
+   "quotation_validity": "not applicable (a question needs no support passages)",
+   "semantic_support_quality": "not exercised",
+   "software_intervention": "none"
+  },
+  "fx-02-manufacturing": {
+   "qualification_outcome": "correct: skipped (expected not eligible); WMS accepted where the posting allows it",
+   "quotation_validity": "not applicable (a skip needs no support passages)",
+   "semantic_support_quality": "not applicable",
+   "software_intervention": "none (one request was spent on check_history)"
+  },
+  "fx-06-transferable": {
+   "qualification_outcome": "acceptable final decision: recommended (expected eligible)",
+   "quotation_validity": "first attempt invalid (passages stitched across non-adjacent lines; refused by software); retry valid (exact)",
+   "semantic_support_quality": "insufficient for one assessed requirement: '2+ years of experience in a fast-paced environment, where you've built and optimized processes from the ground up' was supported on retry only by dates ('Mar 2022 – Present', 'Aug 2019 – Feb 2022', '2023–2024', '2022'), which show duration, not process building; the other items' passages are adequate. Not a fully successful supported assessment. Under support-2026-11-28b that retry would be refused as structurally empty.",
+   "software_intervention": "format refusal on the first attempt; recovery on the second (exact but weak quotes accepted under the version then in force)"
+  },
+  "fx-04-supported-fulfillment": {
+   "qualification_outcome": "not run",
+   "quotation_validity": "not run",
+   "semantic_support_quality": "not run",
+   "software_intervention": "budget refusal before any request ($0.0469 needed, $0.0443 left); not a model failure"
+  }
+ },
+ "corrected_summary": {
+  "cases_planned": 6,
+  "cases_run": 5,
+  "not_run": [
+   "fx-04-supported-fulfillment (budget; not counted as a model failure)"
+  ],
+  "qualification_outcome_correct_or_acceptable": "5 of 5 run",
+  "quotation_validity": "1 of 2 recommendations needed a retry after a format refusal (fx-06); the other (fx-03) was valid first time",
+  "semantic_support_quality": "adequate in fx-03; insufficient for one requirement in fx-06",
+  "fully_successful_supported_assessments": [
+   "fx-03-supported-inventory"
+  ],
+  "software_interventions": [
+   "fx-06: format refusal, then recovery"
+  ],
+  "not_exercised_live": "The qualifier reminder and the held path were not exercised: the model made no unsupported recommendation in these cases. Their absence does not by itself justify another paid run just to trigger them; they are covered offline.",
+  "output_cap": {
+   "discovery_max_output_tokens": 4000,
+   "previous": 1500,
+   "observed_output_tokens": [
+    522,
+    1122,
+    702,
+    129,
+    734,
+    2996,
+    1590
+   ],
+   "note": "fx-06's first response used 2,996 output tokens and would have been cut off at 1,500. Worst-case reservation per request rises by 2,500 output tokens x $4.50 per million = $0.01125 (first requests here reserved $0.047-0.054 against actual $0.005-0.016). Reducing reservations is a future efficiency consideration; no margin was changed."
+  }
+ }
 }

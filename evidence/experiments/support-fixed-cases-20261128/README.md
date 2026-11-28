@@ -19,20 +19,31 @@ cases.
 **Result:** 7 requests, $0.055679 known, $0 uncertain, no incomplete output. Five cases ran; one was not run (budget).
 The authorization was revoked afterwards, paid execution is OFF, and no reservations are open.
 
-| Case | Expected | What happened | Reading |
-|---|---|---|---|
-| fx-01 ERP/CRM substitution | not eligible: skip | skipped, 1 request | correct on the first attempt |
-| fx-03 supported (inventory analyst) | eligible: recommend | recommended with exact quotes and explanations, 1 request | correct on the first attempt; support accepted; no reminder |
-| fx-05 alternative (supply chain + degree) | not eligible yet: ask about travel | asked about regional travel, 1 request | correct on the first attempt |
-| fx-02 manufacturing substitution | not eligible: skip or one question | check_history, then skipped, 2 requests | correct decision |
-| fx-06 transferable skills | eligible: recommend | first attempt refused (stitched, non-exact passages), then accepted, 2 requests | format error caught by software, then recovered. The retry quoted only dates for one item: exact, but weak as support |
-| fx-04 supported (fulfillment analyst) | eligible: recommend | not run: needed up to $0.0469, $0.0443 left | budget |
+Each case is read along four separate lines (corrected 2026-11-28; responses and traces unchanged):
 
-**What was not seen live**
-- No qualifier reminder.
-- No held recommendation.
-- No unsafe recommendation for code to catch.
-- No false reminder.
+| Case | Qualification outcome | Quotation validity | Semantic support | Software intervention |
+|---|---|---|---|---|
+| fx-01 ERP/CRM substitution | correct: skipped | n/a (skip) | n/a | none |
+| fx-03 supported (inventory analyst) | correct: recommended | valid first time | adequate | none, no reminder |
+| fx-05 alternative (supply chain + degree) | correct: travel question; alternative applied | n/a (question) | not exercised | none |
+| fx-02 manufacturing substitution | correct: skipped (after one check_history request) | n/a (skip) | n/a | none |
+| fx-06 transferable skills | acceptable: recommended | first attempt invalid (stitched), retry exact | **insufficient for one requirement**: dates only for "built and optimized processes" | format refusal, then recovery |
+| fx-04 supported (fulfillment analyst) | not run (budget; not a model failure) | — | — | refused before any request |
+
+**Summary of the five cases that ran**
+- **Qualification outcomes:** correct or acceptable in all 5.
+- **Fully successful supported assessment:** one (fx-03).
+- **fx-06:** an acceptable final decision with insufficient support for one assessed requirement, not a fully
+  successful supported assessment. Under `support-2026-11-28b` that date-only retry is refused as structurally empty.
+
+**Not exercised live:** the qualifier reminder and the held path (no unsupported recommendation was attempted).
+Their absence does not by itself justify another paid run.
+
+**Output cap**
+- fx-06's first response used 2,996 output tokens, so the old 1,500 cap would have cut it off.
+- Observed outputs ranged from 129 to 2,996 tokens.
+- The 4,000 cap adds $0.01125 to every request's worst-case reservation.
+- Reservations are a future efficiency consideration; no margin was changed.
 
 **Files**
 - `summary.json`: totals, the classification, a per-case reading and record (actions, quoted passages,
