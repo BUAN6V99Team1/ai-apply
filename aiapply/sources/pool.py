@@ -7,13 +7,12 @@ Fetching (``prefetch``)
     and never discards the others. Listings are cached per board under ``<data root>/cache/boards/`` for
     ``CACHE_TTL_S``; ``refresh=True`` refetches. Identities are ``provider:board:id``; duplicates are dropped.
 
-Ranking (``CandidatePool``)
+Ranking (``CandidatePool``, ranking-2026-11-28; details in the ranking section below)
     Postings whose location is clearly outside the U.S. are filtered out ("unknown" stays, labelled). The rest are
-    scored by how many of the profile's own terms (role focus, record titles, skills) appear in the job title, and
-    only postings with at least one match form the pool. This only decides what to show the Scout first; the
-    Scout still judges fit from the full posting and the evidence. Batches take the best remaining candidates with
-    at most ``PER_EMPLOYER`` from one employer per batch, then fill any free slots with the next best regardless of
-    employer, so diversity is offered but never forced.
+    scored from the candidate's own role titles, a small occupation vocabulary, role fit and seniority, with every
+    component returned. This only decides what to show the Scout first; the Scout still judges fit from the full
+    posting and the evidence. Batches take the best remaining rows with at most ``PER_EMPLOYER`` rows from one
+    employer per batch, then fill any free slots by rank, so diversity is offered but never forced.
 """
 
 from __future__ import annotations
@@ -157,66 +156,326 @@ def prefetch(registry: Any, cache_dir: Path | None, *, refresh: bool = False, tt
         return list(ex.map(one, names))
 
 
-# --- ranking and batches ---------------------------------------------------------------------------------
+# --- ranking and batches (ranking-2026-11-28) -------------------------------------------------------------------
+#
+# What this decides: only the ORDER in which listings are offered to the Scout (and which listings enter the pool at
+# all). It never decides qualification; the Scout reads the full posting and records the disposition. Every score
+# component is returned so a ranking can be inspected.
+#
+# 1. Occupation signals come from the candidate's own ROLE TITLES (the role part only: employer names, cities, dates and
+#    month names are never terms) and from the vocabulary below. Role titles are found in the record title by role
+#    noun, whatever the separator ("Role | Employer, City | dates", "Employer — Role", "Role at Employer"), or in the
+#    record's first lines when the heading names only the employer ("Logistics Coordinator, March 2022 – Present").
+#    Internships, part-time and seasonal jobs do not set the candidate's occupation or level.
+# 2. Matching is by whole words and phrases after a documented normalization: lower case, "&" -> "and", a few British
+#    spellings (centre -> center, fulfilment -> fulfillment, labour -> labor, organisation -> organization), and
+#    plural "s"/"ies" removed (not "ss", "us", "is", "ics"). "Control" never matches "Contract"; "County" never
+#    matches "Country".
+# 3. OCCUPATION_VOCABULARY groups related phrases (warehouse / distribution center / fulfillment ...). A group is a
+#    *strong* signal when it appears in the candidate's role titles or role focus, *weak* when it appears only in
+#    skills, projects or certifications. Retrieval signals only, never proof of qualification.
+# 4. Role fit: a listing whose role noun the candidate has held scores higher; a technical or unrelated role noun
+#    the candidate has never held (engineer, scientist, recruiter, counsel ...) is pushed down. Seniority compares
+#    the listing's level with the highest level held (manager experience keeps "manager" listings relevant).
+# 5. Ties: equal scores are interleaved across employers (employer order and order within an employer come from a
+#    fixed hash, never from the alphabet), and listings not yet offered in an earlier session come first within a
+#    tie. Employer diversity therefore never outranks a higher score.
 
-ROLE_NOUNS = {"analyst", "engineer", "scientist", "programmer", "manager", "specialist", "associate", "coordinator",
-              "technician", "developer", "designer", "representative", "executive", "accountant", "planner",
-              "administrator", "consultant", "supervisor", "operator", "researcher", "statistician", "architect"}
-_SENIOR = re.compile(r"\b(senior|sr\.?|lead|staff|manager)\b", re.IGNORECASE)
-_ENTRY = re.compile(r"\b(intern|internship|early career|new grad|graduate program|apprentice)\b", re.IGNORECASE)
-_VERY_SENIOR = re.compile(r"\b(principal|director|head|vp|vice president|chief)\b", re.IGNORECASE)
+RANKING_VERSION = "ranking-2026-11-28"
+
+_SPELLING = {"centre": "center", "centres": "centers", "fulfilment": "fulfillment", "labour": "labor",
+             "organisation": "organization", "programme": "program", "catalogue": "catalog", "analyse": "analyze",
+             "modelling": "modeling", "optimisation": "optimization"}
+
+OCCUPATION_VOCABULARY: dict[str, tuple[str, ...]] = {
+    "warehouse / distribution": ("warehouse", "warehousing", "distribution center", "distribution", "fulfillment",
+                                 "fulfillment center", "cross dock", "crossdock", "outbound", "inbound", "shipping",
+                                 "receiving", "dock", "yard"),
+    "inventory / materials": ("inventory", "inventory control", "cycle count", "material management", "materials",
+                              "material", "stock control"),
+    "transportation / logistics": ("transportation", "logistics", "freight", "carrier", "linehaul", "dispatch",
+                                   "parcel", "shipment"),
+    "supply chain / planning": ("supply chain", "s and op", "demand planning", "capacity planning", "labor planning",
+                                "workforce planning", "production planning", "labor standard"),
+    "operations analysis": ("operation analyst", "operation analytics", "business operation", "strategy and operation",
+                            "operation research", "planning analyst"),
+    "data analysis": ("data analyst", "analytics", "business intelligence", "bi", "reporting"),
+    "continuous improvement": ("continuous improvement", "lean", "six sigma", "operational excellence",
+                               "process improvement", "industrial engineer", "industrial engineering",
+                               "process engineer"),
+    "manufacturing / production": ("manufacturing", "production", "plant"),
+    "clinical programming": ("statistical programmer", "sas", "clinical programming", "biostatistic", "cdisc", "sdtm",
+                             "adam"),
+}
+# Domain groups name an occupation's field and count fully; function groups ("operations analysis", "data analysis")
+# describe kinds of work found in many fields and count less, so "Operations Analyst" alone never outranks a domain match.
+_FUNCTION_GROUPS = {"operations analysis", "data analysis"}
+# Functional fields outside the candidate's roles. A title naming one of them is usually a different job that shares
+# a generic or occupation word ("Sales Operations Analyst", "Supply Chain Security Analyst", "Recruiting Manager,
+# Warehousing"), so it moves down a little (-2), never out. A field word in the candidate's own role titles is exempt.
+_OTHER_DOMAINS = ("sale", "sales", "finance", "financial", "legal", "security", "marketing", "revenue", "people", "hr",
+                  "recruiting", "product", "software", "account", "contract", "government", "site reliability", "brand",
+                  "creative", "design", "research", "clinical", "medical", "pricing", "tax", "audit", "communications",
+                  "procurement", "sourcing", "purchasing", "erp", "engineering", "mission")
+# role nouns, by family and level (level: 0 intern ... 7 executive)
+ROLE_LEVELS = {"intern": 0, "associate": 1, "specialist": 1, "coordinator": 1, "assistant": 1, "clerk": 1,
+               "handler": 1, "driver": 1, "operator": 1, "trainer": 1, "representative": 1, "administrator": 1,
+               "analyst": 2, "planner": 2, "scheduler": 2, "engineer": 2, "scientist": 2, "programmer": 2,
+               "developer": 2, "designer": 2, "technician": 1, "inspector": 1, "recruiter": 2, "consultant": 2,
+               "accountant": 2, "counsel": 3, "attorney": 3, "nurse": 2, "statistician": 2, "architect": 3,
+               "lead": 3, "leader": 3, "supervisor": 3, "foreman": 3, "manager": 4, "gm": 4, "superintendent": 4,
+               "director": 6, "head": 6, "vp": 7, "chief": 7, "president": 7}
+ROLE_NOUNS = set(ROLE_LEVELS)
+_FAMILY = {**{n: "management" for n in ("lead", "leader", "supervisor", "foreman", "manager", "gm", "superintendent",
+                                       "director", "head", "vp", "chief", "president")},
+           **{n: "analysis" for n in ("analyst", "planner", "scheduler", "statistician")},
+           **{n: "support" for n in ("associate", "specialist", "coordinator", "assistant", "clerk", "administrator",
+                                     "handler", "driver", "operator", "trainer", "intern")},
+           **{n: "technical" for n in ("engineer", "scientist", "programmer", "developer", "designer", "technician",
+                                       "architect", "inspector")},
+           **{n: "other" for n in ("recruiter", "representative", "consultant", "accountant", "counsel", "attorney",
+                                   "nurse")}}
+_ENTRY = re.compile(r"\b(intern|internship|co-?op|early career|new grad|graduates?|graduate program|apprentice|"
+                    r"20\d\d grads?)\b", re.IGNORECASE)
+_MINOR_ROLE = re.compile(r"\b(intern|internship|co-?op|part[- ]time|seasonal|summer|student|volunteer)\b", re.IGNORECASE)
+_HOURLY = re.compile(r"\b(part[- ]time|seasonal|weekend shift|1st shift|2nd shift|3rd shift)\b", re.IGNORECASE)
+_SENIOR_MOD = re.compile(r"\b(senior|sr\.?)\b", re.IGNORECASE)
+_SEGMENT = re.compile(r"\s*(?:\||—|–|\s-\s|,|;|\(|\)|\bat\b)\s*", re.IGNORECASE)
+_SKILL_WORDS = ("sql", "python", "tableau", "power bi", "excel", "sas", "r", "wms", "sap", "netsuite")
 
 
-def _experience_years(profile: Any) -> int:
-    years: list[int] = []
-    end = datetime.now(timezone.utc).year
-    for r in profile.records:
-        if r.section != "work":
-            continue
-        found = [int(y) for y in re.findall(r"(?:19|20)\d\d", r.text)]
-        if found:
-            years.append(min(found))
-    return max(0, end - min(years)) if years else 0
+def _singular(w: str) -> str:
+    if len(w) > 4 and w.endswith("ies"):
+        return w[:-3] + "y"
+    if len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "us", "is", "ics")):
+        return w[:-1]
+    return w
 
 
-def profile_terms(profile: Any, role_focus: str = "") -> tuple[set[str], set[str], set[str], int]:
-    """(core stems, supporting stems, role nouns held, years of experience). Core: the role focus and job titles
-    held; supporting: skills and projects; role nouns: e.g. "analyst" from the candidate's own job titles."""
-    core = stems(role_focus)
-    support: set[str] = set()
-    roles = {w for w in re.findall(r"[a-z]+", role_focus.lower()) if w in ROLE_NOUNS}
-    for r in profile.records:
-        if r.section == "work":
-            title = r.title.split("—")[-1] if "—" in r.title else r.title
-            core |= stems(title)
-            roles |= {w for w in re.findall(r"[a-z]+", title.lower()) if w in ROLE_NOUNS}
-        elif r.section in ("project", "certification", "skill"):
-            support |= stems(r.title + " " + (r.text if r.section == "skill" else ""))
-    return core, support - core, roles, _experience_years(profile)
+def norm_tokens(text: str) -> list[str]:
+    """Whole words after the documented normalization (see the section comment)."""
+    t = (text or "").casefold().replace("&", " and ").replace("’", "'")
+    return [_singular(_SPELLING.get(w, w)) for w in re.findall(r"[a-z][a-z0-9+#]*", t)]
 
 
-def score_title(title: str, terms: tuple) -> tuple[int, list[str]]:
-    """3 points per core stem in the title, 1 per supporting stem; 0 unless at least one core or two supporting hits.
-    Then, from the profile itself (no employer or title lists): -3 for a senior/lead/manager title when the profile
-    shows under six years of experience (-5 for director/principal/head titles), and -2 when the title's role noun
-    (e.g. "engineer") is not one the candidate has held (e.g. "analyst"). Ranking only; the Scout decides fit."""
-    core, support = terms[0], terms[1]
-    roles, years = (terms[2], terms[3]) if len(terms) > 2 else (set(), 99)
-    t = stems(title)
-    c, s = sorted(t & core), sorted(t & support)
-    if not c and len(s) < 2:
-        return 0, []
-    score = 3 * min(len(c), 2) + min(len(s), 2)  # two shared core terms already mean a strong title match
-    if years >= 2 and _ENTRY.search(title):
-        score -= 3  # internships and early-career programs do not fit an experienced profile
-    if years < 6 and _VERY_SENIOR.search(title):
-        score -= 5
-    elif years < 6 and _SENIOR.search(title):
-        score -= 3
-    title_roles = {w for w in re.findall(r"[a-z]+", title.lower()) if w in ROLE_NOUNS}
-    if roles and title_roles and not (title_roles & roles):
+def _phrase_in(phrase: tuple[str, ...], tokens: list[str]) -> bool:
+    n = len(phrase)
+    return any(tuple(tokens[i:i + n]) == phrase for i in range(len(tokens) - n + 1))
+
+
+_VOCAB = {g: [tuple(norm_tokens(p)) for p in ps] for g, ps in OCCUPATION_VOCABULARY.items()}
+
+
+def occupation_groups(text: str) -> list[str]:
+    toks = norm_tokens(text)
+    return [g for g, phrases in _VOCAB.items() if any(_phrase_in(p, toks) for p in phrases)]
+
+
+def _role_nouns(tokens: list[str]) -> list[str]:
+    return [w for w in tokens if w in ROLE_NOUNS]
+
+
+def role_title(record: Any) -> str | None:
+    """The role part of a work record: a structured ``role`` field if the record has one, else the title segment
+    holding a role noun, else the first short body line holding one. None when no role can be found."""
+    structured = getattr(record, "role", None)
+    if structured:
+        return str(structured).strip()
+    for seg in _SEGMENT.split(record.title or ""):
+        if seg and _role_nouns(norm_tokens(seg)):
+            return seg.strip()
+    for line in [l for l in (record.text or "").splitlines() if l.strip()][1:4]:
+        line = re.sub(r"^[-*•]\s+|\*\*[^*]+:\*\*\s*", "", line.strip())
+        first = _SEGMENT.split(line)[0] if line else ""
+        if first and len(first) <= 60 and _role_nouns(norm_tokens(first)):
+            return first.strip()
+    return None
+
+
+def _level(tokens: list[str]) -> float | None:
+    nouns = _role_nouns(tokens)
+    if not nouns:
+        return None
+    # the head noun is the highest-level one; "associate manager" is a junior manager, "sr associate" a senior associate
+    head = max(nouns, key=lambda n: ROLE_LEVELS[n])
+    lv = float(ROLE_LEVELS[head])
+    if head != "associate" and "associate" in tokens and tokens.index("associate") < tokens.index(head):
+        lv -= 0.5
+    if _SENIOR_MOD.search(" ".join(tokens)) or "staff" in tokens or "principal" in tokens:
+        lv += 0.5 if head in ("manager", "associate", "analyst", "specialist") else 1.0
+    return lv
+
+
+@dataclass
+class ProfileSignals:
+    roles: list[str]                       # role titles held (not internships / part-time)
+    held_phrases: list[tuple[str, ...]]    # normalized role phrases, e.g. ("inventory","control","supervisor")
+    held_pairs: list[tuple[str, ...]]      # their last two words, e.g. ("control","supervisor")
+    held_nouns: set[str]
+    held_families: set[str]
+    strong: set[str]                       # occupation groups from role titles and role focus
+    weak: set[str]                         # from skills, projects, certifications only
+    level: float
+    years: int
+    skills: set[str]
+
+    @classmethod
+    def build(cls, profile: Any, role_focus: str = "") -> "ProfileSignals":
+        roles, minor_years, years = [], [], []
+        for r in profile.records:
+            if r.section != "work":
+                continue
+            role = role_title(r)
+            text = f"{r.title}\n{r.text}"
+            found = [int(y) for y in re.findall(r"(?:19|20)\d\d", text)]
+            if role and not _MINOR_ROLE.search(f"{role} {r.title}"):
+                roles.append(role)
+                if found:
+                    years.append(min(found))
+            elif found:
+                minor_years.append(min(found))
+        drop = {"senior", "sr", "junior", "jr", "i", "ii", "iii", "iv"}
+        phrases = []
+        for role in roles:
+            toks = [t for t in norm_tokens(role) if t not in drop]
+            if toks:
+                phrases.append(tuple(toks))
+        focus = role_focus.split(";")[0]  # the occupation part; trailing notes such as "detailed career profile" are not
+        focus_nouns = _role_nouns(norm_tokens(focus))
+        nouns = {n for p in phrases for n in _role_nouns(list(p))} | set(focus_nouns)
+        strong = set(occupation_groups(" ; ".join(roles + [focus])))
+        weak_text = " ; ".join(f"{r.title} {r.text if r.section == 'skill' else ''}" for r in profile.records
+                               if r.section in ("project", "certification", "skill"))
+        weak = set(occupation_groups(weak_text)) - strong
+        levels = [lv for p in phrases if (lv := _level(list(p))) is not None]
+        levels += [float(ROLE_LEVELS[n]) for n in focus_nouns]
+        end = datetime.now(timezone.utc).year
+        skill_text = " ".join(norm_tokens(" ".join(r.text for r in profile.records if r.section == "skill")))
+        skills = {s for s in _SKILL_WORDS if _phrase_in(tuple(norm_tokens(s)), skill_text.split())}
+        return cls(roles=roles, held_phrases=phrases, held_pairs=[p[-2:] for p in phrases if len(p) >= 2],
+                   held_nouns=nouns, held_families={_FAMILY[n] for n in nouns if n in _FAMILY}, strong=strong,
+                   weak=weak, level=max(levels) if levels else 2.0, years=max(0, end - min(years)) if years else 0,
+                   skills=skills)
+
+
+_SITE = re.compile(r"(warehouse|distribution cent(?:er|re)|fulfil+ment cent(?:er|re)|cross-?dock|dc)", re.IGNORECASE)
+_GENERIC_WORK = {"operation", "planning", "process", "supply", "logistic", "inventory"}
+
+
+def score_listing(title: str, eligibility: str, sig: ProfileSignals, location: str = "") -> tuple[float, dict[str, Any]]:
+    """(score, components). Score 0 means the listing does not enter the pool (no occupation or role signal).
+    ``location``: the listing's location text; a workplace named there ("Dallas Warehouse") is a weak signal."""
+    toks = norm_tokens(title)
+    comp: dict[str, Any] = {}
+    score = 0.0
+    groups = occupation_groups(title)
+    strong = [g for g in groups if g in sig.strong]
+    weak = [g for g in groups if g in sig.weak]
+    if strong:
+        dom = [g for g in strong if g not in _FUNCTION_GROUPS]
+        score += (4 if dom else 2) + 2 * (len(dom) > 1) + (1 if dom and len(strong) > len(dom) else 0)
+        comp["occupation"] = strong
+    if weak:
+        score += 1.5
+        comp["related"] = weak
+    held = next((p for p in sig.held_phrases if _phrase_in(p, toks)), None)
+    pair = None if held else next((p for p in sig.held_pairs if _phrase_in(p, toks)), None)
+    if held or pair:
+        phrase = held or pair
+        specific = bool(occupation_groups(" ".join(phrase)) and
+                        set(occupation_groups(" ".join(phrase))) - _FUNCTION_GROUPS)  # names a field, not just a function
+        score += (5 if held else 3) if specific else (2 if held else 1)
+        comp["held_role" if held else "held_role_words"] = " ".join(phrase)
+    skills = [s for s in sig.skills if _phrase_in(tuple(norm_tokens(s)), toks)]
+    if skills:
+        score += min(len(skills), 2)
+        comp["skills"] = skills
+    if location and _SITE.search(location) and "warehouse / distribution" in sig.strong and not strong:
+        score += 2
+        comp["workplace"] = "the listing's location names a warehouse or distribution site"
+    nouns_held = set(_role_nouns(toks)) & sig.held_nouns
+    if score <= 0 and nouns_held and set(toks) & _GENERIC_WORK:
+        score += 1  # a role the candidate has held, in generic operations wording: low, but in the pool
+        comp["generic"] = "held role noun with generic operations wording"
+    if score <= 0:
+        return 0.0, {}
+    held_words = {w for p in sig.held_phrases for w in p}
+    other = [d for d in _OTHER_DOMAINS if _phrase_in(tuple(norm_tokens(d)), toks)
+             and not set(norm_tokens(d)) & held_words]
+    if other:
         score -= 2
-    return max(score, 1), c + s
+        comp["domain"] = "names a field outside the candidate's roles: " + ", ".join(other)
+    nouns = _role_nouns(toks)
+    if nouns:
+        if set(nouns) & sig.held_nouns:
+            score += 2
+            comp["role"] = "held: " + ", ".join(sorted(set(nouns) & sig.held_nouns))
+        else:
+            fams = {_FAMILY.get(n) for n in nouns}
+            if fams & sig.held_families:
+                score += 1
+                comp["role"] = "related family"
+            elif fams <= {"technical", "other"}:
+                score -= 6
+                comp["role"] = "role never held: " + ", ".join(sorted(set(nouns)))
+    if sig.years >= 2 and _ENTRY.search(title):
+        score -= 8
+        comp["seniority"] = "internship / new-graduate listing"
+    else:
+        lv = _level(toks)
+        if lv is not None:
+            diff = lv - sig.level
+            ceiling = 0.5 if sig.years >= 8 else 0.0  # a long manager career reaches "senior manager" without penalty
+            if diff - ceiling >= 2:
+                pen = 2.5 * (diff - ceiling - 1)
+                score -= pen
+                comp["seniority"] = f"above the highest level held (-{pen:g})"
+            elif diff <= -2:
+                pen = min(3.0, 1.5 * (-diff - 1))
+                score -= pen
+                comp["seniority"] = f"below the highest level held (-{pen:g})"
+                if strong and score < 0.5:
+                    score = 0.5  # the candidate's own field at a lower level: kept, at the bottom
+        if sig.level >= 3 and _HOURLY.search(title):
+            score -= 2
+            comp["schedule"] = "part-time / seasonal / shift listing"
+    if eligibility == "unknown":
+        score -= 1
+        comp["location"] = "location not confirmed as U.S."
+    score = round(score, 2)
+    comp["score"] = score
+    return (score if score > 0 else 0.0), comp
+
+
+# compatibility names (the Scout's search_postings ordering and older callers)
+def profile_terms(profile: Any, role_focus: str = "") -> ProfileSignals:
+    return ProfileSignals.build(profile, role_focus)
+
+
+def score_title(title: str, terms: ProfileSignals, eligibility: str = "us") -> tuple[float, list[str]]:
+    s, comp = score_listing(title, eligibility, terms)
+    return s, [k for k in ("occupation", "held_role", "held_role_words", "skills") if comp.get(k)]
+
+
+def _h(text: str) -> str:
+    import hashlib
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()
+
+
+def _interleave(items: list["Candidate"], offered_before: dict[str, int]) -> list["Candidate"]:
+    """Order one equal-score tier: not-yet-offered first, then round-robin across employers (hash order, not name)."""
+    out: list[Candidate] = []
+    for fresh in (True, False):
+        part = [c for c in items if (offered_before.get(c.identity, 0) == 0) == fresh]
+        by: dict[str, list[Candidate]] = {}
+        for c in sorted(part, key=lambda c: _h(c.identity)):
+            by.setdefault(c.employer, []).append(c)
+        order = sorted(by, key=_h)
+        while any(by[e] for e in order):
+            for e in order:
+                if by[e]:
+                    out.append(by[e].pop(0))
+    return out
 
 
 @dataclass
@@ -226,16 +485,37 @@ class Candidate:
     title: str
     location: str
     eligibility: str
-    score: int
+    score: float
     matched: list[str]
+    components: dict[str, Any] = field(default_factory=dict)
+    offered_before: int = 0
 
     def summary(self) -> dict[str, Any]:
         loc, n = concise_location(self.location)
         out = {"posting_id": self.identity, "title": self.title, "employer": self.employer, "location": loc,
-               "us_location_eligibility": self.eligibility, "title_terms_matching_profile": self.matched}
+               "us_location_eligibility": self.eligibility, "why_ranked": _why(self.components)}
         if n > 1:
             out["locations_listed"] = n
+        if self.offered_before:
+            out["offered_in_earlier_session"] = True
         return out
+
+
+def _why(comp: dict[str, Any]) -> list[str]:
+    out = []
+    if comp.get("occupation"):
+        out.append("occupation: " + ", ".join(comp["occupation"]))
+    if comp.get("held_role"):
+        out.append(f"same role as held: {comp['held_role']}")
+    elif comp.get("held_role_words"):
+        out.append(f"role words held: {comp['held_role_words']}")
+    for k in ("related", "skills", "workplace", "generic"):
+        if comp.get(k):
+            out.append(f"{k}: " + ", ".join(comp[k]))
+    for k in ("domain", "role", "seniority", "schedule", "location"):
+        if comp.get(k):
+            out.append(f"{k}: {comp[k]}")
+    return out
 
 
 @dataclass
@@ -244,12 +524,17 @@ class CandidatePool:
     stats: dict[str, dict[str, int]]
     offered: list[str] = field(default_factory=list)
     batches: list[dict[str, Any]] = field(default_factory=list)
+    ranking_version: str = RANKING_VERSION
 
     @classmethod
     def build(cls, registry: Any, profile: Any, role_focus: str, exclude: set[str] | None = None,
-              priority: set[str] | None = None) -> "CandidatePool":
-        terms = profile_terms(profile, role_focus)
-        exclude = exclude or set()
+              priority: set[str] | None = None, offered_before: dict[str, int] | None = None) -> "CandidatePool":
+        """``exclude``: completed, still-valid assessments (never offered again). ``priority``: read in an earlier
+        session but not decided (offered first). ``offered_before``: identity -> times offered in earlier sessions
+        without being assessed; such listings stay in the pool (offered is not assessed) but follow fresh ones of
+        the same score."""
+        sig = ProfileSignals.build(profile, role_focus)
+        exclude, priority, offered_before = exclude or set(), priority or set(), offered_before or {}
         cands, stats = [], {}
         for name, fetch in registry.fetches.items():
             st = stats.setdefault(name, {"fetched": len(fetch.postings), "outside_us": 0, "us_or_unknown": 0,
@@ -260,18 +545,17 @@ class CandidatePool:
                     st["outside_us"] += 1
                     continue
                 st["us_or_unknown"] += 1
-                score, hit = score_title(sp.title, terms)
+                score, comp = score_listing(sp.title, el, sig, sp.location or "")
                 if not score:
                     continue
                 st["title_match"] += 1
                 if sp.identity in exclude:
                     st["already_assessed"] += 1
                     continue
-                cands.append(Candidate(sp.identity, name, sp.title, sp.location, el, score, hit))
-        priority = priority or set()  # read in an earlier session but not yet decided: finish those first
-        cands.sort(key=lambda c: (c.identity not in priority, -c.score, c.eligibility == "unknown", c.employer, c.title,
-                                  c.identity))
-        return cls(cands, stats)
+                cands.append(Candidate(sp.identity, name, sp.title, sp.location, el, score,
+                                       [k for k in ("occupation", "held_role", "held_role_words", "skills") if comp.get(k)],
+                                       comp, offered_before.get(sp.identity, 0)))
+        return cls(order_candidates(cands, priority, offered_before), stats)
 
     def remaining(self, decided: set[str] | None = None) -> list[Candidate]:
         decided = decided or set()
@@ -279,19 +563,68 @@ class CandidatePool:
 
     def next_batch(self, size: int = BATCH_SIZE, per_employer: int = PER_EMPLOYER,
                    decided: set[str] | None = None) -> list[Candidate]:
+        """At most ``size`` presentation rows. Listings with the same employer and the same title (distinct openings,
+        usually in different locations) travel together in one row that keeps every posting ID; each is still a
+        separate job for assessment."""
         rest = self.remaining(decided)
-        batch: list[Candidate] = []
+        rows: list[list[Candidate]] = []
+        taken: set[str] = set()
         per: dict[str, int] = {}
-        for c in rest:
-            if len(batch) >= size:
-                break
-            if per.get(c.employer, 0) < per_employer:
-                batch.append(c)
+
+        def group(c: Candidate) -> list[Candidate]:
+            key = (c.employer, tuple(norm_tokens(c.title)))
+            return [x for x in rest if x.identity not in taken and (x.employer, tuple(norm_tokens(x.title))) == key]
+
+        for capped in (True, False):  # first at most per_employer rows per employer, then fill by rank
+            for c in rest:
+                if len(rows) >= size:
+                    break
+                if c.identity in taken or (capped and per.get(c.employer, 0) >= per_employer):
+                    continue
+                g = group(c)
+                rows.append(g)
+                taken |= {x.identity for x in g}
                 per[c.employer] = per.get(c.employer, 0) + 1
-        for c in rest:  # free slots: next best regardless of employer (diversity is offered, not forced)
-            if len(batch) >= size:
-                break
-            if c not in batch:
-                batch.append(c)
+        batch = [x for g in rows for x in g]
         self.offered += [c.identity for c in batch]
+        self._rows = rows
         return batch
+
+    def last_rows(self) -> list[list[Candidate]]:
+        return getattr(self, "_rows", [])
+
+
+def order_candidates(cands: list[Candidate], priority: set[str] | None = None,
+                     offered_before: dict[str, int] | None = None) -> list[Candidate]:
+    """Score descending; within one score, the tie rule (see the section comment). ``priority`` first."""
+    priority, offered_before = priority or set(), offered_before or {}
+    first = [c for c in cands if c.identity in priority]
+    rest = [c for c in cands if c.identity not in priority]
+    tiers: dict[float, list[Candidate]] = {}
+    for c in rest:
+        tiers.setdefault(c.score, []).append(c)
+    out = sorted(first, key=lambda c: -c.score)
+    for s in sorted(tiers, reverse=True):
+        out += _interleave(tiers[s], offered_before)
+    return out
+
+
+def rank_listings_for_profile(listings: list[dict[str, Any]], profile: Any, role_focus: str, batches: int = 9,
+                              size: int = BATCH_SIZE, per_employer: int = PER_EMPLOYER) -> tuple[list[dict], int]:
+    """Offline helper (evaluation and the discovery comparison): the batch order the Scout would be shown for saved
+    listing dicts (identity, employer, title, location, eligibility). Returns (listings in offer order, pool size)."""
+    sig = ProfileSignals.build(profile, role_focus)
+    by_id = {x["identity"]: x for x in listings}
+    cands = []
+    for x in listings:
+        if x.get("eligibility") == "non_us":
+            continue
+        s, comp = score_listing(x["title"], x.get("eligibility", "us"), sig, x.get("location") or "")
+        if s:
+            cands.append(Candidate(x["identity"], x["employer"], x["title"], x.get("location") or "",
+                                   x.get("eligibility", "us"), s, [], comp))
+    pool = CandidatePool(order_candidates(cands), {})
+    out: list[dict] = []
+    for _ in range(batches):
+        out += [by_id[c.identity] for c in pool.next_batch(size=size, per_employer=per_employer)]
+    return out, len(cands)
