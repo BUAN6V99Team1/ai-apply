@@ -16,6 +16,11 @@ Every paid request (Scout step, Preparer step, nested judge review) goes through
   upper bound stays charged (``uncertain``); if it was certainly never sent, it is ``released``;
 * a reservation left by a crashed process stays charged at its upper bound (conservative).
 
+**Isolated experiments.** An operator may authorize one bounded experiment (``authorize_experiment``): a journey
+of kind ``experiment`` with its own cap, a list of allowed models, a purpose and an expiry. Only reservations on that
+journey may proceed while the paid-execution switch is off; every other balance (account, application) still
+applies, and app journeys (search, preparation) are never affected. The switch itself is not changed.
+
 Because the check and the insert happen in one immediate transaction, two browser sessions of the same
 account (or two accounts near the global cap) can never both spend the same remaining balance.
 
@@ -52,6 +57,10 @@ CREATE TABLE IF NOT EXISTS spend_ledger (
   id INTEGER PRIMARY KEY AUTOINCREMENT, account_id TEXT NOT NULL, journey_id TEXT NOT NULL, run_id TEXT,
   phase TEXT NOT NULL, mode TEXT NOT NULL, model TEXT, status TEXT NOT NULL, reserved_usd REAL NOT NULL,
   actual_usd REAL, at TEXT NOT NULL, settled_at TEXT, reason TEXT
+);
+CREATE TABLE IF NOT EXISTS experiment_authorizations (
+  journey_id TEXT PRIMARY KEY, account_id TEXT NOT NULL, models TEXT NOT NULL, cap_usd REAL NOT NULL,
+  purpose TEXT NOT NULL, authorized_by TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL
 )
 """
 
@@ -79,6 +88,34 @@ class Ledger:
                       "note) VALUES (?,?,?,?,?,?,?,?)", (jid, account_id, profile_id, kind, cap_usd, search_run_id,
                                                         _now(), note))
         return jid
+
+    def authorize_experiment(self, account_id: str, profile_id: str, *, cap_usd: float, models: list[str],
+                             purpose: str, authorized_by: str, hours: float = 2.0) -> str:
+        """Open one experiment journey that may spend up to ``cap_usd`` on ``models`` until it expires, even while
+        the paid-execution switch is off. Account and application allowances still apply."""
+        import json
+        from datetime import timedelta
+        from aiapply.scout.budget import rates_for
+        if not 0 < cap_usd <= RUN_CEILING_USD:
+            raise ValueError(f"an experiment cap must be in (0, {RUN_CEILING_USD}]")
+        if not 0 < hours <= 6:
+            raise ValueError("an experiment authorization lasts at most 6 hours")
+        if not models or not purpose.strip():
+            raise ValueError("name the allowed models and the purpose")
+        for m in models:
+            rates_for(m)  # only models with verified pricing
+        jid = self.open_journey(account_id, profile_id, "experiment", cap_usd=cap_usd, note=purpose)
+        expires = (datetime.now(timezone.utc) + timedelta(hours=hours)).isoformat(timespec="seconds")
+        with self.app.conn() as c:
+            c.execute("INSERT INTO experiment_authorizations(journey_id, account_id, models, cap_usd, purpose, "
+                      "authorized_by, created_at, expires_at) VALUES (?,?,?,?,?,?,?,?)",
+                      (jid, account_id, json.dumps(sorted(models)), cap_usd, purpose, authorized_by, _now(), expires))
+        return jid
+
+    def experiment(self, journey_id: str) -> dict[str, Any] | None:
+        with self.app.conn() as c:
+            r = c.execute("SELECT * FROM experiment_authorizations WHERE journey_id=?", (journey_id,)).fetchone()
+        return dict(r) if r else None
 
     def attach_search(self, journey_id: str, search_run_id: str) -> None:
         with self.app.conn() as c:
@@ -146,8 +183,10 @@ class Ledger:
                 if mode == "live":
                     p = c.execute("SELECT value FROM settings WHERE key='paid_enabled'").fetchone()
                     if p is None or p["value"] != "true":
-                        c.execute("COMMIT")
-                        return None, "paid execution is switched off by the administrator"
+                        why = self._experiment_refusal(c, account_id, journey_id, model)
+                        if why is not None:
+                            c.execute("COMMIT")
+                            return None, "paid execution is switched off by the administrator" + why
                 b = self._balances(c, account_id, journey_id, phase, phase_cap)
                 charge = usd if mode == "live" else 0.0
                 if charge > b["available"]:
@@ -164,6 +203,24 @@ class Ledger:
             except Exception:
                 c.execute("ROLLBACK")
                 raise
+
+    @staticmethod
+    def _experiment_refusal(c, account_id: str, journey_id: str, model: str | None) -> str | None:
+        """None when an unexpired experiment authorization covers this journey and model, else why not ("" when the
+        journey is not an experiment at all)."""
+        import json
+        j = c.execute("SELECT kind FROM journeys WHERE journey_id=?", (journey_id,)).fetchone()
+        if j is None or j["kind"] != "experiment":
+            return ""
+        a = c.execute("SELECT * FROM experiment_authorizations WHERE journey_id=? AND account_id=?",
+                      (journey_id, account_id)).fetchone()
+        if a is None:
+            return " (this experiment has no authorization)"
+        if a["expires_at"] <= _now():
+            return " (the experiment authorization has expired)"
+        if model not in json.loads(a["models"]):
+            return f" (the experiment authorization does not cover model {model!r})"
+        return None
 
     def settle(self, row_id: int, status: str, actual_usd: float | None, reason: str = "") -> None:
         assert status in ("known", "uncertain", "released")

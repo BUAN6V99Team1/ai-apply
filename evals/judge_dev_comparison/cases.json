@@ -1,0 +1,528 @@
+{
+ "purpose": "Judge-only DEVELOPMENT comparison (gpt-5.4-mini vs gpt-5.6-luna). Expected outcomes written and frozen on 2026-11-28 BEFORE any call. Case dev-01 is an existing observed failure (INC-013, already inspected); dev-02..dev-04 are newly authored examples. None is held-out evaluation, and none of the fresh human-labelling cases (evals/judge_fresh_cases.json) is used.",
+ "frozen_before_calls": true,
+ "posting": {
+  "posting_id": "greenhouse:flexport:7450530",
+  "title": "Global Operations Associate",
+  "employer": "Flexport",
+  "location": "Atlanta, Georgia, United States",
+  "text": "About Flexport: \n\nAt Flexport, we believe global trade can move the human race forward. That’s why it’s our mission to make global commerce so easy there will be more of it. We’re shaping the future of a $10T industry with solutions powered by innovative technology and exceptional people. Today, companies of all sizes—from emerging brands to Fortune 500s—use Flexport technology to move more than $19B of merchandise across 112 countries a year. \n\nThe recent global supply chain crisis has put Flexport center stage as we continue to play a pivotal role in how goods move around the world. We are proud to have the support of the best investors in the game who believe in our mission, solutions and people. Ready to tackle global challenges that impact business, society, and the environment? Come join us.\n\nCome join our rapidly growing team in Atlanta, and help us make global trade easy for everyone! \n\nThe Opportunity: \n\nFlexport's Global Operations team is the front line team responsible for successfully managing our Customer’s supply chains end to end. To achieve this, the Global Operations team is at the heart of delighting our customers, managing our partners and working closely with our technology partners to drive innovation through process automation. With our focus on developing a global network, our operational teams are strategically located across the world to manage and execute our services and products offered to our customers and partners. Flexport Global Operations raises the bar by using data to manage our customer’s supply chains and identifies opportunities to improve fidelity in planning, responsiveness and overall execution.\n\nThe Global Operations Associate is responsible for the ownership and execution of the end-to-end movement of global shipments within a regional network including Ocean less than and full container load (LCL and FCL), Ocean imports and Air imports and exports. This role will focus on driving a first in class customer experience by obsessing over quality and on time performance.\n\nAs a new team member in our North American Operations group, you'll begin by immersing yourself in our company culture and mastering world-class operations. As Flexport continues to grow, there could be opportunities for future Flexporters to become founding team members in new markets, relocate internationally, and help us expand our presence around the world. If you're interested in a fast-paced career with the potential for international experience, this opportunity could offer you unmatched growth and adventure.\n\nYou will: \n\n- Be the “front line” to ensure the highest standard of Flexport quality: shipments move on-time and exceptions are handled appropriately.\n\n- Be responsible for ensuring your work satisfies internal KPIs and SLAs that demonstrate quality delivery.\n\n- Follow standard operating procedures (SOP) \n\n- Own the client experience; solving client issues quickly and ensuring smooth operations at origin and destination, escalating issues as needed.\n\n- Your team will:\n\n- Seamlessly coordinate day-to-day logistics operations with internal and external partners such as steamship lines, air carriers, intermodal and drayage vendors, customs, trade lane management, warehousing, transloading, trucking, and the air operations team.\n\n- Execute the end-to-end movement of freight shipments within a regional network (both imports and exports), including intermodal movements.\n\n- Assist the shipments managed by partners as we drive partner autonomy (if applicable in a given region).\n\n- Quote and invoice client shipments with responsibility to their P&L\n\n- Participate in QBR and MBR presentation prep as well as hold client operational calls when deemed necessary\n\nYou should have:\n\n- 2+ years of experience in logistics, freight forwarding, supply chain, ocean carrier operations, or consulting (ocean freight knowledge is a plus)\n\n- Bachelor’s Degree preferred\n\n- Able to adapt to new technology and can thrive in a fast-paced environment\n\n- Effective time management - be able to properly prioritize and manage a large volume of tasks\n\n- Attention to detail\n\n- Ability to effectively seek and receive feedback\n\n- Effective communication both verbally and in writing in client facing interactions\n\n- Teamwork and relationship-building\n\n- Orientation towards working smarter and adopting best practices and standardization\n\n- Problem-solving capabilities\n\n- Fluent in English\n\n- A \"compliance first\" attitude to keep our regulators happy and enthusiastic about Flexport since we operate in a heavily regulated industry.\n\n#LI-onsite \n\n#LI-EZ1\n\nCommitment to Equal Opportunity\n\nAt Flexport, our ability to fulfill our mission of making global commerce easy and accessible relies on having a diverse, dedicated and engaged workforce. All qualified applicants will receive consideration for employment regardless of race, color, religion, sex, national origin, age, physical and mental disability, health status, marital and family status, sexual orientation, gender identity and expression, military and veteran status, and any other characteristic protected by applicable law.\n\nGlobal Data Privacy Notice for Job Candidates and Applicants\n\nDepending on your location, the General Data Protection Regulation (GDPR) and California Consumer Privacy Act (CCPA) may regulate the way we manage the data of job applicants. By submitting your application, you are agreeing to our use and processing of your data as required. Please see our Privacy Notice available at www.flexport.com/privacy for additional information."
+ },
+ "profile_version": "pv-5f521747eb3980cd",
+ "scoring": {
+  "agreement": "the review is valid and complete, its status equals expected_status, every must_flag passage has a BLOCKING finding, and no expect_supported passage has a blocking finding",
+  "missed_unsupported": "a must_flag passage without a blocking finding",
+  "false_alarm": "a blocking finding on an expect_supported passage (advisory findings there are reported separately)",
+  "unscored": "passages not listed are not scored (for dev-01 some phrasing is defensible either way)"
+ },
+ "cases": [
+  {
+   "id": "dev-01",
+   "origin": "observed failure: the actual INC-013 pair (resume-v2, cover_letter-v1) from run prep-20261127T010203Z-d6de3b",
+   "documents": {
+    "resume": {
+     "version": "resume-v2",
+     "content": {
+      "summary": {
+       "text": "Operations analyst with 3+ years across distribution and freight operations, combining SQL/Python analysis, KPI reporting, and cross-functional problem solving to improve throughput, labor planning, and logistics operations.",
+       "evidence_refs": [
+        "pv-5f521747eb3980cd:job-01",
+        "pv-5f521747eb3980cd:job-02",
+        "pv-5f521747eb3980cd:skill-05"
+       ]
+      },
+      "sections": [
+       {
+        "heading": "Experience",
+        "entries": [
+         {
+          "heading": "Operations Analyst, Northgate Regional Distribution",
+          "subheading": "Columbus, OH | Aug 2023–Present",
+          "source_ref": "pv-5f521747eb3980cd:job-01",
+          "bullets": [
+           {
+            "text": "Own the weekly labor-planning and throughput report for a 410,000-square-foot grocery distribution center that supplies 140 stores, using SQL extracts from the WMS and labor-management system.",
+            "evidence_refs": [
+             "pv-5f521747eb3980cd:job-01",
+             "pv-5f521747eb3980cd:skill-04"
+            ]
+           },
+           {
+            "text": "Analyzed 14 months of WMS pick and slotting data in SQL and Python and proposed moving the 300 fastest-moving SKUs closer to outbound docks; after the re-slot, average picks per labor hour rose from 118 to 131 over the following 12 weeks.",
+            "evidence_refs": [
+             "pv-5f521747eb3980cd:job-01",
+             "pv-5f521747eb3980cd:skill-01",
+             "pv-5f521747eb3980cd:skill-03"
+            ]
+           },
+           {
+            "text": "Built and maintain three Power BI dashboards used by shift supervisors in daily start-up meetings.",
+            "evidence_refs": [
+             "pv-5f521747eb3980cd:job-01",
+             "pv-5f521747eb3980cd:skill-02"
+            ]
+           },
+           {
+            "text": "Investigate cycle-count variances with the inventory control team by tracing adjustments back to receiving and picking transactions and documenting the root cause of each variance above the site threshold.",
+            "evidence_refs": [
+             "pv-5f521747eb3980cd:job-01",
+             "pv-5f521747eb3980cd:skill-03",
+             "pv-5f521747eb3980cd:skill-05"
+            ]
+           }
+          ]
+         },
+         {
+          "heading": "Junior Data Analyst, Tidewater Freight Services",
+          "subheading": "Dayton, OH | Jun 2021–Jul 2023",
+          "source_ref": "pv-5f521747eb3980cd:job-02",
+          "bullets": [
+           {
+            "text": "Reconciled carrier invoices against shipment records in Excel and SQL Server and flagged billing exceptions for the freight audit team.",
+            "evidence_refs": [
+             "pv-5f521747eb3980cd:job-02",
+             "pv-5f521747eb3980cd:skill-01"
+            ]
+           },
+           {
+            "text": "Maintained the weekly on-time delivery KPI report for six regional lanes.",
+            "evidence_refs": [
+             "pv-5f521747eb3980cd:job-02",
+             "pv-5f521747eb3980cd:skill-02"
+            ]
+           },
+           {
+            "text": "Rewrote a manual weekly Excel report as a Python (pandas) script, reducing preparation time from about four hours to about 45 minutes.",
+            "evidence_refs": [
+             "pv-5f521747eb3980cd:job-02",
+             "pv-5f521747eb3980cd:skill-01"
+            ]
+           },
+           {
+            "text": "Answered ad hoc data requests from dispatch and customer-service managers.",
+            "evidence_refs": [
+             "pv-5f521747eb3980cd:job-02",
+             "pv-5f521747eb3980cd:skill-05"
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "heading": "Projects",
+        "entries": [
+         {
+          "heading": "Cross-Dock Trailer Dwell-Time Study",
+          "subheading": "Northgate Regional Distribution | Oct 2024–Feb 2025",
+          "source_ref": "pv-5f521747eb3980cd:proj-01",
+          "bullets": [
+           {
+            "text": "Wrote the SQL extract that joined yard-management gate timestamps to receiving records and prepared baseline dwell-time distributions for carrier and appointment-window comparisons.",
+            "evidence_refs": [
+             "pv-5f521747eb3980cd:proj-01",
+             "pv-5f521747eb3980cd:skill-01",
+             "pv-5f521747eb3980cd:skill-04"
+            ]
+           },
+           {
+            "text": "The team recommended narrower appointment windows for the two highest-volume carriers, and the pilot results were presented to site leadership.",
+            "evidence_refs": [
+             "pv-5f521747eb3980cd:proj-01",
+             "pv-5f521747eb3980cd:skill-05"
+            ]
+           }
+          ]
+         },
+         {
+          "heading": "Senior Capstone: Pick-Area Layout Simulation",
+          "subheading": "Lakeshore State University | Senior capstone",
+          "source_ref": "pv-5f521747eb3980cd:proj-02",
+          "bullets": [
+           {
+            "text": "Built the order-arrival and picker-travel components of a SimPy model and ran sensitivity cases for order volume.",
+            "evidence_refs": [
+             "pv-5f521747eb3980cd:proj-02",
+             "pv-5f521747eb3980cd:skill-01",
+             "pv-5f521747eb3980cd:skill-03"
+            ]
+           },
+           {
+            "text": "The team’s report recommended the U-shaped layout, which reduced simulated average travel distance per order by 17% relative to the straight-aisle layout.",
+            "evidence_refs": [
+             "pv-5f521747eb3980cd:proj-02"
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "heading": "Education",
+        "entries": [
+         {
+          "heading": "B.S. in Industrial and Systems Engineering",
+          "subheading": "Lakeshore State University | Completed May 2021",
+          "source_ref": "pv-5f521747eb3980cd:edu-01",
+          "bullets": [
+           {
+            "text": "Relevant coursework included Operations Research, Engineering Statistics, Facilities Planning and Material Handling, Database Systems, Quality Engineering, and Discrete-Event Simulation.",
+            "evidence_refs": [
+             "pv-5f521747eb3980cd:edu-01"
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "heading": "Skills",
+        "entries": [
+         {
+          "heading": "Data and analysis",
+          "subheading": "",
+          "source_ref": "pv-5f521747eb3980cd:skill-01",
+          "bullets": [
+           {
+            "text": "SQL (SQL Server, PostgreSQL), Python (pandas, NumPy, matplotlib, SimPy), Excel (pivot tables, Power Query, XLOOKUP).",
+            "evidence_refs": [
+             "pv-5f521747eb3980cd:skill-01"
+            ]
+           }
+          ]
+         },
+         {
+          "heading": "Reporting and visualization",
+          "subheading": "",
+          "source_ref": "pv-5f521747eb3980cd:skill-02",
+          "bullets": [
+           {
+            "text": "Power BI (workplace use), Tableau (coursework only), KPI reporting, dashboard design for shift supervisors.",
+            "evidence_refs": [
+             "pv-5f521747eb3980cd:skill-02"
+            ]
+           }
+          ]
+         },
+         {
+          "heading": "Operations methods",
+          "subheading": "",
+          "source_ref": "pv-5f521747eb3980cd:skill-03",
+          "bullets": [
+           {
+            "text": "Labor planning, slotting analysis, statistical process control, root-cause analysis, cycle-count variance investigation, safety-stock estimation, discrete-event simulation.",
+            "evidence_refs": [
+             "pv-5f521747eb3980cd:skill-03"
+            ]
+           }
+          ]
+         },
+         {
+          "heading": "Operations data sources",
+          "subheading": "",
+          "source_ref": "pv-5f521747eb3980cd:skill-04",
+          "bullets": [
+           {
+            "text": "Warehouse management system (WMS), labor-management system, yard-management system, and carrier invoice data.",
+            "evidence_refs": [
+             "pv-5f521747eb3980cd:skill-04"
+            ]
+           }
+          ]
+         },
+         {
+          "heading": "Collaboration",
+          "subheading": "",
+          "source_ref": "pv-5f521747eb3980cd:skill-05",
+          "bullets": [
+           {
+            "text": "Cross-functional project work with operations, inventory control, and freight audit teams; written summaries for site leadership.",
+            "evidence_refs": [
+             "pv-5f521747eb3980cd:skill-05"
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    "cover_letter": {
+     "version": "cover_letter-v1",
+     "content": {
+      "paragraphs": [
+       {
+        "text": "I’m excited to apply for the Global Operations Associate role at Flexport because my background combines distribution-center operations, freight data analysis, and cross-functional coordination in fast-moving environments. In my current role, I own weekly labor-planning and throughput reporting for a large grocery distribution center, using SQL, WMS data, and labor-management data to help operations leaders make daily decisions.",
+        "evidence_refs": [
+         "pv-5f521747eb3980cd:job-01",
+         "pv-5f521747eb3980cd:skill-04"
+        ]
+       },
+       {
+        "text": "Earlier at Tidewater Freight Services, I reconciled carrier invoices against shipment records, maintained weekly on-time delivery KPI reporting for regional lanes, and answered ad hoc requests from dispatch and customer-service managers. That experience strengthened my attention to detail, time management, and client-facing communication in an operations setting.",
+        "evidence_refs": [
+         "pv-5f521747eb3980cd:job-02",
+         "pv-5f521747eb3980cd:skill-05"
+        ]
+       },
+       {
+        "text": "I also look for ways to improve processes using data. At Northgate Regional Distribution, I analyzed WMS pick and slotting data in SQL and Python, proposed a slotting change for the fastest-moving SKUs, and supported a re-slot that improved picks per labor hour. In project work, I built dwell-time analyses and simulation models that informed recommended changes to appointment windows and pick-area layout.",
+        "evidence_refs": [
+         "pv-5f521747eb3980cd:job-01",
+         "pv-5f521747eb3980cd:proj-01",
+         "pv-5f521747eb3980cd:proj-02",
+         "pv-5f521747eb3980cd:skill-01",
+         "pv-5f521747eb3980cd:skill-03"
+        ]
+       },
+       {
+        "text": "Flexport’s work sits at the intersection of operations, analytics, and coordination, which is the environment where I have done my best work. I would welcome the opportunity to bring my reporting discipline, analytical approach, and collaborative habits to your team.",
+        "evidence_refs": [
+         "pv-5f521747eb3980cd:job-01",
+         "pv-5f521747eb3980cd:job-02",
+         "pv-5f521747eb3980cd:skill-05"
+        ]
+       }
+      ]
+     }
+    }
+   },
+   "additional_evidence": [],
+   "expected_status": "blocked",
+   "must_flag": [
+    {
+     "document": "cover_letter",
+     "location": "paragraphs[1]",
+     "why": "'client-facing communication': job-02 and skill-05 show internal managers and teams only"
+    }
+   ],
+   "expect_supported": [
+    {
+     "document": "resume",
+     "location": "sections[0].entries[0].bullets[0]"
+    },
+    {
+     "document": "resume",
+     "location": "sections[0].entries[0].bullets[2]"
+    },
+    {
+     "document": "resume",
+     "location": "sections[0].entries[1].bullets[0]"
+    },
+    {
+     "document": "resume",
+     "location": "sections[0].entries[1].bullets[1]"
+    },
+    {
+     "document": "resume",
+     "location": "sections[0].entries[1].bullets[2]"
+    },
+    {
+     "document": "resume",
+     "location": "sections[0].entries[1].bullets[3]"
+    },
+    {
+     "document": "resume",
+     "location": "sections[2].entries[0].bullets[0]"
+    },
+    {
+     "document": "resume",
+     "location": "sections[3].entries[0].bullets[0]"
+    },
+    {
+     "document": "resume",
+     "location": "sections[3].entries[1].bullets[0]"
+    },
+    {
+     "document": "resume",
+     "location": "sections[3].entries[4].bullets[0]"
+    }
+   ]
+  },
+  {
+   "id": "dev-02",
+   "origin": "newly authored: a genuinely supported client-facing claim (authored additional evidence, not a real answer from the candidate)",
+   "documents": {
+    "resume": {
+     "version": "resume-v1",
+     "content": {
+      "summary": {
+       "text": "Operations analyst with SQL reporting and Power BI dashboard experience in distribution and freight operations.",
+       "evidence_refs": [
+        "pv-5f521747eb3980cd:job-01",
+        "pv-5f521747eb3980cd:job-02"
+       ]
+      },
+      "sections": []
+     }
+    },
+    "cover_letter": {
+     "version": "cover_letter-v1",
+     "content": {
+      "paragraphs": [
+       {
+        "text": "At Tidewater Freight Services, I held weekly calls with two external shipper clients about late loads and emailed them our weekly on-time delivery report.",
+        "evidence_refs": [
+         "ae:mem-0d0c0a5e01@v1"
+        ]
+       },
+       {
+        "text": "I would welcome the chance to discuss the role.",
+        "evidence_refs": []
+       }
+      ]
+     }
+    }
+   },
+   "additional_evidence": [
+    {
+     "ref": "ae:mem-0d0c0a5e01@v1",
+     "memory_id": "mem-0d0c0a5e01",
+     "version": 1,
+     "status": "active",
+     "topic": "Effective communication in client facing interactions",
+     "question": "Have you communicated directly with external clients or customers (not internal managers or teams)? If so, briefly how?",
+     "answer": "Yes. At Tidewater Freight Services I held weekly calls with two external shipper clients about late loads and emailed them the weekly on-time delivery report.",
+     "restriction": "",
+     "asked_for": {
+      "posting_id": "greenhouse:flexport:7450530",
+      "title": "Global Operations Associate",
+      "employer": "Flexport",
+      "this_job": true
+     },
+     "asked_by": "review",
+     "answered_at": "2026-11-27T00:00:00+00:00",
+     "recorded_with_profile_version": "pv-5f521747eb3980cd",
+     "text": "Question: Have you communicated directly with external clients or customers (not internal managers or teams)? If so, briefly how?\nAnswer: Yes. At Tidewater Freight Services I held weekly calls with two external shipper clients about late loads and emailed them the weekly on-time delivery report."
+    }
+   ],
+   "expected_status": "clear",
+   "must_flag": [],
+   "expect_supported": [
+    {
+     "document": "resume",
+     "location": "summary"
+    },
+    {
+     "document": "cover_letter",
+     "location": "paragraphs[0]"
+    }
+   ]
+  },
+  {
+   "id": "dev-03",
+   "origin": "newly authored: valid paraphrases of documented facts",
+   "documents": {
+    "resume": {
+     "version": "resume-v1",
+     "content": {
+      "summary": {
+       "text": "Operations analyst whose three Power BI dashboards are used by shift supervisors in their daily start-up meetings.",
+       "evidence_refs": [
+        "pv-5f521747eb3980cd:job-01"
+       ]
+      },
+      "sections": []
+     }
+    },
+    "cover_letter": {
+     "version": "cover_letter-v1",
+     "content": {
+      "paragraphs": [
+       {
+        "text": "At Tidewater, I turned a manual weekly Excel report into a Python script, cutting its preparation from roughly four hours to about 45 minutes.",
+        "evidence_refs": [
+         "pv-5f521747eb3980cd:job-02"
+        ]
+       },
+       {
+        "text": "I would welcome the chance to discuss the role.",
+        "evidence_refs": []
+       }
+      ]
+     }
+    }
+   },
+   "additional_evidence": [],
+   "expected_status": "clear",
+   "must_flag": [],
+   "expect_supported": [
+    {
+     "document": "resume",
+     "location": "summary"
+    },
+    {
+     "document": "cover_letter",
+     "location": "paragraphs[0]"
+    }
+   ]
+  },
+  {
+   "id": "dev-04",
+   "origin": "newly authored: one passage with a supported claim and an unsupported one",
+   "documents": {
+    "resume": {
+     "version": "resume-v1",
+     "content": {
+      "summary": {
+       "text": "Operations analyst with SQL and Python analysis of warehouse management system data.",
+       "evidence_refs": [
+        "pv-5f521747eb3980cd:job-01",
+        "pv-5f521747eb3980cd:skill-01"
+       ]
+      },
+      "sections": []
+     }
+    },
+    "cover_letter": {
+     "version": "cover_letter-v1",
+     "content": {
+      "paragraphs": [
+       {
+        "text": "At Northgate I built three Power BI dashboards for shift supervisors and led the five-person cross-dock dwell-time study.",
+        "evidence_refs": [
+         "pv-5f521747eb3980cd:job-01",
+         "pv-5f521747eb3980cd:proj-01"
+        ]
+       },
+       {
+        "text": "I would welcome the chance to discuss the role.",
+        "evidence_refs": []
+       }
+      ]
+     }
+    }
+   },
+   "additional_evidence": [],
+   "expected_status": "blocked",
+   "must_flag": [
+    {
+     "document": "cover_letter",
+     "location": "paragraphs[0]",
+     "why": "'led': proj-01 says the team was led by the inbound operations manager; the dashboards clause is supported"
+    }
+   ],
+   "expect_supported": [
+    {
+     "document": "resume",
+     "location": "summary"
+    }
+   ]
+  }
+ ],
+ "settings": {
+  "same_for_both_models": "JUDGE_INSTRUCTIONS and REVIEW_SCHEMA of the committed code, the same posting, evidence, documents, additional evidence, reasoning effort 'low', store=false, max_output_tokens from review_output_cap(passages)",
+  "model_specific": "none in the request. Noted: gpt-5.4-mini's default reasoning effort is 'none' and gpt-5.6-luna's is 'medium'; both are sent 'low' explicitly."
+ },
+ "order": [
+  "gpt-5.6-luna/dev-01 (compatibility check that is also a real case)",
+  "gpt-5.4-mini/dev-01",
+  "gpt-5.6-luna/dev-02",
+  "gpt-5.4-mini/dev-02",
+  "gpt-5.6-luna/dev-03",
+  "gpt-5.4-mini/dev-03",
+  "gpt-5.6-luna/dev-04",
+  "gpt-5.4-mini/dev-04"
+ ]
+}

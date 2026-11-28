@@ -53,6 +53,12 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("paid"); p.add_argument("state", choices=["on", "off", "status"])
     g = sub.add_parser("global-allowance"); g.add_argument("usd", type=float)
     sub.add_parser("spend")
+    ex = sub.add_parser("authorize-experiment", help="authorize one bounded, isolated experiment journey (the app's "
+                                                     "paid switch is not changed)")
+    ex.add_argument("--owner", required=True); ex.add_argument("--profile", required=True)
+    ex.add_argument("--cap", type=float, required=True); ex.add_argument("--models", required=True)
+    ex.add_argument("--purpose", required=True); ex.add_argument("--authorized-by", required=True)
+    ex.add_argument("--hours", type=float, default=2.0)
     m = sub.add_parser("migrate-legacy"); m.add_argument("--owner", required=True)
     rf = sub.add_parser("review-flag", help="flag an unresolved mandatory qualification on an assessed job")
     rf.add_argument("--owner", required=True); rf.add_argument("--profile", required=True)
@@ -114,6 +120,16 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit("The application allowance must be between $0 and $10 (project budget).")
         app.set_setting("global_allowance_usd", args.usd)
         print(f"Application allowance ${args.usd:.2f}")
+    elif args.cmd == "authorize-experiment":
+        acct = app.account_by_username(args.owner)
+        if acct is None:
+            raise SystemExit(f"No account named {args.owner!r}.")
+        models = [m.strip() for m in args.models.split(",") if m.strip()]
+        jid = Ledger(app).authorize_experiment(acct.account_id, args.profile, cap_usd=args.cap, models=models,
+                                               purpose=args.purpose, authorized_by=args.authorized_by, hours=args.hours)
+        a = Ledger(app).experiment(jid)
+        print(f"experiment journey {jid}: up to ${args.cap:.2f} on {', '.join(models)} until {a['expires_at']}; "
+              f"paid execution for the app stays {'ON' if app.paid_enabled() else 'OFF'}")
     elif args.cmd == "spend":
         print(json.dumps({"application": Ledger(app).total(),
                           "accounts": {r["username"]: Ledger(app).total(r["account_id"]) for r in app.list_accounts()}},

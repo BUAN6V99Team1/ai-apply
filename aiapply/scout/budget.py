@@ -31,8 +31,17 @@ RUN_CEILING_USD = 0.50
 # https://developers.openai.com/api/docs/pricing and
 # https://developers.openai.com/api/docs/models/gpt-5.4-mini
 # Row: "| gpt-5.4-mini | $0.75 | $4.50 | $0.075 |" (input | output | cached input).
+#
+# gpt-5.6-luna: verified 2026-11-27 from https://developers.openai.com/api/docs/models/gpt-5.6-luna and
+# https://developers.openai.com/api/docs/pricing: input $0.20, cached input $0.02, output $1.20 (Standard). The model
+# page adds "Cache writes are billed at 1.25x the uncached input token rate" and the pricing page lists a 12h cache
+# write at $0.50. Usage does not report cache-write tokens, so uncached input is *charged* at the 1.25x write rate
+# ($0.25, conservative) and *reserved* at the 12h write rate ($0.50). Development comparison only; not a production
+# model (the production model stays gpt-5.4-mini).
 PRICING_USD_PER_MTOK = {
     "gpt-5.4-mini": {"input": 0.75, "cached_input": 0.075, "output": 4.50},
+    "gpt-5.6-luna": {"input": 0.20, "cached_input": 0.02, "output": 1.20,
+                     "uncached_input_charged": 0.25, "input_reserve": 0.50},
 }
 PRICING_SOURCE = {
     "verified_on": "2026-11-15",
@@ -41,6 +50,9 @@ PRICING_SOURCE = {
         "https://developers.openai.com/api/docs/models/gpt-5.4-mini",
     ],
     "tier": "Standard",
+    "gpt-5.6-luna": {"verified_on": "2026-11-27",
+                     "urls": ["https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+                              "https://developers.openai.com/api/docs/pricing"]},
 }
 
 _BYTE_INFLATION = 1.10
@@ -125,7 +137,7 @@ def estimate_request(request: dict, anchor: InputAnchor | None = None) -> Estima
                     + _ITEM_MARGIN_TOKENS * len(changed) + _FRAMING_MARGIN_TOKENS // 4)
         if anchored < input_upper:  # both are ceilings (the anchored one under the stated assumptions)
             input_upper, method = anchored, "anchored"
-    usd = (input_upper * rates["input"] + output_upper * rates["output"]) / 1_000_000
+    usd = (input_upper * rates.get("input_reserve", rates["input"]) + output_upper * rates["output"]) / 1_000_000
     return Estimate(input_upper, output_upper, usd, method)
 
 
@@ -134,7 +146,8 @@ def cost_from_usage(model: str, usage) -> float:
     rates = rates_for(model)
     cached = getattr(getattr(usage, "input_tokens_details", None), "cached_tokens", 0) or 0
     uncached = max(usage.input_tokens - cached, 0)
-    return (uncached * rates["input"] + cached * rates["cached_input"] + usage.output_tokens * rates["output"]) / 1_000_000
+    return (uncached * rates.get("uncached_input_charged", rates["input"]) + cached * rates["cached_input"]
+            + usage.output_tokens * rates["output"]) / 1_000_000
 
 
 @dataclass

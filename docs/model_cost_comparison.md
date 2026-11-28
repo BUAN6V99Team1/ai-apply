@@ -13,13 +13,20 @@ Each request carries `input_tokens`, `cached_input_tokens`, `output_tokens` and 
 The tally script is in the session scratchpad and is read-only. Recomputed at the published rate, the cost matches
 the recorded charge to the micro-dollar ($0.352145 for 88 requests).
 
-| Phase | Agent | Requests | Input tokens (cached) | Output tokens (reasoning) | Cost | Share |
-|---|---|---:|---:|---:|---:|---:|
-| Discovery | Scout | 56 | 579,555 (423,552) | 15,844 (2,829) | $0.220067 | 62.5% |
-| Preparation | Preparer | 23 | 142,051 (103,680) | 7,812 (868) | $0.071708 | 20.4% |
-| Preparation | Scout (handoff/return) | 6 | 109,117 (69,248) | 1,129 (719) | $0.040176 | 11.4% |
-| Preparation | Judge | 3 | 18,701 (2,688) | 1,774 (1,488) | $0.020194 | 5.7% |
-| **All** | | **88** | **849,424 (599,168)** | **26,559 (5,904)** | **$0.352145** | |
+Top-level categories are mutually exclusive and add up to the total. Subcategories are indented and add up to
+their parent.
+
+| Category | Requests | Input tokens (cached) | Output tokens (reasoning) | Cost | Share of total |
+|---|---:|---:|---:|---:|---:|
+| **Discovery** (Scout searches) | 56 | 579,555 (423,552) | 15,844 (2,829) | $0.220067 | 62.5% |
+| **Preparation** (all three attempts) | 32 | 269,869 (175,616) | 10,715 (3,075) | $0.132078 | 37.5% |
+| &nbsp;&nbsp;Preparer | 23 | 142,051 (103,680) | 7,812 (868) | $0.071708 | 20.4% |
+| &nbsp;&nbsp;Scout handoff/return inside preparation | 6 | 109,117 (69,248) | 1,129 (719) | $0.040176 | 11.4% |
+| &nbsp;&nbsp;Judge | 3 | 18,701 (2,688) | 1,774 (1,488) | $0.020194 | 5.7% |
+| **Total** | **88** | **849,424 (599,168)** | **26,559 (5,904)** | **$0.352145** | **100%** |
+
+The failed attempts are a cut across the same rows, not an extra category: attempts 1 and 2 cost $0.076895 of the
+preparation total.
 
 - **By token type:** uncached input is $0.188 (53%), cached input $0.045 (13%), and output $0.120 (34%). Reasoning is
   22% of output tokens.

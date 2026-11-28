@@ -855,6 +855,17 @@ def another_look_panel(r: dict, a: dict | None) -> None:
                   on_click=lambda x=run_id: go("Preparer", view_run=x))
 
 
+def later_review_notice(run_id: str | None) -> bool:
+    """A saved application whose documents a later review (outside the app's Judge) found to contain an unsupported
+    claim: say so, keep the Judge's original verdict visible as history, and ask for the candidate's review."""
+    hits = [m for m in sy.KNOWN_JUDGE_MISSES if run_id and m["run"] in run_id]
+    for m in hits:
+        st.warning(f"**Found during later review ({m['incident']}):** {m['text']} The Judge's original verdict for "
+                   f"these documents was “passed” and is kept as history. Review and correct "
+                   f"{sy.doc_version(m['document']).lower()} before using this application.")
+    return bool(hits)
+
+
 def prepared_tab(data: dict, L: dict) -> None:
     items = L["prepared"]
     if not items:
@@ -874,7 +885,8 @@ def prepared_tab(data: dict, L: dict) -> None:
             if not p.get("package_usable"):
                 st.warning("The files of this application are missing; it cannot be opened.")
                 continue
-            st.markdown("Ready for your review. Nothing has been submitted.")
+            if not later_review_notice(p.get("run_id")):
+                st.markdown("Ready for your review. Nothing has been submitted.")
             row = st.container(horizontal=True)
             row.button("Close application" if opened else "Open application", key=f"open-{pid}",
                        type="secondary" if opened else "primary", icon=":material/folder_open:",
@@ -1442,6 +1454,7 @@ def page_preparer() -> None:
                     unsafe_allow_html=True)
         pkg = next((p for p in W.prepared(ss.profile_id) if p.get("run_id") == prep["run_id"] and p.get("package_usable")), None)
         if pkg:
+            later_review_notice(prep["run_id"])
             row = st.container(horizontal=True)
             row.button("Open application", key="prep-open-app", type="primary", icon=":material/folder_open:",
                        on_click=lambda x=pkg["identity"]: go_jobs("Prepared", open_docs=x))

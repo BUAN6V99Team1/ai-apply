@@ -39,7 +39,20 @@ from aiapply.scout.budget import Budget
 from aiapply.scout.provider import ModelProvider
 
 ENTRY_POINT = "aiapply/judge.py::review_pair"
-DEFAULT_MAX_OUTPUT_TOKENS = 3000
+DEFAULT_MAX_OUTPUT_TOKENS = 3000  # floor; the cap actually sent grows with the number of passages
+# Output cap for one review, reasoning included (max_output_tokens counts reasoning tokens). Sized so a complete
+# coverage list fits: about 60 tokens per passage (coverage entry plus a share of findings) on top of a reasoning
+# allowance. Observed at reasoning effort "low": at most 1,112 reasoning tokens and 290-1,273 output tokens in total
+# (traces of 2026-11-26/27). The cap is reserved in full before sending; a response that stops at it is recorded as
+# an incomplete (invalid) review, never accepted in part, and coverage is never relaxed to make it fit.
+REVIEW_REASONING_ALLOWANCE = 2500
+REVIEW_TOKENS_PER_PASSAGE = 60
+REVIEW_MAX_OUTPUT_CAP = 16000
+
+
+def review_output_cap(n_passages: int) -> int:
+    return max(DEFAULT_MAX_OUTPUT_TOKENS,
+               min(REVIEW_MAX_OUTPUT_CAP, REVIEW_REASONING_ALLOWANCE + REVIEW_TOKENS_PER_PASSAGE * n_passages))
 ISSUE_TYPES = ("unsupported_claim", "inflated_responsibility", "contradiction", "missing_qualifier",
                "omitted_relevant_evidence", "requirement_not_evidenced")
 DOCUMENT_LEVEL = ("omitted_relevant_evidence", "requirement_not_evidenced")  # findings with no excerpt
@@ -53,7 +66,7 @@ JUDGE_INSTRUCTIONS = """You are the independent claim reviewer in AI Apply. You 
 You receive a job posting, the candidate's evidence (the uploaded profile's records, each with a versioned "ref", and any additional evidence: the candidate's saved answers, each with an "ae:" ref and its question), and an exact résumé and cover letter split into passages. "writer_cited_refs" are the writer's own citations: claims to check, not proof. Judge every factual claim only against the evidence text.
 
 Coverage (required): return one "coverage" entry for every passage location, in any order:
-- "supported": every factual claim in the passage is established by the evidence. Give the refs that establish it. A paraphrase with the same meaning is supported; do not report wording differences.
+- "supported": every material factual claim in the passage is established by the evidence. Give the refs that establish it. A paraphrase with the same meaning is supported; do not report wording differences. One supported clause does not make a passage supported: if any claim in it is unsupported, the verdict is "finding", with the unsupported span as the excerpt.
 - "no_factual_claim": the passage states no fact about the candidate (for example a greeting or a statement of interest). Empty refs.
 - "finding": the passage has at least one finding below. Give the refs you checked (may be empty).
 
@@ -350,6 +363,14 @@ def build_request(model: str, posting: Posting, profile: CandidateProfile, docs:
     }
 
 
+def incomplete_reason(response: Any) -> str | None:
+    """Why a response is incomplete (e.g. "max_output_tokens"), or None when it completed."""
+    if getattr(response, "status", None) != "incomplete":
+        return None
+    details = getattr(response, "incomplete_details", None)
+    return getattr(details, "reason", None) or "incomplete"
+
+
 def _coverage_required(provider: Any) -> bool:
     """The coverage contract applies to every model output. Only a SCRIPTED fixture written before it (scripted mode,
     or a test double that declares ``legacy_judge_fixture = True``) may omit coverage."""
@@ -377,7 +398,7 @@ Reviewer = Callable[[Any, Any], ReviewOutcome]
 
 def make_reviewer(*, provider: ModelProvider, budget: Budget, steps: StepCounter, events: list[dict[str, Any]],
                   profile: CandidateProfile, posting: Posting, model: str, session: str,
-                  max_output_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS, guard: Any = None,
+                  max_output_tokens: int | None = None, guard: Any = None,
                   additional_evidence: Any = None) -> Reviewer:
     """Bind the judge to one Preparer session's shared limits. Returns the callable used by ``request_review``."""
     counter = {"n": 0}
@@ -400,7 +421,8 @@ def make_reviewer(*, provider: ModelProvider, budget: Budget, steps: StepCounter
                                  "this run no longer holds the preparation reservation; the judge call was not sent")
         if correction_of is not None and correction_of.reviewed != reviewed:
             correction_of = None  # a correction applies only to the exact same pair, posting, and evidence version
-        turn = call_model(provider, budget, build_request(model, posting, profile, docs, max_output_tokens, correction_of,
+        cap = max_output_tokens or review_output_cap(sum(len(d["passages"]) for d in docs.values()))
+        turn = call_model(provider, budget, build_request(model, posting, profile, docs, cap, correction_of,
                                                           additional_evidence))
         event: dict[str, Any] = {
             "actor": "judge model", "kind": "review", "session": session, "review_id": review_id,
@@ -418,6 +440,12 @@ def make_reviewer(*, provider: ModelProvider, budget: Budget, steps: StepCounter
         raw = turn.response.output_text
         status, findings, problems, summary = validate_review(raw, reviewed, docs, profile, review_id,
                                                               additional_evidence, require_coverage=_coverage_required(provider))
+        incomplete = incomplete_reason(turn.response)
+        if incomplete:  # a partial review is never accepted, however much of it parses
+            status = "invalid"
+            problems = [f"incomplete output: the response stopped ({incomplete}; max_output_tokens {cap}) before the "
+                        "review was complete, so nothing in it is accepted"] + problems
+            event["output_cap"] = cap
         coverage = _parsed_coverage(raw)
         review = Review(review_id, status, reviewed, findings, problems, summary,
                         judge={"requested_model": model, "api_reported_model": turn.cost.get("api_reported_model"),
