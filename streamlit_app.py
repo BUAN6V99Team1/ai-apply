@@ -532,9 +532,13 @@ def job_lists(data: dict) -> dict:
     attention = {a["posting_id"]: a for a in W.needs_attention(ss.profile_id)}
     waiting = []
     for r in rows:
-        if r["prepared"] or r["dismissed"]:
+        if r["dismissed"]:
             continue
         live_q = [m for m in r["memory"] if m["status"] in ("pending", "answered", "skipped")]
+        if r["prepared"]:  # a saved application stays in Prepared; a later question about the job still shows here
+            if r["paused"]:
+                waiting.append({"row": r, "kind": "question"})
+            continue
         if r.get("returned_by_preparer") or r["posting_id"] in attention or r["current_disposition"] == "held":
             waiting.append({"row": r, "kind": "look", "attention": attention.get(r["posting_id"])})
         elif r["paused"] or (r["current_disposition"] == "needs_answer" and live_q):
