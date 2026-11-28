@@ -1,0 +1,345 @@
+{
+ "description": "Sanitized summary of the single authorized new Renata discovery session (synthetic profile renata-okafor, 2026-11-28 UTC). It started through the supported transition (Workspace.start_new_session, commit a703328), which closed the earlier session and recorded its unused allowance. Files in 'files' are byte-identical copies; the full trace stays in the gitignored runs/ directory (it contains local paths).",
+ "authorization": "Sathya authorized exactly one new discovery session capped at $0.15, discovery only: no Preparer, Judge, comparison or documents, no second session or retry, no answers supplied. The app server was stopped first, and no other app or aiapply process was running. Paid execution was off before, on only inside try, and off in finally. No reservations were open before or after. Live databases were backed up first.",
+ "runs": {
+  "new_session": "search-20261128T142136Z-35ac4a",
+  "new_journey": "jrn-1bef4afd8372",
+  "closed_session_search": "search-20261128T053817Z-30f043",
+  "closed_journey": "jrn-d2305065d743"
+ },
+ "models": {
+  "requested": "gpt-5.4-mini",
+  "api_reported": "gpt-5.4-mini-2026-03-17"
+ },
+ "closed_session": {
+  "journey_id": "jrn-d2305065d743",
+  "profile_id": "renata-okafor",
+  "closed_at": "2026-11-28T14:21:29+00:00",
+  "reason": "ended by the operator to start the authorized $0.15 session; the last request did not fit the $0.030116 left",
+  "closed_by": "sathya",
+  "discovery_requests": 44,
+  "discovery_known_usd": 0.219884,
+  "discovery_uncertain_usd": 0.0,
+  "discovery_cap_usd": 0.25,
+  "unused_allowance_usd": 0.030116,
+  "last_stop": "budget_limit request needs up to $0.0327; the search's discovery share ($0.25 per search) has $0.0301 left",
+  "charges_unchanged": true,
+  "earlier_run_files_unchanged": true,
+  "note": "No spending row was written for the closure; the $0.030116 is recorded as unused allowance, not charged to the account or application, and not transferred."
+ },
+ "new_session": {
+  "status": "stopped",
+  "stop_category": "budget_limit",
+  "detail": "request needs up to $0.0219; this run's own test cap ($0.15 additional) has $0.0205 left",
+  "requests": 37,
+  "known_usd": 0.129487,
+  "uncertain_usd": 0.0,
+  "run_cap_usd": 0.15,
+  "remaining_session_discovery_usd_after": 0.120513,
+  "usage": {
+   "input_tokens": 375790,
+   "cached_input_tokens": 285952,
+   "output_tokens": 9036,
+   "reasoning_tokens": 1818,
+   "cached_share_of_input": 0.761,
+   "first_request_input_tokens": 3247,
+   "max_request_input_tokens": 14530,
+   "last_request_input_tokens": 13099
+  },
+  "tools_selected": {
+   "next_candidates": 8,
+   "get_candidate_evidence": 1,
+   "read_posting": 14,
+   "skip_posting": 11,
+   "ask_candidate": 2,
+   "recommend_posting": 1
+  },
+  "counts": {
+   "fetched_from_boards": 5715,
+   "excluded_outside_us": 608,
+   "offered_in_batches": 109,
+   "read_in_full": 14,
+   "assessed": 14,
+   "recommended": 1,
+   "needs_answer": 2,
+   "skipped": 11
+  },
+  "remaining_candidates": 196,
+  "batches_employers": [
+   [
+    "Anduril Industries",
+    "DoorDash",
+    "Flexport",
+    "Formlabs",
+    "Relativity Space",
+    "Thrive Market",
+    "Zipline"
+   ],
+   [
+    "Anduril Industries",
+    "DoorDash",
+    "Flexport",
+    "Loadsmart",
+    "Relativity Space",
+    "Zipline"
+   ],
+   [
+    "Anduril Industries",
+    "DoorDash",
+    "Faire",
+    "Flexport",
+    "Misfits Market",
+    "Zipline"
+   ],
+   [
+    "Anduril Industries",
+    "Flexport",
+    "Instacart",
+    "Motive",
+    "Nuro",
+    "Relativity Space",
+    "Samsara",
+    "Zipline"
+   ],
+   [
+    "Anduril Industries",
+    "DoorDash",
+    "Flexport",
+    "Formlabs",
+    "Instacart",
+    "Motive",
+    "Oscar Health",
+    "Relativity Space",
+    "Samsara",
+    "Zipline"
+   ],
+   [
+    "Anduril Industries",
+    "DoorDash",
+    "Flexport",
+    "Formlabs",
+    "Motive",
+    "Nuro",
+    "Relativity Space",
+    "Samsara",
+    "Zipline"
+   ],
+   [
+    "Anduril Industries",
+    "DoorDash",
+    "Flexport",
+    "Formlabs",
+    "Motive",
+    "Samsara",
+    "Zipline"
+   ],
+   [
+    "Anduril Industries",
+    "DoorDash",
+    "Nuro",
+    "Oscar Health",
+    "Relativity Space",
+    "Zipline"
+   ]
+  ],
+  "assessed_by_employer": {
+   "Anduril Industries": 8,
+   "Flexport": 3,
+   "Relativity Space": 1,
+   "Formlabs": 1,
+   "Samsara": 1
+  },
+  "reuse": {
+   "earlier_completed_assessments_reused": 14,
+   "earlier_assessments_read_or_decided_again": 0,
+   "review_assessment_calls": 0,
+   "unfinished_posting_resumed_first": "greenhouse:andurilindustries:5186086007, read from saved text (no fetch), then skipped",
+   "earlier_policy_note": "The 14 earlier assessments were made before scout-policy-2026-11-28. They were reused as recorded, not reverified under the current policy."
+  },
+  "decisions": [
+   {
+    "posting_id": "greenhouse:andurilindustries:5165121007",
+    "employer": "Anduril Industries",
+    "title": "Senior Material Planner",
+    "disposition": "recommended"
+   },
+   {
+    "posting_id": "greenhouse:flexport:8222037",
+    "employer": "Flexport",
+    "title": "Manager, Ocean Freight",
+    "disposition": "needs_answer"
+   },
+   {
+    "posting_id": "greenhouse:andurilindustries:5165232007",
+    "employer": "Anduril Industries",
+    "title": "Senior Material Planner",
+    "disposition": "needs_answer"
+   },
+   {
+    "posting_id": "greenhouse:andurilindustries:5186086007",
+    "employer": "Anduril Industries",
+    "title": "Inventory Control Supervisor, Materials",
+    "disposition": "skipped"
+   },
+   {
+    "posting_id": "greenhouse:andurilindustries:4918368007",
+    "employer": "Anduril Industries",
+    "title": "Senior Materials Manager, Warehouse (Technical Hardware)",
+    "disposition": "skipped"
+   },
+   {
+    "posting_id": "greenhouse:andurilindustries:5232960007",
+    "employer": "Anduril Industries",
+    "title": "Head of Raw Materials Strategic Supply Chain",
+    "disposition": "skipped"
+   },
+   {
+    "posting_id": "greenhouse:andurilindustries:4918690007",
+    "employer": "Anduril Industries",
+    "title": "Senior Warehouse Manager, Aerospace & Defense Hardware",
+    "disposition": "skipped"
+   },
+   {
+    "posting_id": "greenhouse:andurilindustries:5230655007",
+    "employer": "Anduril Industries",
+    "title": "Senior Manager, Logistics Program Management",
+    "disposition": "skipped"
+   },
+   {
+    "posting_id": "greenhouse:relativity:8900093002",
+    "employer": "Relativity Space",
+    "title": "Avionics Material Planner",
+    "disposition": "skipped"
+   },
+   {
+    "posting_id": "greenhouse:andurilindustries:5207163007",
+    "employer": "Anduril Industries",
+    "title": "Deputy Logistics Program Manager, Advanced Effects",
+    "disposition": "skipped"
+   },
+   {
+    "posting_id": "greenhouse:flexport:8386921",
+    "employer": "Flexport",
+    "title": "Operations Manager",
+    "disposition": "skipped"
+   },
+   {
+    "posting_id": "greenhouse:flexport:8073106",
+    "employer": "Flexport",
+    "title": "Operations Manager",
+    "disposition": "skipped"
+   },
+   {
+    "posting_id": "greenhouse:formlabs:8382840",
+    "employer": "Formlabs",
+    "title": "Materials Sourcing Lead",
+    "disposition": "skipped"
+   },
+   {
+    "posting_id": "greenhouse:samsara:8384192",
+    "employer": "Samsara",
+    "title": "Senior Global Supply Manager - Mechanicals",
+    "disposition": "skipped"
+   }
+  ],
+  "questions_new": [
+   {
+    "posting_id": "greenhouse:flexport:8222037",
+    "requirement": "Ability to travel regionally",
+    "question": "Are you comfortable with regional business travel for this role?"
+   },
+   {
+    "posting_id": "greenhouse:andurilindustries:5165232007",
+    "requirement": "Eligible to obtain and maintain an active U.S. Top Secret security clearance",
+    "question": "Are you able to obtain and maintain an active U.S. Top Secret security clearance?",
+    "also_not_established_but_not_asked": "Ability to travel up to 15-20%"
+   }
+  ],
+  "shared_question_reuse": "None. No new job depended on the pending U.S.-person question, and the two new questions have different topics, so no link was made. All three questions stay pending; no answer was added."
+ },
+ "new_eligible_match_review": {
+  "posting": "greenhouse:andurilindustries:5165121007 Senior Material Planner (Anduril, Ashville OH)",
+  "recorded": "recommended, fit_strength strong (LIVE Scout, event 122)",
+  "claude_code_reading": [
+   "'6+ years ... within a fast-paced manufacturing environment dealing with complex assemblies' was marked met from job-01..03. Those records are a retail distribution centre and an LTL carrier, not manufacturing. In the same session the Scout skipped 5186086007 for lacking hardware-manufacturing experience.",
+   "'Technical expertise ... understanding hardware manufacturing processes' was marked met from job-01 and skill-02; neither documents it.",
+   "'Experience with ERP systems such as Oracle, NetSuite, and CRM systems like Salesforce' was marked met; skill-02 documents WMS and TMS reporting only.",
+   "'Ability to travel up to 10% of the time' was marked met citing other-02 (the summary), which says nothing about travel.",
+   "The TS clearance item is under the posting's preferred heading and was recorded as preferred and not established (consistent with the posting).",
+   "Python's consistency check accepted it because every required item was marked met; it cannot judge whether a cited record supports the status."
+  ],
+  "proposed_correction_not_applied": "Record the manufacturing, hardware-process, ERP/CRM and travel items as not established (admin correct-assessment). The job would then not be eligible (skip or question). No live disposition was changed."
+ },
+ "observation_to_action_example": {
+  "observation": {
+   "seq": 7,
+   "tool": "read_posting",
+   "note": "Saved text from an earlier session of this search (not fetched again).",
+   "posting_id": "greenhouse:andurilindustries:5186086007",
+   "title": "Inventory Control Supervisor, Materials"
+  },
+  "model_selected_action": {
+   "seq": 8,
+   "tool": "skip_posting",
+   "selected_by": "LIVE model",
+   "why": "Need to record the disposition for this already-read posting before moving to the next candidate.",
+   "reason": "The profile does not document inventory/warehouse leadership experience in aerospace, defense, or high-volume hardware manufacturing, which is a core required qualification."
+  }
+ },
+ "current_state_after": {
+  "eligible": [
+   "greenhouse:doordashusa:8289516 (session 1; prepared)",
+   "greenhouse:andurilindustries:5165121007 (session 2; see review above)"
+  ],
+  "held": [
+   "greenhouse:doordashusa:8273901 (session 1)"
+  ],
+  "waiting_on_answers": [
+   "greenhouse:andurilindustries:5270133007 (session 1, U.S. person)",
+   "greenhouse:flexport:8222037 (session 2, travel)",
+   "greenhouse:andurilindustries:5165232007 (session 2, TS clearance)"
+  ],
+  "assessed_total": 28,
+  "sessions": 2
+ },
+ "comparison_with_session_1": {
+  "note": "Descriptive only: the candidate pool, ranking and sequence differ; not a controlled experiment.",
+  "session_1": {
+   "requests": 44,
+   "usd": 0.219884,
+   "assessed": 14,
+   "recommended_recorded": 2,
+   "eligible_now": 1,
+   "questions": 1,
+   "skipped": 11,
+   "last_request_input_tokens": 29082
+  },
+  "session_2": {
+   "requests": 37,
+   "usd": 0.129487,
+   "assessed": 14,
+   "recommended_recorded": 1,
+   "eligible_now": 1,
+   "questions": 2,
+   "skipped": 11,
+   "last_request_input_tokens": 13099
+  },
+  "eligible_per_dollar": {
+   "session_1": 4.55,
+   "session_2_as_recorded": 7.72,
+   "session_2_if_the_proposed_correction_holds": 0.0
+  }
+ },
+ "spend": {
+  "session_2_usd": 0.129487,
+  "cumulative_renata_discovery_usd": 0.349371,
+  "renata_preparation_usd": 0.063937,
+  "account_charged_after_usd": 0.80167,
+  "uncertain_usd": 0.0
+ },
+ "ui_check": "On an isolated copy with paid execution off, Jobs, Scout and History agree with these records: 10/10 checks on desktop and 10/10 on phone, with no spending rows added.",
+ "files": [
+  "discovery_baseline.json",
+  "search_results.json"
+ ]
+}

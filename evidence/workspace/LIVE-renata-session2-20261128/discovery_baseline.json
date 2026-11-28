@@ -1,0 +1,1044 @@
+{
+  "label": "Keyword/rule-based matching, not a verified qualification assessment.",
+  "discovery_rules_version": "discovery-rules-2026-11-29",
+  "model_calls": 0,
+  "profile_version": "pv-c55a92e31d924277",
+  "note": "Different recommendations do not show that either method is wrong: there are no labelled reference answers for these postings.",
+  "listing_level": {
+    "scope": "The initial eligible listing pool of this search: 5107 U.S. or unknown-location listings across 24 boards, ranked by title and location only (fields both approaches could see before reading).",
+    "listings": 5107,
+    "top": [
+      {
+        "posting_id": "greenhouse:doordashusa:8350324",
+        "title": "Senior Associate, Strategy & Operations, DoorDash for Business (Self Serve Meal Manager)",
+        "employer": "DoorDash",
+        "score": 6.5,
+        "title_terms": [
+          "associ",
+          "busine",
+          "manage",
+          "operat",
+          "self",
+          "senior"
+        ],
+        "rank": 1
+      },
+      {
+        "posting_id": "greenhouse:flyzipline:7891328003",
+        "title": "Supply Chain Business Operations Intern (Summer 2027)",
+        "employer": "Zipline",
+        "score": 6.5,
+        "title_terms": [
+          "busine",
+          "chain",
+          "intern",
+          "operat",
+          "summer",
+          "supply"
+        ],
+        "rank": 2
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5189388007",
+        "title": "Director, Supply Chain Planning Process",
+        "employer": "Anduril Industries",
+        "score": 5.5,
+        "title_terms": [
+          "chain",
+          "direct",
+          "planni",
+          "proces",
+          "supply"
+        ],
+        "rank": 3
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5252504007",
+        "title": "Senior Manager, Inventory Control (Multi-Site)",
+        "employer": "Anduril Industries",
+        "score": 5.5,
+        "title_terms": [
+          "contro",
+          "invent",
+          "manage",
+          "senior",
+          "site"
+        ],
+        "rank": 4
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5302269007",
+        "title": "Senior ERP Functional Analyst, Supply Chain",
+        "employer": "Anduril Industries",
+        "score": 5.5,
+        "title_terms": [
+          "analys",
+          "chain",
+          "functi",
+          "senior",
+          "supply"
+        ],
+        "rank": 5
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5308110007",
+        "title": "Data Analytics Lead, Corporate Planning & Operations",
+        "employer": "Anduril Industries",
+        "score": 5.5,
+        "title_terms": [
+          "analyt",
+          "data",
+          "lead",
+          "operat",
+          "planni"
+        ],
+        "rank": 6
+      },
+      {
+        "posting_id": "greenhouse:doordashusa:8249964",
+        "title": "Senior Associate, International Sales Strategy & Operations",
+        "employer": "DoorDash",
+        "score": 5.5,
+        "title_terms": [
+          "associ",
+          "intern",
+          "operat",
+          "sales",
+          "senior"
+        ],
+        "rank": 7
+      },
+      {
+        "posting_id": "greenhouse:flyzipline:7818180003",
+        "title": "Business Operations Manager, Supply Chain",
+        "employer": "Zipline",
+        "score": 5.5,
+        "title_terms": [
+          "busine",
+          "chain",
+          "manage",
+          "operat",
+          "supply"
+        ],
+        "rank": 8
+      },
+      {
+        "posting_id": "greenhouse:glossier:8209030",
+        "title": "(Seasonal Sales Associate, Part-Time) Editor, DC",
+        "employer": "Glossier",
+        "score": 5.5,
+        "title_terms": [
+          "associ",
+          "part",
+          "sales",
+          "season",
+          "time"
+        ],
+        "rank": 9
+      },
+      {
+        "posting_id": "greenhouse:glossier:8210778",
+        "title": "(Seasonal Sales Associate, Part-Time) Editor, Philadelphia",
+        "employer": "Glossier",
+        "score": 5.5,
+        "title_terms": [
+          "associ",
+          "part",
+          "sales",
+          "season",
+          "time"
+        ],
+        "rank": 10
+      },
+      {
+        "posting_id": "greenhouse:glossier:8210780",
+        "title": "(Seasonal Sales Associate, Part-Time) Editor, Las Vegas",
+        "employer": "Glossier",
+        "score": 5.5,
+        "title_terms": [
+          "associ",
+          "part",
+          "sales",
+          "season",
+          "time"
+        ],
+        "rank": 11
+      },
+      {
+        "posting_id": "greenhouse:glossier:8257431",
+        "title": "(Seasonal Sales Associate, Part-Time) Editor, Soho",
+        "employer": "Glossier",
+        "score": 5.5,
+        "title_terms": [
+          "associ",
+          "part",
+          "sales",
+          "season",
+          "time"
+        ],
+        "rank": 12
+      },
+      {
+        "posting_id": "greenhouse:grovecollaborative:4700260008",
+        "title": "Part-Time Weekend Shift - Warehouse Associate",
+        "employer": "Grove Collaborative",
+        "score": 5.5,
+        "title_terms": [
+          "associ",
+          "part",
+          "shift",
+          "time",
+          "wareho"
+        ],
+        "rank": 13
+      },
+      {
+        "posting_id": "greenhouse:nuro:6121565",
+        "title": "Senior/Staff Machine Learning Research Scientist: Generative Modeling for Planning",
+        "employer": "Nuro",
+        "score": 5.5,
+        "title_terms": [
+          "genera",
+          "learni",
+          "planni",
+          "resear",
+          "senior"
+        ],
+        "rank": 14
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:4964602007",
+        "title": "Associate Director, Corporate Planning & Operations",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "associ",
+          "direct",
+          "operat",
+          "planni"
+        ],
+        "rank": 15
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5009896007",
+        "title": "Senior Business Process Engineer, Business Process & Procedures",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "busine",
+          "proced",
+          "proces",
+          "senior"
+        ],
+        "rank": 16
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5024425007",
+        "title": "Senior Director, Business Development, Maritime (International Programs)",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "busine",
+          "direct",
+          "intern",
+          "senior"
+        ],
+        "rank": 17
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5045103007",
+        "title": "Senior Industrial Engineer, Supply Chain Material Flow",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "chain",
+          "indust",
+          "senior",
+          "supply"
+        ],
+        "rank": 18
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5139666007",
+        "title": "Senior Leadership Recruiter, Supply Chain/Mission Readiness",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "chain",
+          "leader",
+          "senior",
+          "supply"
+        ],
+        "rank": 19
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5153052007",
+        "title": "Senior Technical Program Manager, Sentry Fixed Site Systems",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "manage",
+          "senior",
+          "site",
+          "system"
+        ],
+        "rank": 20
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5165489007",
+        "title": "Senior Systems Engineer, Payload Module Lead",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "lead",
+          "module",
+          "senior",
+          "system"
+        ],
+        "rank": 21
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5165934007",
+        "title": "Strategic Supply Chain, Business Operations",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "busine",
+          "chain",
+          "operat",
+          "supply"
+        ],
+        "rank": 22
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5170127007",
+        "title": "Senior Director, Business Development, Maritime (International Programs)",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "busine",
+          "direct",
+          "intern",
+          "senior"
+        ],
+        "rank": 23
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5176938007",
+        "title": "Senior Industrial Design Program Manager",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "design",
+          "indust",
+          "manage",
+          "senior"
+        ],
+        "rank": 24
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5212619007",
+        "title": "Senior Manager, Demand & Supply Planning",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "manage",
+          "planni",
+          "senior",
+          "supply"
+        ],
+        "rank": 25
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5221836007",
+        "title": "Senior Operations and Logistics Associate",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "associ",
+          "logist",
+          "operat",
+          "senior"
+        ],
+        "rank": 26
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5231775007",
+        "title": "Lead Analyst, Pricing Operations",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "analys",
+          "lead",
+          "operat",
+          "pricin"
+        ],
+        "rank": 27
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5235560007",
+        "title": "Senior Systems Engineer - Payload Module Lead",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "lead",
+          "module",
+          "senior",
+          "system"
+        ],
+        "rank": 28
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5238925007",
+        "title": "Industrial Engineering Lead, Maritime Production System Design",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "design",
+          "indust",
+          "lead",
+          "system"
+        ],
+        "rank": 29
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5241685007",
+        "title": "Warehouse Associate, Supply Chain",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "associ",
+          "chain",
+          "supply",
+          "wareho"
+        ],
+        "rank": 30
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5251160007",
+        "title": "Senior NPI Supply Chain Engineer, Intelligence Systems",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "chain",
+          "senior",
+          "supply",
+          "system"
+        ],
+        "rank": 31
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5260012007",
+        "title": "Senior Industrial Design Product Manager",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "design",
+          "indust",
+          "manage",
+          "senior"
+        ],
+        "rank": 32
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5270657007",
+        "title": "Senior Manager, Electrical Strategic Supply Chain (PCB/PCBA)",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "chain",
+          "manage",
+          "senior",
+          "supply"
+        ],
+        "rank": 33
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5271278007",
+        "title": "Senior Manager, Network Operations",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "manage",
+          "networ",
+          "operat",
+          "senior"
+        ],
+        "rank": 34
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5271811007",
+        "title": "2027 Early Career Business Operations Analyst",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "analys",
+          "busine",
+          "career",
+          "operat"
+        ],
+        "rank": 35
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5291781007",
+        "title": "Supply Chain Operations Program Manager",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "chain",
+          "manage",
+          "operat",
+          "supply"
+        ],
+        "rank": 36
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5295272007",
+        "title": "Senior Operations & Logistics Associate, Arsenal-1",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "associ",
+          "logist",
+          "operat",
+          "senior"
+        ],
+        "rank": 37
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5298951007",
+        "title": "Associate Director, Business Development - Tactical Recon and Strike (International)",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "associ",
+          "busine",
+          "direct",
+          "intern"
+        ],
+        "rank": 38
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5304393007",
+        "title": "Lead Analyst, Pricing Operations",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "analys",
+          "lead",
+          "operat",
+          "pricin"
+        ],
+        "rank": 39
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5306834007",
+        "title": "Senior Construction Project Manager, Site Selection & Due Diligence",
+        "employer": "Anduril Industries",
+        "score": 4.5,
+        "title_terms": [
+          "constr",
+          "manage",
+          "senior",
+          "site"
+        ],
+        "rank": 40
+      },
+      {
+        "posting_id": "greenhouse:doordashusa:7658934",
+        "title": "Associate Manager, AI Research Lab Strategy & Operations",
+        "employer": "DoorDash",
+        "score": 4.5,
+        "title_terms": [
+          "associ",
+          "manage",
+          "operat",
+          "resear"
+        ],
+        "rank": 41
+      },
+      {
+        "posting_id": "greenhouse:doordashusa:8056158",
+        "title": "Associate Manager, New Verticals - Retail Strategy & Operations",
+        "employer": "DoorDash",
+        "score": 4.5,
+        "title_terms": [
+          "associ",
+          "manage",
+          "operat",
+          "retail"
+        ],
+        "rank": 42
+      },
+      {
+        "posting_id": "greenhouse:doordashusa:8161490",
+        "title": "Senior Associate, New Verticals - Retail Shopping Experience Strategy & Operations",
+        "employer": "DoorDash",
+        "score": 4.5,
+        "title_terms": [
+          "associ",
+          "operat",
+          "retail",
+          "senior"
+        ],
+        "rank": 43
+      },
+      {
+        "posting_id": "greenhouse:doordashusa:8204111",
+        "title": "Machine Learning Intern (Masters) - Summer 2027",
+        "employer": "DoorDash",
+        "score": 4.5,
+        "title_terms": [
+          "intern",
+          "learni",
+          "master",
+          "summer"
+        ],
+        "rank": 44
+      },
+      {
+        "posting_id": "greenhouse:doordashusa:8209236",
+        "title": "Senior Associate, Strategy & Operations, DoorDash for Business (Merchant)",
+        "employer": "DoorDash",
+        "score": 4.5,
+        "title_terms": [
+          "associ",
+          "busine",
+          "operat",
+          "senior"
+        ],
+        "rank": 45
+      },
+      {
+        "posting_id": "greenhouse:doordashusa:8225639",
+        "title": "Associate Manager, Sales Strategy & Planning",
+        "employer": "DoorDash",
+        "score": 4.5,
+        "title_terms": [
+          "associ",
+          "manage",
+          "planni",
+          "sales"
+        ],
+        "rank": 46
+      },
+      {
+        "posting_id": "greenhouse:doordashusa:8227663",
+        "title": "Sr. Associate, Dasher & Logistics - Regional Operations (Parcel) Strategy & Operations",
+        "employer": "DoorDash",
+        "score": 4.5,
+        "title_terms": [
+          "associ",
+          "logist",
+          "operat",
+          "region"
+        ],
+        "rank": 47
+      },
+      {
+        "posting_id": "greenhouse:doordashusa:8262794",
+        "title": "Senior Manager, Sales Compliance - Strategy & Operations",
+        "employer": "DoorDash",
+        "score": 4.5,
+        "title_terms": [
+          "manage",
+          "operat",
+          "sales",
+          "senior"
+        ],
+        "rank": 48
+      },
+      {
+        "posting_id": "greenhouse:doordashusa:8262815",
+        "title": "Senior Manager, Strategy & Operations, DoorDash for Business",
+        "employer": "DoorDash",
+        "score": 4.5,
+        "title_terms": [
+          "busine",
+          "manage",
+          "operat",
+          "senior"
+        ],
+        "rank": 49
+      },
+      {
+        "posting_id": "greenhouse:doordashusa:8273901",
+        "title": "Associate,  DashMart - Supply Chain Profitability Strategy & Operations",
+        "employer": "DoorDash",
+        "score": 4.5,
+        "title_terms": [
+          "associ",
+          "chain",
+          "operat",
+          "supply"
+        ],
+        "rank": 50
+      }
+    ],
+    "scout_read": [
+      {
+        "posting_id": "greenhouse:andurilindustries:4918368007",
+        "listing_rank": 99,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:4918690007",
+        "listing_rank": 100,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5186086007",
+        "listing_rank": 141,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5230655007",
+        "listing_rank": 158,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:samsara:8384192",
+        "listing_rank": 494,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5207163007",
+        "listing_rank": 698,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5232960007",
+        "listing_rank": 782,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:flexport:8222037",
+        "listing_rank": 1275,
+        "scout_disposition": "needs_answer"
+      },
+      {
+        "posting_id": "greenhouse:flexport:8386921",
+        "listing_rank": 1285,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:flexport:8073106",
+        "listing_rank": 1674,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5165121007",
+        "listing_rank": 2080,
+        "scout_disposition": "recommended"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5165232007",
+        "listing_rank": 2081,
+        "scout_disposition": "needs_answer"
+      },
+      {
+        "posting_id": "greenhouse:formlabs:8382840",
+        "listing_rank": 3128,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:relativity:8900093002",
+        "listing_rank": 4794,
+        "scout_disposition": "skipped"
+      }
+    ],
+    "rule_top_20_read_by_scout": 0
+  },
+  "read_subset": {
+    "scope": "Only the 14 postings the Scout chose to read (full text). The Scout selected this subset, so it cannot measure discovery quality.",
+    "ranking": [
+      {
+        "posting_id": "greenhouse:andurilindustries:5186086007",
+        "title": "Inventory Control Supervisor, Materials",
+        "employer": "Anduril Industries",
+        "score": 22.4,
+        "required_term_coverage": 0.42,
+        "rule_match": "moderate",
+        "matched_required_terms": [
+          "associ",
+          "busine",
+          "chain",
+          "contro",
+          "counti",
+          "cycle",
+          "direct",
+          "invent",
+          "logist",
+          "manage"
+        ],
+        "rank": 1,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:4918368007",
+        "title": "Senior Materials Manager, Warehouse (Technical Hardware)",
+        "employer": "Anduril Industries",
+        "score": 21.8,
+        "required_term_coverage": 0.37,
+        "rule_match": "weak",
+        "matched_required_terms": [
+          "associ",
+          "busine",
+          "chain",
+          "contro",
+          "invent",
+          "lead",
+          "logist",
+          "manage",
+          "superv",
+          "supply"
+        ],
+        "rank": 2,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:4918690007",
+        "title": "Senior Warehouse Manager, Aerospace & Defense Hardware",
+        "employer": "Anduril Industries",
+        "score": 21.8,
+        "required_term_coverage": 0.37,
+        "rule_match": "weak",
+        "matched_required_terms": [
+          "associ",
+          "busine",
+          "chain",
+          "contro",
+          "invent",
+          "lead",
+          "logist",
+          "manage",
+          "superv",
+          "supply"
+        ],
+        "rank": 3,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:formlabs:8382840",
+        "title": "Materials Sourcing Lead",
+        "employer": "Formlabs",
+        "score": 19.0,
+        "required_term_coverage": 0.3,
+        "rule_match": "weak",
+        "matched_required_terms": [
+          "analyt",
+          "busine",
+          "chain",
+          "comple",
+          "excel",
+          "invest",
+          "leader",
+          "manage",
+          "measur",
+          "partne"
+        ],
+        "rank": 4,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5165121007",
+        "title": "Senior Material Planner",
+        "employer": "Anduril Industries",
+        "score": 20.4,
+        "required_term_coverage": 0.27,
+        "rule_match": "weak",
+        "matched_required_terms": [
+          "analyt",
+          "busine",
+          "chain",
+          "comple",
+          "coordi",
+          "delive",
+          "depart",
+          "docume",
+          "manage",
+          "paced"
+        ],
+        "rank": 5,
+        "scout_disposition": "recommended"
+      },
+      {
+        "posting_id": "greenhouse:samsara:8384192",
+        "title": "Senior Global Supply Manager - Mechanicals",
+        "employer": "Samsara",
+        "score": 18.1,
+        "required_term_coverage": 0.25,
+        "rule_match": "weak",
+        "matched_required_terms": [
+          "chain",
+          "comple",
+          "cost",
+          "cross",
+          "direct",
+          "functi",
+          "intern",
+          "level",
+          "manage",
+          "measur"
+        ],
+        "rank": 6,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5230655007",
+        "title": "Senior Manager, Logistics Program Management",
+        "employer": "Anduril Industries",
+        "score": 17.1,
+        "required_term_coverage": 0.24,
+        "rule_match": "weak",
+        "matched_required_terms": [
+          "busine",
+          "chain",
+          "coordi",
+          "custom",
+          "cycle",
+          "delive",
+          "demons",
+          "leader",
+          "logist",
+          "mainta"
+        ],
+        "rank": 7,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5165232007",
+        "title": "Senior Material Planner",
+        "employer": "Anduril Industries",
+        "score": 19.4,
+        "required_term_coverage": 0.22,
+        "rule_match": "weak",
+        "matched_required_terms": [
+          "built",
+          "chain",
+          "comple",
+          "mainta",
+          "paced",
+          "planni",
+          "supply",
+          "system"
+        ],
+        "rank": 8,
+        "scout_disposition": "needs_answer"
+      },
+      {
+        "posting_id": "greenhouse:relativity:8900093002",
+        "title": "Avionics Material Planner",
+        "employer": "Relativity Space",
+        "score": 17.7,
+        "required_term_coverage": 0.2,
+        "rule_match": "weak",
+        "matched_required_terms": [
+          "agains",
+          "chain",
+          "direct",
+          "functi",
+          "indust",
+          "lead",
+          "level",
+          "part",
+          "planni",
+          "supply"
+        ],
+        "rank": 9,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:flexport:8222037",
+        "title": "Manager, Ocean Freight",
+        "employer": "Flexport",
+        "score": 16.9,
+        "required_term_coverage": 0.2,
+        "rule_match": "weak",
+        "matched_required_terms": [
+          "carrie",
+          "chain",
+          "data",
+          "freigh",
+          "lead",
+          "logic",
+          "proces",
+          "region",
+          "supply"
+        ],
+        "rank": 10,
+        "scout_disposition": "needs_answer"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5207163007",
+        "title": "Deputy Logistics Program Manager, Advanced Effects",
+        "employer": "Anduril Industries",
+        "score": 15.2,
+        "required_term_coverage": 0.19,
+        "rule_match": "weak",
+        "matched_required_terms": [
+          "agains",
+          "analys",
+          "analyt",
+          "busine",
+          "comple",
+          "contro",
+          "custom",
+          "data",
+          "delive",
+          "direct"
+        ],
+        "rank": 11,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5232960007",
+        "title": "Head of Raw Materials Strategic Supply Chain",
+        "employer": "Anduril Industries",
+        "score": 13.9,
+        "required_term_coverage": 0.15,
+        "rule_match": "weak",
+        "matched_required_terms": [
+          "busine",
+          "chain",
+          "comple",
+          "intern",
+          "level",
+          "manage",
+          "operat",
+          "rate",
+          "record",
+          "supply"
+        ],
+        "rank": 12,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:flexport:8386921",
+        "title": "Operations Manager",
+        "employer": "Flexport",
+        "score": 15.6,
+        "required_term_coverage": 0.03,
+        "rule_match": "weak",
+        "matched_required_terms": [
+          "hours"
+        ],
+        "rank": 13,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:flexport:8073106",
+        "title": "Operations Manager",
+        "employer": "Flexport",
+        "score": 15.4,
+        "required_term_coverage": 0.03,
+        "rule_match": "weak",
+        "matched_required_terms": [
+          "hours"
+        ],
+        "rank": 14,
+        "scout_disposition": "skipped"
+      }
+    ]
+  }
+}
