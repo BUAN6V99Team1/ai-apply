@@ -45,6 +45,11 @@ CREATE TABLE IF NOT EXISTS profile_versions (
   profile_id TEXT NOT NULL, version TEXT NOT NULL, content_sha256 TEXT NOT NULL, text TEXT NOT NULL, filename TEXT,
   created_at TEXT NOT NULL, note TEXT, PRIMARY KEY (profile_id, content_sha256)
 );
+CREATE TABLE IF NOT EXISTS comparison_feedback (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, profile_id TEXT NOT NULL, run_id TEXT NOT NULL, verdict TEXT NOT NULL,
+  preferred TEXT NOT NULL, explanation TEXT, saw_judge INTEGER NOT NULL, judge_preferred TEXT, comparison_status TEXT,
+  username TEXT, created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS upload_sources (
   profile_id TEXT NOT NULL, version TEXT NOT NULL, content_sha256 TEXT NOT NULL, original_text TEXT NOT NULL,
   original_sha256 TEXT NOT NULL, filename TEXT, ingest_json TEXT, created_at TEXT NOT NULL,
@@ -221,6 +226,31 @@ class AccountSpace:
                   "original_sha256, filename, ingest_json, created_at) VALUES (?,?,?,?,?,?,?,?)",
                   (profile_id, version, content_sha(text), original, content_sha(original), filename,
                    json.dumps(ingest or {}, ensure_ascii=False), _now()))
+
+    def add_comparison_feedback(self, profile_id: str, run_id: str, *, verdict: str, preferred: str,
+                                explanation: str, saw_judge: bool, judge_preferred: str | None,
+                                comparison_status: str | None, username: str) -> int:
+        """A human view of one approach comparison. Stored beside the recorded comparison, never replacing it;
+        ``saw_judge`` records whether the reviewer had seen the Judge's preference (then it is not a blind label)."""
+        self._require_profile(profile_id)
+        if verdict not in ("agree", "disagree", "unsure"):
+            raise ValueError("verdict must be agree, disagree, or unsure")
+        if preferred not in ("agentic", "baseline", "tie", "neither"):
+            raise ValueError("preferred must be agentic, baseline, tie, or neither")
+        explanation = (explanation or "").strip()
+        if len(explanation) > 600:
+            raise ValueError("keep the explanation under 600 characters")
+        with self.conn() as c:
+            return c.execute("INSERT INTO comparison_feedback(profile_id, run_id, verdict, preferred, explanation, "
+                             "saw_judge, judge_preferred, comparison_status, username, created_at) VALUES "
+                             "(?,?,?,?,?,?,?,?,?,?)", (profile_id, run_id, verdict, preferred, explanation,
+                                                        int(bool(saw_judge)), judge_preferred, comparison_status,
+                                                        username, _now())).lastrowid
+
+    def comparison_feedback(self, run_id: str) -> list[dict[str, Any]]:
+        with self.conn() as c:
+            return [dict(r) for r in c.execute("SELECT * FROM comparison_feedback WHERE run_id=? ORDER BY id",
+                                               (run_id,))]
 
     def upload_source(self, profile_id: str, version: str) -> dict[str, Any] | None:
         with self.conn() as c:

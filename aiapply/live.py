@@ -227,6 +227,8 @@ class Workspace:
                  "additional_evidence": lambda posting_id, text="": mem.additional_evidence(pid, posting_id, text)}
         if asked_by == "scout":
             hooks["search_preferences"] = self.app.setting("search_preferences", DEFAULT_SEARCH_PREFERENCES)
+        if asked_by == "preparer":
+            hooks["require_plan"] = True  # the model's evidence selection is recorded and must match the citations
         return hooks
 
     def _record_memory_uses(self, space: AccountSpace, run_id: str, events: list[dict[str, Any]]) -> None:
@@ -317,6 +319,8 @@ class Workspace:
                          profile_version=cand.profile.version,
                          posting_id=focus.get("posting_id") if focus and not continuation else None,
                          title=focus.get("title") if focus else None, employer=focus.get("employer") if focus else None)
+        from aiapply.baseline import write_discovery_comparison
+        write_discovery_comparison(cand.profile, Path(res.out_dir))  # zero model calls; written once per search
         o = res.trace["outcome"]
         return {"run_id": run_id, "status": res.status, "stop_reason": res.stop_reason, "detail": res.detail,
                 "counts": o.get("counts"), "journey_id": jid, "stop_category": o.get("stop_category"),
@@ -598,7 +602,12 @@ class Workspace:
                                hooks=self._hooks(space, cand, "preparer", run_id), max_reviews=MAX_REVIEWS,
                                availability_client=client, on_event=on_event, new_version=new_version, run_id=run_id,
                                context={"account_journey": journey["journey_id"], "journey_kind": jkind,
-                                        "provider_mode": provider.mode})
+                                        "provider_mode": provider.mode},
+                               compare=True, baseline_cache=space.root / "baselines",
+                               # a fixed blind order only for verification doubles (tests and browser checks)
+                               comparison_seed=(int(os.environ["AIAPPLY_COMPARISON_SEED"])
+                                                if test_double_active() and os.environ.get("AIAPPLY_COMPARISON_SEED")
+                                                else None))
         if res.trace is not None:
             self._record_memory_uses(space, run_id, res.trace["timeline"])
         if res.out_dir is not None:
@@ -642,6 +651,52 @@ class Workspace:
             "memory_ids": [r["clar_id"] for r in recs if r["status"] == "answered"],
             "journey_id": journey["journey_id"], "employers": [row.get("employer")], "posting_id": posting_id,
             "note": note, "search_run_id": base["run_id"], "title": row.get("title"), "employer": row.get("employer")})
+
+    # --- approach comparison (rule-based baseline vs agentic) ------------------------------------------------
+
+    def comparison(self, profile_id: str, run_id: str) -> dict[str, Any]:
+        """What was recorded for one preparation run: the baseline manifest and selection, the comparison record, and
+        the human feedback. Reads files only (no model call, nothing regenerated)."""
+        space = self._space()
+        run = space.run(run_id)
+        if run is None or run["profile_id"] != profile_id:
+            raise PermissionError("that run is not part of this profile")
+        d = space.run_dir(run)
+        out: dict[str, Any] = {"run_id": run_id, "baseline": None, "selection": None, "comparison": None,
+                               "feedback": space.comparison_feedback(run_id)}
+        if d is not None:
+            b = d / "baseline" / "manifest.json"
+            if b.exists():
+                out["baseline"] = json.loads(b.read_text(encoding="utf-8"))
+                out["baseline_dir"] = str(d / "baseline")
+                sel = d / "baseline" / "selection.json"
+                out["selection"] = json.loads(sel.read_text(encoding="utf-8")) if sel.exists() else None
+            c = d / "comparison.json"
+            if c.exists():
+                out["comparison"] = json.loads(c.read_text(encoding="utf-8"))
+            plans = d / "preparer-1" / "evidence_plans.json"
+            out["evidence_plans"] = json.loads(plans.read_text(encoding="utf-8")) if plans.exists() else []
+        return out
+
+    def discovery_comparison(self, profile_id: str, run_id: str) -> dict[str, Any] | None:
+        space = self._space()
+        run = space.run(run_id)
+        if run is None or run["profile_id"] != profile_id:
+            raise PermissionError("that run is not part of this profile")
+        d = space.run_dir(run)
+        f = d / "discovery_baseline.json" if d is not None else None
+        return json.loads(f.read_text(encoding="utf-8")) if f is not None and f.exists() else None
+
+    def record_comparison_feedback(self, profile_id: str, run_id: str, *, verdict: str, preferred: str,
+                                   explanation: str, saw_judge: bool) -> int:
+        """The signed-in user's own view, stored beside (never replacing) the recorded comparison."""
+        c = self.comparison(profile_id, run_id)
+        rec = c.get("comparison") or {}
+        return self._space().add_comparison_feedback(profile_id, run_id, verdict=verdict, preferred=preferred,
+                                                     explanation=explanation, saw_judge=saw_judge,
+                                                     judge_preferred=rec.get("preferred"),
+                                                     comparison_status=rec.get("status"),
+                                                     username=self.account().username)
 
     # --- memory ------------------------------------------------------------------------------------
 

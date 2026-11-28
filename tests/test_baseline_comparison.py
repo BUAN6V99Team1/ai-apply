@@ -1,0 +1,258 @@
+"""Rule-based baseline, blinded comparison, and the model-recorded evidence plan (offline; SCRIPTED model outputs).
+
+These tests check mechanics: what is generated, from which inputs, what is recorded, and what is never sent. They do
+not measure live evidence-selection quality, Judge or comparison accuracy, or resistance to prompt injection.
+"""
+
+import json
+import os
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from aiapply import comparison
+from aiapply.baseline import BASELINE_VERSION, build, generate, rank_postings
+from aiapply.evidence import load_profile
+from aiapply.postings import load_posting
+from aiapply.preparer.render import ReportLabRenderer
+from tests import live_fixture
+from tests.test_live_service import Base
+
+DANA = "dana-whitcombe"
+
+
+class Prep(Base):
+    def prepare(self, compare="A", seed="1", **env):
+        self.search()
+        a = self.w.recommendations(DANA)[0]
+        with mock.patch.dict(os.environ, {"AIAPPLY_FIXTURE_COMPARE": compare, "AIAPPLY_COMPARISON_SEED": seed, **env}):
+            r = self.w.prepare(DANA, a["search_dir"], a["posting_id"])
+        return r, a
+
+    def trace(self, r):
+        return json.loads((Path(r["out_dir"]) / "trace.json").read_text(encoding="utf-8"))
+
+
+class TestBaselineInPreparation(Prep):
+    def test_both_approaches_get_the_same_inputs_and_the_baseline_comes_first(self):
+        r, a = self.prepare()
+        self.assertEqual(r["status"], "queued")
+        c = self.w.comparison(DANA, r["run_id"])
+        b = c["baseline"]
+        self.assertEqual((b["status"], b["model_calls"], b["baseline_version"]), ("completed", 0, BASELINE_VERSION))
+        t = self.trace(r)
+        kinds = [e["kind"] for e in t["timeline"]]  # this run's events only
+        self.assertLess(kinds.index("baseline"), kinds.index("tool_call"))  # generated before the Preparer started
+        review = next(e for e in t["timeline"] if e.get("kind") == "review")
+        fp = c["comparison"]["fingerprints"]
+        self.assertEqual(fp["additional_evidence_sha256"], review["reviewed"]["additional_evidence_sha256"])
+        self.assertEqual(fp["additional_evidence_sha256"], b["inputs"]["additional_evidence_sha256"])
+        self.assertEqual((fp["profile_version"], b["inputs"]["profile_version"]),
+                         (review["reviewed"]["profile_version"],) * 2)
+        for d in ("resume", "cover_letter"):
+            self.assertTrue(b["documents"][d]["within_limit"])
+
+    def test_the_baseline_does_not_depend_on_the_agents_work(self):
+        r, a = self.prepare()
+        bdir = Path(self.w.comparison(DANA, r["run_id"])["baseline_dir"])
+        prof = load_profile()
+        posting = self._posting(a)
+        snap = self._snapshot(a)
+        alone = build(prof, snap, posting)
+        self.assertEqual(json.loads((bdir / "resume.json").read_text(encoding="utf-8")), alone[0])
+        self.assertEqual(json.loads((bdir / "cover_letter.json").read_text(encoding="utf-8")), alone[1])
+
+    def _posting(self, a):
+        from aiapply.workspace import _posting_for
+        entry = json.loads((Path(a["search_dir"]) / a["brief_file"]).read_text(encoding="utf-8"))
+        return _posting_for(entry)[0]
+
+    def _snapshot(self, a):
+        from aiapply.memory import MemoryStore
+        p = self._posting(a)
+        return MemoryStore(self.w._space()).additional_evidence(DANA, p.posting_id, p.text)
+
+    def test_reopening_and_reusing_never_regenerates_or_calls_a_model(self):
+        r, a = self.prepare()
+        n = self.provider_calls()
+        for _ in range(3):
+            self.w.comparison(DANA, r["run_id"])  # browsing reads files only
+        self.assertEqual(self.provider_calls(), n)
+        from aiapply.workspace import _baseline_for
+        cache = self.w._space().root / "baselines"
+        self.assertEqual(len(list(cache.iterdir())), 1)  # stored once for these exact inputs
+        again = _baseline_for(self.root / "copy", load_profile(), self._snapshot(a), self._posting(a), None,
+                              "2026-11-28", cache)
+        self.assertTrue(again["reused"])  # same profile version, evidence snapshot, posting text and rules
+        self.assertEqual(self.provider_calls(), n)
+
+    def test_historical_runs_have_no_baseline(self):
+        self.search()
+        rows = self.w.history(DANA)
+        prep_runs = [x for x in rows if x["kind"] == "preparation"]
+        self.assertEqual(prep_runs, [])  # nothing is backfilled for runs that never prepared
+
+
+class TestComparisonOutcomes(Prep):
+    def outcome(self, compare, seed="1"):
+        r, _ = self.prepare(compare, seed)
+        return r, self.w.comparison(DANA, r["run_id"])["comparison"]
+
+    def test_agent_win_baseline_win_tie_and_neither(self):
+        expected = {("A", "1"): "agentic", ("B", "1"): "baseline", ("A", "0"): "baseline", ("tie", "1"): "tie",
+                    ("neither", "1"): "neither_acceptable"}
+        for (out, seed), want in expected.items():
+            with self.subTest(outcome=out, seed=seed):
+                self.setUp()
+                r, c = self.outcome(out, seed)
+                self.assertEqual((c["status"], c["preferred"]), ("completed", want))
+                self.assertEqual(r["status"], "queued")  # the comparison never changes the application result
+
+    def test_invalid_and_failed_comparisons_are_recorded_not_repaired(self):
+        r, c = self.outcome("invalid")
+        self.assertEqual(c["status"], "invalid")
+        self.assertTrue(c["problems"])
+        self.setUp()
+        r, c = self.outcome("none")  # the scripted provider has no step: the request fails before sending
+        self.assertEqual(c["status"], "failed")
+        self.assertEqual(r["status"], "queued")
+
+    def test_blinded_input_and_correct_mapping(self):
+        r, c = self.outcome("A", seed="0")
+        self.assertEqual(c["order"], {"A": "baseline", "B": "agentic"})
+        req = live_fixture.CALLS[-1]["provider"].requests[-1]
+        self.assertIn("compare two application document pairs", req["instructions"][:80])
+        body = req["input"][0]["content"].lower()
+        for word in ("agentic", "rule-based", "preparer", "no model", "baseline (", '"approach"', '"order"'):
+            self.assertNotIn(word, body)  # ("baseline" alone occurs in Dana's evidence: "baseline dwell-time")
+        self.assertEqual(sorted(json.loads(req["input"][0]["content"])["pairs"]), ["A", "B"])
+        self.assertEqual(c["preferred"], "baseline")  # "A" maps back through the recorded order
+
+    def test_insufficient_budget_skips_the_comparison_and_keeps_the_application(self):
+        from aiapply import comparison as comp
+        with mock.patch.object(comp, "MAX_OUTPUT_TOKENS", 10_000_000):  # its reservation cannot fit any balance
+            r, c = self.outcome("A")
+        self.assertEqual(r["status"], "queued")
+        self.assertEqual((c["status"], c["detail"]), ("not_run_budget", "Comparison not run: spending limit reached."))
+
+    def test_a_failed_preparation_is_an_operational_failure_not_a_comparison(self):
+        r, _ = self.prepare(AIAPPLY_FIXTURE_JUDGE="blocked")
+        c = self.w.comparison(DANA, r["run_id"])["comparison"]
+        self.assertEqual(c["status"], "not_run_missing_documents")
+        self.assertIn("agentic", c["detail"])
+
+
+class TestHumanFeedback(Prep):
+    def test_disagreement_is_kept_beside_the_unchanged_verdict(self):
+        r, _ = self.prepare("A")
+        before = self.w.comparison(DANA, r["run_id"])["comparison"]
+        self.w.record_comparison_feedback(DANA, r["run_id"], verdict="disagree", preferred="baseline",
+                                          explanation="The baseline letter is plainer but more accurate.", saw_judge=True)
+        after = self.w.comparison(DANA, r["run_id"])
+        self.assertEqual(after["comparison"], before)  # the recorded verdict is never rewritten
+        fb = after["feedback"][0]
+        self.assertEqual((fb["verdict"], fb["preferred"], fb["saw_judge"], fb["judge_preferred"]),
+                         ("disagree", "baseline", 1, "agentic"))
+        with self.assertRaises(ValueError):
+            self.w.record_comparison_feedback(DANA, r["run_id"], verdict="maybe", preferred="tie", explanation="",
+                                              saw_judge=False)
+        bob = self.login("bob")
+        with self.assertRaises(PermissionError):
+            bob.comparison(DANA, r["run_id"])  # another account cannot read or answer it
+
+
+class TestEvidencePlan(Prep):
+    def test_the_plan_is_recorded_by_the_model_and_matches_the_citations(self):
+        r, _ = self.prepare()
+        plans = self.w.comparison(DANA, r["run_id"])["evidence_plans"]
+        self.assertEqual([p["version"] for p in plans], ["plan-v1"])
+        t = self.trace(r)
+        call = next(e for e in t["timeline"] if e.get("kind") == "tool_call" and e.get("tool") == "record_evidence_plan")
+        self.assertEqual(call["actor"], "preparer model")  # a model tool call, not a UI reconstruction
+        decisions = {x["evidence_ref"]: x["decision"] for x in plans[0]["items"]}
+        pkg = json.loads((Path(r["out_dir"]) / "preparer-1/package/manifest.json").read_text(encoding="utf-8"))
+        cited = {ref for d in pkg["documents"].values() for ref in d["evidence_refs"]}
+        self.assertTrue(cited and all(decisions.get(ref) in ("include", "condense") for ref in cited))
+
+
+class TestPlanChangesAfterPageLimit(unittest.TestCase):
+    def test_a_measured_overflow_leads_to_a_new_plan_version_and_omitted_refs_cannot_be_cited(self):
+        import tempfile
+        from aiapply.preparer.tools import PreparerWorld
+        from tests.preparer_fixtures import brief_for, overlong_resume
+        OVERLONG = overlong_resume()
+        prof, posting = load_profile(), load_posting("jp-2026-0388")
+        tmp = tempfile.mkdtemp(prefix="aiapply-plan-")
+        w = PreparerWorld(profile=prof, posting=posting, brief=brief_for(), renderer=ReportLabRenderer(),
+                          out_dir=Path(tmp), as_of="2026-11-28", run_label="SCRIPTED", workflow_run_id="wf",
+                          require_plan=True)
+        pv = prof.version
+        refs = sorted({r for s in OVERLONG["sections"] for e in s["entries"] for b in e["bullets"]
+                       for r in b["evidence_refs"]} | set(OVERLONG["summary"]["evidence_refs"]))
+        call = lambda name, **kw: w.execute(name, json.dumps({**kw, "why": "SCRIPTED"}))  # noqa: E731
+        v1 = call("record_evidence_plan", items=[{"evidence_ref": r, "decision": "include", "priority": 2,
+                                                  "reason": "SCRIPTED: relevant."} for r in refs], change_note="")
+        self.assertEqual(v1.output["saved"], "plan-v1")
+        self.assertTrue(call("save_resume_draft", **OVERLONG).ok)
+        measured = call("render_draft", version="resume-v1").output
+        self.assertGreater(measured["measured_pages"], 2)  # real rendering, over the limit
+        drop = f"{pv}:proj-03"
+        v2 = call("record_evidence_plan", change_note="SCRIPTED: the résumé measured over two pages; drop the "
+                                                      "least relevant project.",
+                  items=[{"evidence_ref": r, "decision": "omit" if r == drop else "include", "priority": 2,
+                          "reason": "SCRIPTED: least relevant here." if r == drop else "SCRIPTED: relevant."}
+                         for r in refs])
+        self.assertEqual(v2.output["changes"], [{"evidence_ref": drop, "from": "include", "to": "omit",
+                                                 "priority_from": 2, "priority_to": 2, "reason": "SCRIPTED: least relevant here."}])
+        self.assertEqual([p["version"] for p in w.evidence_plans], ["plan-v1", "plan-v2"])  # both kept
+        problems = w._plan_problems("resume-v1", "cover_letter-v1")
+        self.assertTrue(any(drop in p and "marks omit" in p for p in problems))  # the old draft still cites it
+
+
+class TestDiscoveryComparison(Base):
+    def test_a_search_gets_a_zero_model_ranking_labelled_as_keyword_matching(self):
+        r = self.search()
+        d = self.w.discovery_comparison(DANA, r["run_id"])
+        self.assertEqual(d["model_calls"], 0)
+        self.assertIn("not a verified qualification assessment", d["label"])
+        self.assertTrue(all("scout_disposition" in x and "rule_match" in x for x in d["ranking"]))
+        self.assertIn("no labelled reference answers", d["note"])
+
+    def test_rank_postings_is_deterministic(self):
+        snaps = {"a": {"title": "Operations Analyst", "employer": "E", "text": "Requirements\n- SQL and Power BI reporting"},
+                 "b": {"title": "Nurse", "employer": "H", "text": "Requirements\n- RN license and ICU experience"}}
+        one, two = rank_postings(load_profile(), snaps), rank_postings(load_profile(), snaps)
+        self.assertEqual(one, two)
+        self.assertEqual(one[0]["posting_id"], "a")
+
+
+class TestBaselineRules(unittest.TestCase):
+    def test_every_resume_bullet_is_an_original_evidence_line(self):
+        prof, posting = load_profile(), load_posting("jp-2026-0388")
+        resume, letter, sel = build(prof, None, posting)
+        lines = {l[2:].strip() for r in prof.records for l in r.text.splitlines() if l.startswith("- ")}
+        lines |= {__import__("re").sub(r"^-\s+\*\*.+?:\*\*\s*", "", r.text).strip() for r in prof.records
+                  if r.section == "skill"}
+        for s in resume["sections"]:
+            for e in s["entries"]:
+                for b in e["bullets"]:
+                    self.assertIn(b["text"], lines)
+        self.assertEqual(sel["baseline_version"], BASELINE_VERSION)
+
+    def test_conflicting_or_short_answers_are_not_used(self):
+        from aiapply.additional_evidence import Snapshot, item_text
+        def item(ref, ans, status="active"):
+            q = "Have you planned outbound labor for a distribution center?"
+            return {"ref": ref, "memory_id": ref, "version": 1, "status": status, "topic": "labor", "question": q,
+                    "answer": ans, "restriction": "", "text": item_text(q, ans, ""), "asked_for": {}}
+        snap = Snapshot([item("ae:mem-aa@v1", "Yes"), item("ae:mem-bb@v1", "I planned outbound labor hours for two shifts weekly.", "conflicting")])
+        resume, letter, sel = build(load_profile(), snap, load_posting("jp-2026-0388"))
+        self.assertNotIn("ae:", json.dumps(resume) + json.dumps(letter))
+        snap2 = Snapshot([item("ae:mem-cc@v1", "I planned outbound labor hours for two shifts every week.")])
+        resume, letter, sel = build(load_profile(), snap2, load_posting("jp-2026-0388"))
+        self.assertIn("ae:mem-cc@v1", json.dumps(letter))
+        self.assertIn("Have you planned outbound labor", json.dumps(letter))  # quoted with its question
+
+
+if __name__ == "__main__":
+    unittest.main()

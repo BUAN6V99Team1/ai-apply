@@ -157,6 +157,19 @@ def discovery_script(profile_version: str, focus: dict | None = None) -> list[di
     return [{"agent": "scout", **s} for s in steps]
 
 
+def scripted_plan(cand, resume: dict[str, Any], letter: dict[str, Any]) -> list[dict[str, Any]]:
+    """A SCRIPTED evidence plan: cited refs are included (in citation order), every other record is omitted."""
+    from aiapply.preparer.tools import _refs_in
+    cited = list(dict.fromkeys(_refs_in("resume", resume) + _refs_in("cover_letter", letter)))
+    pv = cand.profile.version
+    items = [{"evidence_ref": r, "decision": "include", "priority": min(5, 1 + i // 3),
+              "reason": "SCRIPTED: cited in the drafts for this job."} for i, r in enumerate(cited)]
+    items += [{"evidence_ref": f"{pv}:{x.evidence_id}", "decision": "omit", "priority": 5,
+               "reason": "SCRIPTED: not used for this job."}
+              for x in cand.profile.records if f"{pv}:{x.evidence_id}" not in cited]
+    return items
+
+
 def preparation_script(profile_id: str, posting_id: str, blocked: bool = False, invalid: bool = False,
                        revise: bool = False) -> list[dict[str, Any]]:
     cand = get_candidate(profile_id)
@@ -167,6 +180,8 @@ def preparation_script(profile_id: str, posting_id: str, blocked: bool = False, 
     letter = {"paragraphs": [{"text": t, "evidence_refs": [f"{pv}:{x}" for x in refs]} for t, refs in plan["letter"]]}
     steps = [_s("read_posting", "SCRIPTED: read the selected posting.", posting_id=posting_id),
              _s("get_candidate_evidence", "SCRIPTED: read the evidence to cite.", evidence_ids=[]),
+             _s("record_evidence_plan", "SCRIPTED: record which evidence to use for this job.",
+                items=scripted_plan(cand, resume, letter), change_note=""),
              {"call": "save_resume_draft", "arguments": {**resume, "why": "SCRIPTED: draft the résumé."}},
              {"call": "save_cover_letter_draft", "arguments": {**letter, "why": "SCRIPTED: draft the letter."}},
              _s("render_draft", "SCRIPTED: measure the résumé.", version="resume-v1"),
@@ -219,7 +234,25 @@ def preparation_script(profile_id: str, posting_id: str, blocked: bool = False, 
     out.append({"agent": "preparer", **_s("queue_for_review", "SCRIPTED: within limits and clear.",
                                           resume_version=final, cover_letter_version="cover_letter-v1",
                                           note="SCRIPTED fixture package.")})
+    compare = os.environ.get("AIAPPLY_FIXTURE_COMPARE", "A")
+    if compare != "none":  # the one blinded comparison request after a queued package
+        out.append({"agent": "comparison", "text": comparison_text(compare)})
     return out
+
+
+def comparison_text(outcome: str) -> str:
+    """SCRIPTED comparison output: "A" | "B" | "tie" | "neither" | "invalid". Which approach A is depends on the
+    recorded blind order (tests fix it with AIAPPLY_COMPARISON_SEED)."""
+    if outcome == "invalid":
+        return json.dumps({"preference": "A"})
+    ok = {"factually_acceptable": True, "unsupported_claims": [],
+          "scores": {c: 4 for c in ("factual_support", "evidence_coverage", "unsupported_or_exaggerated",
+                                    "job_specific_usefulness", "clarity_and_limits")}}
+    bad = {**ok, "factually_acceptable": False}
+    sides = {"A": (ok, ok), "B": (ok, ok), "tie": (ok, ok), "neither": (bad, bad)}[outcome]
+    pref = {"A": "A", "B": "B", "tie": "tie", "neither": "neither_acceptable"}[outcome]
+    return json.dumps({"A": sides[0], "B": sides[1], "preference": pref,
+                       "reasons": [f"SCRIPTED comparison: {pref}."]})
 
 
 CALLS: list[dict[str, Any]] = []  # every provider built, for tests that count requests
@@ -232,7 +265,7 @@ def provider(phase: str, context: dict[str, Any]) -> ScriptedProvider:
     elif os.environ.get("AIAPPLY_FIXTURE_PREP") in ("return", "return_after_drafts"):
         # The Preparer returns the job (optionally after saving and rendering drafts); the Scout re-checks it.
         posting = context["posting_id"]
-        drafts = preparation_script(pid, posting)[:6] if os.environ["AIAPPLY_FIXTURE_PREP"] == "return_after_drafts" else []
+        drafts = preparation_script(pid, posting)[:7] if os.environ["AIAPPLY_FIXTURE_PREP"] == "return_after_drafts" else []
         p = ScriptedProvider(drafts + [
             {"agent": "preparer", **_s("read_posting", "SCRIPTED: read it.", posting_id=posting)},
             {"agent": "preparer", **_s("return_to_scout", "SCRIPTED: return it.", reason="SCRIPTED return",

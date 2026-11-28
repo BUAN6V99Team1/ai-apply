@@ -246,7 +246,7 @@ class TestPreparationReturn(Base):
         from aiapply.ledger import Ledger
         prep = next(p for p in Ledger(AppStore(self.root)).journey_summary(r["journey_id"])["phases"]
                     if p["phase"] == "preparation")
-        self.assertEqual(prep["requests"], 3 + 9)  # 3 judge calls (2 corrections) + 9 Preparer requests
+        self.assertEqual(prep["requests"], 3 + 10)  # 3 judge calls (2 corrections) + 10 Preparer requests (incl. the plan)
 
     def test_corrected_requirements_also_replace_stale_gap_notes(self):
         self.search()

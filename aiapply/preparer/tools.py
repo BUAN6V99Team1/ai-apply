@@ -100,6 +100,20 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "Save a complete new cover-letter version (body paragraphs only; date, addressee, greeting, and signature are added at render time).",
         {"paragraphs": {"type": "array", "items": _TEXT_WITH_REFS}}),
     _fn("get_draft", "Return the saved content of one exact draft version.", {"version": _VERSION}),
+    _fn("record_evidence_plan",
+        "Record your evidence selection for this job: for each evidence ref you considered, include, condense, or omit "
+        "it, with a priority (1 = most important for this job) and one short job-specific reason. Record the decision "
+        "and its reason only, not your working. Call it again whenever your selection changes (new evidence, page "
+        "counts, or reviewer feedback); earlier versions are kept. The queued documents may cite only refs this plan "
+        "marks include or condense.",
+        {"items": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"evidence_ref": {"type": "string"},
+                           "decision": {"type": "string", "enum": ["include", "condense", "omit"]},
+                           "priority": {"type": "integer", "description": "1 (most important) to 5"},
+                           "reason": {"type": "string", "description": "One sentence, specific to this job."}},
+            "required": ["evidence_ref", "decision", "priority", "reason"], "additionalProperties": False}},
+         "change_note": {"type": "string", "description": "What changed from your previous plan and why; empty for the first plan."}}),
     _fn("render_draft", "Render one exact draft version to PDF and report its measured page count.", {"version": _VERSION}),
     _fn("inspect_render", "Return the extracted text of one page of a rendered version.",
         {"version": _VERSION, "page": {"type": "integer"}}),
@@ -181,6 +195,25 @@ def describe_changes(document: str, old: dict[str, Any] | None, new: dict[str, A
     }
 
 
+def plan_changes(prev: list[dict[str, Any]] | None, new: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Deterministic differences between two evidence plans (decision or priority per ref)."""
+    if prev is None:
+        return []
+    before = {x["evidence_ref"]: x for x in prev}
+    after = {x["evidence_ref"]: x for x in new}
+    out = []
+    for ref in sorted(set(before) | set(after)):
+        a, b = before.get(ref), after.get(ref)
+        if a is None:
+            out.append({"evidence_ref": ref, "from": None, "to": b["decision"], "reason": b["reason"]})
+        elif b is None:
+            out.append({"evidence_ref": ref, "from": a["decision"], "to": None, "reason": ""})
+        elif a["decision"] != b["decision"] or a["priority"] != b["priority"]:
+            out.append({"evidence_ref": ref, "from": a["decision"], "to": b["decision"], "priority_from": a["priority"],
+                        "priority_to": b["priority"], "reason": b["reason"]})
+    return out
+
+
 @dataclass
 class PreparerWorld:
     profile: CandidateProfile
@@ -207,6 +240,10 @@ class PreparerWorld:
     max_reviews: int | None = None  # live workspace: at most 3 judge calls (corrections included) per attempt
     review_calls: int = 0
     memory: Any = None  # callable(posting_id) -> clarification memory for this job (aiapply/memory.py)
+    # Evidence selection recorded by the model (record_evidence_plan); every version is kept. ``require_plan`` (the
+    # live workspace) makes a plan, consistent with the queued documents' citations, a release condition.
+    evidence_plans: list[dict[str, Any]] = field(default_factory=list)
+    require_plan: bool = False
     # The exact candidate-provided additional evidence of this run (aiapply/additional_evidence.Snapshot), fixed at
     # the start; a callable(posting_id, text) is resolved once by run_preparer. Drafts may cite only its active refs.
     additional_evidence: Any = None
@@ -348,6 +385,69 @@ class PreparerWorld:
             return _error(f"no draft {version!r}; saved: {sorted(self.drafts)}")
         return ToolResult(True, {"version": version, "saved_by": d.saved_by, "content_hash": d.content_hash, "content": d.content})
 
+    def _tool_record_evidence_plan(self, items: list, change_note: str = "") -> ToolResult:
+        problems: list[str] = []
+        seen: set[str] = set()
+        clean = []
+        for i, it in enumerate(items or []):
+            label = f"items[{i}]"
+            ref = str(it.get("evidence_ref", "")).strip()
+            problems += self._ref_problems([ref], label) if ref else [f"{label}: evidence_ref is empty"]
+            if ref in seen:
+                problems.append(f"{label}: {ref} is listed twice")
+            seen.add(ref)
+            if it.get("decision") not in ("include", "condense", "omit"):
+                problems.append(f"{label}: decision must be include, condense, or omit")
+            if not isinstance(it.get("priority"), int) or not 1 <= it["priority"] <= 5:
+                problems.append(f"{label}: priority must be an integer from 1 to 5")
+            reason = str(it.get("reason", "")).strip()
+            if not reason:
+                problems.append(f"{label}: give a short job-specific reason")
+            elif len(reason) > 240:
+                problems.append(f"{label}: keep the reason to one short sentence (240 characters at most)")
+            clean.append({"evidence_ref": ref, "decision": it.get("decision"), "priority": it.get("priority"),
+                          "reason": reason})
+        if not clean:
+            problems.append("list at least one evidence ref")
+        if problems:
+            return _error("evidence plan not saved: " + "; ".join(problems))
+        prev = self.evidence_plans[-1] if self.evidence_plans else None
+        version = f"plan-v{len(self.evidence_plans) + 1}"
+        changes = plan_changes(prev["items"] if prev else None, clean)
+        plan = {"version": version, "items": sorted(clean, key=lambda x: (x["priority"], x["evidence_ref"])),
+                "change_note": (change_note or "").strip(), "changes": changes,
+                "after": {"drafts": sorted(self.drafts), "renders": {v: r.pages for v, r in self.renders.items()},
+                          "reviews": [rv.review_id for rv in self.reviews]}}
+        self.evidence_plans.append(plan)
+        self.out_dir.mkdir(parents=True, exist_ok=True)
+        (self.out_dir / "evidence_plans.json").write_text(json.dumps(self.evidence_plans, indent=2, ensure_ascii=False)
+                                                          + "\n", encoding="utf-8", newline="\n")
+        counts = {d: sum(1 for x in clean if x["decision"] == d) for d in ("include", "condense", "omit")}
+        return ToolResult(True, {"saved": version, "counts": counts, "changes": changes,
+                                 "rule": "queued documents may cite only refs marked include or condense"},
+                          artifacts=[self.rel("evidence_plans.json")])
+
+    def _plan_problems(self, resume_version: str, letter_version: str) -> list[str]:
+        """The latest plan must exist (when required) and agree with the exact documents' citations."""
+        if not self.evidence_plans:
+            return (["record your evidence selection with record_evidence_plan before queuing"]
+                    if self.require_plan else [])
+        plan = {x["evidence_ref"]: x["decision"] for x in self.evidence_plans[-1]["items"]}
+        cited = set()
+        for v in (resume_version, letter_version):
+            d = self.drafts.get(v)
+            if d is not None:
+                cited |= set(_refs_in(d.document, d.content))
+        problems = []
+        omitted = sorted(r for r in cited if plan.get(r) == "omit")
+        missing = sorted(r for r in cited if r not in plan)
+        if omitted:
+            problems.append(f"the documents cite {omitted}, which your latest plan ({self.evidence_plans[-1]['version']}) "
+                            "marks omit; update the plan or the documents")
+        if missing:
+            problems.append(f"the documents cite {missing}, which your latest plan does not list; record them")
+        return problems
+
     def _tool_render_draft(self, version: str) -> ToolResult:
         d = self.drafts.get(version)
         if d is None:
@@ -471,6 +571,7 @@ class PreparerWorld:
 
     def _tool_queue_for_review(self, resume_version: str, cover_letter_version: str, note: str) -> ToolResult:
         problems = self._qualifies(resume_version, "resume") + self._qualifies(cover_letter_version, "cover_letter")
+        problems += self._plan_problems(resume_version, cover_letter_version)
         clearing, judge_problems = self._clearance(resume_version, cover_letter_version)
         problems += judge_problems
         if self.source and self.availability is None:

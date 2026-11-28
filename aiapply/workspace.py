@@ -506,7 +506,8 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
                      max_reviews: int | None = None, availability_client: Any = None,
                      run_id: str | None = None, context: dict[str, Any] | None = None,
                      effective_requirements: list[dict[str, Any]] | None = None,
-                     preserve_search_files: bool = False) -> PreparationResult:
+                     preserve_search_files: bool = False, compare: bool = False,
+                     baseline_cache: Path | None = None, comparison_seed: int | None = None) -> PreparationResult:
     """Prepare the one posting the candidate selected, from its saved Scout brief.
 
     Reuse comes first: a usable package for the same candidate, profile version, and posting text is returned
@@ -615,6 +616,21 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
             availability = (lambda: check_availability(availability_client, sp))
         clar = ClarificationLedger(asked=dict(json.loads((Path(search_dir) / "scout_session.json").read_text(
             encoding="utf-8")).get("asked", {})))
+        # One evidence snapshot for this run: the Preparer, the rule-based baseline, the Judge and the comparison
+        # all receive exactly these profile records and saved-answer versions.
+        hooks = dict(hooks or {})
+        snapshot = None
+        if callable(hooks.get("additional_evidence")):
+            snapshot = hooks["additional_evidence"](posting_id, posting.text)
+            hooks["additional_evidence"] = snapshot
+        baseline = None
+        if compare:  # generated before the Preparer starts, from the inputs only (never from the agent's work)
+            baseline = _baseline_for(out_dir / "baseline", candidate.profile, snapshot, posting, renderer,
+                                     as_of or datetime.now(timezone.utc).date().isoformat(), baseline_cache)
+            events.append({"actor": "rule-based baseline (no model)", "kind": "baseline", "at": now(),
+                           "status": baseline["status"], "reused": baseline.get("reused", False),
+                           "baseline_version": baseline["baseline_version"], "model_calls": 0,
+                           "inputs": baseline["inputs"], "artifacts": ["baseline/manifest.json"]})
         prep = run_preparer(brief_for_model, provider, budget, out_dir=out_dir / "preparer-1", workflow_run_id=run_id,
                             as_of=as_of or datetime.now(timezone.utc).date().isoformat(), renderer=renderer,
                             model=model, steps=StepCounter(max_steps), events=events, clarifications=clar,
@@ -630,6 +646,13 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
         if prep.status == "returned_to_scout":
             scout_after = _resume_scout_after_return(Path(search_dir), prep.result, candidate, provider, budget, store,
                                                      sources, events, tool_sets, model, persist=not preserve_search_files)
+        if compare:
+            comparison = _compare(prep, baseline, out_dir, provider, budget, model, posting, candidate.profile,
+                                  snapshot, comparison_seed)
+            events.append({"actor": "comparison reviewer" if comparison.get("cost") else "workflow",
+                           "kind": "comparison", "at": now(), "status": comparison["status"],
+                           "preferred": comparison.get("preferred"), "detail": comparison.get("detail"),
+                           "cost": comparison.get("cost"), "artifacts": ["comparison.json"]})
         phase = allowance.record("preparation", budget, provider.mode)
         store.record_spend(run_id, "preparation", provider.mode, phase["known_usd"], phase["uncertain_usd"],
                            phase["requests"])
@@ -684,6 +707,54 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
                                  preparer_requests=reqs["preparer"], judge_requests=reqs["judge"])
     finally:
         lock.release()
+
+
+def _baseline_for(out: Path, profile: Any, snapshot: Any, posting: Any, renderer: Any, as_of: str,
+                  cache: Path | None) -> dict[str, Any]:
+    """The rule-based baseline pair for exactly these inputs: reused when the same profile version, evidence snapshot,
+    posting text and baseline rules were already rendered for this account; otherwise generated (zero model calls)."""
+    import shutil
+    from aiapply.baseline import generate, inputs_key
+    from aiapply.preparer.render import ReportLabRenderer
+    key = inputs_key(profile.version, snapshot.sha256 if snapshot is not None else "", posting.text)
+    cached = cache / key if cache is not None else None
+    if cached is not None and (cached / "manifest.json").exists():
+        shutil.copytree(cached, out, dirs_exist_ok=True)
+        m = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+        return {**m, "reused": True}
+    m = generate(profile, snapshot, posting, renderer or ReportLabRenderer(), out, as_of)
+    if cached is not None and m["status"] == "completed":
+        shutil.copytree(out, cached, dirs_exist_ok=True)
+    return {**m, "reused": False}
+
+
+def _compare(prep: Any, baseline: dict[str, Any] | None, out_dir: Path, provider: ModelProvider, budget: Budget,
+             model: str, posting: Any, profile: Any, snapshot: Any, seed: int | None) -> dict[str, Any]:
+    """At most one blinded comparison request, only when both final pairs exist. Recorded in comparison.json."""
+    from aiapply import comparison
+    agentic = None
+    versions: dict[str, Any] = {}
+    manifest = out_dir / "preparer-1" / "package" / "manifest.json"
+    if prep.status == "queued" and manifest.exists():
+        m = json.loads(manifest.read_text(encoding="utf-8"))
+        rv, lv = m["documents"]["resume"]["version"], m["documents"]["cover_letter"]["version"]
+        agentic = {"resume": prep.world.drafts[rv].content, "cover_letter": prep.world.drafts[lv].content}
+        versions["agentic"] = {"resume": rv, "cover_letter": lv,
+                               "resume_hash": m["documents"]["resume"]["content_hash"],
+                               "cover_letter_hash": m["documents"]["cover_letter"]["content_hash"]}
+    base = None
+    if baseline is not None and baseline.get("status") == "completed":
+        bdir = out_dir / "baseline"
+        base = {d: json.loads((bdir / f"{d}.json").read_text(encoding="utf-8")) for d in ("resume", "cover_letter")}
+        versions["baseline"] = {"baseline_version": baseline["baseline_version"],
+                                "resume_hash": baseline["documents"]["resume"]["content_hash"],
+                                "cover_letter_hash": baseline["documents"]["cover_letter"]["content_hash"]}
+    record = comparison.run(provider=provider, budget=budget, model=model, posting=posting, profile=profile,
+                            snapshot=snapshot, agentic=agentic, baseline=base, versions=versions, seed=seed)
+    if agentic is None:
+        record["agentic_outcome"] = prep.status
+    _write_json(out_dir / "comparison.json", record)
+    return record
 
 
 def _resume_scout_after_return(search_dir: Path, ret: dict[str, Any], candidate: Any, provider: ModelProvider,
