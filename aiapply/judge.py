@@ -372,9 +372,7 @@ def _payload_passages(passages_: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def build_request(model: str, posting: Posting, profile: CandidateProfile, docs: dict[str, dict[str, Any]],
                   max_output_tokens: int, correction: "Review | None" = None, additional_evidence: Any = None
                   ) -> dict[str, Any]:
-    evidence = profile.evidence_for_model()
-    for r in evidence:
-        r["ref"] = str(profile.ref(r["evidence_id"]))
+    evidence = profile.evidence_with_items()  # the same line-addressable view the Preparer cites from
     payload = {
         "posting": {"posting_id": posting.posting_id, "title": posting.title, "employer": posting.employer,
                     "text": posting.text},

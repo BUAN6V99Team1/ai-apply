@@ -257,7 +257,11 @@ def pdf_text_preview(path: Path, key: str) -> None:
 
 
 def record_titles(profile) -> dict[str, str]:
-    return {r.evidence_id: r.title for r in profile.records}
+    out = {r.evidence_id: r.title for r in profile.records}
+    for r in profile.records:  # one line of a record (an accomplishment): "title — line"
+        for iid, text in profile.items(r.evidence_id):
+            out[iid] = f"{r.title} — {text[:110]}{'…' if len(text) > 110 else ''}"
+    return out
 
 
 def evidence_words(refs: list[str], titles: dict[str, str]) -> str:
@@ -1466,7 +1470,8 @@ def evidence_selection_section(prep: dict) -> None:
                 name = titles.get(eid) or ("your saved answer" if x["evidence_ref"].startswith("ae:") else eid)
                 mark = ""
                 if cited:
-                    mark = chip("cited", "ok") if x["evidence_ref"] in cited else (
+                    hit = x["evidence_ref"] in cited or any(c.startswith(x["evidence_ref"] + ".") for c in cited)
+                    mark = chip("cited", "ok") if hit else (
                         chip("not cited", "warn") if decision != "omit" else "")
                 st.markdown(f"{E(name)} {mark}  \n<span class=\"muted\">{E(x['reason'])}</span>",
                             unsafe_allow_html=True)

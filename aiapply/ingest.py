@@ -27,6 +27,9 @@ from typing import Any
 from aiapply.evidence import ProfileFormatError, parse_profile
 
 INGEST_VERSION = "ingest-2026-11-28"
+# 2026-11-28 addition (version string unchanged on purpose: files without front matter or a "Contact header" convert
+# exactly as before, so existing conversions keep their versions): a leading front-matter block is metadata and a
+# "Contact header" heading is contact; neither becomes evidence.
 
 _INSTRUCTION = re.compile(
     r"ignore (?:all |any )?(?:of )?(?:the )?(?:previous|prior|above|earlier|your)? ?(?:instructions|rules|safeguards|guidelines)"
@@ -207,25 +210,52 @@ def convert(text: str, flagged: set[int] | None = None) -> tuple[str | None, dic
     flagged = flagged or set()
     lines = text.split("\n")
     contact: dict[str, str] = {}
+    notes: list[str] = []
+    # A leading YAML-style front-matter block is file metadata, not evidence: a name or address goes to contact
+    # (never into records); other fields are listed in a note. The stored original keeps them.
+    front: set[int] = set()
+    if lines and lines[0].strip() == "---":
+        end = next((i for i in range(1, min(len(lines), 60)) if lines[i].strip() == "---"), None)
+        if end is not None:
+            front = set(range(1, end + 2))
+            skipped = []
+            for raw in lines[1:end]:
+                kv = re.match(r"^\s*([A-Za-z_][\w -]{0,40}):\s*(.*)$", raw)
+                if not kv:
+                    continue
+                key, val = kv.group(1).strip().lower(), kv.group(2).strip().strip('"').strip("'")
+                if key in ("name", "candidate_name", "full_name") and val:
+                    contact.setdefault("Name", val)
+                elif key in ("address", "location") and val:
+                    contact.setdefault("Location", val)
+                elif key in ("email", "phone"):
+                    contact.setdefault(key.title(), val)
+                elif key not in ("kind", "synthetic", "note"):
+                    skipped.append(key)
+            if skipped:
+                notes.append("File metadata fields (" + ", ".join(skipped) + ") stay in your original file and are "
+                             "not used as evidence.")
     sections: dict[str, list[tuple[int, str]]] = {}
     order: list[str] = []
     current: str | None = None
     preamble: list[tuple[int, str]] = []
     for n, raw in enumerate(lines, 1):
-        if n in flagged:
+        if n in flagged or n in front:
             continue
         line = raw.rstrip()
         if line.strip() in ("---",) or re.match(r"^(kind|synthetic|note):", line.strip()) and current is None:
             continue
         sec = _heading(line)
         bare = re.sub(r"^#+\s*", "", line.strip()).rstrip(":").strip()
-        if sec is None and bare.lower() in ("contact", "contact information", "contact details"):
+        if sec is None and bare.lower() in ("contact", "contact information", "contact details", "contact header",
+                                            "contact info"):
             current = "Contact"
             continue
         if current == "Contact" and sec is None and not re.match(r"^#{1,2}\s", line.strip()):
             kv = re.match(r"^\s*[-*•]?\s*([A-Za-z][A-Za-z ]{0,20}):\s*(.+)$", line)
             if kv:
-                contact[kv.group(1).strip().title()] = kv.group(2).strip()
+                key = kv.group(1).strip().title()
+                contact["Location" if key == "Address" else key] = kv.group(2).strip()
                 continue
             if not line.strip():
                 continue
@@ -253,7 +283,6 @@ def convert(text: str, flagged: set[int] | None = None) -> tuple[str | None, dic
             preamble.append((n, line))
         else:
             sections[current].append((n, line))
-    notes: list[str] = []
     # Contact from the preamble: the first short non-empty line is the name; e-mail, phone and location are kept
     # out of evidence. Other preamble text becomes an "Other information" record (never dropped).
     pre = [(n, l.strip()) for n, l in preamble if l.strip()]

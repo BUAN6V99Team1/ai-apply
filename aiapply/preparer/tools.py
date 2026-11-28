@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -101,8 +102,9 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         {"paragraphs": {"type": "array", "items": _TEXT_WITH_REFS}}),
     _fn("get_draft", "Return the saved content of one exact draft version.", {"version": _VERSION}),
     _fn("record_evidence_plan",
-        "Record your evidence selection for this job: for each evidence ref you considered, include, condense, or omit "
-        "it, with a priority (1 = most important for this job) and one short job-specific reason. Record the decision "
+        "Record your evidence selection for this job: for each evidence ref you considered (a whole record, or one "
+        "line of it by the line's ref), include, condense, or omit it, with a priority (1 = most important for this "
+        "job) and one short job-specific reason. Record the decision "
         "and its reason only, not your working. Call it again whenever your selection changes (new evidence, page "
         "counts, or reviewer feedback); earlier versions are kept. The queued documents may cite only refs this plan "
         "marks include or condense.",
@@ -355,7 +357,7 @@ class PreparerWorld:
         return ToolResult(True, out)
 
     def _tool_get_candidate_evidence(self, evidence_ids: list[str]) -> ToolResult:
-        records = self.profile.evidence_for_model()
+        records = self.profile.evidence_with_items()  # each line of a multi-line record has its own ref
         from aiapply.scout.requirements import bare_evidence_ids
         evidence_ids, bad = bare_evidence_ids(evidence_ids, self.profile.version)
         if bad:
@@ -366,9 +368,8 @@ class PreparerWorld:
             if unknown:
                 return _error(f"unknown evidence IDs {unknown}; known: {sorted(known)}")
             records = [r for r in records if r["evidence_id"] in set(evidence_ids)]
-        for r in records:
-            r["ref"] = str(self.profile.ref(r["evidence_id"]))
-        out: dict[str, Any] = {"profile_version": self.profile.version, "records": records}
+        out: dict[str, Any] = {"profile_version": self.profile.version, "records": records,
+                               "refs": "Cite and plan a whole record by its ref, or one line by that line's ref."}
         if self.additional_evidence is not None and self.additional_evidence.items:
             out["additional_evidence"] = self.additional_evidence.for_model()
         return ToolResult(True, out)
@@ -439,8 +440,14 @@ class PreparerWorld:
             if d is not None:
                 cited |= set(_refs_in(d.document, d.content))
         problems = []
-        omitted = sorted(r for r in cited if plan.get(r) == "omit")
-        missing = sorted(r for r in cited if r not in plan)
+
+        def decision(ref: str) -> str | None:  # a line is covered by its own entry, else by its record's entry
+            if ref in plan:
+                return plan[ref]
+            m = re.fullmatch(r"(.+:(?:edu|job|proj|cert|other)-\d+)\.\d+", ref)
+            return plan.get(m.group(1)) if m else None
+        omitted = sorted(r for r in cited if decision(r) == "omit")
+        missing = sorted(r for r in cited if decision(r) is None)
         if omitted:
             problems.append(f"the documents cite {omitted}, which your latest plan ({self.evidence_plans[-1]['version']}) "
                             "marks omit; update the plan or the documents")

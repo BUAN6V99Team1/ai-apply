@@ -24,6 +24,21 @@
       "name": "Renata Okafor",
       "role_focus": "Distribution operations manager (outbound DC operations, inventory control, transportation analysis); detailed master career profile",
       "path": "data/candidate/profiles/renata_okafor.md"
+    },
+    {
+      "candidate_id": "samwise-gamgee",
+      "name": "Samwise Gamgee",
+      "role_focus": "Data scientist; earlier IT administrator & production engineer (beverage bottling) and HVAC mechanical engineering associate; fictionalized demonstration profile with detailed coursework and projects",
+      "path": "data/candidate/profiles/samwise_gamgee.md",
+      "source": {
+        "repository": "github.com/kzarkamanaya/resume-agent-demo",
+        "file": "resume_profile.md",
+        "commit": "b6d665dfd4bc2f4c1e3f7d2ec86f33ad460a671b",
+        "sha256": "cfb45c7bc742ac5edf21a63de033a101b90cf509947182c2b214df150a28c6b4",
+        "original_copy": "data/candidate/profiles/samwise_gamgee_resume_profile.md",
+        "converted_by": "aiapply/ingest.py (ingest-2026-11-28b), the normal upload conversion; no text changed",
+        "note": "Fictionalized demonstration identity with placeholder contact details. Entries are the source's own wording and are not verified real experience; several projects describe generated datasets and recommendations proposed, not realized."
+      }
     }
   ]
 }

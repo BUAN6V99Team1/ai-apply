@@ -39,6 +39,7 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
+from typing import Any
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -113,7 +114,37 @@ class CandidateProfile:
         for record in self.records:
             if record.evidence_id == evidence_id:
                 return record
+        m = _ITEM_ID.fullmatch(evidence_id or "")
+        if m:  # one line of a record: the line, with the record's title and its context lines (where, when)
+            parent = self.get(m.group(1))
+            lines = record_lines(parent)
+            n = int(m.group(2))
+            if 1 <= n <= len(lines):
+                context = [f"- {x}" for i, x in enumerate(lines)
+                           if (_CONTEXT_LINE.match(x) or (i == 0 and _CONTEXT_YEAR.search(x))) and x != lines[n - 1]]
+                return EvidenceRecord(evidence_id, parent.section, parent.title,
+                                      "\n".join([f"### {parent.title}", ""] + context + [f"- {lines[n - 1]}"]))
         raise KeyError(f"no evidence record {evidence_id!r} in profile {self.version}")
+
+    def items(self, evidence_id: str) -> list[tuple[str, str]]:
+        """The addressable lines of one record: (``<record id>.<n>``, line text), in the record's order."""
+        return [(f"{evidence_id}.{n}", x) for n, x in enumerate(record_lines(self.get(evidence_id)), 1)]
+
+    def evidence_with_items(self) -> list[dict[str, Any]]:
+        """The Preparer's and Judge's view (model input; never contact fields): each record, and for a record with
+        two or more lines each line with its own ref, so a single accomplishment can be selected, cited and
+        reviewed. The record's text is then given only through its lines (no duplication)."""
+        out = []
+        for r in self.records:
+            lines = record_lines(r)
+            row: dict[str, Any] = {"evidence_id": r.evidence_id, "section": r.section, "title": r.title,
+                                   "ref": str(self.ref(r.evidence_id))}
+            if len(lines) >= 2:
+                row["lines"] = [{"ref": f"{self.version}:{i}", "text": t} for i, t in self.items(r.evidence_id)]
+            else:
+                row["text"] = r.text
+            out.append(row)
+        return out
 
     def ref(self, evidence_id: str) -> EvidenceRef:
         self.get(evidence_id)  # raises if unknown
@@ -141,6 +172,18 @@ class CandidateProfile:
             {"evidence_id": r.evidence_id, "section": r.section, "title": r.title, "text": r.text}
             for r in self.records
         ]
+
+
+# --- addressable lines --------------------------------------------------------
+
+_ITEM_ID = re.compile(r"((?:edu|job|proj|cert|other)-\d+)\.(\d+)")
+_CONTEXT_YEAR = re.compile(r"\b(?:19|20)\d\d\b")  # a record's first line with a year: institution or dates
+_CONTEXT_LINE = re.compile(r"^(?:Location|Dates?|Employer|Organi[sz]ation|Institution|Where|When)\s*:", re.IGNORECASE)
+
+
+def record_lines(record: EvidenceRecord) -> list[str]:
+    """A record's bullet lines (markers removed), in order; a record without bullets has none."""
+    return [m.group(1).strip() for m in (re.match(r"^\s*[-*]\s+(.*\S)\s*$", x) for x in record.text.split("\n")) if m]
 
 
 # --- parsing helpers -------------------------------------------------------
