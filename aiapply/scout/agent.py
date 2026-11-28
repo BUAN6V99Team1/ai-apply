@@ -37,6 +37,12 @@ from aiapply.scout.tools import (DISCOVERY_TOOL_DEFINITIONS, POOLLESS_DISCOVERY_
 DEFAULT_MODEL = "gpt-5.4-mini"
 DEFAULT_MAX_STEPS = 12
 DEFAULT_MAX_OUTPUT_TOKENS = 1500  # largest observed live Scout output: 898 incl. 341 reasoning
+# Discovery sessions (support-2026-11-28): a recommendation now carries quoted support and an explanation for every
+# required "met" item. Saved live recommendations measure about 3.9 characters per output token; with support the
+# largest saved one (8 required items, 8,281 characters) needs about 2,120 tokens plus reasoning (up to 341 observed,
+# 500 allowed), so 1,500 would cut it off. 4,000 leaves about 50% headroom. It is reserved in full before every
+# request (aiapply/scout/budget.py), and an incomplete response is still never acted on.
+DISCOVERY_MAX_OUTPUT_TOKENS = 4000
 MAX_CONSECUTIVE_INVALID = 3
 SCENARIO_DIR = REPO_ROOT / "data" / "scout" / "scenarios"
 DECISION_POINT = "aiapply/scout/agent.py::run_scout"
@@ -245,8 +251,10 @@ def _opening_message(world: ScoutWorld, scenario: dict[str, Any], seeded: list[d
 
 def _new_session(scenario: dict[str, Any], provider: ModelProvider, model: str, run_id: str,
                  max_steps: int, max_output_tokens: int, budget: Budget, sources: Any = None,
-                 profile: Any = None) -> ScoutSession:
+                 profile: Any = None, hooks: dict[str, Any] | None = None) -> ScoutSession:
     world = build_world(scenario, run_id, sources, profile)
+    for name, value in (hooks or {}).items():  # seeded observations see the same world configuration as live ones
+        setattr(world, name, value)
     seeded = []
     for obs in scenario.get("seeded_observations", []):
         result = world.execute(obs["tool"], json.dumps(obs["arguments"]))
@@ -300,7 +308,7 @@ def run_scout(
     """
     if session is None:
         session = _new_session(scenario, provider, model, run_id or new_run_id("scout"), max_steps, max_output_tokens,
-                               budget, sources, profile)
+                               budget, sources, profile, hooks)
         if clarifications is not None:
             session.world.clarifications = clarifications
     else:

@@ -77,6 +77,14 @@ CREATE TABLE IF NOT EXISTS discovery_closures (
 )
 """
 
+def migrate(c) -> None:
+    """Columns added after a table first shipped (older databases upgrade in place on open)."""
+    cols = {r[1] for r in c.execute("PRAGMA table_info(experiment_authorizations)")}
+    for col in ("revoked_at", "revoked_by", "revoke_reason"):
+        if col not in cols:
+            c.execute(f"ALTER TABLE experiment_authorizations ADD COLUMN {col} TEXT")
+
+
 # What a row counts against the balances.
 _CHARGE = ("CASE status WHEN 'known' THEN actual_usd WHEN 'released' THEN 0 ELSE reserved_usd END")
 
@@ -124,6 +132,31 @@ class Ledger:
                       "authorized_by, created_at, expires_at) VALUES (?,?,?,?,?,?,?,?)",
                       (jid, account_id, json.dumps(sorted(models)), cap_usd, purpose, authorized_by, _now(), expires))
         return jid
+
+    def revoke_experiment(self, journey_id: str, *, revoked_by: str, reason: str) -> dict[str, Any]:
+        """End an experiment authorization now (before its expiry). Recorded, never deleted; spending rows are
+        unchanged. Refused while any reservation of the journey is unresolved."""
+        if not reason.strip():
+            raise ValueError("a revocation needs a reason")
+        with self.app.conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            try:
+                a = c.execute("SELECT * FROM experiment_authorizations WHERE journey_id=?", (journey_id,)).fetchone()
+                if a is None:
+                    raise LookupError("no experiment authorization for this journey")
+                if c.execute("SELECT COUNT(*) FROM spend_ledger WHERE journey_id=? AND status='reserved'",
+                             (journey_id,)).fetchone()[0]:
+                    raise RuntimeError("a request of this experiment is still unresolved; revoke after it settles")
+                if a["revoked_at"] is None:
+                    now = _now()
+                    c.execute("UPDATE experiment_authorizations SET revoked_at=?, revoked_by=?, revoke_reason=?, "
+                              "expires_at=MIN(expires_at, ?) WHERE journey_id=?",
+                              (now, revoked_by, reason.strip(), now, journey_id))
+                c.execute("COMMIT")
+            except Exception:
+                c.execute("ROLLBACK")
+                raise
+        return self.experiment(journey_id)
 
     def experiment(self, journey_id: str) -> dict[str, Any] | None:
         with self.app.conn() as c:
@@ -309,6 +342,8 @@ class Ledger:
                       (journey_id, account_id)).fetchone()
         if a is None:
             return " (this experiment has no authorization)"
+        if a["revoked_at"] is not None:
+            return " (the experiment authorization was revoked)"
         if a["expires_at"] <= _now():
             return " (the experiment authorization has expired)"
         if model not in json.loads(a["models"]):

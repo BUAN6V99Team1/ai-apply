@@ -105,6 +105,9 @@ def main(argv: list[str] | None = None) -> int:
     ns.add_argument("--max-usd", type=float, default=None, help="optional narrower cap for the new session")
     ss_ = sub.add_parser("session-status", help="what ending the current discovery session would record (no write)")
     ss_.add_argument("--owner", required=True); ss_.add_argument("--profile", required=True)
+    rx = sub.add_parser("revoke-experiment", help="end an experiment authorization now (recorded; spending unchanged)")
+    rx.add_argument("--journey", required=True); rx.add_argument("--by", required=True)
+    rx.add_argument("--reason", required=True)
     args = ap.parse_args(argv)
     app = AppStore()
 
@@ -144,6 +147,8 @@ def main(argv: list[str] | None = None) -> int:
         a = Ledger(app).experiment(jid)
         print(f"experiment journey {jid}: up to ${args.cap:.2f} on {', '.join(models)} until {a['expires_at']}; "
               f"paid execution for the app stays {'ON' if app.paid_enabled() else 'OFF'}")
+    elif args.cmd == "revoke-experiment":
+        print(json.dumps(Ledger(app).revoke_experiment(args.journey, revoked_by=args.by, reason=args.reason), indent=1))
     elif args.cmd == "spend":
         print(json.dumps({"application": Ledger(app).total(),
                           "accounts": {r["username"]: Ledger(app).total(r["account_id"]) for r in app.list_accounts()}},

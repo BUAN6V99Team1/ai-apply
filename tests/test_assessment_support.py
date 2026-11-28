@@ -179,6 +179,54 @@ class TestDistinctions(unittest.TestCase):
         self.assertNotIn("support", json.dumps(short))  # passages stay in the trace and brief, not in the context
 
 
+class TestOutputCapacity(unittest.TestCase):
+    def test_discovery_output_cap_fits_a_supported_recommendation_and_is_reserved_in_full(self):
+        from pathlib import Path
+        from aiapply.scout.agent import DISCOVERY_MAX_OUTPUT_TOKENS
+        from aiapply.scout.budget import estimate_request
+        saved = json.loads(Path("evals/assessment_support/results_2026-11-28.json").read_text(encoding="utf-8"))
+        largest = max(r["output_chars_after"] for r in saved["growth"]["saved_recommendations"])
+        needed = largest / 3.9 + 500  # measured characters per output token, plus reasoning
+        self.assertGreaterEqual(DISCOVERY_MAX_OUTPUT_TOKENS, needed * 1.4)  # headroom
+        req = {"model": "gpt-5.4-mini", "instructions": "x", "input": [{"role": "user", "content": "y"}], "tools": [],
+               "max_output_tokens": DISCOVERY_MAX_OUTPUT_TOKENS}
+        est = estimate_request(req)
+        self.assertGreaterEqual(est.usd_upper, DISCOVERY_MAX_OUTPUT_TOKENS * 4.5 / 1e6)  # reserved before sending
+
+    def test_discovery_requests_use_the_discovery_cap(self):
+        import os
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        from aiapply import workspace as ws
+        from aiapply.history import HistoryStore
+        from aiapply.samples import discovery_script
+        from aiapply.scout.agent import DISCOVERY_MAX_OUTPUT_TOKENS
+        from aiapply.scout.provider import ScriptedProvider
+        cand = get_candidate("dana-whitcombe")
+        prov = ScriptedProvider(discovery_script(cand))
+        with mock.patch.dict(os.environ, {}, clear=False):
+            ws.run_discovery(cand, prov, store=HistoryStore(":memory:", candidate=cand.candidate_id),
+                             out_root=Path(tempfile.mkdtemp()))
+        self.assertTrue(prov.requests)
+        self.assertTrue(all(r["max_output_tokens"] == DISCOVERY_MAX_OUTPUT_TOKENS for r in prov.requests))
+
+
+class TestSeededObservations(unittest.TestCase):
+    def test_hooks_apply_before_seeded_observations(self):
+        from aiapply.scout.agent import _new_session
+        from aiapply.scout.budget import Budget
+        from aiapply.scout.provider import ScriptedProvider
+        seen = []
+        from aiapply.additional_evidence import Snapshot
+        hook = lambda pid, text="": seen.append(pid) or Snapshot([])  # noqa: E731
+        scen = {"scenario_id": "t", "mode": "discovery", "configured_employers": [], "as_of": "2026-11-28",
+                "seeded_observations": [{"tool": "get_candidate_evidence", "arguments": {"evidence_ids": []}}]}
+        _new_session(scen, ScriptedProvider([]), "gpt-5.4-mini", "r", 3, 4000, Budget(limit_usd=0.01),
+                     profile=REN, hooks={"additional_evidence": hook})
+        self.assertTrue(seen)  # the seeded evidence call went through the same hook a live call would
+
+
 class TestDevelopmentCases(unittest.TestCase):
     def test_saved_unsupported_cases_are_reminded_and_supported_contrasts_accepted(self):
         from evals.assessment_support.run_dev_cases import dev_cases

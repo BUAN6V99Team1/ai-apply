@@ -45,7 +45,7 @@ from aiapply.evidence import REPO_ROOT
 from aiapply.judge import JUDGE_INSTRUCTIONS, REVIEW_SCHEMA
 from aiapply.postings import Posting, load_posting
 from aiapply.scout.agent import DECISION_POINT as SCOUT_DECISION_POINT
-from aiapply.scout.agent import DEFAULT_MODEL, ScoutSession, build_world, new_run_id, run_scout
+from aiapply.scout.agent import DEFAULT_MODEL, DISCOVERY_MAX_OUTPUT_TOKENS, ScoutSession, build_world, new_run_id, run_scout
 from aiapply.scout.budget import RUN_CEILING_USD, Budget
 from aiapply.scout.provider import ModelProvider
 
@@ -383,7 +383,8 @@ def run_discovery(candidate: Any, provider: ModelProvider, *, store: Any = None,
         return SearchResult(run_id, out_dir, "stopped", "allowance_exhausted", outcome["detail"], [], [], allowance, trace)
     scout = run_scout(scenario, provider, budget, model=model, max_steps=max_steps, steps=StepCounter(max_steps),
                       events=events, run_id=run_id, clarifications=ClarificationLedger(), session_label="scout-1",
-                      tool_sets=tool_sets, sources=sources, store=store, profile=candidate.profile, hooks=hooks)
+                      tool_sets=tool_sets, sources=sources, store=store, profile=candidate.profile, hooks=hooks,
+                      max_output_tokens=DISCOVERY_MAX_OUTPUT_TOKENS)
     phase = allowance.record("discovery", budget, provider.mode)
     if store is not None:
         store.record_spend(run_id, "discovery", provider.mode, phase["known_usd"], phase["uncertain_usd"], phase["requests"])
@@ -813,7 +814,7 @@ def _resume_scout_after_return(search_dir: Path, ret: dict[str, Any], candidate:
                    "Choose your next action.")
     scout = run_scout(scenario, provider, budget, model=model, steps=StepCounter(8), events=events, session=session,
                       incoming_observation=observation, session_label="scout-1", tool_sets=tool_sets, sources=sources,
-                      store=store, max_steps=8)
+                      store=store, max_steps=8, max_output_tokens=DISCOVERY_MAX_OUTPUT_TOKENS)
     new = world.dispositions.get(ret["posting_id"], {})
     if persist:
         results = json.loads((search_dir / "results.json").read_text(encoding="utf-8"))

@@ -144,6 +144,22 @@ class TestExperimentAuthorization(unittest.TestCase):
         self.assertIsNone(over)  # 0.05 reserved + 0.26 > the 0.30 experiment cap
         self.assertIn("journey balance", why)
 
+    def test_revoking_an_experiment_refuses_further_requests_and_keeps_records(self):
+        exp = self.ledger.authorize_experiment(self.acct.account_id, "p", cap_usd=0.10, models=["gpt-5.4-mini"],
+                                               purpose="fixed-case test", authorized_by="op")
+        row, _ = self.ledger.reserve(self.acct.account_id, exp, "r", "discovery", 0.01, phase_cap=None,
+                                     model="gpt-5.4-mini")
+        with self.assertRaises(RuntimeError):  # never revoked underneath an unresolved request
+            self.ledger.revoke_experiment(exp, revoked_by="op", reason="done")
+        self.ledger.settle(row, "known", 0.004)
+        a = self.ledger.revoke_experiment(exp, revoked_by="op", reason="done")
+        self.assertEqual((a["revoked_by"], a["revoke_reason"]), ("op", "done"))
+        row2, why = self.ledger.reserve(self.acct.account_id, exp, "r", "discovery", 0.001, phase_cap=None,
+                                        model="gpt-5.4-mini")
+        self.assertIsNone(row2)
+        self.assertIn("revoked", why)
+        self.assertEqual(self.ledger.journey_summary(exp)["phases"][0]["charged_usd"], 0.004)  # charges unchanged
+
     def test_expiry_and_account_allowance_still_apply(self):
         exp = self.ledger.authorize_experiment(self.acct.account_id, "p", cap_usd=0.30, models=["gpt-5.4-mini"],
                                                purpose="x", authorized_by="test")

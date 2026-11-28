@@ -109,9 +109,10 @@ class AppStore:
         with self.conn() as c:
             for stmt in [s for s in SCHEMA.split(";") if s.strip()]:
                 c.execute(stmt)
-            from aiapply.ledger import LEDGER_SCHEMA
+            from aiapply.ledger import LEDGER_SCHEMA, migrate
             for stmt in [s for s in LEDGER_SCHEMA.split(";") if s.strip()]:
                 c.execute(stmt)
+            migrate(c)
 
     def conn(self) -> sqlite3.Connection:
         c = sqlite3.connect(self.path, timeout=30, isolation_level=None)
