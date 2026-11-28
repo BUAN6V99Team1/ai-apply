@@ -28,7 +28,7 @@ What was built in M0 and still works:
 - **Evidence loader**: `aiapply/evidence.py`. Produces 12 evidence records with unique IDs, a reproducible profile version, and contact fields kept out of model input.
 - **Saved postings**: `data/jobs/*.md` (3 fictional postings) and a loader, `aiapply/postings.py`.
 - **Expected outcomes**: `evals/expected_outcomes.json`. Written by hand before any model run and stored separately from runtime inputs.
-- **Offline tests**: 394 in total (M0–M4 live, including the UI refinement, the duty follow-up, the nested-heading fix, the evidence-and-review milestone, its closeout and the Judge review policy). They need no API key and make no network calls.
+- **Offline tests**: 421 in total (M0–M4 live, through the evidence, baseline and comparison milestone). They need no API key and make no network calls.
 
 ## Live workspace (M4)
 
@@ -69,7 +69,7 @@ What was built in M0 and still works:
 
 ### Verified (2026-11-26)
 
-- **Offline:** 394 tests, with no API key in the test process (`tests/test_accounts.py`, `tests/test_live_service.py`, `tests/test_app.py`, plus all earlier suites). They cover sign-in and revocation, account isolation (two accounts on the same synthetic profile), profile names, identical and edited uploads, version retention, legacy migration (backup, owner-only, repeatable), ledger caps and an eight-thread race for one balance, pages of 10/10/3 from a fixture with 23 assessed matches, replenishment after dismiss and prepare, full posting previews, zero model calls while browsing, duplicate preparation at $0, the additional-preparation allowance, pending questions across a restart, answer → resume with the memory observation and next action in the trace, memory correction and deletion versus old traces, the two-question limit, the three-review limit, deletion keeping spending and memory, configuration problems reported instead of substituted, and historical replay of the tracked evidence.
+- **Offline:** 421 tests, with no API key in the test process (`tests/test_accounts.py`, `tests/test_live_service.py`, `tests/test_app.py`, plus all earlier suites). They cover sign-in and revocation, account isolation (two accounts on the same synthetic profile), profile names, identical and edited uploads, version retention, legacy migration (backup, owner-only, repeatable), ledger caps and an eight-thread race for one balance, pages of 10/10/3 from a fixture with 23 assessed matches, replenishment after dismiss and prepare, full posting previews, zero model calls while browsing, duplicate preparation at $0, the additional-preparation allowance, pending questions across a restart, answer → resume with the memory observation and next action in the trace, memory correction and deletion versus old traces, the two-question limit, the three-review limit, deletion keeping spending and memory, configuration problems reported instead of substituted, and historical replay of the tracked evidence.
 - **Real browser, UI refinement (2026-11-27):** 121/121 checks, desktop (1440 px) and phone (393 px), on two isolated servers with no key and paid execution off: an offline fixture server (temporary data, 23 matches) for first visit, 10-row pages, opening a job and returning to the same page, requirements readable on a phone, unsent answers, preparation, both downloads, and the Judge → revision → recheck display; and a byte copy of the saved real data for refused versus successful saves, the real revision ("shipment execution" → "logistics operations"), selecting decisions and inspecting offered tools, an older failed run, run consistency across pages, History & Memory, Evaluation, and Deployment. Every page was checked for errors, icon codes, cut-off buttons or table cells, nested scrolling, and sideways scrolling; browsing changed no spending or reservation row. Details: `docs/review/ui_refinement_2026-11-27.md`.
 - **Real browser, UI redesign (earlier the same day):** 61/61 checks on a copy of the saved real data (no key, paid execution off, no doubles): Jobs counts agree with the stored states, original versus current assessment, Scout/Preparer event ownership, the exact revised sentence, offered tools from the trace, run picker and History keeping Scout/Preparer/Judge consistent, profile switching, downloads byte-identical, no raw values outside Technical details, phone layout without horizontal scroll or cut buttons, and no spending, run, or memory record changed.
 - **Real browser, earlier** (Playwright 1.65 with installed Chrome; tooling outside the repo; a verification server using the offline doubles, labelled TEST DOUBLE): 41/41 checks on desktop and a Pixel 5 profile, including sign-in, a second account, a sign-out/sign-in cycle, the back button after sign-out, paging, previews, a double-clicked Prepare producing one package, both PDFs downloaded and checked (page counts, the profile's name, the employer), the agent tabs, History, memory, deletion confirmation, and the migrated legacy data.
@@ -83,6 +83,70 @@ Measured live costs so far: M1a Scout $0.009108 (5 requests), M1b workflow $0.03
 ### Known limits and next steps
 
 Hosting (Linux, HTTPS), the hosted smoke test, and switching paid access off after the presentation are a separate milestone. The PDF preview is extracted text (download for the layout). Signing in again is needed after a browser refresh (sessions live in the server's session state, not in a cookie). A no-API public sample can return later; its code (`aiapply/samples.py`) and the tracked evidence remain.
+
+## Evidence, evidence selection, and the rule-based baseline (2026-11-28, local commits)
+
+**Flow.** Upload an ordinary résumé, choose it, then Find jobs. On selecting a job and pressing Prepare:
+1. AI Apply takes one evidence snapshot: the profile records plus active saved answers.
+2. It builds the rule-based baseline pair from that snapshot, with no model.
+3. The Preparer selects evidence and drafts the documents. The Judge reviews them, with at most 3 calls.
+4. One blinded comparison request assesses the two pairs.
+
+The Preparer page shows the outcome, "Evidence selected for this job", the actual feedback and revision loop, and
+"Compare approaches". The Scout page adds a rule-based ranking of the same postings.
+
+- **Ordinary uploads** (`aiapply/ingest.py`):
+  - **Screening:** free and deterministic, it sorts a file into invalid (empty, a job posting, a recipe, unrelated
+    text), needs more information, suitable for search, or few matches expected.
+  - **Conversion:** common headings are read without the template. Each evidence record copies the upload's own
+    lines; nothing is reworded. Unknown headings become visible "Other information" records.
+  - **Original kept:** the original file is stored beside the version (`upload_sources`, with a source map).
+  - **Instruction-like lines** are flagged, kept in the original, and left out of evidence. This is a narrow screen
+    for obvious cases, not injection-proofing.
+  - **Frozen development cases:** 9 of 9 categories (`evals/upload_validation/run_ingest.py`). The cases were
+    visible while building, so this is a development result.
+  - **No paid path:** no paid interpretation path was needed for these cases, so none was added.
+- **Richer synthetic candidate:**
+  - Renata Okafor, a master career profile (`data/candidate/profiles/renata_okafor_career_profile.txt`) and a
+    résumé-style version, both ingested through the real upload path.
+  - The built-in profile `renata_okafor.md` is generated from the career profile; a test keeps them identical.
+- **Evidence selection** (`record_evidence_plan`):
+  - The Preparer records include, condense or omit, a priority, and a one-sentence reason per evidence ref.
+  - Every version is kept, with its changes.
+  - In the account workspace, a plan that agrees with the queued documents' citations is a release condition.
+  - Code measures pages and enforces limits; the model decides what to cut.
+- **Baseline** (`aiapply/baseline.py`, rules `baseline-rules-2026-11-28`, zero model calls):
+  - weighted posting-term ranking (required 3, title 2, preferred 2, duties 1.5, other 1) with section factors and a
+    recency bonus;
+  - up to 4 jobs, 2 projects, all education, certifications and skills;
+  - verbatim evidence lines and fixed templates;
+  - the same renderer and page limits, removing the lowest-scoring lines when a document is too long;
+  - saved answers used only when at least six words long and relevant, always quoted with their question.
+  The baseline is generated before the Preparer starts and never sees the agent's work. It is reused for identical
+  inputs. Discovery gets a keyword ranking of the same saved postings, labelled as not a qualification assessment.
+- **Comparison** (`aiapply/comparison.py`, rubric `compare-2026-11-28`):
+  - one blinded request (A/B in a recorded random order) through the Judge provider interface;
+  - criteria: factual support, evidence coverage, unsupported or exaggerated claims, job-specific usefulness, and
+    clarity and limits;
+  - separate factual acceptability per side, then a preference: A, B, tie, or neither acceptable;
+  - strict validation, with no repair loop or rerun;
+  - it never releases, blocks, or substitutes documents.
+  Budget shortfall shows "Comparison not run: spending limit reached." Your own review (agree, disagree, unsure;
+  your preferred approach) is stored beside the verdict, with whether you had seen the reviewer's answer.
+- **Costs:**
+  - the baseline and browsing cost $0;
+  - the comparison is one request inside the existing preparation allowance, reserved conservatively (about $0.02
+    upper bound at gpt-5.4-mini rates for a typical pair);
+  - no allowance was raised.
+- **Reproduce:** run `python -m unittest discover -s tests -t . -v` (offline; scripted outputs). Then try the app with
+  the offline doubles on an isolated data root: `AIAPPLY_DATA_ROOT=<scratch>
+  AIAPPLY_PROVIDER_FACTORY=tests.live_fixture:provider AIAPPLY_SOURCES_FACTORY=tests.live_fixture:sources streamlit
+  run streamlit_app.py`.
+- **Limitations:**
+  - Scripted tests establish mechanics only, not live evidence-selection quality, comparison or Judge accuracy, or
+    comprehensive injection resistance.
+  - No live run has used the new tools yet.
+  - Unusual résumé layouts may parse imperfectly; the parsed records are shown for checking before saving.
 
 ## Setup and tests (Linux)
 
