@@ -143,12 +143,14 @@ failure (INC-013) and three authored examples. They are not held-out accuracy or
   - Its default reasoning effort is medium; gpt-5.4-mini's is none. Both were sent "low".
   - Structured outputs and the Responses API are listed for both.
   - "A rate-limit entry … does not confirm model access." The first request confirmed access.
-- **Results:**
-  - gpt-5.4-mini agreed on 3/4 cases (4/4 valid) for $0.024058 at a mean 5.5 s.
-  - gpt-5.6-luna agreed on 1/4 (1/4 valid) for $0.012159 at a mean 13.9 s.
-  - Total: $0.036217 known, $0 uncertain.
-  - Luna was the only model to block the real INC-013 claim. gpt-5.4-mini rated it advisory, so its review was CLEAR.
-  - Luna's other three outputs broke the contract: twice by putting a location on document-level findings, once by
-    misquoting a record.
+- **Results (official, as measured; per-case table in the evidence README):**
+  - gpt-5.4-mini agreed on 3/4: 4/4 valid, one semantic miss (dev-01, the client-facing claim rated advisory),
+    $0.024058, mean 5.5 s.
+  - gpt-5.6-luna agreed on 1/4: no semantic miss, but 3 unusable (invalid) reviews: dev-02 and dev-03 had a location on
+    document-level findings, and dev-04 misquoted a record. $0.012159 (conservatively accounted; $0.011235 at the base
+    input rate), mean 13.9 s.
+  - Total: **$0.036217 conservatively accounted** from provider-reported usage, $0 uncertain. These are not invoice
+    amounts.
+  - The experiment authorization was revoked at 01:07:56Z.
 - **Recommendation:** no model change. Clarify the document-level rule (done: the validator now names it), then run
   the broader evaluation in section 3 on human-labelled held-out cases. Do that only with a new approval.
