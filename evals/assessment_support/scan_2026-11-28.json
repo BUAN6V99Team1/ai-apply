@@ -1,0 +1,929 @@
+{
+ "note": "Draft check, offline. 'would_ask_for_explanation' means the Scout would be asked once to quote and explain the connection; it is not a verdict.",
+ "met_required_items_in_categories": 44,
+ "would_ask": 18,
+ "items": [
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 9,
+   "tool": "recommend_posting",
+   "posting_id": "greenhouse:doordashusa:8273901",
+   "requirement": "You have 1-3+ years of experience.",
+   "refs": [
+    "other-02"
+   ],
+   "categories": {
+    "years": [
+     "3+ years"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 9,
+   "tool": "recommend_posting",
+   "posting_id": "greenhouse:doordashusa:8273901",
+   "requirement": "You have a strong analytical background and experience building SQL queries from scratch.",
+   "refs": [
+    "job-03",
+    "skill-03"
+   ],
+   "categories": {
+    "named_system": [
+     "sql"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 11,
+   "tool": "recommend_posting",
+   "posting_id": "greenhouse:doordashusa:8273901",
+   "requirement": "You have 1-3+ years of experience.",
+   "refs": [
+    "other-02"
+   ],
+   "categories": {
+    "years": [
+     "3+ years"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 11,
+   "tool": "recommend_posting",
+   "posting_id": "greenhouse:doordashusa:8273901",
+   "requirement": "You don’t hesitate to get in the weeds with SQL and data analysis.",
+   "refs": [
+    "job-03",
+    "skill-03"
+   ],
+   "categories": {
+    "named_system": [
+     "sql"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 11,
+   "tool": "recommend_posting",
+   "posting_id": "greenhouse:doordashusa:8273901",
+   "requirement": "You have experience with analytical visualization tooling (Sigma, Mode, Tableau, etc.).",
+   "refs": [
+    "edu-02",
+    "proj-02"
+   ],
+   "categories": {
+    "named_system": [
+     "tableau"
+    ]
+   },
+   "terms_absent_from_cited_records": {
+    "named_system": [
+     "tableau"
+    ]
+   },
+   "would_ask_for_explanation": true
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 11,
+   "tool": "recommend_posting",
+   "posting_id": "greenhouse:doordashusa:8273901",
+   "requirement": "You have past experience building SQL queries from scratch and leveraging insights to drive business decisions.",
+   "refs": [
+    "job-03",
+    "proj-02"
+   ],
+   "categories": {
+    "named_system": [
+     "sql"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 21,
+   "tool": "ask_candidate",
+   "posting_id": "greenhouse:andurilindustries:5270133007",
+   "requirement": "3+ years of experience in inventory control, warehouse management, or materials management in a manufacturing environment",
+   "refs": [
+    "job-01",
+    "job-02"
+   ],
+   "categories": {
+    "years": [
+     "3+ years"
+    ],
+    "industry_environment": [
+     "manufacturing"
+    ]
+   },
+   "terms_absent_from_cited_records": {
+    "industry_environment": [
+     "manufacturing"
+    ]
+   },
+   "would_ask_for_explanation": true
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 21,
+   "tool": "ask_candidate",
+   "posting_id": "greenhouse:andurilindustries:5270133007",
+   "requirement": "1+ year of experience supervising or leading a team",
+   "refs": [
+    "job-01",
+    "job-02"
+   ],
+   "categories": {
+    "years": [
+     "1+ year"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 21,
+   "tool": "ask_candidate",
+   "posting_id": "greenhouse:andurilindustries:5270133007",
+   "requirement": "Proficiency with ERP and/or WMS platforms (e.g., NetSuite, SAP, Oracle, or similar)",
+   "refs": [
+    "job-01",
+    "skill-02"
+   ],
+   "categories": {
+    "named_system": [
+     "erp",
+     "netsuite",
+     "oracle",
+     "sap",
+     "wms"
+    ]
+   },
+   "terms_absent_from_cited_records": {
+    "named_system": [
+     "erp",
+     "netsuite",
+     "oracle",
+     "sap"
+    ]
+   },
+   "would_ask_for_explanation": true
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 21,
+   "tool": "ask_candidate",
+   "posting_id": "greenhouse:andurilindustries:5270133007",
+   "requirement": "Advanced Excel skills (PivotTables, VLOOKUP/INDEX-MATCH) and comfort working with large data sets",
+   "refs": [
+    "job-03",
+    "proj-02"
+   ],
+   "categories": {
+    "named_system": [
+     "excel"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 28,
+   "tool": "ask_candidate",
+   "posting_id": "greenhouse:andurilindustries:5186086007",
+   "requirement": "1+ years of direct supervisory experience leading warehouse associates, inventory specialists, or material handlers.",
+   "refs": [
+    "job-01",
+    "job-02"
+   ],
+   "categories": {
+    "years": [
+     "1+ years"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 28,
+   "tool": "ask_candidate",
+   "posting_id": "greenhouse:andurilindustries:5186086007",
+   "requirement": "Deep understanding of cycle counting methodologies, warehouse management systems (WMS), and enterprise resource planning (ERP) systems.",
+   "refs": [
+    "job-02",
+    "skill-02"
+   ],
+   "categories": {
+    "named_system": [
+     "erp",
+     "wms"
+    ]
+   },
+   "terms_absent_from_cited_records": {
+    "named_system": [
+     "erp",
+     "wms"
+    ]
+   },
+   "would_ask_for_explanation": true
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 33,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:andurilindustries:5231775007",
+   "requirement": "Highly proficient in Microsoft Excel (financial modeling, pivot tables, complex formulas); proficient in Word and PowerPoint.",
+   "refs": [
+    "proj-02",
+    "skill-03"
+   ],
+   "categories": {
+    "named_system": [
+     "excel"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 43,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:andurilindustries:5005246007",
+   "requirement": "2+ years of experience in a high energy, fast-paced startup or logistics environment",
+   "refs": [
+    "job-03",
+    "job-01"
+   ],
+   "categories": {
+    "years": [
+     "2+ years"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 43,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:andurilindustries:5005246007",
+   "requirement": "Basic efficiency in Excel",
+   "refs": [
+    "proj-02",
+    "skill-03"
+   ],
+   "categories": {
+    "named_system": [
+     "excel"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 61,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:andurilindustries:5239548007",
+   "requirement": "2+ years of experience in a high energy, fast-paced startup or logistics environment",
+   "refs": [
+    "job-03",
+    "job-01"
+   ],
+   "categories": {
+    "years": [
+     "2+ years"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 61,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:andurilindustries:5239548007",
+   "requirement": "Basic efficiency in Excel",
+   "refs": [
+    "proj-02",
+    "skill-03"
+   ],
+   "categories": {
+    "named_system": [
+     "excel"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 68,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:andurilindustries:5286764007",
+   "requirement": "1+ years of experience in consulting, investment banking, buy-side investing, FP&A, business or strategic operations, or a similar analytical role.",
+   "refs": [
+    "job-01",
+    "job-03",
+    "proj-02"
+   ],
+   "categories": {
+    "years": [
+     "1+ years"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 68,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:andurilindustries:5286764007",
+   "requirement": "Strong analytical and financial foundation: You’re comfortable with financial modeling, variance analysis, and advanced Excel/Google Sheets, and can turn messy data into a clear answer.",
+   "refs": [
+    "proj-02",
+    "job-03"
+   ],
+   "categories": {
+    "named_system": [
+     "excel"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 77,
+   "tool": "skip_posting",
+   "posting_id": "lever:palantir:26032bad-d713-429d-8b04-2de7db93b5c3",
+   "requirement": "Strong data analysis skills, with proficiency in Excel.",
+   "refs": [
+    "proj-02",
+    "skill-03"
+   ],
+   "categories": {
+    "named_system": [
+     "excel"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 94,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:andurilindustries:5252504007",
+   "requirement": "Hands-on experience with ERP systems (SAP, Oracle, or similar) and warehouse management systems (WMS).",
+   "refs": [
+    "job-01",
+    "skill-02"
+   ],
+   "categories": {
+    "named_system": [
+     "erp",
+     "oracle",
+     "sap",
+     "wms"
+    ]
+   },
+   "terms_absent_from_cited_records": {
+    "named_system": [
+     "erp",
+     "oracle",
+     "sap"
+    ]
+   },
+   "would_ask_for_explanation": true
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 101,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:andurilindustries:5295272007",
+   "requirement": "Experience with ERP systems in a logistics or operations context",
+   "refs": [
+    "job-01",
+    "skill-02"
+   ],
+   "categories": {
+    "named_system": [
+     "erp"
+    ]
+   },
+   "terms_absent_from_cited_records": {
+    "named_system": [
+     "erp"
+    ]
+   },
+   "would_ask_for_explanation": true
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 111,
+   "tool": "recommend_posting",
+   "posting_id": "greenhouse:doordashusa:8289516",
+   "requirement": "You have 2+ years of experience in a fast-paced environment, where you’ve built and optimized processes from the ground up.",
+   "refs": [
+    "job-01",
+    "job-02",
+    "proj-01"
+   ],
+   "categories": {
+    "years": [
+     "2+ years"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 111,
+   "tool": "recommend_posting",
+   "posting_id": "greenhouse:doordashusa:8289516",
+   "requirement": "You’re proficient in SQL and comfortable using data to uncover insights, measure impact, and inform operational or strategic decisions.",
+   "refs": [
+    "job-03",
+    "skill-03",
+    "proj-02"
+   ],
+   "categories": {
+    "named_system": [
+     "sql"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 118,
+   "tool": "recommend_posting",
+   "posting_id": "greenhouse:formlabs:7391184",
+   "requirement": "Communication: Excel at organization and communication, and working cross-functionally, present to c-suite and work 1:1 with individual contributors.",
+   "refs": [
+    "job-01",
+    "job-03"
+   ],
+   "categories": {
+    "named_system": [
+     "excel"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 120,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:formlabs:7391184",
+   "requirement": "Communication: Excel at organization and communication, and working cross-functionally, present to c-suite and work 1:1 with individual contributors.",
+   "refs": [
+    "job-01",
+    "job-03"
+   ],
+   "categories": {
+    "named_system": [
+     "excel"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 130,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:samsara:8358633",
+   "requirement": "Bachelor's degree in Engineering (Mechanical, Electrical, Industrial, or Manufacturing preferred), Supply Chain Management, or a related technical field.",
+   "refs": [
+    "edu-01"
+   ],
+   "categories": {
+    "industry_environment": [
+     "manufacturing"
+    ]
+   },
+   "terms_absent_from_cited_records": {
+    "industry_environment": [
+     "manufacturing"
+    ]
+   },
+   "would_ask_for_explanation": true
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 130,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:samsara:8358633",
+   "requirement": "Minimum 3 years managing a team of at least 4 individuals.",
+   "refs": [
+    "job-01",
+    "job-02"
+   ],
+   "categories": {
+    "years": [
+     "3 years"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 132,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:samsara:8358633",
+   "requirement": "Bachelor's degree in Engineering (Mechanical, Electrical, Industrial, or Manufacturing preferred), Supply Chain Management, or a related technical field.",
+   "refs": [
+    "edu-01"
+   ],
+   "categories": {
+    "industry_environment": [
+     "manufacturing"
+    ]
+   },
+   "terms_absent_from_cited_records": {
+    "industry_environment": [
+     "manufacturing"
+    ]
+   },
+   "would_ask_for_explanation": true
+  },
+  {
+   "run": "search-20261128T053817Z-30f043",
+   "seq": 132,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:samsara:8358633",
+   "requirement": "Minimum 3 years managing a team of at least 4 individuals.",
+   "refs": [
+    "job-01",
+    "job-02"
+   ],
+   "categories": {
+    "years": [
+     "3 years"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T142136Z-35ac4a",
+   "seq": 8,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:andurilindustries:5186086007",
+   "requirement": "1+ years of direct supervisory experience leading warehouse associates, inventory specialists, or material handlers",
+   "refs": [
+    "job-02",
+    "job-01"
+   ],
+   "categories": {
+    "years": [
+     "1+ years"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T142136Z-35ac4a",
+   "seq": 8,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:andurilindustries:5186086007",
+   "requirement": "Deep understanding of cycle counting methodologies, warehouse management systems (WMS), and enterprise resource planning (ERP) systems",
+   "refs": [
+    "job-02",
+    "job-01",
+    "skill-02"
+   ],
+   "categories": {
+    "named_system": [
+     "erp",
+     "wms"
+    ]
+   },
+   "terms_absent_from_cited_records": {
+    "named_system": [
+     "erp"
+    ]
+   },
+   "would_ask_for_explanation": true
+  },
+  {
+   "run": "search-20261128T142136Z-35ac4a",
+   "seq": 16,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:andurilindustries:4918368007",
+   "requirement": "2+ years of experience managing a lead of supervisors, associates or technicians",
+   "refs": [
+    "job-01",
+    "job-02",
+    "skill-04"
+   ],
+   "categories": {
+    "years": [
+     "2+ years"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T142136Z-35ac4a",
+   "seq": 27,
+   "tool": "ask_candidate",
+   "posting_id": "greenhouse:flexport:8222037",
+   "requirement": "5+ years of prior Ocean Freight experience at a top freight forwarder or carrier or 5+ years of supply chain experience and a BA/BS Degree",
+   "refs": [
+    "edu-01",
+    "other-02"
+   ],
+   "categories": {
+    "years": [
+     "5+ years"
+    ],
+    "industry_environment": [
+     "carrier",
+     "freight forwarder"
+    ]
+   },
+   "terms_absent_from_cited_records": {
+    "industry_environment": [
+     "carrier",
+     "freight forwarder"
+    ]
+   },
+   "would_ask_for_explanation": true
+  },
+  {
+   "run": "search-20261128T142136Z-35ac4a",
+   "seq": 35,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:andurilindustries:5232960007",
+   "requirement": "5+ years of proven experience building, managing, and scaling high-performing procurement or supply chain teams",
+   "refs": [
+    "job-01",
+    "job-02"
+   ],
+   "categories": {
+    "years": [
+     "5+ years"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T142136Z-35ac4a",
+   "seq": 46,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:andurilindustries:4918690007",
+   "requirement": "2+ years of experience managing a lead of supervisors, associates or technicians",
+   "refs": [
+    "job-01"
+   ],
+   "categories": {
+    "years": [
+     "2+ years"
+    ]
+   },
+   "terms_absent_from_cited_records": {},
+   "would_ask_for_explanation": false
+  },
+  {
+   "run": "search-20261128T142136Z-35ac4a",
+   "seq": 65,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:relativity:8900093002",
+   "requirement": "4+ years of experience in material planning, demand planning, or production planning",
+   "refs": [
+    "job-01",
+    "job-02",
+    "other-02"
+   ],
+   "categories": {
+    "years": [
+     "4+ years"
+    ],
+    "industry_environment": [
+     "production"
+    ]
+   },
+   "terms_absent_from_cited_records": {
+    "industry_environment": [
+     "production"
+    ]
+   },
+   "would_ask_for_explanation": true
+  },
+  {
+   "run": "search-20261128T142136Z-35ac4a",
+   "seq": 103,
+   "tool": "skip_posting",
+   "posting_id": "greenhouse:formlabs:8382840",
+   "requirement": "Strong analytical skills: advanced Excel/Sheets required; SQL, Python, or Tableau a plus",
+   "refs": [
+    "skill-03",
+    "job-03"
+   ],
+   "categories": {
+    "named_system": [
+     "excel",
+     "python",
+     "sql",
+     "tableau"
+    ]
+   },
+   "terms_absent_from_cited_records": {
+    "named_system": [
+     "python",
+     "tableau"
+    ]
+   },
+   "would_ask_for_explanation": true
+  },
+  {
+   "run": "search-20261128T142136Z-35ac4a",
+   "seq": 122,
+   "tool": "recommend_posting",
+   "posting_id": "greenhouse:andurilindustries:5165121007",
+   "requirement": "6+ years of experience in a supply chain or production role within a fast-paced manufacturing environment dealing with complex assemblies",
+   "refs": [
+    "job-01",
+    "job-02",
+    "job-03"
+   ],
+   "categories": {
+    "years": [
+     "6+ years"
+    ],
+    "industry_environment": [
+     "assemblies",
+     "manufacturing",
+     "production"
+    ]
+   },
+   "terms_absent_from_cited_records": {
+    "industry_environment": [
+     "assemblies",
+     "manufacturing",
+     "production"
+    ]
+   },
+   "would_ask_for_explanation": true
+  },
+  {
+   "run": "search-20261128T142136Z-35ac4a",
+   "seq": 122,
+   "tool": "recommend_posting",
+   "posting_id": "greenhouse:andurilindustries:5165121007",
+   "requirement": "Technical expertise including ability to read technical documentation and understanding hardware manufacturing processes",
+   "refs": [
+    "job-01",
+    "skill-02"
+   ],
+   "categories": {
+    "industry_environment": [
+     "hardware",
+     "manufacturing"
+    ]
+   },
+   "terms_absent_from_cited_records": {
+    "industry_environment": [
+     "hardware",
+     "manufacturing"
+    ]
+   },
+   "would_ask_for_explanation": true
+  },
+  {
+   "run": "search-20261128T142136Z-35ac4a",
+   "seq": 122,
+   "tool": "recommend_posting",
+   "posting_id": "greenhouse:andurilindustries:5165121007",
+   "requirement": "Experience with ERP systems such as Oracle, NetSuite, and CRM systems like Salesforce",
+   "refs": [
+    "skill-02",
+    "job-01"
+   ],
+   "categories": {
+    "named_system": [
+     "crm",
+     "erp",
+     "netsuite",
+     "oracle",
+     "salesforce"
+    ]
+   },
+   "terms_absent_from_cited_records": {
+    "named_system": [
+     "crm",
+     "erp",
+     "netsuite",
+     "oracle",
+     "salesforce"
+    ]
+   },
+   "would_ask_for_explanation": true
+  },
+  {
+   "run": "search-20261128T142136Z-35ac4a",
+   "seq": 122,
+   "tool": "recommend_posting",
+   "posting_id": "greenhouse:andurilindustries:5165121007",
+   "requirement": "Ability to travel up to 10% of the time",
+   "refs": [
+    "other-02"
+   ],
+   "categories": {
+    "travel": [
+     "travel"
+    ]
+   },
+   "terms_absent_from_cited_records": {
+    "travel": [
+     "travel"
+    ]
+   },
+   "would_ask_for_explanation": true
+  },
+  {
+   "run": "search-20261128T142136Z-35ac4a",
+   "seq": 130,
+   "tool": "ask_candidate",
+   "posting_id": "greenhouse:andurilindustries:5165232007",
+   "requirement": "5+ years experience in a fast-paced manufacturing environment in either a supply chain or production-type role where complex mechanical and/or electrical assemblies were built",
+   "refs": [
+    "job-01",
+    "job-02",
+    "other-02"
+   ],
+   "categories": {
+    "years": [
+     "5+ years"
+    ],
+    "industry_environment": [
+     "assemblies",
+     "manufacturing",
+     "production"
+    ]
+   },
+   "terms_absent_from_cited_records": {
+    "industry_environment": [
+     "assemblies",
+     "manufacturing",
+     "production"
+    ]
+   },
+   "would_ask_for_explanation": true
+  },
+  {
+   "run": "search-20261128T142136Z-35ac4a",
+   "seq": 130,
+   "tool": "ask_candidate",
+   "posting_id": "greenhouse:andurilindustries:5165232007",
+   "requirement": "Prior knowledge of Netsuite or a similar Enterprise Resource Planning (ERP) system",
+   "refs": [
+    "skill-02",
+    "job-01"
+   ],
+   "categories": {
+    "named_system": [
+     "erp",
+     "netsuite"
+    ]
+   },
+   "terms_absent_from_cited_records": {
+    "named_system": [
+     "erp",
+     "netsuite"
+    ]
+   },
+   "would_ask_for_explanation": true
+  }
+ ]
+}

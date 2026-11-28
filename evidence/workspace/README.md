@@ -34,13 +34,16 @@ It ran under a $0.15 cap, discovery only: 37 requests, $0.129487, $0 uncertain.
 - **Start:** it began through the supported transition (`Workspace.start_new_session`, commit `a703328`). That closed
   the earlier session with its charges unchanged ($0.219884 over 44 requests) and recorded its unused $0.030116 as
   unused. Nothing was charged for that remainder or transferred.
-- **Stop:** the session stopped on its own cap, because the next request needed up to $0.0219 and $0.0205 was left.
+- **Stop:** the session stopped on its own $0.15 run cap ($0.020513 of it unused, now lapsed; the session's $0.25
+  discovery share has $0.120513 left, which authorizes nothing), because the next request needed up to $0.0219 and $0.0205 was left.
 - **Reuse:** the 14 earlier assessments were reused as recorded; none was read or decided again. They predate the
   current Scout policy and were not reverified. The unfinished posting resumed first from saved text and was skipped.
 - **Assessed:** 14 new postings: 1 recommended, 2 questions (travel; TS clearance), 11 skipped. No shared question was
   linked.
 - **The new recommendation:** Anduril Senior Material Planner, 5165121007. On Claude Code's reading it credits
-  manufacturing, hardware-process, ERP/CRM and travel requirements that the cited records do not support. A
-  correction is proposed in `summary.json` and is **not applied**.
+  manufacturing, hardware-process, ERP/CRM and travel requirements that the cited records do not support. On
+  review the four items are not established; the correction was applied on 2026-11-28 (corrections 25–29, job
+  held, original kept), so the session found **zero new confirmed eligible matches**. See
+  `docs/review/unsupported_recommendation_5165121007_2026-11-28.md`.
 - **Input size:** input per request stayed at or below 14,530 tokens, with 76% of all input tokens served from cache.
 - **UI check:** on an isolated copy, Jobs, Scout and History agree with these records.

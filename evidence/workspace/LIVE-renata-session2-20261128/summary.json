@@ -35,7 +35,6 @@
   "known_usd": 0.129487,
   "uncertain_usd": 0.0,
   "run_cap_usd": 0.15,
-  "remaining_session_discovery_usd_after": 0.120513,
   "usage": {
    "input_tokens": 375790,
    "cached_input_tokens": 285952,
@@ -255,7 +254,13 @@
     "also_not_established_but_not_asked": "Ability to travel up to 15-20%"
    }
   ],
-  "shared_question_reuse": "None. No new job depended on the pending U.S.-person question, and the two new questions have different topics, so no link was made. All three questions stay pending; no answer was added."
+  "shared_question_reuse": "None. No new job depended on the pending U.S.-person question, and the two new questions have different topics, so no link was made. All three questions stay pending; no answer was added.",
+  "balances_after": {
+   "run_cap_usd": 0.15,
+   "run_cap_unused_usd": 0.020513,
+   "session_discovery_share_remaining_usd": 0.120513,
+   "note": "Corrected 2026-11-28: the $0.15 cap applied to this run only and lapsed with $0.020513 unused. The $0.120513 is the new session's $0.25 discovery-share balance (a ledger balance, not an authorization). No further run is authorized; paid execution is off."
+  }
  },
  "new_eligible_match_review": {
   "posting": "greenhouse:andurilindustries:5165121007 Senior Material Planner (Anduril, Ashville OH)",
@@ -268,7 +273,8 @@
    "The TS clearance item is under the posting's preferred heading and was recorded as preferred and not established (consistent with the posting).",
    "Python's consistency check accepted it because every required item was marked met; it cannot judge whether a cited record supports the status."
   ],
-  "proposed_correction_not_applied": "Record the manufacturing, hardware-process, ERP/CRM and travel items as not established (admin correct-assessment). The job would then not be eligible (skip or question). No live disposition was changed."
+  "proposed_correction_not_applied": "Record the manufacturing, hardware-process, ERP/CRM and travel items as not established (admin correct-assessment). The job would then not be eligible (skip or question). No live disposition was changed.",
+  "correction_applied": "Applied 2026-11-28 with Sathya's authorization after a backup: corrections 25-28 record the four items as not_established, and correction 29 sets the current disposition to held. The original recommendation is preserved. See docs/review/unsupported_recommendation_5165121007_2026-11-28.md."
  },
  "observation_to_action_example": {
   "observation": {
@@ -288,11 +294,11 @@
  },
  "current_state_after": {
   "eligible": [
-   "greenhouse:doordashusa:8289516 (session 1; prepared)",
-   "greenhouse:andurilindustries:5165121007 (session 2; see review above)"
+   "greenhouse:doordashusa:8289516 (session 1; prepared)"
   ],
   "held": [
-   "greenhouse:doordashusa:8273901 (session 1)"
+   "greenhouse:doordashusa:8273901 (session 1)",
+   "greenhouse:andurilindustries:5165121007 (session 2; corrected 2026-11-28)"
   ],
   "waiting_on_answers": [
    "greenhouse:andurilindustries:5270133007 (session 1, U.S. person)",
@@ -319,7 +325,7 @@
    "usd": 0.129487,
    "assessed": 14,
    "recommended_recorded": 1,
-   "eligible_now": 1,
+   "eligible_now": 0,
    "questions": 2,
    "skipped": 11,
    "last_request_input_tokens": 13099

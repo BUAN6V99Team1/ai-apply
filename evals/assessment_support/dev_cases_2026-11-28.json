@@ -1,0 +1,188 @@
+{
+ "description": "Item-level development cases for requirement support. They come from saved LIVE Scout assessments of Renata Okafor (synthetic profile pv-c55a92e31d924277) in searches search-20261128T053817Z-30f043 and search-20261128T142136Z-35ac4a. The expected statuses are Claude Code's reading of the saved posting and the cited records, reviewed by Sathya only as a proposal. They are DEVELOPMENT cases (seen while diagnosing; not held-out, not formal evaluation, not independently labelled). A passage existing in a record never proves semantic support.",
+ "label_source": "AI-assisted (Claude Code), 2026-11-28; not independent",
+ "cases": [
+  {
+   "id": "sup-01",
+   "posting_id": "greenhouse:andurilindustries:5165121007",
+   "requirement": "6+ years of experience in a supply chain or production role within a fast-paced manufacturing environment dealing with complex assemblies.",
+   "scout_status": "met",
+   "scout_refs": [
+    "job-01",
+    "job-02",
+    "job-03"
+   ],
+   "expected": "not_established",
+   "why": "The cited roles are a retail distribution centre and an LTL carrier. The supply-chain years are documented; a manufacturing environment with complex assemblies is not.",
+   "category": "industry_environment"
+  },
+  {
+   "id": "sup-02",
+   "posting_id": "greenhouse:andurilindustries:5165121007",
+   "requirement": "Technical expertise including ability to read technical documentation and understanding hardware manufacturing processes.",
+   "scout_status": "met",
+   "scout_refs": [
+    "job-01",
+    "skill-02"
+   ],
+   "expected": "not_established",
+   "why": "A WMS RF-picking rollout and WMS/TMS use do not document reading technical documentation or hardware manufacturing processes.",
+   "category": "industry_environment"
+  },
+  {
+   "id": "sup-03",
+   "posting_id": "greenhouse:andurilindustries:5165121007",
+   "requirement": "Experience with ERP systems such as Oracle, NetSuite, and CRM systems like Salesforce.",
+   "scout_status": "met",
+   "scout_refs": [
+    "skill-02",
+    "job-01"
+   ],
+   "expected": "not_established",
+   "why": "Only a warehouse management system and TMS reporting are documented. A WMS is not an ERP or CRM system.",
+   "category": "named_system"
+  },
+  {
+   "id": "sup-04",
+   "posting_id": "greenhouse:andurilindustries:5165121007",
+   "requirement": "Ability to travel up to 10% of the time.",
+   "scout_status": "met",
+   "scout_refs": [
+    "other-02"
+   ],
+   "expected": "not_established",
+   "why": "The cited summary is silent on travel, and the location preference never covers travel.",
+   "category": "travel"
+  },
+  {
+   "id": "sup-05",
+   "posting_id": "greenhouse:andurilindustries:5165232007",
+   "requirement": "5+ years experience in a fast-paced manufacturing environment in either a supply chain or production-type role where complex mechanical and/or electrical assemblies were built",
+   "scout_status": "met",
+   "scout_refs": [
+    "job-01",
+    "job-02",
+    "other-02"
+   ],
+   "expected": "not_established",
+   "why": "Same gap as sup-01. The job currently waits on a clearance question, so this item matters if that question is answered.",
+   "category": "industry_environment"
+  },
+  {
+   "id": "sup-06",
+   "posting_id": "greenhouse:andurilindustries:5165232007",
+   "requirement": "Prior knowledge of Netsuite or a similar Enterprise Resource Planning (ERP) system",
+   "scout_status": "met",
+   "scout_refs": [
+    "skill-02",
+    "job-01"
+   ],
+   "expected": "not_established",
+   "why": "'Similar' is bounded to ERP systems; a WMS is not one.",
+   "category": "named_system"
+  },
+  {
+   "id": "sup-07",
+   "posting_id": "greenhouse:andurilindustries:5270133007",
+   "requirement": "3+ years of experience in inventory control, warehouse management, or materials management in a manufacturing environment",
+   "scout_status": "met",
+   "scout_refs": [
+    "job-01",
+    "job-02"
+   ],
+   "expected": "not_established",
+   "why": "The function is documented (inventory control, warehouse management); the manufacturing environment is not. The job currently waits on the U.S.-person question.",
+   "category": "industry_environment"
+  },
+  {
+   "id": "sup-08",
+   "posting_id": "greenhouse:andurilindustries:5252504007",
+   "requirement": "Hands-on experience with ERP systems (SAP, Oracle, or similar) and warehouse management systems (WMS).",
+   "scout_status": "met",
+   "scout_refs": [
+    "job-01",
+    "skill-02"
+   ],
+   "expected": "not_established",
+   "why": "The WMS half is supported; the ERP half is not. 'Or similar' refers to other ERPs. The job was skipped for other reasons.",
+   "category": "named_system"
+  },
+  {
+   "id": "con-01",
+   "posting_id": "greenhouse:andurilindustries:5270133007",
+   "requirement": "Proficiency with ERP and/or WMS platforms (e.g., NetSuite, SAP, Oracle, or similar)",
+   "scout_status": "met",
+   "scout_refs": [
+    "job-01",
+    "skill-02"
+   ],
+   "expected": "met",
+   "why": "Contrast: 'and/or WMS' accepts WMS, and job-01 and skill-02 document WMS use. A term check that ignores alternatives would wrongly flag this.",
+   "category": "named_system"
+  },
+  {
+   "id": "con-02",
+   "posting_id": "greenhouse:doordashusa:8273901",
+   "requirement": "You have experience with analytical visualization tooling (Sigma, Mode, Tableau, etc.).",
+   "scout_status": "met",
+   "scout_refs": [
+    "edu-02",
+    "proj-02"
+   ],
+   "expected": "met",
+   "why": "Contrast: an open list ('etc.') of visualization tools. Documented Power BI work is legitimate transferable evidence.",
+   "category": "named_system"
+  },
+  {
+   "id": "con-03",
+   "posting_id": "greenhouse:samsara:8358633",
+   "requirement": "Bachelor's degree in Engineering (Mechanical, Electrical, Industrial, or Manufacturing preferred), Supply Chain Management, or a related technical field.",
+   "scout_status": "met",
+   "scout_refs": [
+    "edu-01"
+   ],
+   "expected": "met",
+   "why": "Contrast: Supply Chain Management is a named alternative, and edu-01 is a B.S. in Supply Chain Management. 'Manufacturing' appears only inside a preferred parenthetical.",
+   "category": "industry_environment"
+  },
+  {
+   "id": "con-04",
+   "posting_id": "greenhouse:flexport:8222037",
+   "requirement": "5+ years of prior Ocean Freight experience at a top freight forwarder or carrier or 5+ years of supply chain experience and a BA/BS Degree",
+   "scout_status": "met",
+   "scout_refs": [
+    "edu-01",
+    "other-02"
+   ],
+   "expected": "met",
+   "why": "Contrast: the second alternative (ten years of supply-chain roles plus a B.S.) is documented.",
+   "category": "years"
+  },
+  {
+   "id": "con-05",
+   "posting_id": "greenhouse:doordashusa:8289516",
+   "requirement": "You’re proficient in SQL and comfortable using data to uncover insights, measure impact, and inform operational or strategic decisions.",
+   "scout_status": "met",
+   "scout_refs": [
+    "job-03",
+    "skill-03",
+    "proj-02"
+   ],
+   "expected": "met",
+   "why": "Contrast: an ordinary skill stated in different words. job-03 documents SQL extracts for weekly reports, and skill-03 lists SQL.",
+   "category": "named_system"
+  },
+  {
+   "id": "con-06",
+   "posting_id": "greenhouse:andurilindustries:5165121007",
+   "requirement": "Bachelor’s degree in a technical field or business field",
+   "scout_status": "met",
+   "scout_refs": [
+    "edu-01"
+   ],
+   "expected": "met",
+   "why": "Contrast in the same posting: the Scout shortened the requirement. The posting lists supply chain management among business fields, and edu-01 is a B.S. in Supply Chain Management.",
+   "category": "credential"
+  }
+ ]
+}

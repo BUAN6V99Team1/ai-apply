@@ -211,6 +211,14 @@
     - `Workspace.start_new_session` / `close_discovery_session` are shared by the UI and `admin new-session` /
       `close-discovery` / `session-status`. A plain `find_jobs` is refused while the current session is open.
     - Tests: `tests/test_session_closeout.py`.
+  - **Second Renata session (2026-11-28, run once):** `search-20261128T142136Z-35ac4a`, 37 requests, $0.129487;
+    evidence in `evidence/workspace/LIVE-renata-session2-20261128/`. **Do not rerun.**
+    - Its one recommendation (Anduril 5165121007) credited four undocumented required items. Corrections 25-29 held
+      it (backup first; the original is kept), so the session found 0 confirmed eligible matches.
+    - Cause and proposed fix: `docs/review/unsupported_recommendation_5165121007_2026-11-28.md`. "Met" currently needs
+      only a resolvable reference. The proposal adds a support passage and connection, plus a one-time reminder for
+      named systems, industry, legal status and travel. Development cases are in `evals/assessment_support/`.
+    - Proposed, not applied: corrections for 5165232007 and 5270133007.
   - Gaps: hosting (Linux, HTTPS) and Linux verification; hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.
