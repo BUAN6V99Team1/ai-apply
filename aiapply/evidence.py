@@ -59,6 +59,9 @@ RECORD_SECTIONS = {
     "Work experience": ("work", "job"),
     "Projects": ("project", "proj"),
     "Certifications": ("certification", "cert"),
+    # Summaries, volunteering, awards and other text from an ordinary résumé (aiapply/ingest.py). Kept as the
+    # candidate's own words, never dropped; a profile without it keeps exactly its previous records and version.
+    "Other information": ("other", "other"),
 }
 SKILLS_SECTION = "Skills"
 KNOWN_SECTIONS = {CONTACT_SECTION, SKILLS_SECTION, *RECORD_SECTIONS}

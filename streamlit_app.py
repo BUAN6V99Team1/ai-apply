@@ -427,8 +427,10 @@ def profile_actions() -> None:
 
 def upload_panel() -> None:
     with st.container(border=True):
-        st.markdown("**Upload a profile** (.md or .txt). Sections: Contact, Education, Work experience, Projects, "
-                    "Certifications, Skills. " + FORMAT_HELP)
+        st.markdown("**Upload a profile** (.md or .txt): your ordinary résumé or career profile works. AI Apply "
+                    "reads common headings (Experience, Education, Projects, Certifications, Skills) and copies your "
+                    "own lines into evidence records; it never rewords or adds anything. The template below is "
+                    "optional.")
         a, b = st.columns(2)
         a.download_button("Download the template", TEMPLATE, file_name="profile_template.md", key="tpl",
                           on_click="ignore")
@@ -440,9 +442,11 @@ def upload_panel() -> None:
         if f is None:
             return
         chk = W.check_upload(f.name, f.getvalue())
-        if chk.status == "invalid":
+        if chk.status in ("invalid", "needs_more_information"):
             for e in chk.errors:
-                st.error(e)
+                (st.error if chk.status == "invalid" else st.info)(e)
+            for wmsg in chk.warnings:
+                st.info(wmsg)
             return
         for wmsg in chk.warnings:
             st.info(wmsg)
@@ -469,7 +473,7 @@ def upload_panel() -> None:
                 st.caption(why)
             if st.button("Create profile", key="up_create", disabled=bool(why)):
                 try:
-                    pid = W.create_profile(name, chk.text, f.name)
+                    pid = W.create_profile(name, chk.text, f.name, chk.original, chk.ingest)
                     ss.profile_id, ss.show_upload = pid, False
                     ss.pop("profile_pick", None)
                     st.rerun()
@@ -481,7 +485,7 @@ def upload_panel() -> None:
             st.caption("Earlier versions are kept, so past runs still show what they used. Answers that may be "
                        "affected by the change will ask you to confirm them.")
             if st.button("Update profile", key="up_update"):
-                res = W.update_profile(pid, chk.text, f.name)
+                res = W.update_profile(pid, chk.text, f.name, chk.original, chk.ingest)
                 ss.profile_id, ss.show_upload = pid, False
                 ss.pop("profile_pick", None)
                 ss.msg = ("info", "Profile updated. "

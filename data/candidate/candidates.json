@@ -1,14 +1,29 @@
 {
   "description": "Synthetic candidate profiles offered in the AI Apply workspace. All are fictional. Uploaded profiles are never listed here.",
   "candidates": [
-    {"candidate_id": "dana-whitcombe", "name": "Dana Whitcombe",
-     "role_focus": "Warehouse and distribution operations analyst (SQL, Power BI, slotting, labor planning)",
-     "path": "data/candidate/synthetic_candidate.md"},
-    {"candidate_id": "priya-raman", "name": "Priya Raman",
-     "role_focus": "Continuous improvement engineer in food manufacturing (Lean Six Sigma Green Belt)",
-     "path": "data/candidate/profiles/priya_raman.md"},
-    {"candidate_id": "marcus-oyelaran", "name": "Marcus Oyelaran",
-     "role_focus": "Clinical statistical programmer (SAS, CDISC SDTM/ADaM, FDA submission support)",
-     "path": "data/candidate/profiles/marcus_oyelaran.md"}
+    {
+      "candidate_id": "dana-whitcombe",
+      "name": "Dana Whitcombe",
+      "role_focus": "Warehouse and distribution operations analyst (SQL, Power BI, slotting, labor planning)",
+      "path": "data/candidate/synthetic_candidate.md"
+    },
+    {
+      "candidate_id": "priya-raman",
+      "name": "Priya Raman",
+      "role_focus": "Continuous improvement engineer in food manufacturing (Lean Six Sigma Green Belt)",
+      "path": "data/candidate/profiles/priya_raman.md"
+    },
+    {
+      "candidate_id": "marcus-oyelaran",
+      "name": "Marcus Oyelaran",
+      "role_focus": "Clinical statistical programmer (SAS, CDISC SDTM/ADaM, FDA submission support)",
+      "path": "data/candidate/profiles/marcus_oyelaran.md"
+    },
+    {
+      "candidate_id": "renata-okafor",
+      "name": "Renata Okafor",
+      "role_focus": "Distribution operations manager (outbound DC operations, inventory control, transportation analysis); detailed master career profile",
+      "path": "data/candidate/profiles/renata_okafor.md"
+    }
   ]
 }

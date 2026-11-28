@@ -286,16 +286,21 @@ class TestCandidates(unittest.TestCase):
         ok = validate_upload("me.md", (REPO_ROOT / "data/candidate/profiles/priya_raman.md").read_bytes())
         self.assertTrue(ok.ok and ok.candidate.uploaded and ok.candidate.candidate_id.startswith("upload-"))
         self.assertNotIn("Priya Raman", json.dumps(ok.candidate.profile.evidence_for_model()))
+        # Ordinary files are read without AI Apply's headings (aiapply/ingest.py); a file with nothing to search on
+        # is refused with a plain next step, never a request to learn the internal schema.
+        entry = "job, project, or education entry"
         cases = {"x.pdf": (b"## Skills\n", "not a .md or .txt"),
-                 "a.md": (b"## Hobbies\n\n- chess\n", "Rename it"),
-                 "b.md": (b"# My resume\n\n## Skills\n- **A:** b\n", "not under any section"),
-                 "c.md": (b"## Contact\n\n- Name: A B\n\n## Skills\n\n- **A:** b\n", "Work experience"),
-                 "d.txt": ("## Contact\n\n- Name: Jo Q\n\n## Work experience\n\nLed things\n".encode(), "### "),
+                 "a.md": (b"## Hobbies\n\n- chess\n", entry),
+                 "b.md": (b"# My resume\n\n## Skills\n- **A:** b\n", entry),
+                 "c.md": (b"## Contact\n\n- Name: A B\n\n## Skills\n\n- **A:** b\n", entry),
                  "e.md": (b"\xff\xfe\x00", "UTF-8")}
         for name, (data, hint) in cases.items():
             r = validate_upload(name, data)
             self.assertFalse(r.ok, name)
             self.assertIn(hint, " ".join(r.errors), name)
+        minimal = validate_upload("d.txt", "## Contact\n\n- Name: Jo Q\n\n## Work experience\n\nLed things\n".encode())
+        self.assertTrue(minimal.ok)  # one job entry without our '### ' heading is still a profile
+        self.assertEqual([r.title for r in minimal.candidate.profile.records], ["Led things"])
 
 
 class TestLegacyHistory(unittest.TestCase):

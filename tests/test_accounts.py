@@ -155,8 +155,11 @@ class TestIsolationAndProfiles(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.a.update_profile("dana-whitcombe", DANA + "\n", "x.md")
         chk = self.a.check_upload("p.md", (DANA + "\n## Hobbies\n\n- Chess\n").encode("utf-8"))
-        self.assertEqual(chk.status, "invalid")
-        self.assertIn("will not be dropped silently", chk.errors[0])
+        self.assertEqual(chk.status, "new")  # an unknown section is kept, visibly, as its own record
+        other = [r for r in chk.profile.records if r.section == "other"]
+        self.assertEqual([(r.title, r.text.splitlines()[-1]) for r in other], [("Hobbies", "- Chess")])
+        self.assertTrue(any("ordinary résumé" in w for w in chk.warnings))
+        self.assertEqual(self.a.check_upload("e.md", b"   \n").errors[0][:18], "The file is empty.")
 
 
 def make_legacy(root: Path) -> Path:

@@ -156,11 +156,16 @@ class Workspace:
     def name_available(self, name: str) -> str | None:
         return self._space().name_available(name)
 
-    def create_profile(self, name: str, text: str, filename: str) -> str:
-        return self._space().create_profile(name, text, filename)
+    def create_profile(self, name: str, text: str, filename: str, original: str | None = None,
+                       ingest: dict | None = None) -> str:
+        return self._space().create_profile(name, text, filename, original, ingest)
 
-    def update_profile(self, profile_id: str, text: str, filename: str) -> dict[str, Any]:
-        return self._space().update_profile(profile_id, text, filename)
+    def update_profile(self, profile_id: str, text: str, filename: str, original: str | None = None,
+                       ingest: dict | None = None) -> dict[str, Any]:
+        return self._space().update_profile(profile_id, text, filename, original, ingest)
+
+    def upload_source(self, profile_id: str, version: str) -> dict[str, Any] | None:
+        return self._space().upload_source(profile_id, version)
 
     def rename_profile(self, profile_id: str, name: str) -> None:
         self._space().rename_profile(profile_id, name)

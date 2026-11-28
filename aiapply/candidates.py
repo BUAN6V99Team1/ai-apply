@@ -29,7 +29,7 @@ from aiapply.evidence import (CONTACT_SECTION, KNOWN_SECTIONS, REPO_ROOT, Candid
 CANDIDATES_PATH = REPO_ROOT / "data" / "candidate" / "candidates.json"
 UPLOAD_SUFFIXES = (".md", ".txt")
 MAX_UPLOAD_BYTES = 64_000
-SECTION_ORDER = ["Contact", "Education", "Work experience", "Projects", "Certifications", "Skills"]
+SECTION_ORDER = ["Contact", "Education", "Work experience", "Projects", "Certifications", "Other information", "Skills"]
 
 
 @dataclass(frozen=True)
@@ -132,6 +132,10 @@ class UploadResult:
     candidate: Candidate | None
     errors: tuple[str, ...]
     warnings: tuple[str, ...] = ()
+    category: str = ""  # aiapply.ingest categories (invalid | needs_more_information | suitable_for_search | ...)
+    canonical_text: str | None = None  # the evidence text that is stored and parsed (the original is kept too)
+    original_text: str | None = None
+    ingest: dict | None = None  # ingest version, format, source map, flags
 
 
 def _actionable(exc: ProfileFormatError) -> str:
@@ -179,28 +183,43 @@ def validate_upload(filename: str, data: bytes, candidate_id: str | None = None)
     except UnicodeDecodeError:
         return UploadResult(False, None, ("The file is not UTF-8 text. Re-save it as UTF-8 (in most editors: "
                                           "Save As → Encoding: UTF-8).",))
+    from aiapply.ingest import ingest
+    ing = ingest(text)
+    if not ing.can_save:
+        return UploadResult(False, None, (ing.message,), tuple(ing.notes), category=ing.category, original_text=text,
+                            ingest=ing.to_json())
     try:
-        profile = parse_profile(text)
+        profile = parse_profile(ing.canonical_text)
     except ProfileFormatError as exc:
-        return UploadResult(False, None, (_actionable(exc),))
+        return UploadResult(False, None, (_actionable(exc),), category="invalid", original_text=text)
     errors, warnings = [], []
     name = profile.contact.get("Name", "").strip()
     if not name:
-        errors.append("Add your name under '## Contact' as '- Name: …'. It is printed on your documents only "
-                      "and is never sent to the model.")
-    if not any(r.section in ("work", "project") for r in profile.records):
-        errors.append("Add at least one '### ' entry under '## Work experience' or '## Projects'; the agents only "
-                      "use experience that is written in the profile and will not invent any.")
+        errors.append("Add your name as the first line of the file (or under '## Contact' as '- Name: …'). It is "
+                      "printed on your documents only and is never sent to the model.")
+    if not any(r.section in ("work", "project", "education") for r in profile.records):
+        errors.append("Add at least one job, project, or education entry with what you did; the agents only use "
+                      "experience that is written in the profile and will not invent any.")
     if not any(r.section == "skill" for r in profile.records):
-        warnings.append("No '## Skills' section was found. That is allowed, but the agents can only cite skills "
-                        "that appear somewhere in your records.")
-    if CONTACT_SECTION not in text:
-        warnings.append("No '## Contact' section was found.")
+        warnings.append("No skills section was found. That is allowed, but the agents can only cite skills that "
+                        "appear somewhere in your records.")
+    if ing.category == "valid_few_matches":
+        warnings.append(ing.message)
+    for f in ing.flags:
+        warnings.append(f"Line {f['line']} reads like an instruction to the AI: “{f['text'][:140]}”. AI Apply keeps it "
+                        "in your original file but does not follow it and does not use it as evidence. Remove it if "
+                        "it was not meant to be there.")
+    warnings += [n for n in ing.notes if not n.startswith(f"{len(ing.flags)} line(s) read like")]
+    if ing.format == "ordinary":
+        warnings.append("Your file was read as an ordinary résumé: each record below copies your own lines. Check "
+                        "them before saving; nothing was reworded or added.")
     if errors:
-        return UploadResult(False, None, tuple(errors), tuple(warnings))
+        return UploadResult(False, None, tuple(errors), tuple(warnings), category="needs_more_information",
+                            original_text=text, ingest=ing.to_json())
     cid = candidate_id or f"upload-{secrets.token_hex(6)}"
     return UploadResult(True, Candidate(cid, name, "Uploaded profile", profile, uploaded=True, source=filename),
-                        (), tuple(warnings))
+                        (), tuple(warnings), category=ing.category, canonical_text=ing.canonical_text,
+                        original_text=text, ingest=ing.to_json())
 
 
 assert set(SECTION_ORDER) == set(KNOWN_SECTIONS), "keep the upload help in step with the loader"

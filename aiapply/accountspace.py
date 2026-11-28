@@ -45,6 +45,11 @@ CREATE TABLE IF NOT EXISTS profile_versions (
   profile_id TEXT NOT NULL, version TEXT NOT NULL, content_sha256 TEXT NOT NULL, text TEXT NOT NULL, filename TEXT,
   created_at TEXT NOT NULL, note TEXT, PRIMARY KEY (profile_id, content_sha256)
 );
+CREATE TABLE IF NOT EXISTS upload_sources (
+  profile_id TEXT NOT NULL, version TEXT NOT NULL, content_sha256 TEXT NOT NULL, original_text TEXT NOT NULL,
+  original_sha256 TEXT NOT NULL, filename TEXT, ingest_json TEXT, created_at TEXT NOT NULL,
+  PRIMARY KEY (profile_id, content_sha256, original_sha256)
+);
 CREATE TABLE IF NOT EXISTS runs (
   run_id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, kind TEXT NOT NULL, posting_id TEXT, title TEXT, employer TEXT,
   status TEXT NOT NULL, detail TEXT, started_at TEXT NOT NULL, finished_at TEXT, dir TEXT, search_run_id TEXT,
@@ -84,7 +89,7 @@ def name_key(name: str) -> str:
 
 @dataclass
 class UploadCheck:
-    status: str  # invalid | identical | new
+    status: str  # invalid | needs_more_information | identical | new
     errors: tuple[str, ...] = ()
     warnings: tuple[str, ...] = ()
     profile_id: str | None = None  # identical: the existing profile holding this exact content
@@ -92,6 +97,9 @@ class UploadCheck:
     text: str | None = None
     suggested_name: str | None = None
     profile: CandidateProfile | None = None
+    original: str | None = None  # the uploaded file's text, kept beside the version
+    ingest: dict | None = None
+    category: str = ""
 
 
 class AccountSpace:
@@ -190,16 +198,39 @@ class AccountSpace:
     def check_upload(self, filename: str, data: bytes) -> UploadCheck:
         res = validate_upload(filename, data)
         if not res.ok:
-            return UploadCheck("invalid", res.errors, res.warnings)
-        text = data.decode("utf-8-sig")
+            return UploadCheck("needs_more_information" if res.category == "needs_more_information" else "invalid",
+                               res.errors, res.warnings, category=res.category)
+        text = res.canonical_text  # the evidence text (equals the upload for a file already in AI Apply's format)
         version = res.candidate.profile.version
         with self.conn() as c:
             hit = c.execute("SELECT profile_id FROM profile_versions WHERE content_sha256=? ORDER BY created_at",
                             (content_sha(text),)).fetchone()
         if hit:
             return UploadCheck("identical", (), res.warnings, hit["profile_id"], version, text,
-                               profile=res.candidate.profile)
-        return UploadCheck("new", (), res.warnings, None, version, text, res.candidate.name, res.candidate.profile)
+                               profile=res.candidate.profile, original=res.original_text, ingest=res.ingest,
+                               category=res.category)
+        return UploadCheck("new", (), res.warnings, None, version, text, res.candidate.name, res.candidate.profile,
+                           original=res.original_text, ingest=res.ingest, category=res.category)
+
+    def _keep_source(self, c, profile_id: str, version: str, text: str, original: str | None, filename: str,
+                     ingest: dict | None) -> None:
+        """Keep the original upload beside the evidence version it produced (source-linked records)."""
+        if original is None:
+            return
+        c.execute("INSERT OR IGNORE INTO upload_sources(profile_id, version, content_sha256, original_text, "
+                  "original_sha256, filename, ingest_json, created_at) VALUES (?,?,?,?,?,?,?,?)",
+                  (profile_id, version, content_sha(text), original, content_sha(original), filename,
+                   json.dumps(ingest or {}, ensure_ascii=False), _now()))
+
+    def upload_source(self, profile_id: str, version: str) -> dict[str, Any] | None:
+        with self.conn() as c:
+            r = c.execute("SELECT * FROM upload_sources WHERE profile_id=? AND version=? ORDER BY created_at DESC",
+                          (profile_id, version)).fetchone()
+        if r is None:
+            return None
+        out = dict(r)
+        out["ingest"] = json.loads(out.pop("ingest_json") or "{}")
+        return out
 
     def name_available(self, name: str, except_profile: str | None = None) -> str | None:
         """None if usable, else the reason."""
@@ -214,7 +245,8 @@ class AccountSpace:
             return f"This account already has a profile named “{r['name']}”. Choose another name or update that profile."
         return None
 
-    def create_profile(self, name: str, text: str, filename: str) -> str:
+    def create_profile(self, name: str, text: str, filename: str, original: str | None = None,
+                       ingest: dict | None = None) -> str:
         why = self.name_available(name)
         if why:
             raise ValueError(why)
@@ -228,13 +260,15 @@ class AccountSpace:
                            profile.version, _now(), _now()))
                 c.execute("INSERT INTO profile_versions VALUES (?,?,?,?,?,?,?)",
                           (pid, profile.version, content_sha(text), text, filename, _now(), "uploaded"))
+                self._keep_source(c, pid, profile.version, text, original, filename, ingest)
                 c.execute("COMMIT")
             except sqlite3.IntegrityError:
                 c.execute("ROLLBACK")
                 raise ValueError("A profile with that name was just created. Choose another name.") from None
         return pid
 
-    def update_profile(self, profile_id: str, text: str, filename: str) -> dict[str, Any]:
+    def update_profile(self, profile_id: str, text: str, filename: str, original: str | None = None,
+                       ingest: dict | None = None) -> dict[str, Any]:
         """Add a new version and make it current; earlier versions are kept for historical runs."""
         row = self._require_profile(profile_id)
         if row["kind"] == "synthetic":
@@ -246,6 +280,7 @@ class AccountSpace:
                          (profile_id, content_sha(text))).fetchone() is None:
                 c.execute("INSERT INTO profile_versions VALUES (?,?,?,?,?,?,?)",
                           (profile_id, profile.version, content_sha(text), text, filename, _now(), f"update of {old}"))
+            self._keep_source(c, profile_id, profile.version, text, original, filename, ingest)
             c.execute("UPDATE profiles SET current_version=?, updated_at=? WHERE profile_id=?",
                       (profile.version, _now(), profile_id))
         from aiapply.memory import MemoryStore

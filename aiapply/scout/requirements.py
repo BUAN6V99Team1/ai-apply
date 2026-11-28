@@ -37,7 +37,7 @@ _STOP = {"and", "the", "for", "with", "you", "your", "our", "are", "have", "has"
 
 _CONCRETE = re.compile(
     r"\d+\s*\+?\s*(?:years|yrs)|degree|bachelor|master|ph\.?d|certif|licen[cs]e|clearance|citizen|itar|authoriz|"
-    r"eligib|\bsql\b|python|excel|tableau|power ?bi|\bsas\b|\br\b|\(required\)|experience (?:with|in|of|working with)|"
+    r"eligib|\bsql\b|python|\bexcel\b|tableau|power ?bi|\bsas\b|\br\b|\(required\)|experience (?:with|in|of|working with)|"
     r"expertise|proficien|knowledge of|understanding of|familiar|economics|procurement|modeling|modelling|programming|"
     r"analytics|statistic|accounting|finance|travel|relocat|on-?site|shift|lift",
     re.IGNORECASE)
