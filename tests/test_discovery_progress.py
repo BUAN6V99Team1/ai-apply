@@ -161,7 +161,10 @@ class TestPersistentProgress(Base):
         self.assertEqual(w2.continue_search(DANA)["status"], "refused")
         n_before = sum(self.requests())
         pool_fixture.PLAN.update(batches=1, recommend_every=1, read_per_batch=12, undecided_last=False)
-        r2 = w2.find_jobs(DANA, request_id="req-1")
+        plain = w2.find_jobs(DANA, request_id="req-0")  # a direct call cannot open a new session around the controls
+        self.assertEqual((plain["status"], plain["requests"]), ("refused", 0))
+        r2 = w2.start_new_session(DANA, request_id="req-1", expected_journey_id=r1["journey_id"])
+        self.assertEqual(r2["closed_session"]["journey_id"], r1["journey_id"])
         t2 = self.trace(w2, r2["run_id"])
         reads = [e["arguments"]["posting_id"] for e in t2["timeline"] if e.get("kind") == "tool_call"
                  and e["tool"] == "read_posting"]

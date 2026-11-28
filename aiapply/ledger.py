@@ -31,6 +31,13 @@ search, and it still needs account and global balance. A Scout reassessment afte
 answers a question is a discovery phase of the search's own journey. Spending rows are never deleted
 (deleting an application refunds nothing).
 
+**Closing a discovery session.** An idle search's discovery phase can be closed explicitly (``close_discovery``;
+``discovery_closures``), which records its requests, known and uncertain charges, the unused part of its discovery
+allowance and the reason. Closing writes no spending row: unused allowance is not spending, so account and
+application balances are unchanged, and nothing moves to another journey. It is refused while any reservation of the
+journey is unresolved. Afterwards discovery reservations on that journey are refused; its preparation phase (and any
+package already prepared from it) is untouched.
+
 SCRIPTED test providers are charged $0 and the ledger records them with ``mode='scripted'``.
 """
 
@@ -61,6 +68,12 @@ CREATE TABLE IF NOT EXISTS spend_ledger (
 CREATE TABLE IF NOT EXISTS experiment_authorizations (
   journey_id TEXT PRIMARY KEY, account_id TEXT NOT NULL, models TEXT NOT NULL, cap_usd REAL NOT NULL,
   purpose TEXT NOT NULL, authorized_by TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS discovery_closures (
+  journey_id TEXT PRIMARY KEY, account_id TEXT NOT NULL, profile_id TEXT NOT NULL, closed_at TEXT NOT NULL,
+  reason TEXT NOT NULL, closed_by TEXT NOT NULL, discovery_requests INTEGER NOT NULL,
+  discovery_known_usd REAL NOT NULL, discovery_uncertain_usd REAL NOT NULL, discovery_cap_usd REAL NOT NULL,
+  unused_allowance_usd REAL NOT NULL, last_stop TEXT, request_id TEXT
 )
 """
 
@@ -156,7 +169,83 @@ class Ledger:
             out["phase"] = round(phase_cap - self._sum(c, "journey_id=? AND phase=?", (journey_id, phase)), 6)
         out["available"] = round(max(0.0, min(out.values())), 6)
         out["journey_cap"] = j["cap_usd"]
+        if phase == "discovery" and self._closure(c, journey_id) is not None:
+            out["discovery_closed"] = True  # the remainder is recorded as unused, not spendable
+            out["available"] = 0.0
         return out
+
+    # --- closing a discovery session ---------------------------------------------------------------------
+
+    @staticmethod
+    def _closure(c, journey_id: str):
+        r = c.execute("SELECT * FROM discovery_closures WHERE journey_id=?", (journey_id,)).fetchone()
+        return dict(r) if r else None
+
+    def discovery_closure(self, journey_id: str) -> dict[str, Any] | None:
+        with self.app.conn() as c:
+            return self._closure(c, journey_id)
+
+    def _discovery_figures(self, c, journey_id: str, phase_cap: float) -> dict[str, Any]:
+        r = c.execute("SELECT "
+                      "COALESCE(SUM(CASE status WHEN 'known' THEN actual_usd ELSE 0 END),0) k, "
+                      "COALESCE(SUM(CASE WHEN status IN ('uncertain','reserved') THEN reserved_usd ELSE 0 END),0) u, "
+                      "COALESCE(SUM(CASE WHEN mode='live' AND status!='released' THEN 1 ELSE 0 END),0) sent "
+                      "FROM spend_ledger WHERE journey_id=? AND phase='discovery'", (journey_id,)).fetchone()
+        j = c.execute("SELECT cap_usd FROM journeys WHERE journey_id=?", (journey_id,)).fetchone()
+        journey_left = j["cap_usd"] - self._sum(c, "journey_id=?", (journey_id,))
+        phase_left = phase_cap - self._sum(c, "journey_id=? AND phase='discovery'", (journey_id,))
+        open_any = c.execute("SELECT COUNT(*) FROM spend_ledger WHERE journey_id=? AND status='reserved'",
+                             (journey_id,)).fetchone()[0]
+        return {"requests": int(r["sent"]), "known_usd": round(r["k"], 6), "uncertain_usd": round(r["u"], 6),
+                "charged_usd": round(r["k"] + r["u"], 6), "discovery_cap_usd": phase_cap,
+                "unused_allowance_usd": round(max(0.0, min(phase_left, journey_left)), 6),
+                "open_reservations": int(open_any)}
+
+    def discovery_session(self, account_id: str, journey_id: str, phase_cap: float) -> dict[str, Any]:
+        """The figures shown before a discovery session is closed (no write)."""
+        with self.app.conn() as c:
+            j = c.execute("SELECT * FROM journeys WHERE journey_id=?", (journey_id,)).fetchone()
+            if j is None or j["account_id"] != account_id:
+                raise PermissionError("this spending journey belongs to another account")
+            return {"journey_id": journey_id, **self._discovery_figures(c, journey_id, phase_cap),
+                    "closed": self._closure(c, journey_id)}
+
+    def close_discovery(self, account_id: str, journey_id: str, *, phase_cap: float, reason: str, closed_by: str,
+                        last_stop: str = "", request_id: str | None = None) -> tuple[dict[str, Any] | None, str]:
+        """Close an idle search's discovery phase, atomically. Writes one ``discovery_closures`` row and no spending
+        row; refused when already closed, when the journey is not a search, or while any reservation is open."""
+        if not reason.strip():
+            raise ValueError("a closure needs a reason")
+        with self.app.conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            try:
+                j = c.execute("SELECT * FROM journeys WHERE journey_id=?", (journey_id,)).fetchone()
+                if j is None or j["account_id"] != account_id:
+                    raise PermissionError("this spending journey belongs to another account")
+                why = ""
+                if j["kind"] != "search":
+                    why = "only a search's discovery session can be closed"
+                elif self._closure(c, journey_id) is not None:
+                    why = "this discovery session is already closed"
+                f = self._discovery_figures(c, journey_id, phase_cap)
+                if not why and f["open_reservations"]:
+                    why = (f"{f['open_reservations']} request(s) of this search are still unresolved; a session cannot "
+                           "be closed while a request may be in flight")
+                if why:
+                    c.execute("COMMIT")
+                    return None, why
+                c.execute("INSERT INTO discovery_closures(journey_id, account_id, profile_id, closed_at, reason, "
+                          "closed_by, discovery_requests, discovery_known_usd, discovery_uncertain_usd, "
+                          "discovery_cap_usd, unused_allowance_usd, last_stop, request_id) "
+                          "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                          (journey_id, account_id, j["profile_id"], _now(), reason.strip(), closed_by, f["requests"],
+                           f["known_usd"], f["uncertain_usd"], phase_cap, f["unused_allowance_usd"], last_stop or None,
+                           request_id))
+                c.execute("COMMIT")
+            except Exception:
+                c.execute("ROLLBACK")
+                raise
+        return self.discovery_closure(journey_id), ""
 
     def available(self, account_id: str, journey_id: str, phase: str = "preparation",
                   phase_cap: float | None = None) -> dict[str, Any]:
@@ -180,6 +269,10 @@ class Ledger:
         with self.app.conn() as c:
             c.execute("BEGIN IMMEDIATE")
             try:
+                if phase == "discovery" and self._closure(c, journey_id) is not None:
+                    c.execute("COMMIT")
+                    return None, ("this search's discovery session was closed; its unused allowance is recorded and "
+                                  "cannot be spent")
                 if mode == "live":
                     p = c.execute("SELECT value FROM settings WHERE key='paid_enabled'").fetchone()
                     if p is None or p["value"] != "true":
@@ -321,6 +414,8 @@ def make_budget(ledger: Ledger, *, account_id: str, journey_id: str, run_id: str
     """A budget for one phase, sized to what is available now (None if nothing is). ``run_cap`` is an optional
     narrower cap for this run only (a smoke test); it never widens any ledger balance."""
     b = ledger.available(account_id, journey_id, phase, phase_cap)
+    if b.get("discovery_closed"):
+        return None
     caps = {k: b[k] for k in ("phase", "journey", "account", "application") if k in b}
     if mode != "live":
         caps = {"journey": b["journey"]}

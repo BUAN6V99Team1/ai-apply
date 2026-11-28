@@ -91,6 +91,20 @@ def main(argv: list[str] | None = None) -> int:
     cs.add_argument("--owner", required=True); cs.add_argument("--profile", required=True)
     cs.add_argument("--max-usd", type=float, default=None,
                     help="optional narrower test cap for this run only; omitted: the search's remaining share applies")
+    cl = sub.add_parser("close-discovery", help="end a profile's current idle discovery session (no model call; its "
+                        "unused allowance is recorded, nothing is charged or transferred)")
+    cl.add_argument("--owner", required=True); cl.add_argument("--profile", required=True)
+    cl.add_argument("--journey", required=True, help="the journey shown by --show (must still be current)")
+    cl.add_argument("--reason", required=True)
+    ns = sub.add_parser("new-session", help="PAID: end the current discovery session (if open) and start one new "
+                        "session that reuses saved progress, through the same checks as the app")
+    ns.add_argument("--owner", required=True); ns.add_argument("--profile", required=True)
+    ns.add_argument("--journey", default=None, help="the current journey shown by session-status (required when a "
+                    "search exists)")
+    ns.add_argument("--reason", default="ended by the operator to start a new session")
+    ns.add_argument("--max-usd", type=float, default=None, help="optional narrower cap for the new session")
+    ss_ = sub.add_parser("session-status", help="what ending the current discovery session would record (no write)")
+    ss_.add_argument("--owner", required=True); ss_.add_argument("--profile", required=True)
     args = ap.parse_args(argv)
     app = AppStore()
 
@@ -206,6 +220,26 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({k: r.get(k) for k in ("status", "run_id", "stop_reason", "stop_category", "detail",
                                                      "remaining_candidates", "target", "counts", "spent", "mode")},
                              indent=1, ensure_ascii=False, default=str))
+        finally:
+            w.sign_out()
+    elif args.cmd in ("close-discovery", "new-session", "session-status"):
+        import uuid
+        from aiapply.live import Workspace
+        if args.cmd == "new-session" and args.max_usd is not None and not 0 < args.max_usd <= 0.25:
+            raise SystemExit("--max-usd must be in (0, 0.25].")
+        w = Workspace(app, app.operator_session(args.owner, ttl_s=1800))
+        try:
+            if args.cmd == "session-status":
+                r = w.session_summary(args.profile)
+            elif args.cmd == "close-discovery":
+                r = w.close_discovery_session(args.profile, request_id=f"admin-{uuid.uuid4().hex}",
+                                              expected_journey_id=args.journey, reason=args.reason)
+            else:
+                if w.latest_search(args.profile) is not None and not args.journey:
+                    raise SystemExit("Pass --journey (from session-status) to confirm which session ends.")
+                r = w.start_new_session(args.profile, request_id=f"admin-{uuid.uuid4().hex}",
+                                        expected_journey_id=args.journey, reason=args.reason, run_cap=args.max_usd)
+            print(json.dumps(r, indent=1, ensure_ascii=False, default=str))
         finally:
             w.sign_out()
     elif args.cmd == "migrate-legacy":

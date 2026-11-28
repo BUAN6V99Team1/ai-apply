@@ -51,7 +51,7 @@ def run(reuse: bool) -> dict:
         pool_fixture.PLAN.update(batches=1, recommend_every=1, read_per_batch=12, undecided_last=False)
         empty = prg.Progress()
         with mock.patch.object(prg, "compute", (lambda *a, **k: empty)) if not reuse else _null():
-            r2 = w2.find_jobs("dana-whitcombe", request_id="demo-2")
+            r2 = w2.start_new_session("dana-whitcombe", request_id="demo-2", expected_journey_id=r1["journey_id"])
         n2 = len(pool_fixture.CALLS[-1]["provider"].requests)
         reads2 = session_reads(w2, r2["run_id"])
         return {"reuse": reuse, "session_1": {"requests": n1, "assessed": len(first), "eligible_matches": matches1},

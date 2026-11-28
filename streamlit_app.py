@@ -509,51 +509,90 @@ def find_section(data: dict) -> None:
     prev = W.preview_search()
     with st.container(border=True):
         progress = (ov or {}).get("progress") or {}
-        if not data["search"] or not progress.get("assessed"):
+        if not data["search"]:
             st.markdown("**Find jobs**")
-            if not data["search"]:
-                muted(f"No search yet for {PROFILE['name']}."
-                      + ("" if PROBLEMS else " A search reads employers' job boards for U.S. roles and assesses the "
-                         "promising postings against this profile."))
+            muted(f"No search yet for {PROFILE['name']}."
+                  + ("" if PROBLEMS else " A search reads employers' job boards for U.S. roles and assesses the "
+                     "promising postings against this profile."))
             row = st.container(horizontal=True, vertical_alignment="center")
             disabled = bool(PROBLEMS) or prev["available"] <= 0
             row.button("Find jobs", key="find-jobs", type="primary", icon=":material/search:", disabled=disabled,
                        on_click=lambda: ss.update(pending=("find", _request_id("find"))))
             _cost_note(row, prev)
             return
-        st.markdown("**Continue finding jobs**")
+        st.markdown("**Continue finding jobs**" if progress.get("assessed") else "**Find jobs**")
         rem = ov.get("remaining_candidates")
-        muted(f"{sy.plural(ov['matches'], 'match', 'matches')} · {sy.plural(progress['assessed'], 'job posting')} "
-              f"assessed across {sy.plural(progress['sessions'], 'session')}"
-              + (f" · {progress['waiting_on_answers']} waiting on your answers" if progress["waiting_on_answers"] else "")
-              + (f" · {progress['held']} held" if progress["held"] else "")
-              + (f" · {rem} more listing{'s' if rem != 1 else ''} not reviewed yet" if rem else "")
-              + ". Your matches are listed below; nothing is assessed again unless something it depended on changed.")
+        if progress.get("assessed"):
+            muted(f"{sy.plural(ov['matches'], 'match', 'matches')} · {sy.plural(progress['assessed'], 'job posting')} "
+                  f"assessed across {sy.plural(progress['sessions'], 'session')}"
+                  + (f" · {progress['waiting_on_answers']} waiting on your answers" if progress["waiting_on_answers"]
+                     else "")
+                  + (f" · {progress['held']} held" if progress["held"] else "")
+                  + (f" · {rem} more listing{'s' if rem != 1 else ''} not reviewed yet" if rem else "")
+                  + ". Your matches are listed below; nothing is assessed again unless something it depended on "
+                    "changed.")
         nxt = ov["next_action"]
-        row = st.container(horizontal=True, vertical_alignment="center")
+        sm = W.session_summary(ss.profile_id)
         if nxt == "continue":
+            row = st.container(horizontal=True, vertical_alignment="center")
             row.button("Continue finding jobs", key="continue-search", type="primary", icon=":material/playlist_add:",
                        on_click=lambda: ss.update(pending=("continue", _request_id("continue"))))
-            row.markdown(f'<span class="muted">Uses what is left of this search\'s allowance (up to '
+            row.markdown(f'<span class="muted">Uses what is left of this search session\'s allowance (up to '
                          f'{money(min(ov["discovery_available_usd"], DISCOVERY_SHARE_USD))}).</span>',
                          unsafe_allow_html=True)
+            if sm.get("last_stop_category") == "budget_limit":
+                muted("This session last stopped because its next request did not fit what was left "
+                      f"({sy.humanize(sm.get('last_stop_detail') or '')}). Continuing tries again with a new request "
+                      "size; it may stop at once.")
         elif nxt == "target_reached":
-            row.markdown(f'<span class="muted">The target of {ov["target"]} matches is reached.</span>',
-                         unsafe_allow_html=True)
+            muted(f"The target of {ov['target']} matches is reached.")
         elif nxt == "unavailable":
-            row.markdown(f'<span class="muted">{E(UNAVAILABLE)} Saved jobs, documents, and history stay available.'
-                         "</span>", unsafe_allow_html=True)
-        else:
-            muted("This search's allowance is used up. Continuing starts a new paid search session (up to "
-                  f"{money(min(prev['available'], DISCOVERY_SHARE_USD))}, within your account limits). Earlier "
-                  "spending stays recorded; your matches and assessed jobs are kept and are not reassessed.")
-            ok = st.checkbox("Start a new paid search session", key=f"confirm-new-{ss.profile_id}",
-                             disabled=prev["available"] <= 0)
-            st.button("Continue finding jobs", key="new-session", type="primary", icon=":material/playlist_add:",
-                      disabled=not ok or prev["available"] <= 0,
-                      on_click=lambda: ss.update(pending=("find", _request_id("find"))))
-            if prev["available"] <= 0:
-                muted("No search balance is available on this account.")
+            muted(f"{UNAVAILABLE} Saved jobs, documents, and history stay available.")
+            return
+        box = st.expander("End this session and start a new one") if nxt in ("continue", "target_reached") \
+            else st.container()
+        with box:
+            new_session_block(sm)
+
+
+def new_session_block(sm: dict) -> None:
+    """The explicit, confirmed transition: what the current session spent, what it leaves unused, what the new one may
+    spend, and what is kept. The service re-checks all of it (Workspace.start_new_session)."""
+    closed = sm.get("closed")
+    lines = []
+    if sm.get("journey_id") and not closed:
+        lines.append(f"This search session's discovery spending: {money(sm.get('charged_usd', 0))} over "
+                     f"{sy.plural(sm.get('requests', 0), 'request')}"
+                     + (f" (including {money(sm['uncertain_usd'])} of uncertain cost)" if sm.get("uncertain_usd") else "")
+                     + ". It stays recorded.")
+        lines.append(f"Unused allowance in this session: {money(sm.get('unused_allowance_usd', 0))}. Unused allowance "
+                     "is not spending: nothing is charged for it, and it is not moved to the new session.")
+        if sm.get("last_stop_category") == "budget_limit":
+            lines.append("The session stopped because its next request did not fit what was left "
+                         f"({sy.humanize(sm.get('last_stop_detail') or '')}).")
+    elif closed:
+        lines.append(f"The last search session was ended ({money(closed['discovery_known_usd'] + closed['discovery_uncertain_usd'])} "
+                     f"spent; {money(closed['unused_allowance_usd'])} left unused).")
+    lines.append(f"A new session may spend up to {money(sm['new_session_max_usd'])}, within your account and "
+                 "application balances.")
+    k = sm["retained"]
+    lines.append(f"Kept: {sy.plural(k['matches'], 'match', 'matches')}, {sy.plural(k['assessed'], 'assessed job')}, "
+                 f"{k['waiting_on_answers']} waiting on your answers, and the saved posting text. Completed assessments "
+                 "are reused, not repeated; prepared applications stay available.")
+    for ln in lines:
+        muted(ln)
+    if sm.get("running"):
+        muted("A search for this profile is running; a session cannot be ended underneath it.")
+    elif sm.get("open_reservations"):
+        muted("A request of this session is still unresolved; try again once it has settled.")
+    can = sm["can_start"] and (sm["can_close"] or bool(closed) or not sm.get("journey_id"))
+    label = "Start a new paid search session" if closed else "End this session and start a new paid search session"
+    ok = st.checkbox(label, key=f"confirm-new-{ss.profile_id}", disabled=not can)
+    st.button("Start new session", key="new-session", type="primary", icon=":material/playlist_add:",
+              disabled=not ok or not can,
+              on_click=lambda: ss.update(pending=("new_session", _request_id("new"), sm.get("journey_id"))))
+    if sm["new_session_max_usd"] <= 0:
+        muted("No search balance is available on this account.")
 
 
 def _cost_note(row, prev) -> None:
@@ -1040,6 +1079,22 @@ def handle_pending() -> None:
             ss.msg = ("success" if ok else "warning",
                       ("Search finished." if ok else "The search stopped early; results so far are kept.")
                       + " Earlier matches are kept. The Scout page shows how it decided.")
+            ss.jobs_sub, ss.jobs_force = "Matches", True
+    elif p[0] == "new_session":
+        r = run_with_progress(f"Starting a new search session for {PROFILE['name']}",
+                              lambda cb: W.start_new_session(ss.profile_id, on_event=cb, request_id=p[1],
+                                                             expected_journey_id=p[2]))
+        ss.pop(f"req_new_{ss.profile_id}", None)
+        ss.pop(f"confirm-new-{ss.profile_id}", None)
+        if r and r.get("status") == "refused":
+            ss.msg = ("warning", sy.humanize(r["detail"]))
+        elif r:
+            ss.sel, ss.page_no, ss.view_run, ss.focus = None, 0, None, {}
+            ok = r["status"] != "stopped"
+            ss.msg = ("success" if ok else "warning",
+                      ("New search session finished." if ok else "The new session stopped early; results so far are "
+                       "kept.") + " The earlier session was ended and its spending is kept. The Scout page shows how "
+                                  "it decided.")
             ss.jobs_sub, ss.jobs_force = "Matches", True
     elif p[0] == "continue":
         req = p[1] if len(p) > 1 else None

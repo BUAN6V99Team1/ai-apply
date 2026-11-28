@@ -28,7 +28,7 @@ What was built in M0 and still works:
 - **Evidence loader**: `aiapply/evidence.py`. Produces 12 evidence records with unique IDs, a reproducible profile version, and contact fields kept out of model input.
 - **Saved postings**: `data/jobs/*.md` (3 fictional postings) and a loader, `aiapply/postings.py`.
 - **Expected outcomes**: `evals/expected_outcomes.json`. Written by hand before any model run and stored separately from runtime inputs.
-- **Offline tests**: 458 in total (M0–M4 live, through the discovery fixes of 2026-11-28). They need no API key and make no network calls.
+- **Offline tests**: 464 in total (M0–M4 live, through the session closeout of 2026-11-28). They need no API key and make no network calls.
 
 ## Live workspace (M4)
 
@@ -69,7 +69,7 @@ What was built in M0 and still works:
 
 ### Verified (2026-11-26)
 
-- **Offline:** 458 tests, with no API key in the test process (`tests/test_accounts.py`, `tests/test_live_service.py`, `tests/test_app.py`, plus all earlier suites). They cover sign-in and revocation, account isolation (two accounts on the same synthetic profile), profile names, identical and edited uploads, version retention, legacy migration (backup, owner-only, repeatable), ledger caps and an eight-thread race for one balance, pages of 10/10/3 from a fixture with 23 assessed matches, replenishment after dismiss and prepare, full posting previews, zero model calls while browsing, duplicate preparation at $0, the additional-preparation allowance, pending questions across a restart, answer → resume with the memory observation and next action in the trace, memory correction and deletion versus old traces, the two-question limit, the three-review limit, deletion keeping spending and memory, configuration problems reported instead of substituted, and historical replay of the tracked evidence.
+- **Offline:** 464 tests, with no API key in the test process (`tests/test_accounts.py`, `tests/test_live_service.py`, `tests/test_app.py`, plus all earlier suites). They cover sign-in and revocation, account isolation (two accounts on the same synthetic profile), profile names, identical and edited uploads, version retention, legacy migration (backup, owner-only, repeatable), ledger caps and an eight-thread race for one balance, pages of 10/10/3 from a fixture with 23 assessed matches, replenishment after dismiss and prepare, full posting previews, zero model calls while browsing, duplicate preparation at $0, the additional-preparation allowance, pending questions across a restart, answer → resume with the memory observation and next action in the trace, memory correction and deletion versus old traces, the two-question limit, the three-review limit, deletion keeping spending and memory, configuration problems reported instead of substituted, and historical replay of the tracked evidence.
 - **Real browser, UI refinement (2026-11-27):** 121/121 checks, desktop (1440 px) and phone (393 px), on two isolated servers with no key and paid execution off: an offline fixture server (temporary data, 23 matches) for first visit, 10-row pages, opening a job and returning to the same page, requirements readable on a phone, unsent answers, preparation, both downloads, and the Judge → revision → recheck display; and a byte copy of the saved real data for refused versus successful saves, the real revision ("shipment execution" → "logistics operations"), selecting decisions and inspecting offered tools, an older failed run, run consistency across pages, History & Memory, Evaluation, and Deployment. Every page was checked for errors, icon codes, cut-off buttons or table cells, nested scrolling, and sideways scrolling; browsing changed no spending or reservation row. Details: `docs/review/ui_refinement_2026-11-27.md`.
 - **Real browser, UI redesign (earlier the same day):** 61/61 checks on a copy of the saved real data (no key, paid execution off, no doubles): Jobs counts agree with the stored states, original versus current assessment, Scout/Preparer event ownership, the exact revised sentence, offered tools from the trace, run picker and History keeping Scout/Preparer/Judge consistent, profile switching, downloads byte-identical, no raw values outside Technical details, phone layout without horizontal scroll or cut buttons, and no spending, run, or memory record changed.
 - **Real browser, earlier** (Playwright 1.65 with installed Chrome; tooling outside the repo; a verification server using the offline doubles, labelled TEST DOUBLE): 41/41 checks on desktop and a Pixel 5 profile, including sign-in, a second account, a sign-out/sign-in cycle, the back button after sign-out, paging, previews, a double-clicked Prepare producing one package, both PDFs downloaded and checked (page counts, the profile's name, the employer), the agent tabs, History, memory, deletion confirmation, and the migrated legacy data.
@@ -260,6 +260,28 @@ synthetic profile Renata Okafor. Paid execution was on only for each phase, and 
   desktop and 3/3 on phone, including continuation wording, the held display, a double click starting one session,
   kept spending, and accumulated matches.
 - **Still unverified live:** whether the live Scout finds more eligible matches per dollar with the new shortlist.
+
+### Ending a discovery session (2026-11-28, offline)
+- The old "remaining balance below $0.01" gate is gone. "Continue finding jobs" is offered while any of the current
+  session's discovery allowance is left. When the last stop was a budget refusal, the card says the next request did
+  not fit, rather than calling the remainder unusable.
+- **End this session and start a new one** is always a separate, confirmed choice. The confirmation shows:
+  - the old session's actual discovery spend;
+  - its unused allowance;
+  - the new session's maximum;
+  - what is kept.
+- **Closing** (`Ledger.close_discovery`, table `discovery_closures`):
+  - records requests, known and uncertain charges, the unused allowance and the reason;
+  - writes no spending row, so account and application balances are unchanged;
+  - transfers nothing;
+  - refuses further discovery reservations on that journey;
+  - leaves its preparation phase and packages untouched.
+- **When it is refused:** while a search of the profile runs, while any request of the journey is unresolved, for a
+  repeated request ID, or when the confirmed session is no longer current.
+- **One route:** the UI and the operator commands (`admin session-status`, `close-discovery`, `new-session`) use the
+  same `Workspace.start_new_session` / `close_discovery_session`. A direct `find_jobs` call cannot open a new session
+  while the current one is open.
+- **Tests:** `tests/test_session_closeout.py`, including the exact Renata balances.
 
 ## Setup and tests (Linux)
 

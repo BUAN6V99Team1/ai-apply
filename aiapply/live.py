@@ -51,7 +51,6 @@ def preference_note(prefs: dict[str, Any]) -> str:
             "is no relocation restriction, so do not ask whether a U.S. city, relocation, commuting, or on-site work is "
             "acceptable. Never state this preference in documents. It says nothing about work authorization, "
             "citizenship, or export-control status; those stay unknown unless evidence or an answer establishes them.")
-CONTINUE_MIN_USD = 0.01  # below this remaining discovery balance, "Continue search" is not offered
 DISCOVERY_MAX_STEPS = 70  # bounded in practice by the $0.25 discovery share
 REASSESS_MAX_STEPS = 8
 PAGE_SIZE = 10
@@ -258,7 +257,125 @@ class Workspace:
             return {"status": "refused", "requests": 0,
                     "detail": "A search for this profile is already running; nothing new was started or charged."}
         try:
+            if focus is None:
+                cur = self._current_session(space, profile_id)
+                if cur["journey"] is not None and cur["closed"] is None:
+                    # A new paid session only through start_new_session (explicit, confirmed, closes this one first).
+                    return {"status": "refused", "requests": 0,
+                            "detail": "This profile's current search session is still open. End it and start a new "
+                                      "session explicitly (its spending and unused allowance are shown first); "
+                                      "nothing was started or charged."}
             return self._find_jobs(profile_id, on_event, **kw)
+        finally:
+            release_discovery_lock(space, profile_id, token)
+
+    # --- ending a discovery session and starting a new one (UI and operator command use these) -----------------
+
+    def _current_session(self, space: AccountSpace, profile_id: str) -> dict[str, Any]:
+        """The profile's current discovery session: its latest search run and that run's journey."""
+        base = (space.runs(profile_id, kind="search") or [None])[0]
+        journey = self.ledger.search_journey(space.account.account_id, base["run_id"]) if base else None
+        closed = self.ledger.discovery_closure(journey["journey_id"]) if journey else None
+        return {"search": base, "journey": journey, "closed": closed}
+
+    def session_summary(self, profile_id: str) -> dict[str, Any]:
+        """What the confirmation shows before a session is ended (no model call, no write)."""
+        from aiapply.accountspace import discovery_lock
+        space = self._space()
+        cur = self._current_session(space, profile_id)
+        preview = self.preview_search()
+        out: dict[str, Any] = {"search_run_id": cur["search"]["run_id"] if cur["search"] else None,
+                               "journey_id": cur["journey"]["journey_id"] if cur["journey"] else None,
+                               "closed": cur["closed"], "running": discovery_lock(space, profile_id) is not None,
+                               "new_session_max_usd": round(min(preview["available"], DISCOVERY_SHARE_USD), 6),
+                               "account_available_usd": preview["account"],
+                               "application_available_usd": preview["application"]}
+        if cur["journey"] is not None:
+            out.update(self.ledger.discovery_session(space.account.account_id, cur["journey"]["journey_id"],
+                                                     DISCOVERY_SHARE_USD))
+            out["closed"] = cur["closed"]
+        last = None
+        if cur["search"] is not None:
+            chain = [cur["search"]] + sorted((r for r in space.runs(profile_id, kind="continuation")
+                                              if r["search_run_id"] == cur["search"]["run_id"]),
+                                             key=lambda r: r["started_at"])
+            d = space.run_dir(chain[-1])
+            if d and (d / "results.json").exists():
+                last = json.loads((d / "results.json").read_text(encoding="utf-8"))["outcome"]
+        out["last_stop_category"] = (last or {}).get("stop_category")
+        out["last_stop_detail"] = (last or {}).get("detail") or (last or {}).get("stop_reason")
+        rows = self.rows(profile_id)["rows"] if cur["search"] else []
+        out["retained"] = {"assessed": len(rows),
+                           "matches": sum(r["current_disposition"] == "recommended" for r in rows),
+                           "waiting_on_answers": sum(r["current_disposition"] == "needs_answer" or bool(r.get("paused"))
+                                                     for r in rows),
+                           "held": sum(r["current_disposition"] == "held" for r in rows)}
+        out["can_close"] = (cur["journey"] is not None and cur["closed"] is None and not out["running"]
+                            and not out.get("open_reservations"))
+        out["can_start"] = (not out["running"] and not out.get("open_reservations") and out["new_session_max_usd"] > 0
+                            and not runtime_problems(self.app))
+        return out
+
+    def _close_locked(self, space: AccountSpace, profile_id: str, expected_journey_id: str | None, reason: str,
+                      request_id: str | None) -> tuple[dict[str, Any] | None, str]:
+        cur = self._current_session(space, profile_id)
+        if cur["journey"] is None:
+            return None, "there is no search session to close"
+        if expected_journey_id is not None and cur["journey"]["journey_id"] != expected_journey_id:
+            return None, "the current search session changed since this was confirmed; nothing was closed"
+        if cur["closed"] is not None:
+            return cur["closed"], ""
+        last = self.session_summary(profile_id)
+        stop = " ".join(x for x in (last.get("last_stop_category") or "", last.get("last_stop_detail") or "") if x)
+        return self.ledger.close_discovery(space.account.account_id, cur["journey"]["journey_id"],
+                                           phase_cap=DISCOVERY_SHARE_USD, reason=reason,
+                                           closed_by=self.account().username, last_stop=stop, request_id=request_id)
+
+    def close_discovery_session(self, profile_id: str, *, request_id: str, expected_journey_id: str,
+                                reason: str = "ended by the user") -> dict[str, Any]:
+        """End the current idle discovery session (no model call). Its charges stay as recorded; the unused part of
+        its discovery allowance is recorded as unused (not spending, not transferred). Refused while a search of this
+        profile is running or a request is unresolved, for a repeated request ID, or when the session changed."""
+        from aiapply.accountspace import acquire_discovery_lock, claim_request, release_discovery_lock
+        space = self._space()
+        if not claim_request(space, request_id, profile_id, "close_session"):
+            return {"status": "refused", "detail": "This action was already submitted; nothing new was done."}
+        token = acquire_discovery_lock(space, profile_id, "close_session")
+        if token is None:
+            return {"status": "refused", "detail": "A search for this profile is running; its session cannot be "
+                                                   "closed underneath it."}
+        try:
+            closed, why = self._close_locked(space, profile_id, expected_journey_id, reason, request_id)
+        finally:
+            release_discovery_lock(space, profile_id, token)
+        return {"status": "closed", "closure": closed} if closed else {"status": "refused", "detail": why}
+
+    def start_new_session(self, profile_id: str, on_event: Callable | None = None, *, request_id: str,
+                          expected_journey_id: str | None, reason: str = "ended by the user to start a new session",
+                          run_cap: float | None = None) -> dict[str, Any]:
+        """The one route to a new paid discovery session once a search exists: under one discovery lock, close the
+        current session (if still open; the confirmed journey must still be current), then start a new session that
+        reuses all saved progress. A repeated request ID starts nothing; a running search or an unresolved request
+        refuses before anything is closed or charged."""
+        from aiapply.accountspace import acquire_discovery_lock, claim_request, release_discovery_lock
+        space = self._space()
+        if not claim_request(space, request_id, profile_id, "new_session"):
+            return {"status": "refused", "requests": 0,
+                    "detail": "This paid action was already started (a repeated click or a page refresh); nothing new "
+                              "was started or charged."}
+        token = acquire_discovery_lock(space, profile_id, "new_session")
+        if token is None:
+            return {"status": "refused", "requests": 0,
+                    "detail": "A search for this profile is already running; nothing new was started or charged."}
+        try:
+            closure = None
+            if self._current_session(space, profile_id)["journey"] is not None:
+                closure, why = self._close_locked(space, profile_id, expected_journey_id, reason, request_id)
+                if closure is None:
+                    return {"status": "refused", "requests": 0, "detail": why + "; nothing new was started or charged."}
+            out = self._find_jobs(profile_id, on_event, run_cap=run_cap)
+            out["closed_session"] = closure
+            return out
         finally:
             release_discovery_lock(space, profile_id, token)
 
@@ -416,14 +533,16 @@ class Workspace:
         stop = outcome.get("stop_category") or {"search_finished": "model_finished",
                                                 "search_complete": "target_reached"}.get(outcome.get("status"),
                                                                                          outcome.get("stop_reason"))
-        can = ((remaining or 0) > 0 or legacy) and len(recs) < target and avail >= CONTINUE_MIN_USD and \
+        closed = self.ledger.discovery_closure(journey["journey_id"]) if journey is not None else None
+        can = ((remaining or 0) > 0 or legacy) and len(recs) < target and avail > 0 and closed is None and \
             stop not in ("target_reached", "paid_execution_off") and not runtime_problems(self.app)
         from aiapply import progress as prg
         prog = prg.compute(space, profile_id, space.candidate(profile_id).profile.version, memory=MemoryStore(space))
         waiting = sum(r["current_disposition"] == "needs_answer" or bool(r.get("paused")) for r in data["rows"])
         held = sum(r["current_disposition"] == "held" for r in data["rows"])
-        # What the Find jobs card offers (no model call here): continue inside the remaining allowance, or, only when
-        # it is used up, an explicitly confirmed new paid session that reuses this progress.
+        # What the Find jobs card offers (no model call here): continue inside the remaining allowance while any is
+        # left, and, always as a separate explicit choice, ending this session and starting a new one
+        # (start_new_session); with nothing left (or the session closed) only the new session.
         if len(recs) >= target:
             next_action = "target_reached"
         elif runtime_problems(self.app):
@@ -437,7 +556,7 @@ class Workspace:
                     "read_undecided": len(prog.read_undecided), "offered_not_assessed": len(prog.offered_before),
                     "waiting_on_answers": waiting, "held": held, "older_policy": len(prog.older_policy)}
         return {"search": base, "runs": [r["run_id"] for r in chain], "matches": len(recs),
-                "progress": progress, "next_action": next_action,
+                "progress": progress, "next_action": next_action, "session_closed": closed,
                 "employers": len({r["employer"] for r in recs}), "target": target, "assessed": len(data["rows"]),
                 "stop_category": stop, "remaining_candidates": remaining, "legacy_search": legacy,
                 "discovery_available_usd": avail, "can_continue": can, "outcome": outcome,
@@ -740,6 +859,9 @@ class Workspace:
             return self.prepare(profile_id, row["search_dir"], posting_id, on_event=on_event)
         base = data["search"]
         journey = self.ledger.search_journey(space.account.account_id, base["run_id"])
+        if journey is not None and self.ledger.discovery_closure(journey["journey_id"]) is not None:
+            return {"status": "refused", "detail": "this search session was ended; start a new search session to "
+                                                   "reassess this job"}
         if journey is None:
             journey = self.ledger.journey(self.ledger.open_journey(space.account.account_id, profile_id, "search",
                                                                    search_run_id=base["run_id"]))
