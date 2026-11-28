@@ -8,6 +8,10 @@ alternative the posting accepts. Two kinds of check follow; NEITHER decides qual
    support reference is one of the item's cited references and resolves, every passage is copied from its record,
    an explanation is given, and any ``posting_alternative`` is copied from the requirement. A passage that exists in a
    record is NOT proof that it supports the requirement; these checks only make the claim inspectable.
+   A required item whose passages are all structurally empty (only dates, an evidence ID, or a generic heading such
+   as "Experience") is refused with a concise observation; a short specific passage (a degree, certification, role
+   title or named system) is accepted. Dates support duration only together with content that names the role or
+   work. This is structural, not a check of semantic support.
 
 2. **Qualifier signals (a screening heuristic; one reminder, then held).** These cover named systems, industries or
    environments, credentials, legal eligibility, travel and years of experience. When the quoted passages do not show
@@ -30,7 +34,7 @@ import re
 from datetime import date
 from typing import Any
 
-SUPPORT_VERSION = "support-2026-11-28"
+SUPPORT_VERSION = "support-2026-11-28b"  # b: structurally empty support is refused
 MAX_PASSAGE = 300
 MAX_EXPLANATION = 500
 
@@ -90,6 +94,28 @@ _EXAMPLES_PAREN = re.compile(r"\((?:[^()]*?(?:\be\.?g\.?|\bi\.?e\.?|such as|incl
                              r"preferred|a plus|nice to have)[^()]*)\)", re.I)
 _EXAMPLES_TAIL = re.compile(r"\b(?:such as|like|e\.g\.,?|i\.e\.,?|including|for example)\b[^;()]*", re.I)
 _OPTIONAL_CLAUSE = re.compile(r"[^;]*\b(?:a plus|preferred|nice to have|bonus|desired)\b[^;]*", re.I)
+
+
+# Structurally empty support (support-2026-11-28b): a passage made only of dates, an evidence ID, or a generic
+# section heading names no qualification. A short specific passage (a degree, certification, role title, a named
+# system) is NOT empty. This is a structural check only; it does not judge whether content supports a requirement.
+_GENERIC_WORDS = {
+    "experience", "experiences", "education", "skills", "skill", "summary", "profile", "projects", "project", "work",
+    "history", "employment", "professional", "certifications", "certification", "licenses", "other", "additional",
+    "qualifications", "background", "career", "overview", "about", "details", "dates", "date", "present", "current",
+    "now", "to", "and", "of", "the", "full", "part", "time", "fulltime", "parttime", "jan", "feb", "mar", "apr", "may",
+    "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec", "january", "february", "march", "april", "june", "july",
+    "august", "september", "october", "november", "december", "section", "information", "selected", "relevant"}
+_EVIDENCE_ID = re.compile(r"\b(?:pv-[0-9a-f]+:)?(?:job|edu|proj|cert|skill|other)-\d+\b|\bpv-[0-9a-f]+\b", re.I)
+
+
+def structurally_empty(passage: str) -> bool:
+    """True when a passage contains nothing but dates, evidence IDs or generic heading words."""
+    t = _EVIDENCE_ID.sub(" ", passage or "")
+    t = re.sub(r"\b(?:19|20)\d\d\b|\b\d{1,2}/\d{2,4}\b", " ", t)
+    words = re.findall(r"[A-Za-z][A-Za-z.+#/&-]*", t)
+    return not [w for w in words if re.sub(r"[^a-z]", "", w.lower()) not in _GENERIC_WORDS
+                and len(re.sub(r"[^a-z]", "", w.lower())) >= 2]
 
 
 def norm(text: str) -> str:
@@ -229,6 +255,11 @@ def check(requirements: list[dict[str, Any]], posting_text: str, resolve, today:
                 problems.append(f"{label}: the passage is not an exact excerpt of {ref}")
             else:
                 passages.append(passage)
+        if passages and all(structurally_empty(x) for x in passages):
+            problems.append(f"{label}: the quoted passages give only dates, an evidence ID or a generic heading, which "
+                            "names no qualification. Quote the text that shows it (a role title, credential, system, or "
+                            "the line describing the work); dates count only toward duration")
+            passages = []
         expl = (req.get("explanation") or "").strip()
         if not expl or len(expl) > MAX_EXPLANATION:
             problems.append(f"{label}: give a short explanation (at most {MAX_EXPLANATION} characters) of how the "

@@ -179,6 +179,50 @@ class TestDistinctions(unittest.TestCase):
         self.assertNotIn("support", json.dumps(short))  # passages stay in the trace and brief, not in the context
 
 
+class TestStructurallyEmptySupport(unittest.TestCase):
+    def test_the_observed_date_only_response_is_refused(self):
+        """The live fixed-case check (evidence/experiments/support-fixed-cases-20261128, fx-06, event 4) quoted only
+        dates for '2+ years ... built and optimized processes'. Its original response is unchanged; the same item is
+        now refused with a concise observation."""
+        from pathlib import Path
+        tr = json.loads(Path("evidence/experiments/support-fixed-cases-20261128/traces/fx-06-transferable.json")
+                        .read_text(encoding="utf-8"))
+        call = next(e for e in tr["timeline"] if e.get("kind") == "tool_call" and e["tool"] == "recommend_posting"
+                    and e["seq"] == 4)
+        item = call["arguments"]["requirements"][0]
+        self.assertEqual([s["passage"] for s in item["support"]], ["Mar 2022 – Present", "Aug 2019 – Feb 2022",
+                                                                    "2023–2024", "2022"])
+        problems, flagged = support.check([item], "", REN.resolve, TODAY)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("only dates, an evidence ID or a generic heading", problems[0])
+
+    def test_dates_id_and_generic_headings_are_empty_but_short_specific_passages_are_not(self):
+        for empty in ("Mar 2022 – Present", "2023–2024", "2022", "job-01", f"{PV}:job-02", "Experience",
+                      "Professional Experience", "SUMMARY", "Dates: August 2023–Present; full-time.", "Skills"):
+            self.assertTrue(support.structurally_empty(empty), empty)
+        for specific in ("B.S., Supply Chain Management", "Inventory Control Supervisor", "CSCP", "SQL",
+                         "Power BI data-analyst learning path", "OSHA 30", JOB01):
+            self.assertFalse(support.structurally_empty(specific), specific)
+
+    def test_legitimate_short_passages_are_accepted(self):
+        req = "Bachelor's degree in industrial engineering, supply chain, or a related field."
+        w = world(req)
+        out = recommend(w, [item(req, [("edu-01", "B.S., Supply Chain Management")])])
+        self.assertTrue(out.ok, out.output)
+        req2 = "2+ years of experience in inventory control."
+        w2 = world(req2)  # a role title with its dates: duration and the kind of work
+        out2 = recommend(w2, [item(req2, [("job-02", JOB02)])])
+        self.assertTrue(out2.ok, out2.output)
+        w3 = world(req2)  # dates alone: refused (time without what the candidate did)
+        out3 = recommend(w3, [item(req2, [("job-02", "Aug 2019 – Feb 2022")])])
+        self.assertFalse(out3.ok)
+        self.assertIn("dates count only toward duration", json.dumps(out3.output))
+        w4 = world(req2)  # a date-only passage beside a specific one is fine
+        out4 = recommend(w4, [item(req2, [("job-02", "Aug 2019 – Feb 2022"),
+                                          ("job-02", "Supervised a six-person inventory control team")])])
+        self.assertTrue(out4.ok, out4.output)
+
+
 class TestOutputCapacity(unittest.TestCase):
     def test_discovery_output_cap_fits_a_supported_recommendation_and_is_reserved_in_full(self):
         from pathlib import Path
