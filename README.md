@@ -28,7 +28,7 @@ What was built in M0 and still works:
 - **Evidence loader**: `aiapply/evidence.py`. Produces 12 evidence records with unique IDs, a reproducible profile version, and contact fields kept out of model input.
 - **Saved postings**: `data/jobs/*.md` (3 fictional postings) and a loader, `aiapply/postings.py`.
 - **Expected outcomes**: `evals/expected_outcomes.json`. Written by hand before any model run and stored separately from runtime inputs.
-- **Offline tests**: 484 in total (M0–M4 live, through the structural support check of 2026-11-28). They need no API key and make no network calls.
+- **Offline tests**: 494 in total (M0–M4 live, through the Samwise demonstration profile of 2026-11-28). They need no API key and make no network calls.
 
 ## Live workspace (M4)
 
@@ -69,7 +69,7 @@ What was built in M0 and still works:
 
 ### Verified (2026-11-26)
 
-- **Offline:** 484 tests, with no API key in the test process (`tests/test_accounts.py`, `tests/test_live_service.py`, `tests/test_app.py`, plus all earlier suites). They cover sign-in and revocation, account isolation (two accounts on the same synthetic profile), profile names, identical and edited uploads, version retention, legacy migration (backup, owner-only, repeatable), ledger caps and an eight-thread race for one balance, pages of 10/10/3 from a fixture with 23 assessed matches, replenishment after dismiss and prepare, full posting previews, zero model calls while browsing, duplicate preparation at $0, the additional-preparation allowance, pending questions across a restart, answer → resume with the memory observation and next action in the trace, memory correction and deletion versus old traces, the two-question limit, the three-review limit, deletion keeping spending and memory, configuration problems reported instead of substituted, and historical replay of the tracked evidence.
+- **Offline:** 494 tests, with no API key in the test process (`tests/test_accounts.py`, `tests/test_live_service.py`, `tests/test_app.py`, plus all earlier suites). They cover sign-in and revocation, account isolation (two accounts on the same synthetic profile), profile names, identical and edited uploads, version retention, legacy migration (backup, owner-only, repeatable), ledger caps and an eight-thread race for one balance, pages of 10/10/3 from a fixture with 23 assessed matches, replenishment after dismiss and prepare, full posting previews, zero model calls while browsing, duplicate preparation at $0, the additional-preparation allowance, pending questions across a restart, answer → resume with the memory observation and next action in the trace, memory correction and deletion versus old traces, the two-question limit, the three-review limit, deletion keeping spending and memory, configuration problems reported instead of substituted, and historical replay of the tracked evidence.
 - **Real browser, UI refinement (2026-11-27):** 121/121 checks, desktop (1440 px) and phone (393 px), on two isolated servers with no key and paid execution off: an offline fixture server (temporary data, 23 matches) for first visit, 10-row pages, opening a job and returning to the same page, requirements readable on a phone, unsent answers, preparation, both downloads, and the Judge → revision → recheck display; and a byte copy of the saved real data for refused versus successful saves, the real revision ("shipment execution" → "logistics operations"), selecting decisions and inspecting offered tools, an older failed run, run consistency across pages, History & Memory, Evaluation, and Deployment. Every page was checked for errors, icon codes, cut-off buttons or table cells, nested scrolling, and sideways scrolling; browsing changed no spending or reservation row. Details: `docs/review/ui_refinement_2026-11-27.md`.
 - **Real browser, UI redesign (earlier the same day):** 61/61 checks on a copy of the saved real data (no key, paid execution off, no doubles): Jobs counts agree with the stored states, original versus current assessment, Scout/Preparer event ownership, the exact revised sentence, offered tools from the trace, run picker and History keeping Scout/Preparer/Judge consistent, profile switching, downloads byte-identical, no raw values outside Technical details, phone layout without horizontal scroll or cut buttons, and no spending, run, or memory record changed.
 - **Real browser, earlier** (Playwright 1.65 with installed Chrome; tooling outside the repo; a verification server using the offline doubles, labelled TEST DOUBLE): 41/41 checks on desktop and a Pixel 5 profile, including sign-in, a second account, a sign-out/sign-in cycle, the back button after sign-out, paging, previews, a double-clicked Prepare producing one package, both PDFs downloaded and checked (page counts, the profile's name, the employer), the agent tabs, History, memory, deletion confirmation, and the migrated legacy data.
@@ -304,6 +304,14 @@ synthetic profile Renata Okafor. Paid execution was on only for each phase, and 
 - **Output cap:** discovery output is capped at 4,000 tokens, up from 1,500 (+$0.01125 worst-case reservation per
   request). Reducing reservations is a future efficiency consideration.
 - Details: `docs/review/unsupported_recommendation_5165121007_2026-11-28.md`.
+
+### Samwise Gamgee demonstration profile and line-level selection (2026-11-28, offline)
+- **The profile:** a fifth built-in candidate imported with the normal upload conversion from the
+  `resume-agent-demo` profile (fictionalized identity, placeholder contact; original kept).
+- **Line-level selection:** the Preparer can now plan and cite individual lines of a record (`job-02.9`), each
+  carrying its employer, role and dates. The release check and the UI follow those choices.
+- **Verified offline only:** two contrasting selections, scripted; live tailoring is unverified. Details:
+  `docs/review/samwise_demo_profile_2026-11-28.md`.
 
 ## Setup and tests (Linux)
 
