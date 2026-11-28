@@ -189,6 +189,11 @@
     - Defect fixed (`30a5998`): pool batches now record job metadata, and the Prepared card falls back to the
       manifest.
     - **Do not rerun.**
+    - **Yield audit (2026-11-28, records only):** `docs/review/discovery_yield_audit_2026-11-28.md`.
+      - The bottleneck is the title shortlist: polluted core terms, prefix collisions, and a 68-way tie broken
+        alphabetically, so Anduril dominates.
+      - Then eligibility-blocked defense reads ($0.121 of $0.220) and uncompacted decision context.
+      - Three fixes are proposed; none is implemented.
   - Gaps: hosting (Linux, HTTPS) and Linux verification; hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.
