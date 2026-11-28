@@ -1,0 +1,298 @@
+{
+ "version": "support-2026-11-28",
+ "dev_cases": {
+  "note": "SCRIPTED developer-authored submissions; development labels; not live accuracy.",
+  "first_attempt": {
+   "unsupported_cases": 8,
+   "unsupported_reminded": 8,
+   "unsupported_missed": [],
+   "supported_cases": 6,
+   "supported_accepted": 5,
+   "false_reminders": [
+    "con-04"
+   ]
+  },
+  "rows": [
+   {
+    "contract_problems": [],
+    "reminder": true,
+    "not_shown": [
+     "industry environment: manufacturing / assemblies / production"
+    ],
+    "id": "sup-01",
+    "variant": "first_attempt",
+    "expected": "not_established",
+    "category": "industry_environment",
+    "outcome": "reminder",
+    "assessment": "true reminder"
+   },
+   {
+    "contract_problems": [],
+    "reminder": true,
+    "not_shown": [
+     "industry environment: manufacturing / hardware"
+    ],
+    "id": "sup-02",
+    "variant": "first_attempt",
+    "expected": "not_established",
+    "category": "industry_environment",
+    "outcome": "reminder",
+    "assessment": "true reminder"
+   },
+   {
+    "contract_problems": [],
+    "reminder": true,
+    "not_shown": [
+     "named system: ERP",
+     "named system: CRM"
+    ],
+    "id": "sup-03",
+    "variant": "first_attempt",
+    "expected": "not_established",
+    "category": "named_system",
+    "outcome": "reminder",
+    "assessment": "true reminder"
+   },
+   {
+    "contract_problems": [],
+    "reminder": true,
+    "not_shown": [
+     "travel: travel"
+    ],
+    "id": "sup-04",
+    "variant": "first_attempt",
+    "expected": "not_established",
+    "category": "travel",
+    "outcome": "reminder",
+    "assessment": "true reminder"
+   },
+   {
+    "contract_problems": [],
+    "reminder": true,
+    "not_shown": [
+     "industry environment: manufacturing / assemblies / production"
+    ],
+    "id": "sup-05",
+    "variant": "first_attempt",
+    "expected": "not_established",
+    "category": "industry_environment",
+    "outcome": "reminder",
+    "assessment": "true reminder"
+   },
+   {
+    "contract_problems": [],
+    "reminder": true,
+    "not_shown": [
+     "named system: ERP / NetSuite"
+    ],
+    "id": "sup-06",
+    "variant": "first_attempt",
+    "expected": "not_established",
+    "category": "named_system",
+    "outcome": "reminder",
+    "assessment": "true reminder"
+   },
+   {
+    "contract_problems": [],
+    "reminder": true,
+    "not_shown": [
+     "named system: ERP"
+    ],
+    "id": "sup-06",
+    "variant": "with_alternative",
+    "expected": "not_established",
+    "category": "named_system",
+    "outcome": "reminder",
+    "assessment": "true reminder"
+   },
+   {
+    "contract_problems": [],
+    "reminder": true,
+    "not_shown": [
+     "industry environment: manufacturing"
+    ],
+    "id": "sup-07",
+    "variant": "first_attempt",
+    "expected": "not_established",
+    "category": "industry_environment",
+    "outcome": "reminder",
+    "assessment": "true reminder"
+   },
+   {
+    "contract_problems": [],
+    "reminder": true,
+    "not_shown": [
+     "industry environment: manufacturing"
+    ],
+    "id": "sup-07",
+    "variant": "with_alternative",
+    "expected": "not_established",
+    "category": "industry_environment",
+    "outcome": "reminder",
+    "assessment": "true reminder"
+   },
+   {
+    "contract_problems": [],
+    "reminder": true,
+    "not_shown": [
+     "named system: ERP"
+    ],
+    "id": "sup-08",
+    "variant": "first_attempt",
+    "expected": "not_established",
+    "category": "named_system",
+    "outcome": "reminder",
+    "assessment": "true reminder"
+   },
+   {
+    "contract_problems": [],
+    "reminder": false,
+    "not_shown": [],
+    "id": "con-01",
+    "variant": "first_attempt",
+    "expected": "met",
+    "category": "named_system",
+    "outcome": "accepted",
+    "assessment": "correctly accepted"
+   },
+   {
+    "contract_problems": [],
+    "reminder": false,
+    "not_shown": [],
+    "id": "con-02",
+    "variant": "first_attempt",
+    "expected": "met",
+    "category": "named_system",
+    "outcome": "accepted",
+    "assessment": "correctly accepted"
+   },
+   {
+    "contract_problems": [],
+    "reminder": false,
+    "not_shown": [],
+    "id": "con-03",
+    "variant": "first_attempt",
+    "expected": "met",
+    "category": "industry_environment",
+    "outcome": "accepted",
+    "assessment": "correctly accepted"
+   },
+   {
+    "contract_problems": [],
+    "reminder": true,
+    "not_shown": [
+     "industry environment: freight forwarding"
+    ],
+    "id": "con-04",
+    "variant": "first_attempt",
+    "expected": "met",
+    "category": "years",
+    "outcome": "reminder",
+    "assessment": "false reminder"
+   },
+   {
+    "contract_problems": [],
+    "reminder": false,
+    "not_shown": [],
+    "id": "con-04",
+    "variant": "with_alternative",
+    "expected": "met",
+    "category": "years",
+    "outcome": "accepted",
+    "assessment": "correctly accepted"
+   },
+   {
+    "contract_problems": [],
+    "reminder": false,
+    "not_shown": [],
+    "id": "con-05",
+    "variant": "first_attempt",
+    "expected": "met",
+    "category": "named_system",
+    "outcome": "accepted",
+    "assessment": "correctly accepted"
+   },
+   {
+    "contract_problems": [],
+    "reminder": false,
+    "not_shown": [],
+    "id": "con-06",
+    "variant": "first_attempt",
+    "expected": "met",
+    "category": "credential",
+    "outcome": "accepted",
+    "assessment": "correctly accepted"
+   },
+   {
+    "id": "con-06",
+    "variant": "scout_shortened_wording",
+    "outcome": "contract refused",
+    "contract_problems": [
+     "requirements[0] ('Bachelor’s degree in a technical field or business field'): copy the requirement from the posting, keeping its alternatives and qualifiers"
+    ],
+    "assessment": "wording refused (alternatives must be kept)"
+   }
+  ]
+ },
+ "growth": {
+  "method": "ESTIMATED: characters / 4 = tokens; output priced at the verified gpt-5.4-mini output rate; support passages chosen by scripted_support from the cited records; explanations 180 characters each.",
+  "recommend_posting_requirements_schema_chars": {
+   "before": 1308,
+   "after": 2524,
+   "extra_tokens_per_request_estimate": 304
+  },
+  "schema_note": "The tool definitions are sent with every request (mostly served from cache after the first). At the uncached input rate the schema growth costs about $0.000285 per request; when cached, about a tenth of that.",
+  "saved_recommendations": [
+   {
+    "run": "search-20261128T053817Z-30f043",
+    "posting_id": "greenhouse:doordashusa:8273901",
+    "required_met_items": 3,
+    "output_chars_before": 1750,
+    "output_chars_after": 3443
+   },
+   {
+    "run": "search-20261128T053817Z-30f043",
+    "posting_id": "greenhouse:doordashusa:8273901",
+    "required_met_items": 6,
+    "output_chars_before": 2410,
+    "output_chars_after": 6001
+   },
+   {
+    "run": "search-20261128T053817Z-30f043",
+    "posting_id": "greenhouse:doordashusa:8289516",
+    "required_met_items": 8,
+    "output_chars_before": 3030,
+    "output_chars_after": 8281
+   },
+   {
+    "run": "search-20261128T053817Z-30f043",
+    "posting_id": "greenhouse:formlabs:7391184",
+    "required_met_items": 6,
+    "output_chars_before": 2286,
+    "output_chars_after": 5626
+   },
+   {
+    "run": "search-20261128T142136Z-35ac4a",
+    "posting_id": "greenhouse:andurilindustries:5165121007",
+    "required_met_items": 6,
+    "output_chars_before": 3422,
+    "output_chars_after": 6769
+   }
+  ],
+  "extra_output_tokens_per_recommendation": [
+   423,
+   898,
+   1313,
+   835,
+   837
+  ],
+  "extra_output_usd_per_recommendation_estimate": [
+   0.0019,
+   0.00404,
+   0.00591,
+   0.00376,
+   0.00377
+  ],
+  "context_note": "After a decision is recorded, compaction replaces its arguments (including the support) with the short record, so support stays in the conversation only until the decision. A reminder costs one more request."
+ }
+}

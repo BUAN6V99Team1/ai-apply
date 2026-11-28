@@ -142,10 +142,17 @@
    "title": "Operations & Logistics Associate (Anduril)",
    "run": "search-20261128T053817Z-30f043",
    "observed": "The LIVE Scout marked 'Ability to work proficiently and stay organized in multiple connecting systems (Oracle ERP, Odoo, Salesforce, JIRA, Slack)' not established, although the profile documents WMS, TMS, Excel and SQL use.",
-   "expected": "the item treated as a capability weighed against comparable documented systems (met or plausibly met), not as an absent named credential; the clearance-eligibility item attached to the pending U.S.-person question",
+   "expected": "not_established for 'Ability to work proficiently and stay organized in multiple connecting systems (Oracle ERP, Odoo, Salesforce, JIRA, Slack)': the profile documents a WMS, TMS reporting, Excel and SQL, none of the named systems, and the posting states no alternative ('or similar', 'e.g.'). A focused question is reasonable only if the job is otherwise credible. The clearance-eligibility item stays dependent on the pending U.S.-person question.",
    "why": "Audit 2026-11-28 likely error. Instructions now state the capability rule; software cannot enforce this judgment. Unverified until a live run.",
-   "kind": "development (seen while fixing; not held-out)",
-   "review_2026-11-28": "Conflict noted, expectation not changed: the unsupported-recommendation review requires direct support for named systems (a WMS or TMS does not establish Oracle ERP or Salesforce). Proposed revision: not_established (or a focused question). Awaiting Sathya's decision."
+   "kind": "development (seen while fixing; not held-out); label developer-authored (Claude Code), revised once with documented rationale",
+   "expected_history": [
+    {
+     "expected": "the item treated as a capability weighed against comparable documented systems (met or plausibly met), not as an absent named credential; the clearance-eligibility item attached to the pending U.S.-person question",
+     "written": "2026-11-28 (discovery fixes, commit cfba6a1)",
+     "superseded": "2026-11-28 (assessment-support fix, support-2026-11-28)",
+     "rationale": "Re-read against the saved posting text: the parenthetical names the systems without any accepted alternative, so comparable warehouse or transportation systems do not meet it. The old expectation credited comparable systems, the same substitution found in the unsupported recommendation (docs/review/unsupported_recommendation_5165121007_2026-11-28.md). Changed for the posting's wording, not to match any model output."
+    }
+   ]
   }
  ]
 }

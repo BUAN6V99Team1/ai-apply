@@ -192,3 +192,99 @@ The evidence summary was corrected to separate the two remaining balances. No ch
     addendum). The job waits on the U.S.-person question.
 - Current Renata state: 1 eligible match (DoorDash Merchant Onboarding, prepared), 2 held, 3 waiting on answers,
   28 assessed.
+
+## 7. Implemented: required-item support (`support-2026-11-28`, offline; no model calls)
+
+**What changed**
+- **Contract** (`aiapply/scout/support.py`; `recommend_posting` schema `_REQUIREMENTS_SUPPORTED`). Every required item
+  a recommendation marks met carries:
+  - the posting's own wording, which must be copied from the posting so alternatives and qualifiers are kept;
+  - `support`: one or more references, each with a short passage copied exactly from that record;
+  - an `explanation`;
+  - optionally, the posting's own `posting_alternative`.
+  Software checks only that references resolve and passages and wording are copied exactly. It says so: a quote is
+  not proof of support.
+- **One reminder, then held.** This covers named systems, industries or environments, credentials, legal status,
+  travel and years of experience. If the quoted passages do not show the requirement's qualifier, the Scout gets one
+  concise reminder.
+  - The check understands synonyms and member products: an SAP passage shows ERP, a plant shows manufacturing.
+  - It removes example lists and preferred / "a plus" clauses before checking.
+  - It treats "or", "and/or" and "or similar" as alternatives; otherwise every named term is needed ("Oracle ERP"
+    needs Oracle).
+  - "Ability to learn" a system is a general ability.
+  - Years come from the quoted date ranges, with overlapping periods counted once, or a stated duration.
+  - If the Scout recommends again unchanged, the result is "Held—not an eligible recommendation". The job does not
+    count toward the target, and preparation refuses it ("support not shown").
+  - A complete first submission is accepted with no extra request.
+  - Skips and questions do not need support, because their "met" items never make a job eligible. A later
+    recommendation after an answer needs support.
+- **Compaction** keeps `qualifiers_not_shown`, and the passages stay out of the conversation after the decision.
+- **The UI** shows the quoted passages and explanation for each "met" item. They are labelled "a quote shows what
+  was cited; it is not proof", and a held job says that the quoted evidence does not show a required qualifier.
+- **Instructions:**
+  - The target is a discovery target, never a quota.
+  - Recommending fewer is correct.
+  - A status is never changed to reach the target.
+  - The "comparable systems" capability line is replaced: a comparable system, adjacent industry or the location
+    preference does not meet a named one.
+  - Policy `scout-policy-2026-11-28-support`. Earlier assessments keep their recorded policy and are reused as
+    recorded, not reverified.
+- **Development expectation corrected** (`evals/live_dev_cases.json`, `dev-systems-ability-2026-11-28`): the
+  posting names Oracle ERP, Odoo, Salesforce, JIRA and Slack with no accepted alternative. The old expectation is
+  kept in `expected_history` with the rationale.
+- **Fix found while applying the corrections:** withdrawing (superseding) an unanswered question was being treated
+  as a changed answer. That marked 10 of Renata's assessments stale, which would have meant paid re-reads in the
+  next session. A withdrawn question now invalidates nothing, and a skipped or preference-settled question no longer
+  invalidates other jobs. There is a regression test, which fails on the previous code.
+
+**Results on the development cases** (`evals/assessment_support/results_2026-11-28.json`; SCRIPTED,
+developer-authored submissions; development labels, not live accuracy)
+- **Unsupported:** all 8 items got the reminder on the first attempt (sup-01 … sup-08), including the accurate
+  quotation that does not support its requirement (sup-03, a WMS passage for ERP/CRM). Quoting the posting's
+  alternative does not clear sup-06 ("similar ERP") or sup-07 (the manufacturing qualifier still applies).
+- **Supported contrasts:** 5 of 6 were accepted on the first attempt.
+  - One false reminder: con-04. The posting accepts "or 5+ years of supply chain experience and a BA/BS Degree",
+    but a first attempt without `posting_alternative` gets a reminder about freight forwarding. Quoting the
+    alternative clears it.
+  - The Scout's shortened wording of con-06 is refused, because it dropped the posting's alternatives.
+- **The offline tests** (`tests/test_assessment_support.py`) cover each distinction requested:
+  - an accurate quote that does not support its requirement;
+  - a permitted alternative;
+  - Oracle required, Oracle or a similar ERP, and Oracle preferred;
+  - the ability to learn a system;
+  - general transferable experience;
+  - industry experience from adjacent work;
+  - legal status and travel versus the location preference;
+  - multi-record duration with overlaps;
+  - held staying held after a repeated attempt;
+  - compaction keeping the qualifier.
+
+**Context and cost** (ESTIMATED at 4 characters per token and the verified gpt-5.4-mini rates; budget safeguards
+unchanged)
+- **Schema:** the `recommend_posting` requirement schema grows from 1,308 to 2,524 characters, about 304 tokens on
+  every request. That is about $0.0003 per request uncached, and about a tenth of that when cached.
+- **Recommendations:** with support, the five saved live recommendations would grow by 423–1,313 output tokens
+  (about $0.002–0.006 each).
+- **Reminders:** each one costs one more request (about $0.003–0.005 at the observed per-request cost).
+- **Total:** for a session like Renata's second (37 requests, 1–2 recommendations) the estimated added cost is
+  about $0.005–0.02.
+- **Reservations:** upper bounds grow by the schema size, about $0.0003 per request. Margins are not changed.
+
+**Corrections applied to existing jobs** (authorized; backups
+`runs/app/backups/*-before-support-corrections-20261128T152058Z.sqlite3`; originals and pending answers kept)
+
+| Job | Corrections | Current state |
+|---|---|---|
+| Anduril Senior Material Planner, Costa Mesa (5165232007) | 30: manufacturing environment not established. 31: "NetSuite or a similar ERP" not established (a WMS is not an ERP). 32: disposition skipped. | Skipped. Three required items besides the clearance question are unresolved (manufacturing environment, ERP, travel 15–20%), so answering the question could not make the job eligible. The question (`mem-6587777bbe`) is marked superseded for this job ("no longer needed"), kept, not erased, and linked to no other job. |
+| Anduril Inventory Control Supervisor (5270133007) | 33: "…or materials management in a manufacturing environment" not established. | Still waiting on the U.S.-person question (`mem-eb4a54fa3b`), which stays pending. The job now has one other unresolved item, so an answer alone would not make it eligible. One gap, not several, so the question was kept. |
+
+These are screening findings (the profile does not document the items), not proof Renata lacks them.
+
+**Remaining uncertainty (needs a live run)**
+- Whether a live Scout supplies support passages and explanations reliably.
+- Whether it uses `posting_alternative` correctly.
+- Whether the reminder changes its decisions or only produces held recommendations.
+- The real false-reminder rate and the actual token cost.
+- The heuristic is a reading of English wording, so unusual phrasings will produce misses or false reminders.
+- Semantic support, meaning whether a quoted passage really establishes a requirement, is still judged by the
+  model. Software does not check it.
