@@ -1,0 +1,995 @@
+{
+ "version": "ranking-dev-2026-11-28",
+ "frozen_before_ranking_change": true,
+ "pool": "pool_2026-11-28.json.gz (5,107 U.S./unknown listings, saved by the live Renata search)",
+ "scale": {
+  "2": "occupation at a plausible level",
+  "1": "transferable or adjacent",
+  "0": "not relevant"
+ },
+ "note": "Labels were written by Claude Code on 2026-11-28 from listing titles and locations only, BEFORE the ranking change,\nand are committed before it. They are listing-relevance labels for ranking (would this listing be worth showing the\nScout for this profile?), not eligibility judgments: no full requirements were read.",
+ "profiles": {
+  "renata-okafor": [
+   {
+    "identity": "greenhouse:flexport:8396840",
+    "employer": "Flexport",
+    "title": "Operations Manager",
+    "location": "Phillipsburg Warehouse",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:flexport:8070801",
+    "employer": "Flexport",
+    "title": "Senior Operations Manager",
+    "location": "Phillipsburg Warehouse",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:flexport:8029374",
+    "employer": "Flexport",
+    "title": "Area Manager",
+    "location": "Dallas Warehouse",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:flexport:8082850",
+    "employer": "Flexport",
+    "title": "Site Leader",
+    "location": "Dallas Warehouse",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:faire:8935839002",
+    "employer": "Faire",
+    "title": "Warehouse GM",
+    "location": "Chicago, IL",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:thrivemarket:4453552009",
+    "employer": "Thrive Market",
+    "title": "Area Manager - Frozen Fulfillment",
+    "location": "Dallas Fort-Worth, TX",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:relativity:8854336002",
+    "employer": "Relativity Space",
+    "title": "Manager, Materials Management",
+    "location": "Long Beach, California, United States",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5270133007",
+    "employer": "Anduril Industries",
+    "title": "Inventory Control Supervisor",
+    "location": "Quonset, Rhode Island, United States",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5186086007",
+    "employer": "Anduril Industries",
+    "title": "Inventory Control Supervisor, Materials",
+    "location": "Santa Ana, California, United States",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5252504007",
+    "employer": "Anduril Industries",
+    "title": "Senior Manager, Inventory Control (Multi-Site)",
+    "location": "Waltham, Massachusetts, United States",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:4918690007",
+    "employer": "Anduril Industries",
+    "title": "Senior Warehouse Manager, Aerospace & Defense Hardware",
+    "location": "Costa Mesa, California, United States",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5253546007",
+    "employer": "Anduril Industries",
+    "title": "Material Manager,  Warehouse (Technical Hardware)",
+    "location": "Costa Mesa, California, United States",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:4918368007",
+    "employer": "Anduril Industries",
+    "title": "Senior Materials Manager, Warehouse (Technical Hardware)",
+    "location": "Costa Mesa, California, United States",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5268318007",
+    "employer": "Anduril Industries",
+    "title": "Sr. Manager, Warehouse Ops Excellence",
+    "location": "Ashville, Ohio, United States",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5204659007",
+    "employer": "Anduril Industries",
+    "title": "Supervisor, Federal Materials",
+    "location": "Costa Mesa, California, United States",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5138477007",
+    "employer": "Anduril Industries",
+    "title": "Supervisor, Materials",
+    "location": "Santa Ana, California, United States",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:flexport:8011615",
+    "employer": "Flexport",
+    "title": "Analyst, Transportation & Supply Chain Strategy",
+    "location": "Atlanta, Georgia, United States; Bellevue, Washington, United States; Chicago, Illinois, United States; Dallas, Texas, United States; Los Angeles, California, United States; New York City, New York, United States",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:doordashusa:6338249",
+    "employer": "DoorDash",
+    "title": "Warehouse Shift Lead - Downtown",
+    "location": "Oklahoma City, OK",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:misfitsmarket:8178253003",
+    "employer": "Misfits Market",
+    "title": "Inventory Lead",
+    "location": "San Antonio TX",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5303560007",
+    "employer": "Anduril Industries",
+    "title": "Manufacturing Operations Manager",
+    "location": "Hudson, New Hampshire, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5270951007",
+    "employer": "Anduril Industries",
+    "title": "Export Logistics Manager",
+    "location": "Quincy, Massachusetts, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5230788007",
+    "employer": "Anduril Industries",
+    "title": "Logistics Analyst",
+    "location": "Costa Mesa, California, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5253705007",
+    "employer": "Anduril Industries",
+    "title": "Inventory Control Coordinator",
+    "location": "Costa Mesa, California, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5300694007",
+    "employer": "Anduril Industries",
+    "title": "Inventory Specialist",
+    "location": "Waltham, Massachusetts, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:relativity:8922020002",
+    "employer": "Relativity Space",
+    "title": "Logistics Specialist I - Inventory",
+    "location": "Cape Canaveral, Florida, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:relativity:8917056002",
+    "employer": "Relativity Space",
+    "title": "Logistics Specialist I - Transportation",
+    "location": "Cape Canaveral, Florida, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:doordashusa:8324659",
+    "employer": "DoorDash",
+    "title": "Manager, Dasher & Logistics - Capacity Planning",
+    "location": "Chicago, IL; Dallas, TX; Atlanta, GA; Los Angeles, CA; New York City, NY",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:doordashusa:8227663",
+    "employer": "DoorDash",
+    "title": "Sr. Associate, Dasher & Logistics - Regional Operations (Parcel) Strategy & Operations",
+    "location": "Los Angeles, CA; Atlanta, GA; Washington, DC; Chicago, IL",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:doordashusa:8160170",
+    "employer": "DoorDash",
+    "title": "Associate Manager, New Verticals - Fulfillment Strategy & Operations",
+    "location": "New York, NY; San Francisco, CA; Los Angeles, CA; Chicago, IL; Seattle, WA; Tempe, AZ; Washington, D.C.",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:doordashusa:8189143",
+    "employer": "DoorDash",
+    "title": "Senior Associate, New Verticals - Fulfillment Strategy & Operations",
+    "location": "San Francisco, CA; New York City, NY; Atlanta, GA; Chicago, IL; Denver, CO;  Washington, DC; Austin, TX; Phoenix, AZ; Los Angeles, CA; Seattle, WA; Boston, MA",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:doordashusa:8374039",
+    "employer": "DoorDash",
+    "title": "Senior Manager, New Verticals - Fulfillment Strategy & Operations",
+    "location": "New York, NY; San Francisco, CA; Seattle, WA; Los Angeles, CA; Seattle, WA; Washington, DC; Chicago, IL; Tempe, AZ",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:faire:8945997002",
+    "employer": "Faire",
+    "title": "Strategy & Operations Senior Lead, Fulfillment",
+    "location": "San Francisco, CA",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:flyzipline:7818180003",
+    "employer": "Zipline",
+    "title": "Business Operations Manager, Supply Chain",
+    "location": "South San Francisco, California, USA",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:doordashusa:8273901",
+    "employer": "DoorDash",
+    "title": "Associate,  DashMart - Supply Chain Profitability Strategy & Operations",
+    "location": "New York, NY; San Francisco, CA; Seattle, WA; Los Angeles, CA; Washington DC; Chicago, IL; Tempe, AZ",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:doordashusa:8261844",
+    "employer": "DoorDash",
+    "title": "Regional Operations Manager - Drive (Parcel)",
+    "location": "United States - Remote",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5005246007",
+    "employer": "Anduril Industries",
+    "title": "Operations & Logistics Associate",
+    "location": "Costa Mesa, California, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5221836007",
+    "employer": "Anduril Industries",
+    "title": "Senior Operations and Logistics Associate",
+    "location": "Ashville, Ohio, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:samsara:8327792",
+    "employer": "Samsara",
+    "title": "Supply Chain Program Manager",
+    "location": "Remote - US",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5291781007",
+    "employer": "Anduril Industries",
+    "title": "Supply Chain Operations Program Manager",
+    "location": "Costa Mesa, California, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5136791007",
+    "employer": "Anduril Industries",
+    "title": "Senior Supervisor, Manufacturing Operations, Sentry",
+    "location": "Irvine, California, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:gomotive:8893076002",
+    "employer": "Motive",
+    "title": "Logistics Coordinator",
+    "location": "United States - Louisville, Kentucky",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "lever:palantir:2a41a2e2-55a4-4641-a3bf-101b7616dd63",
+    "employer": "Palantir",
+    "title": "Contract Operations",
+    "location": "Palo Alto, CA",
+    "label": 0,
+    "kind": "collision"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5202215007",
+    "employer": "Anduril Industries",
+    "title": "Senior Technical Recruiter, Global Logistics (Contract)",
+    "location": "Costa Mesa, California, United States",
+    "label": 0,
+    "kind": "collision"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5229591007",
+    "employer": "Anduril Industries",
+    "title": "Senior Technical Recruiter, Manufacturing Operations (Contract)",
+    "location": "Costa Mesa, California, United States",
+    "label": 0,
+    "kind": "collision"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5295460007",
+    "employer": "Anduril Industries",
+    "title": "Technical Recruiter, Warehousing (Contract)",
+    "location": "Costa Mesa, California, United States",
+    "label": 0,
+    "kind": "collision"
+   },
+   {
+    "identity": "greenhouse:flyzipline:8042700003",
+    "employer": "Zipline",
+    "title": "Director of Country Operations",
+    "location": "Kigali, Rwanda",
+    "label": 0,
+    "kind": "collision"
+   },
+   {
+    "identity": "greenhouse:flyzipline:8215181003",
+    "employer": "Zipline",
+    "title": "Country Director",
+    "location": "Kigali, Rwanda",
+    "label": 0,
+    "kind": "collision"
+   },
+   {
+    "identity": "greenhouse:glossier:8209030",
+    "employer": "Glossier",
+    "title": "(Seasonal Sales Associate, Part-Time) Editor, DC",
+    "location": "Washington, DC",
+    "label": 0,
+    "kind": "collision"
+   },
+   {
+    "identity": "greenhouse:relativity:8869613002",
+    "employer": "Relativity Space",
+    "title": "Master NDE Inspector, Eddy Current Testing, Second Shift",
+    "location": "Long Beach, California, United States",
+    "label": 0,
+    "kind": "collision"
+   },
+   {
+    "identity": "greenhouse:formlabs:8367800",
+    "employer": "Formlabs",
+    "title": "Technical Sales Representative (May 2027 Grad)",
+    "location": "Milwaukee, Wisconsin",
+    "label": 0,
+    "kind": "collision"
+   },
+   {
+    "identity": "greenhouse:relativity:8606445002",
+    "employer": "Relativity Space",
+    "title": "Instrumentation and Controls Engineer I (Operations)",
+    "location": "Stennis Space Center, Mississippi",
+    "label": 0,
+    "kind": "collision"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:4985350007",
+    "employer": "Anduril Industries",
+    "title": "Production Master Data Analyst",
+    "location": "Costa Mesa, California, United States",
+    "label": 0,
+    "kind": "collision"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5185207007",
+    "employer": "Anduril Industries",
+    "title": "Contracts Manager",
+    "location": "Washington, District of Columbia, United States",
+    "label": 0,
+    "kind": "collision"
+   },
+   {
+    "identity": "greenhouse:samsara:8302148",
+    "employer": "Samsara",
+    "title": "Manager, Contract and Billing",
+    "location": "Remote - CA; Remote - Chicago; Remote - Seattle; Remote - TX",
+    "label": 0,
+    "kind": "collision"
+   },
+   {
+    "identity": "greenhouse:formlabs:8241527",
+    "employer": "Formlabs",
+    "title": "Materials Scientist",
+    "location": "Boston, MA",
+    "label": 0,
+    "kind": "collision"
+   },
+   {
+    "identity": "greenhouse:relativity:8827835002",
+    "employer": "Relativity Space",
+    "title": "Materials & Processes Engineer I",
+    "location": "Long Beach, California, United States",
+    "label": 0,
+    "kind": "collision"
+   },
+   {
+    "identity": "greenhouse:flexport:7975365",
+    "employer": "Flexport",
+    "title": "Senior Software Engineer, Autonomous Freight Systems",
+    "location": "San Francisco, California, United States",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:instacart:8240305",
+    "employer": "Instacart",
+    "title": "Senior Machine Learning Engineer, Fulfillment",
+    "location": "United States - Remote",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:doordashusa:8224336",
+    "employer": "DoorDash",
+    "title": "Staff Machine Learning Engineer, Fulfillment Planning",
+    "location": "San Francisco, CA; Sunnyvale, CA",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:flexport:8337555",
+    "employer": "Flexport",
+    "title": "Senior Product Manager, Fulfillment",
+    "location": "Bellevue, Washington, United States",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "lever:palantir:26c63e91-64bb-4a9d-8b24-f51754bffb83",
+    "employer": "Palantir",
+    "title": "Supply Chain Security Analyst",
+    "location": "Washington, D.C.",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5103907007",
+    "employer": "Anduril Industries",
+    "title": "AFSIM Operations Analyst, Mission Engineering, Air Dominance & Strike, Active Clearance",
+    "location": "Ashville, Ohio, United States; Costa Mesa, California, United States",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:4481618007",
+    "employer": "Anduril Industries",
+    "title": "Operations Analyst, Mission Engineering, Air Dominance & Strike, Active Clearance",
+    "location": "Ashville, Ohio, United States; Costa Mesa, California, United States",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5123455007",
+    "employer": "Anduril Industries",
+    "title": "Quality Control Supervisor",
+    "location": "Costa Mesa, California, United States",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:samsara:7555217",
+    "employer": "Samsara",
+    "title": "Sales Operations Manager",
+    "location": "Remote - AZ; Remote - FL; Remote - GA; Remote - PA; Remote - TX",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:gomotive:8697087002",
+    "employer": "Motive",
+    "title": "Sales Operations Manager, Implementation",
+    "location": "United States - Remote",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5231775007",
+    "employer": "Anduril Industries",
+    "title": "Lead Analyst, Pricing Operations",
+    "location": "Costa Mesa, California, United States",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "lever:palantir:26032bad-d713-429d-8b04-2de7db93b5c3",
+    "employer": "Palantir",
+    "title": "Procurement Operations Analyst",
+    "location": "Washington, D.C.",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:oscar:8241463",
+    "employer": "Oscar Health",
+    "title": "Manager, Network Contracting (Southeast Region)",
+    "location": "Remote",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:flyzipline:7891328003",
+    "employer": "Zipline",
+    "title": "Supply Chain Business Operations Intern (Summer 2027)",
+    "location": "South San Francisco, California, USA",
+    "label": 0,
+    "kind": "wrong_seniority"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5255827007",
+    "employer": "Anduril Industries",
+    "title": "2027 Supply Chain Intern",
+    "location": "Costa Mesa, California, United States; Fort Collins, Colorado, United States; Quincy, Massachusetts, United States; Santa Ana, California, United States; Waltham, Massachusetts, United States",
+    "label": 0,
+    "kind": "wrong_seniority"
+   },
+   {
+    "identity": "greenhouse:formlabs:8249635",
+    "employer": "Formlabs",
+    "title": "Fulfillment Coordinator - May 2027 Graduates",
+    "location": "Somerville, MA",
+    "label": 0,
+    "kind": "wrong_seniority"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5303546007",
+    "employer": "Anduril Industries",
+    "title": "Director of Supply Chain",
+    "location": "Baltimore, Maryland, United States",
+    "label": 0,
+    "kind": "wrong_seniority"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5227702007",
+    "employer": "Anduril Industries",
+    "title": "Head of Strategic Supply Chain",
+    "location": "Costa Mesa, California, United States",
+    "label": 0,
+    "kind": "wrong_seniority"
+   },
+   {
+    "identity": "greenhouse:misfitsmarket:6493435003",
+    "employer": "Misfits Market",
+    "title": "Warehouse Associate",
+    "location": "San Antonio TX",
+    "label": 0,
+    "kind": "wrong_seniority"
+   },
+   {
+    "identity": "greenhouse:grovecollaborative:4700260008",
+    "employer": "Grove Collaborative",
+    "title": "Part-Time Weekend Shift - Warehouse Associate",
+    "location": "Elizabethtown, PA",
+    "label": 0,
+    "kind": "wrong_seniority"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:4653930007",
+    "employer": "Anduril Industries",
+    "title": "Forklift Associate, Warehouse",
+    "location": "Costa Mesa, California, United States; Irvine, California, United States; Santa Ana, California, United States; Tustin, California, United States",
+    "label": 0,
+    "kind": "wrong_seniority"
+   }
+  ],
+  "dana-whitcombe": [
+   {
+    "identity": "greenhouse:andurilindustries:5230788007",
+    "employer": "Anduril Industries",
+    "title": "Logistics Analyst",
+    "location": "Costa Mesa, California, United States",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:flexport:8011615",
+    "employer": "Flexport",
+    "title": "Analyst, Transportation & Supply Chain Strategy",
+    "location": "Atlanta, Georgia, United States; Bellevue, Washington, United States; Chicago, Illinois, United States; Dallas, Texas, United States; Los Angeles, California, United States; New York City, New York, United States",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:doordashusa:8273901",
+    "employer": "DoorDash",
+    "title": "Associate,  DashMart - Supply Chain Profitability Strategy & Operations",
+    "location": "New York, NY; San Francisco, CA; Seattle, WA; Los Angeles, CA; Washington DC; Chicago, IL; Tempe, AZ",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5274177007",
+    "employer": "Anduril Industries",
+    "title": "S&OP Planning Analyst",
+    "location": "Costa Mesa, California, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5267147007",
+    "employer": "Anduril Industries",
+    "title": "Planning Process Analyst",
+    "location": "Costa Mesa, California, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:formlabs:8311099",
+    "employer": "Formlabs",
+    "title": "Strategy & Operations Analyst",
+    "location": "Somerville, MA",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:formlabs:8359876",
+    "employer": "Formlabs",
+    "title": "Operations Systems Analyst",
+    "location": "Somerville, MA",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5213194007",
+    "employer": "Anduril Industries",
+    "title": "Business Operations Analyst, Connected Warfare",
+    "location": "Seattle, Washington, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5286764007",
+    "employer": "Anduril Industries",
+    "title": "Operations Analyst, Hardware Platform Operations",
+    "location": "Costa Mesa, California, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:doordashusa:8227663",
+    "employer": "DoorDash",
+    "title": "Sr. Associate, Dasher & Logistics - Regional Operations (Parcel) Strategy & Operations",
+    "location": "Los Angeles, CA; Atlanta, GA; Washington, DC; Chicago, IL",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:doordashusa:8189143",
+    "employer": "DoorDash",
+    "title": "Senior Associate, New Verticals - Fulfillment Strategy & Operations",
+    "location": "San Francisco, CA; New York City, NY; Atlanta, GA; Chicago, IL; Denver, CO;  Washington, DC; Austin, TX; Phoenix, AZ; Los Angeles, CA; Seattle, WA; Boston, MA",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:relativity:8917056002",
+    "employer": "Relativity Space",
+    "title": "Logistics Specialist I - Transportation",
+    "location": "Cape Canaveral, Florida, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:relativity:8922020002",
+    "employer": "Relativity Space",
+    "title": "Logistics Specialist I - Inventory",
+    "location": "Cape Canaveral, Florida, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5253705007",
+    "employer": "Anduril Industries",
+    "title": "Inventory Control Coordinator",
+    "location": "Costa Mesa, California, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:gomotive:8590413002",
+    "employer": "Motive",
+    "title": "Senior Analyst, Strategic Analytics",
+    "location": "United States - Remote",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:faire:8945997002",
+    "employer": "Faire",
+    "title": "Strategy & Operations Senior Lead, Fulfillment",
+    "location": "San Francisco, CA",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "lever:palantir:5174e95b-2e0a-46f8-8db7-e2c837a0ac94",
+    "employer": "Palantir",
+    "title": "Site Reliability Operations Analyst - Commercial",
+    "location": "New York, NY",
+    "label": 0,
+    "kind": "collision"
+   },
+   {
+    "identity": "lever:palantir:d505f854-d339-448b-bf7e-46e2f32cff78",
+    "employer": "Palantir",
+    "title": "Sales Finance Operations Analyst",
+    "location": "Palo Alto, CA",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:samsara:8053880",
+    "employer": "Samsara",
+    "title": "Senior Sales Operations Analyst",
+    "location": "Remote - Austin; Remote - CA; Remote - Chicago; Remote - Dallas; Remote - Houston; Remote - Seattle",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "lever:palantir:5f3f9547-2aea-4ac2-995d-e8fa53b16e39",
+    "employer": "Palantir",
+    "title": "Operations Analyst - US Government Security",
+    "location": "Palo Alto, CA",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5103907007",
+    "employer": "Anduril Industries",
+    "title": "AFSIM Operations Analyst, Mission Engineering, Air Dominance & Strike, Active Clearance",
+    "location": "Ashville, Ohio, United States; Costa Mesa, California, United States",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:4743827007",
+    "employer": "Anduril Industries",
+    "title": "Senior Analytics Engineer",
+    "location": "Ashville, Ohio, United States; Boston, Massachusetts, United States; Costa Mesa, California, United States; Washington, District of Columbia, United States",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5278364007",
+    "employer": "Anduril Industries",
+    "title": "Quality Engineer, Analytics",
+    "location": "Atlanta, Georgia, United States",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:instacart:8240305",
+    "employer": "Instacart",
+    "title": "Senior Machine Learning Engineer, Fulfillment",
+    "location": "United States - Remote",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:flyzipline:7990420003",
+    "employer": "Zipline",
+    "title": "Data Analytics Intern (Spring 2027)",
+    "location": "South San Francisco, California, USA",
+    "label": 0,
+    "kind": "wrong_seniority"
+   },
+   {
+    "identity": "greenhouse:doordashusa:8392790",
+    "employer": "DoorDash",
+    "title": "Director, Analytics - Consumer Growth",
+    "location": "San Francisco, CA; Sunnyvale, CA; Seattle, WA; New York, NY; Los Angeles, CA; Washington, D.C.",
+    "label": 0,
+    "kind": "wrong_seniority"
+   },
+   {
+    "identity": "greenhouse:faire:8843624002",
+    "employer": "Faire",
+    "title": "Strategy & Analytics Senior Director, Discovery",
+    "location": "New York City, NY; San Francisco, CA",
+    "label": 0,
+    "kind": "wrong_seniority"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5271811007",
+    "employer": "Anduril Industries",
+    "title": "2027 Early Career Business Operations Analyst",
+    "location": "Costa Mesa, California, United States; Seattle, Washington, United States; Washington, District of Columbia, United States",
+    "label": 0,
+    "kind": "wrong_seniority"
+   },
+   {
+    "identity": "greenhouse:faire:8935839002",
+    "employer": "Faire",
+    "title": "Warehouse GM",
+    "location": "Chicago, IL",
+    "label": 0,
+    "kind": "wrong_seniority"
+   },
+   {
+    "identity": "greenhouse:flexport:8070801",
+    "employer": "Flexport",
+    "title": "Senior Operations Manager",
+    "location": "Phillipsburg Warehouse",
+    "label": 0,
+    "kind": "wrong_seniority"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5241685007",
+    "employer": "Anduril Industries",
+    "title": "Warehouse Associate, Supply Chain",
+    "location": "Costa Mesa, California, United States; Irvine, California, United States; Santa Ana, California, United States; Tustin, California, United States",
+    "label": 0,
+    "kind": "wrong_seniority"
+   },
+   {
+    "identity": "greenhouse:flyzipline:8204699003",
+    "employer": "Zipline",
+    "title": "Logistics Analyst, Rwanda",
+    "location": "Kigali, Rwanda",
+    "label": 0,
+    "kind": "wrong_location"
+   },
+   {
+    "identity": "greenhouse:gomotive:8858120002",
+    "employer": "Motive",
+    "title": "Data Analyst II",
+    "location": "Hybrid - Lahore; Remote - Islamabad",
+    "label": 0,
+    "kind": "wrong_location"
+   }
+  ],
+  "priya-raman": [
+   {
+    "identity": "greenhouse:flyzipline:8040720003",
+    "employer": "Zipline",
+    "title": "Industrial Engineer",
+    "location": "South San Francisco, California, USA",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:4674195007",
+    "employer": "Anduril Industries",
+    "title": "Industrial Engineer, Warehouse & Manufacturing",
+    "location": "Costa Mesa, California, United States",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5231150007",
+    "employer": "Anduril Industries",
+    "title": "Senior Industrial Engineer, Labor Standards",
+    "location": "Costa Mesa, California, United States",
+    "label": 2,
+    "kind": "core"
+   },
+   {
+    "identity": "greenhouse:doordashusa:7490108",
+    "employer": "DoorDash",
+    "title": "Manufacturing Quality Engineer - DoorDash Dot",
+    "location": "Fremont, CA",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:formlabs:7391184",
+    "employer": "Formlabs",
+    "title": "Operational Excellence Lead",
+    "location": "Somerville, MA",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5265969007",
+    "employer": "Anduril Industries",
+    "title": "Senior Manufacturing Quality Engineer",
+    "location": "Waltham, Massachusetts, United States",
+    "label": 1,
+    "kind": "transferable"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5234512007",
+    "employer": "Anduril Industries",
+    "title": "Controls Engineer, Manufacturing Automation",
+    "location": "Costa Mesa, California, United States",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5234527007",
+    "employer": "Anduril Industries",
+    "title": "SCADA Controls Engineer, Manufacturing Automation",
+    "location": "Costa Mesa, California, United States",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5198305007",
+    "employer": "Anduril Industries",
+    "title": "Electrical Engineer - Manufacturing",
+    "location": "Atlanta, Georgia, United States",
+    "label": 0,
+    "kind": "wrong_occupation"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5229590007",
+    "employer": "Anduril Industries",
+    "title": "Senior Technical Recruiter, Manufacturing Engineering (Contract)",
+    "location": "Costa Mesa, California, United States",
+    "label": 0,
+    "kind": "collision"
+   },
+   {
+    "identity": "greenhouse:andurilindustries:5118136007",
+    "employer": "Anduril Industries",
+    "title": "Director, Manufacturing Engineering",
+    "location": "Ashville, Ohio, United States",
+    "label": 0,
+    "kind": "wrong_seniority"
+   },
+   {
+    "identity": "greenhouse:formlabs:8241527",
+    "employer": "Formlabs",
+    "title": "Materials Scientist",
+    "location": "Boston, MA",
+    "label": 0,
+    "kind": "wrong_occupation"
+   }
+  ]
+ }
+}

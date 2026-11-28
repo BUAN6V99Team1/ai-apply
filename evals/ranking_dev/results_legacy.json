@@ -1,0 +1,83 @@
+{
+ "labels_version": "ranking-dev-2026-11-28",
+ "profiles": {
+  "renata-okafor": {
+   "legacy": {
+    "P@12": 0.167,
+    "P@36": 0.167,
+    "core@36": 3,
+    "recall@108": 0.341,
+    "bad@36": 6,
+    "unlabelled@36": 24,
+    "employers@36": 10,
+    "shortlisted": 978,
+    "first_12": [
+     "DoorDash: Associate,  DashMart - Supply Chain Profitability Strategy & Operations",
+     "Flexport: Analyst, Transportation & Supply Chain Strategy",
+     "Anduril Industries: Data Analytics Lead, Corporate Planning & Operations",
+     "Faire: Brand Operations, Process Area Supervisor",
+     "Nuro: Shift Supervisor, On-Road Operations",
+     "Anduril Industries: AFSIM Operations Analyst, Mission Engineering, Air Dominance & Strike, Active Clearance",
+     "Anduril Industries: Business Operations Analyst, Connected Warfare",
+     "DoorDash: Associate Manager, New Verticals - Retail Strategy & Operations",
+     "DoorDash: Manager, New Verticals- Retail Strategy & Operations",
+     "Flexport: Senior Financial Analyst, North America Sales & Operations Finance",
+     "Formlabs: Operations Systems Analyst",
+     "Formlabs: Strategy & Operations Analyst"
+    ]
+   }
+  },
+  "dana-whitcombe": {
+   "legacy": {
+    "P@12": 0.333,
+    "P@36": 0.194,
+    "core@36": 1,
+    "recall@108": 0.5,
+    "bad@36": 5,
+    "unlabelled@36": 24,
+    "employers@36": 10,
+    "shortlisted": 739,
+    "first_12": [
+     "Anduril Industries: Planning Process Analyst",
+     "Palantir: Site Reliability Operations Analyst - Commercial",
+     "Palantir: Site Reliability Operations Analyst - Legal",
+     "Palantir: Site Reliability Operations Analyst - Legal",
+     "Anduril Industries: AFSIM Operations Analyst, Mission Engineering, Air Dominance & Strike, Active Clearance",
+     "Anduril Industries: Business Operations Analyst, Connected Warfare",
+     "Formlabs: Operations Systems Analyst",
+     "Formlabs: Strategy & Operations Analyst",
+     "Motive: Business Strategy & Operations Analyst II",
+     "Motive: Data Analyst II",
+     "Oscar Health: Operations Analyst, Plan Loading",
+     "Oscar Health: Provider Data Operations Supervisor"
+    ]
+   }
+  },
+  "priya-raman": {
+   "legacy": {
+    "P@12": 0.083,
+    "P@36": 0.056,
+    "core@36": 1,
+    "recall@108": 0.5,
+    "bad@36": 2,
+    "unlabelled@36": 32,
+    "employers@36": 8,
+    "shortlisted": 2568,
+    "first_12": [
+     "Anduril Industries: Controls Engineer 2nd shift, Manufacturing Automation",
+     "Anduril Industries: Controls Engineer, Manufacturing Automation",
+     "Anduril Industries: Controls Engineer, Manufacturing Automation",
+     "DoorDash: Manufacturing Quality Engineer - DoorDash Dot",
+     "DoorDash: Manufacturing Test Engineer - Dot",
+     "Formlabs: Head of Manufacturing Engineering",
+     "Formlabs: Manufacturing Engineer",
+     "Formlabs: Manufacturing Engineer - Software",
+     "Relativity Space: Additive Manufacturing Engineer II, PBF",
+     "Relativity Space: Fluids Subassemblies Manufacturing Engineer II",
+     "Relativity Space: Lead, Manufacturing Engineer, Machining",
+     "Zipline: Manufacturing Test Engineer"
+    ]
+   }
+  }
+ }
+}
