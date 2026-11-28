@@ -232,6 +232,13 @@
     - Development cases: 8/8 unsupported reminded, 5/6 supported accepted (con-04 needs the quoted alternative).
       These are scripted, not live accuracy.
     - Tests: `tests/test_assessment_support.py`.
+  - **Fixed-case live support check (2026-11-28, run once, authorized $0.10):**
+    - 7 requests, $0.055679. Evidence: `evidence/experiments/support-fixed-cases-20261128/`.
+    - Five cases ran: four correct on the first attempt, and one transferable case refused for stitched quotes,
+      then accepted with date-only quotes (weak). One case was not run (budget).
+    - No qualifier reminder or hold was observed live.
+    - Discovery output cap is 4,000. `Ledger.revoke_experiment` and `admin revoke-experiment` exist.
+    - **Do not rerun.**
   - Gaps: hosting (Linux, HTTPS) and Linux verification; hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.

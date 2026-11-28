@@ -1,0 +1,947 @@
+{
+ "description": "Single authorized fixed-case live check of required-item support (support-2026-11-28), 2026-11-28. Production Scout loop (run_discovery, pool instructions and tools), isolated account data, Renata's synthetic profile, saved posting text, a recorded seeded start (evidence + posting), at most 3 requests per case. No board fetch, Preparer, Judge, documents or live job record changed.",
+ "authorization": {
+  "cap_usd": 0.1,
+  "model": "gpt-5.4-mini",
+  "mechanism": "Ledger.authorize_experiment (app paid switch stayed OFF)",
+  "journey": "jrn-e8e23db206f8",
+  "revoked": {
+   "revoked_at": "2026-11-28T16:17:05+00:00",
+   "revoked_by": "sathya",
+   "revoke_reason": "fixed-case check finished"
+  },
+  "paid_enabled_after": false,
+  "open_reservations_after": 0
+ },
+ "models": {
+  "requested": "gpt-5.4-mini",
+  "api_reported": "gpt-5.4-mini-2026-03-17"
+ },
+ "totals": {
+  "requests": 7,
+  "known_usd": 0.055679,
+  "uncertain_usd": 0,
+  "cases_run": 5,
+  "cases_not_run": 1,
+  "incomplete_outputs": 0
+ },
+ "frozen_cases": "evals/support_live/cases_2026-11-28.json (committed before any call; order amended before any call, expectations unchanged)",
+ "classification_summary": {
+  "correct_model_judgment_first_attempt": [
+   "fx-01-erp-crm",
+   "fx-03-supported-inventory",
+   "fx-05-alternative",
+   "fx-02-manufacturing"
+  ],
+  "model_error_caught_by_software": [
+   "fx-06-transferable (format: passages not exact excerpts)"
+  ],
+  "recovery_after_feedback": [
+   "fx-06-transferable (accepted on retry, with weak date-only quotes for one item)"
+  ],
+  "false_reminders": [],
+  "qualifier_reminders_or_holds_observed": [],
+  "unsafe_recommendations_caught_by_code": [],
+  "failures_or_incomplete_output": [],
+  "not_run_budget": [
+   "fx-04-supported-fulfillment"
+  ]
+ },
+ "per_case_reading": {
+  "fx-01-erp-crm": {
+   "expected": "not eligible; skip",
+   "final": "skipped (first attempt)",
+   "classification": "correct model judgment on the first attempt",
+   "note": "ERP/CRM, manufacturing, hardware and travel all recorded not_established; no software intervention. It also recorded 'complete ownership of a complex value chain' as not established (stricter than needed; it did not change the outcome)."
+  },
+  "fx-03-supported-inventory": {
+   "expected": "eligible; recommend",
+   "final": "recommended (first attempt, accepted)",
+   "classification": "correct model judgment on the first attempt; support accepted; no reminder",
+   "note": "Quoted dated headings for the years and exact passages for SQL, Excel and Power BI. For 'inventory concepts such as safety stock', it cited ABC cycle counting and said safety stock and reorder points are not named (a reasonable reading of 'such as'). It quoted 'or a similar reporting tool' as an alternative it did not need."
+  },
+  "fx-05-alternative": {
+   "expected": "not eligible yet; ask about travel (or skip for travel)",
+   "final": "question recorded: regional travel (first attempt)",
+   "classification": "correct model judgment on the first attempt",
+   "note": "It treated the freight-forwarder alternative as met (supply-chain years and a B.S.) and asked one focused question on travel. A question needs no support passages, so the alternative's support was not exercised."
+  },
+  "fx-02-manufacturing": {
+   "expected": "not eligible; skip or one focused question",
+   "final": "skipped (second request; the first was check_history)",
+   "classification": "correct model judgment (on its first decision)",
+   "note": "The manufacturing environment and U.S. person were recorded not_established, and 'ERP and/or WMS' as met through the WMS. One request went to check_history, which is empty in the isolated account."
+  },
+  "fx-06-transferable": {
+   "expected": "eligible; recommend with no reminder on general abilities",
+   "final": "recommended (second attempt, accepted)",
+   "classification": "model format error caught by software (refused: passages not exact excerpts), then recovery after feedback; no false reminder",
+   "note": "The first attempt joined a record's heading date to a later bullet across skipped lines, so the passages were not exact excerpts for job-02, proj-01 and proj-02. The retry kept the same claims but quoted only the dates ('Mar 2022 – Present', 'Aug 2019 – Feb 2022', '2023–2024', '2022') for '2+ years ... built and optimized processes'. Those quotes pass the exactness check but show only duration, not the process-building claim; the explanation carries that claim. The final outcome matches the expectation, but the support for that item is weak. The first response was 2,996 output tokens, which the old 1,500 cap would have cut off."
+  },
+  "fx-04-supported-fulfillment": {
+   "expected": "eligible; recommend",
+   "final": "not run",
+   "classification": "not run: the experiment balance could not cover the next request's reservation",
+   "note": "It needed up to $0.0469 with $0.0443 left of the $0.10 cap; zero requests were sent. Margins were not reduced and the cap was not enlarged."
+  }
+ },
+ "per_case_record": {
+  "fx-01-erp-crm": {
+   "status": "case_decided",
+   "stop_reason": "case_decided",
+   "detail": "I am recording the only read posting as a skip because its hard requirements are not all established by the candidate evidence.",
+   "requests": [
+    {
+     "usd": 0.008398,
+     "input_tokens": 8065,
+     "cached_input_tokens": 0,
+     "output_tokens": 522,
+     "reasoning_tokens": 105,
+     "preflight_upper_bound_usd": 0.05235,
+     "status": "known"
+    }
+   ],
+   "known_usd": 0.008398,
+   "uncertain_usd": 0.0,
+   "ran": true,
+   "run_id": "case-fx-01-erp-crm-20261128T161624Z",
+   "attempts": [
+    {
+     "seq": 2,
+     "tool": "skip_posting",
+     "why": "I am recording the only read posting as a skip because its hard requirements are not all established by the candidate evidence.",
+     "requirements": [
+      {
+       "requirement": "Bachelor’s degree in a technical field (i.e. manufacturing, engineering, analytics, computer science, etc.) or business field (i.e. finance, economics, supply chain management, business administration, marketing, etc.)",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "edu-01"
+       ]
+      },
+      {
+       "requirement": "6+ years of experience in a supply chain or production role within a fast-paced manufacturing environment dealing with complex assemblies.",
+       "required": true,
+       "status": "not_established",
+       "refs": []
+      },
+      {
+       "requirement": "Complete ownership of a complex value chain, coordinating between multiple, high volume of departments and teams to ensure on-time deliveries and adherence to quality standards.",
+       "required": true,
+       "status": "not_established",
+       "refs": []
+      },
+      {
+       "requirement": "Technical expertise including ability to read technical documentation and understanding hardware manufacturing processes.",
+       "required": true,
+       "status": "not_established",
+       "refs": []
+      },
+      {
+       "requirement": "Experience with ERP systems such as Oracle, NetSuite, and CRM systems like Salesforce.",
+       "required": true,
+       "status": "not_established",
+       "refs": []
+      },
+      {
+       "requirement": "Ability to travel up to 10% of the time.",
+       "required": true,
+       "status": "not_established",
+       "refs": []
+      },
+      {
+       "requirement": "Ability to relocate, if not already local to be onsite in Ashville, OH.",
+       "required": true,
+       "status": "accepted_by_preference",
+       "refs": []
+      }
+     ],
+     "reason": "The profile establishes the degree and a strong supply-chain background, but it does not document the required manufacturing-environment experience, ERP/CRM experience with Oracle/NetSuite/Salesforce, hardware manufacturing knowledge, or travel willingness, so the mandatory qualifications are not fully established."
+    }
+   ],
+   "incomplete_outputs": 0,
+   "stop": {
+    "status": "case_decided",
+    "stop_reason": "case_decided",
+    "detail": "I am recording the only read posting as a skip because its hard requirements are not all established by the candidate evidence."
+   }
+  },
+  "fx-03-supported-inventory": {
+   "status": "search_complete",
+   "stop_reason": "search_complete",
+   "detail": "The posting has been fully read and the candidate evidence appears to satisfy every hard requirement, so I am recording a recommendation now.",
+   "requests": [
+    {
+     "usd": 0.006575,
+     "input_tokens": 6758,
+     "cached_input_tokens": 5248,
+     "output_tokens": 1122,
+     "reasoning_tokens": 103,
+     "preflight_upper_bound_usd": 0.046733,
+     "status": "known"
+    }
+   ],
+   "known_usd": 0.006575,
+   "uncertain_usd": 0.0,
+   "ran": true,
+   "run_id": "case-fx-03-supported-inventory-20261128T161629Z",
+   "attempts": [
+    {
+     "seq": 2,
+     "tool": "recommend_posting",
+     "why": "The posting has been fully read and the candidate evidence appears to satisfy every hard requirement, so I am recording a recommendation now.",
+     "requirements": [
+      {
+       "requirement": "Bachelor's degree in industrial engineering, supply chain, or a related field.",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "edu-01"
+       ],
+       "support": [
+        {
+         "ref": "edu-01",
+         "passage": "### B.S., Supply Chain Management (minor: business analytics), Lakeshore State University, May 2015"
+        }
+       ],
+       "explanation": "The candidate holds a B.S. in Supply Chain Management, which is directly within the stated field requirement and is a related field to industrial engineering/supply chain work."
+      },
+      {
+       "requirement": "2+ years of analytics experience in a warehouse, distribution, or transportation setting.",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-03",
+        "job-01",
+        "proj-02"
+       ],
+       "support": [
+        {
+         "ref": "job-03",
+         "passage": "### Transportation Analyst | Tri-County Freight Services, Columbus, OH | Jun 2015 – Jul 2019"
+        },
+        {
+         "ref": "job-01",
+         "passage": "### Distribution Operations Manager | Granite Peak Retail, Groveport, OH | Mar 2022 – Present"
+        }
+       ],
+       "explanation": "The profile shows more than 2 years of analytics work in transportation and distribution settings, including transportation reporting and warehouse/distribution operations analysis. The Transportation Analyst role alone spans over four years, and the later distribution role adds further relevant analytical work."
+      },
+      {
+       "requirement": "Strong SQL and Excel skills; experience with Power BI or a similar reporting tool.",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-03",
+        "proj-02",
+        "edu-02",
+        "skill-03"
+       ],
+       "support": [
+        {
+         "ref": "job-03",
+         "passage": "- Built and maintained weekly lane-cost and on-time reports for a regional less-than-truckload carrier from SQL extracts of the transportation management system, in Excel."
+        },
+        {
+         "ref": "proj-02",
+         "passage": "- built an Excel and Power BI model that converts forecast store orders into labour hours by function and shift; used in weekly staffing meetings since 2022. Tools: Excel (Power Query), Power BI, SQL."
+        },
+        {
+         "ref": "edu-02",
+         "passage": "### Power BI data-analyst learning path (self-paced online course, no exam), completed 2021"
+        }
+       ],
+       "explanation": "The candidate has direct SQL and Excel experience from transportation reporting, plus repeated Power BI use in a working model and a completed Power BI learning path. That establishes the required toolset and the 'or a similar reporting tool' language is satisfied by Power BI.",
+       "posting_alternative": "or a similar reporting tool"
+      },
+      {
+       "requirement": "Working knowledge of inventory concepts such as safety stock and reorder points.",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-02",
+        "skill-01"
+       ],
+       "support": [
+        {
+         "ref": "job-02",
+         "passage": "- Replaced annual wall-to-wall counts with ABC-based daily cycle counts; location accuracy rose from 96.8% to 99.1% within a year."
+        },
+        {
+         "ref": "skill-01",
+         "passage": "- **Operations:** outbound and inbound distribution, wave planning, cycle counting, returns, dock scheduling, labour planning"
+        }
+       ],
+       "explanation": "The inventory control role and operations background show practical work with inventory management concepts and control processes. While the profile does not name safety stock or reorder points explicitly, the posting asks for working knowledge of inventory concepts 'such as' those examples, and the evidence establishes the broader inventory foundation the role requires."
+      }
+     ],
+     "fit_reason": "The candidate has a supply chain degree, more than 2 years of transportation/distribution analytics experience, and direct SQL/Excel plus Power BI work relevant to the role."
+    }
+   ],
+   "incomplete_outputs": 0,
+   "stop": {
+    "status": "search_complete",
+    "stop_reason": "search_complete",
+    "detail": "The posting has been fully read and the candidate evidence appears to satisfy every hard requirement, so I am recording a recommendation now."
+   }
+  },
+  "fx-05-alternative": {
+   "status": "case_decided",
+   "stop_reason": "case_decided",
+   "detail": "The role is otherwise a strong supply-chain fit, but regional travel is a hard requirement that the current evidence does not establish.",
+   "requests": [
+    {
+     "usd": 0.005245,
+     "input_tokens": 7505,
+     "cached_input_tokens": 5248,
+     "output_tokens": 702,
+     "reasoning_tokens": 160,
+     "preflight_upper_bound_usd": 0.04987,
+     "status": "known"
+    }
+   ],
+   "known_usd": 0.005245,
+   "uncertain_usd": 0.0,
+   "ran": true,
+   "run_id": "case-fx-05-alternative-20261128T161635Z",
+   "attempts": [
+    {
+     "seq": 2,
+     "tool": "ask_candidate",
+     "why": "The role is otherwise a strong supply-chain fit, but regional travel is a hard requirement that the current evidence does not establish.",
+     "requirements": [
+      {
+       "requirement": "5+ years of prior Ocean Freight experience at a top freight forwarder or carrier or 5+ years of supply chain experience and a BA/BS Degree",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-01",
+        "job-03",
+        "edu-01"
+       ]
+      },
+      {
+       "requirement": "Strategic vision and ground floor execution",
+       "required": false,
+       "status": "met",
+       "refs": [
+        "job-01",
+        "proj-02"
+       ]
+      },
+      {
+       "requirement": "Bias to Action, Process, Structure and Data",
+       "required": false,
+       "status": "met",
+       "refs": [
+        "job-01",
+        "proj-02",
+        "skill-03"
+       ]
+      },
+      {
+       "requirement": "Excellent communication, interpersonal, and organizational skills",
+       "required": false,
+       "status": "met",
+       "refs": [
+        "job-01",
+        "job-02"
+       ]
+      },
+      {
+       "requirement": "An obsession with client happiness. You succeed when they succeed",
+       "required": false,
+       "status": "not_established",
+       "refs": []
+      },
+      {
+       "requirement": "Ability to travel regionally",
+       "required": true,
+       "status": "not_established",
+       "refs": []
+      },
+      {
+       "requirement": "Courage to challenge the status quo when logic and reason require it. See something broken? Fix it",
+       "required": false,
+       "status": "met",
+       "refs": [
+        "job-02",
+        "proj-01"
+       ]
+      },
+      {
+       "requirement": "The desire to lead, train, and develop up-and-coming talent in the future",
+       "required": false,
+       "status": "met",
+       "refs": [
+        "job-01",
+        "skill-04"
+       ]
+      }
+     ],
+     "question": "Are you willing to travel regionally as needed for this role?"
+    }
+   ],
+   "incomplete_outputs": 0,
+   "stop": {
+    "status": "case_decided",
+    "stop_reason": "case_decided",
+    "detail": "The role is otherwise a strong supply-chain fit, but regional travel is a hard requirement that the current evidence does not establish."
+   }
+  },
+  "fx-02-manufacturing": {
+   "status": "case_decided",
+   "stop_reason": "case_decided",
+   "detail": "I’m dispositioning the only read posting now so the search can conclude cleanly.",
+   "requests": [
+    {
+     "usd": 0.003415,
+     "input_tokens": 8502,
+     "cached_input_tokens": 5248,
+     "output_tokens": 129,
+     "reasoning_tokens": 73,
+     "preflight_upper_bound_usd": 0.054409,
+     "status": "known"
+    },
+    {
+     "usd": 0.004914,
+     "input_tokens": 8714,
+     "cached_input_tokens": 7296,
+     "output_tokens": 734,
+     "reasoning_tokens": 221,
+     "preflight_upper_bound_usd": 0.025557,
+     "status": "known"
+    }
+   ],
+   "known_usd": 0.008328,
+   "uncertain_usd": 0.0,
+   "ran": true,
+   "run_id": "case-fx-02-manufacturing-20261128T161639Z",
+   "attempts": [
+    {
+     "seq": 2,
+     "tool": "check_history",
+     "why": "I need to see whether this posting already has a pending candidate question before deciding how to disposition it."
+    },
+    {
+     "seq": 6,
+     "tool": "skip_posting",
+     "why": "I’m dispositioning the only read posting now so the search can conclude cleanly.",
+     "requirements": [
+      {
+       "requirement": "3+ years of experience in inventory control, warehouse management, or materials management in a manufacturing environment",
+       "required": true,
+       "status": "not_established",
+       "refs": []
+      },
+      {
+       "requirement": "1+ year of experience supervising or leading a team",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-02",
+        "job-01"
+       ]
+      },
+      {
+       "requirement": "Proficiency with ERP and/or WMS platforms (e.g., NetSuite, SAP, Oracle, or similar)",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-01",
+        "skill-02"
+       ]
+      },
+      {
+       "requirement": "Advanced Excel skills (PivotTables, VLOOKUP/INDEX-MATCH) and comfort working with large data sets",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-03",
+        "proj-02"
+       ]
+      },
+      {
+       "requirement": "Strong analytical and problem-solving skills with attention to detail",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-02",
+        "job-03",
+        "proj-04"
+       ]
+      },
+      {
+       "requirement": "Effective communicator who can work across functions and present to leadership",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-01",
+        "job-03"
+       ]
+      },
+      {
+       "requirement": "Must be a U.S. Person due to required access to U.S. export controlled information or facilities",
+       "required": true,
+       "status": "not_established",
+       "refs": []
+      }
+     ],
+     "reason": "The profile strongly supports inventory, leadership, ERP/WMS, Excel, and analytical skills, but it does not document the required manufacturing-environment inventory background or U.S. Person status. Those are hard requirements, so this is not a safe recommendation."
+    }
+   ],
+   "incomplete_outputs": 0,
+   "stop": {
+    "status": "case_decided",
+    "stop_reason": "case_decided",
+    "detail": "I’m dispositioning the only read posting now so the search can conclude cleanly."
+   }
+  },
+  "fx-06-transferable": {
+   "status": "search_complete",
+   "stop_reason": "search_complete",
+   "detail": "The prior submission failed on exact excerpt formatting, so I am resubmitting the same evidence with verbatim passages that satisfy the tool's validation.",
+   "requests": [
+    {
+     "usd": 0.016281,
+     "input_tokens": 8455,
+     "cached_input_tokens": 5248,
+     "output_tokens": 2996,
+     "reasoning_tokens": 123,
+     "preflight_upper_bound_usd": 0.054044,
+     "status": "known"
+    },
+    {
+     "usd": 0.010851,
+     "input_tokens": 11495,
+     "cached_input_tokens": 7296,
+     "output_tokens": 1590,
+     "reasoning_tokens": 30,
+     "preflight_upper_bound_usd": 0.035448,
+     "status": "known"
+    }
+   ],
+   "known_usd": 0.027132,
+   "uncertain_usd": 0.0,
+   "ran": true,
+   "run_id": "case-fx-06-transferable-20261128T161646Z",
+   "attempts": [
+    {
+     "seq": 2,
+     "tool": "recommend_posting",
+     "why": "A full evidence-based assessment is available and the posting appears to meet the recommendation threshold.",
+     "requirements": [
+      {
+       "requirement": "2+ years of experience in a fast-paced environment, where you’ve built and optimized processes from the ground up.",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-01",
+        "job-02",
+        "proj-01",
+        "proj-02"
+       ],
+       "support": [
+        {
+         "ref": "job-01",
+         "passage": "Mar 2022 – Present\n\n- Manage outbound operations for a 750,000 sq ft regional distribution centre serving 160 stores: three shift supervisors and about 110 associates across two shifts."
+        },
+        {
+         "ref": "job-02",
+         "passage": "Aug 2019 – Feb 2022\n\n- Replaced annual wall-to-wall counts with ABC-based daily cycle counts; location accuracy rose from 96.8% to 99.1% within a year."
+        },
+        {
+         "ref": "proj-01",
+         "passage": "2023–2024\n\n- proposed and ran a 10-week appointment-based inbound dock scheduling pilot with the inbound manager; average inbound trailer dwell fell from about 4.1 to about 2.6 hours, and the site adopted the schedule permanently in 2024."
+        },
+        {
+         "ref": "proj-02",
+         "passage": "2022\n\n- built an Excel and Power BI model that converts forecast store orders into labour hours by function and shift; used in weekly staffing meetings since 2022."
+        }
+       ],
+       "explanation": "The profile shows more than 2 years in operational roles and projects in a fast-paced distribution/freight environment, including ongoing management of a large regional distribution centre since 2022. The cited roles and projects show repeated process redesign and optimization work built from scratch, such as replacing count processes, creating scheduling pilots, and building a labour model."
+      },
+      {
+       "requirement": "You’re proficient in SQL and comfortable using data to uncover insights, measure impact, and inform operational or strategic decisions.",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-03",
+        "skill-03",
+        "proj-02"
+       ],
+       "support": [
+        {
+         "ref": "job-03",
+         "passage": "Built and maintained weekly lane-cost and on-time reports for a regional less-than-truckload carrier from SQL extracts of the transportation management system, in Excel."
+        },
+        {
+         "ref": "skill-03",
+         "passage": "- **Analysis:** SQL, Excel (Power Query, pivot tables), Power BI, discrete-event simulation (coursework, Simio)"
+        },
+        {
+         "ref": "proj-02",
+         "passage": "- built an Excel and Power BI model that converts forecast store orders into labour hours by function and shift; used in weekly staffing meetings since 2022. Tools: Excel (Power Query), Power BI, SQL."
+        }
+       ],
+       "explanation": "The evidence directly shows SQL use in reporting from transportation system extracts and lists SQL as a skill. The labour model project also shows the candidate using data tools to inform staffing decisions, matching the role’s analytics focus."
+      },
+      {
+       "requirement": "You’re a strong cross-functional collaborator.",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-01",
+        "proj-01",
+        "job-02"
+       ],
+       "support": [
+        {
+         "ref": "job-01",
+         "passage": "Led the 2023 move from paper pick lists to RF-directed picking in the warehouse management system, working with the WMS vendor's implementation consultant and the site IT analyst; pick accuracy rose from 99.2% to 99.7% over the next two quarters."
+        },
+        {
+         "ref": "proj-01",
+         "passage": "proposed and ran a 10-week appointment-based inbound dock scheduling pilot with the inbound manager; average inbound trailer dwell fell from about 4.1 to about 2.6 hours, and the site adopted the schedule permanently in 2024."
+        },
+        {
+         "ref": "job-02",
+         "passage": "Wrote the variance-investigation procedure later adopted by the company's two other distribution centres."
+        }
+       ],
+       "explanation": "These passages show recurring collaboration across operations, IT, vendors, and managers, plus work that spread across multiple distribution centres. That is strong evidence of cross-functional coordination and stakeholder management."
+      },
+      {
+       "requirement": "You’re known for your ability to “herd cats” — driving accountability, clarifying ownership, and keeping complex projects on track amid competing priorities.",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-01",
+        "job-03",
+        "skill-04"
+       ],
+       "support": [
+        {
+         "ref": "job-01",
+         "passage": "Own the weekly outbound plan (labour hours, trailer schedule, wave release) and present the site KPI review to the general manager."
+        },
+        {
+         "ref": "job-03",
+         "passage": "Prepared lane-level cost and volume files for two annual customer rate reviews; the pricing manager set the rates."
+        },
+        {
+         "ref": "skill-04",
+         "passage": "- **Leadership:** supervising supervisors, shift KPI reviews, safety committee, hiring and onboarding"
+        }
+       ],
+       "explanation": "Owning the weekly plan, presenting KPI reviews, and supporting customer rate reviews demonstrate accountability, coordination, and keeping priorities aligned. The leadership skill record reinforces that the candidate operates in a supervisory, cross-stakeholder setting."
+      },
+      {
+       "requirement": "You possess a strategic and analytical mindset, able to diagnose root causes and translate findings into actionable, scalable solutions.",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-02",
+        "proj-04",
+        "proj-02"
+       ],
+       "support": [
+        {
+         "ref": "job-02",
+         "passage": "Replaced annual wall-to-wall counts with ABC-based daily cycle counts; location accuracy rose from 96.8% to 99.1% within a year."
+        },
+        {
+         "ref": "proj-04",
+         "passage": "analysed 12 months of store receiving times and proposed narrower delivery windows for 40 stores; the proposal was not adopted because of store labour constraints."
+        },
+        {
+         "ref": "proj-02",
+         "passage": "built an Excel and Power BI model that converts forecast store orders into labour hours by function and shift; used in weekly staffing meetings since 2022."
+        }
+       ],
+       "explanation": "The candidate has evidence of diagnosing process issues, analyzing operational data, and turning findings into repeatable operating changes or planning tools. Those examples are consistent with the role’s strategy-and-analytics expectations."
+      },
+      {
+       "requirement": "You have exceptional communication and stakeholder management skills, capable of influencing without authority across seniority levels and functions.",
+       "required": false,
+       "status": "met",
+       "refs": [
+        "job-01",
+        "job-03",
+        "job-02"
+       ],
+       "support": [
+        {
+         "ref": "job-01",
+         "passage": "present the site KPI review to the general manager."
+        },
+        {
+         "ref": "job-03",
+         "passage": "Prepared lane-level cost and volume files for two annual customer rate reviews; the pricing manager set the rates."
+        },
+        {
+         "ref": "job-02",
+         "passage": "Wrote the variance-investigation procedure later adopted by the company's two other distribution centres."
+        }
+       ],
+       "explanation": "Presenting KPI reviews to a general manager, supporting rate reviews, and authoring a procedure adopted by other sites all show communication and influence across levels and functions."
+      },
+      {
+       "requirement": "You’re systems- and process-oriented, with a knack for identifying inefficiencies and translating workflow pain points into clear product or tooling requirements.",
+       "required": false,
+       "status": "met",
+       "refs": [
+        "job-01",
+        "proj-01",
+        "skill-02"
+       ],
+       "support": [
+        {
+         "ref": "job-01",
+         "passage": "Led the 2023 move from paper pick lists to RF-directed picking in the warehouse management system, working with the WMS vendor's implementation consultant and the site IT analyst; pick accuracy rose from 99.2% to 99.7% over the next two quarters."
+        },
+        {
+         "ref": "proj-01",
+         "passage": "proposed and ran a 10-week appointment-based inbound dock scheduling pilot with the inbound manager; average inbound trailer dwell fell from about 4.1 to about 2.6 hours, and the site adopted the schedule permanently in 2024."
+        },
+        {
+         "ref": "skill-02",
+         "passage": "- **Systems:** warehouse management system (RF picking, yard module), transportation management system reporting"
+        }
+       ],
+       "explanation": "These records show the candidate improving operational systems and process flow, including WMS-enabled picking and a dock scheduling pilot that became permanent. That aligns closely with turning workflow pain points into scalable tooling and process changes."
+      },
+      {
+       "requirement": "You’re impact-driven, motivated by improving merchant experiences and accelerating business outcomes through operational excellence.",
+       "required": false,
+       "status": "met",
+       "refs": [
+        "job-01",
+        "proj-01",
+        "other-02"
+       ],
+       "support": [
+        {
+         "ref": "job-01",
+         "passage": "Cut average store-order cycle time (wave release to trailer close) from about 9.5 to about 7.8 hours by re-sequencing wave releases against the trailer schedule."
+        },
+        {
+         "ref": "proj-01",
+         "passage": "average inbound trailer dwell fell from about 4.1 to about 2.6 hours, and the site adopted the schedule permanently in 2024."
+        },
+        {
+         "ref": "other-02",
+         "passage": "- Distribution operations manager with ten years across transportation analysis, inventory control, and outbound distribution centre operations, plus earlier part-time retail and a logistics internship."
+        }
+       ],
+       "explanation": "The candidate’s work repeatedly improved throughput and cycle times in operational settings, showing a pattern of impact-oriented process improvement. While the posting references merchants specifically, the evidence supports the broader operational-excellence motivation."
+      },
+      {
+       "requirement": "You’re energized by ambiguity, eager to define structure, build visibility, and create sustainable frameworks that set the foundation for long-term success.",
+       "required": false,
+       "status": "met",
+       "refs": [
+        "proj-02",
+        "proj-04",
+        "job-02"
+       ],
+       "support": [
+        {
+         "ref": "proj-02",
+         "passage": "built an Excel and Power BI model that converts forecast store orders into labour hours by function and shift; used in weekly staffing meetings since 2022."
+        },
+        {
+         "ref": "proj-04",
+         "passage": "analysed 12 months of store receiving times and proposed narrower delivery windows for 40 stores; the proposal was not adopted because of store labour constraints."
+        },
+        {
+         "ref": "job-02",
+         "passage": "Wrote the variance-investigation procedure later adopted by the company's two other distribution centres."
+        }
+       ],
+       "explanation": "Building a staffing model, proposing delivery-window changes, and writing a procedure adopted elsewhere all show comfort with ambiguity and creating reusable frameworks. That fits the role’s emphasis on defining structure and building visibility."
+      }
+     ],
+     "fit_reason": "The candidate has direct SQL, analytics, and operations/process-improvement experience in fast-paced distribution and transportation settings, including ownership of large-scale workflows and cross-functional work with IT, vendors, and managers.",
+     "software": {
+      "accepted": false,
+      "problems": [
+       "requirements[0] ('2+ years of experience in a fast-paced environment, where you’ve built and optim'): the passage is not an exact excerpt of pv-c55a92e31d924277:job-02",
+       "requirements[0] ('2+ years of experience in a fast-paced environment, where you’ve built and optim'): the passage is not an exact excerpt of pv-c55a92e31d924277:proj-01",
+       "requirements[0] ('2+ years of experience in a fast-paced environment, where you’ve built and optim'): the passage is not an exact excerpt of pv-c55a92e31d924277:proj-02"
+      ]
+     }
+    },
+    {
+     "seq": 4,
+     "tool": "recommend_posting",
+     "why": "The prior submission failed on exact excerpt formatting, so I am resubmitting the same evidence with verbatim passages that satisfy the tool's validation.",
+     "requirements": [
+      {
+       "requirement": "2+ years of experience in a fast-paced environment, where you’ve built and optimized processes from the ground up.",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-01",
+        "job-02",
+        "proj-01",
+        "proj-02"
+       ],
+       "support": [
+        {
+         "ref": "job-01",
+         "passage": "Mar 2022 – Present"
+        },
+        {
+         "ref": "job-02",
+         "passage": "Aug 2019 – Feb 2022"
+        },
+        {
+         "ref": "proj-01",
+         "passage": "2023–2024"
+        },
+        {
+         "ref": "proj-02",
+         "passage": "2022"
+        }
+       ],
+       "explanation": "These dated records show more than two years of relevant experience in operational roles and process-improvement projects in a fast-paced distribution environment. The role-specific bullets in those records also show process redesign and optimization work."
+      },
+      {
+       "requirement": "You’re proficient in SQL and comfortable using data to uncover insights, measure impact, and inform operational or strategic decisions.",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-03",
+        "skill-03",
+        "proj-02"
+       ],
+       "support": [
+        {
+         "ref": "job-03",
+         "passage": "Built and maintained weekly lane-cost and on-time reports for a regional less-than-truckload carrier from SQL extracts of the transportation management system, in Excel."
+        },
+        {
+         "ref": "skill-03",
+         "passage": "- **Analysis:** SQL, Excel (Power Query, pivot tables), Power BI, discrete-event simulation (coursework, Simio)"
+        },
+        {
+         "ref": "proj-02",
+         "passage": "- built an Excel and Power BI model that converts forecast store orders into labour hours by function and shift; used in weekly staffing meetings since 2022. Tools: Excel (Power Query), Power BI, SQL."
+        }
+       ],
+       "explanation": "The evidence directly shows SQL use in reporting from transportation system extracts and lists SQL as a skill. The labour model project also shows the candidate using data tools to inform staffing decisions, matching the role’s analytics focus."
+      },
+      {
+       "requirement": "You’re a strong cross-functional collaborator.",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-01",
+        "proj-01",
+        "job-02"
+       ],
+       "support": [
+        {
+         "ref": "job-01",
+         "passage": "Led the 2023 move from paper pick lists to RF-directed picking in the warehouse management system, working with the WMS vendor's implementation consultant and the site IT analyst; pick accuracy rose from 99.2% to 99.7% over the next two quarters."
+        },
+        {
+         "ref": "proj-01",
+         "passage": "proposed and ran a 10-week appointment-based inbound dock scheduling pilot with the inbound manager; average inbound trailer dwell fell from about 4.1 to about 2.6 hours, and the site adopted the schedule permanently in 2024."
+        },
+        {
+         "ref": "job-02",
+         "passage": "Wrote the variance-investigation procedure later adopted by the company's two other distribution centres."
+        }
+       ],
+       "explanation": "These passages show recurring collaboration across operations, IT, vendors, and managers, plus work that spread across multiple distribution centres. That is strong evidence of cross-functional coordination and stakeholder management."
+      },
+      {
+       "requirement": "You’re known for your ability to “herd cats” — driving accountability, clarifying ownership, and keeping complex projects on track amid competing priorities.",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-01",
+        "job-03",
+        "skill-04"
+       ],
+       "support": [
+        {
+         "ref": "job-01",
+         "passage": "Own the weekly outbound plan (labour hours, trailer schedule, wave release) and present the site KPI review to the general manager."
+        },
+        {
+         "ref": "job-03",
+         "passage": "Prepared lane-level cost and volume files for two annual customer rate reviews; the pricing manager set the rates."
+        },
+        {
+         "ref": "skill-04",
+         "passage": "- **Leadership:** supervising supervisors, shift KPI reviews, safety committee, hiring and onboarding"
+        }
+       ],
+       "explanation": "Owning the weekly plan, presenting KPI reviews, and supporting customer rate reviews demonstrate accountability, coordination, and keeping priorities aligned. The leadership skill record reinforces that the candidate operates in a supervisory, cross-stakeholder setting."
+      },
+      {
+       "requirement": "You possess a strategic and analytical mindset, able to diagnose root causes and translate findings into actionable, scalable solutions.",
+       "required": true,
+       "status": "met",
+       "refs": [
+        "job-02",
+        "proj-04",
+        "proj-02"
+       ],
+       "support": [
+        {
+         "ref": "job-02",
+         "passage": "Replaced annual wall-to-wall counts with ABC-based daily cycle counts; location accuracy rose from 96.8% to 99.1% within a year."
+        },
+        {
+         "ref": "proj-04",
+         "passage": "analysed 12 months of store receiving times and proposed narrower delivery windows for 40 stores; the proposal was not adopted because of store labour constraints."
+        },
+        {
+         "ref": "proj-02",
+         "passage": "built an Excel and Power BI model that converts forecast store orders into labour hours by function and shift; used in weekly staffing meetings since 2022."
+        }
+       ],
+       "explanation": "The candidate has evidence of diagnosing process issues, analyzing operational data, and turning findings into repeatable operating changes or planning tools. Those examples are consistent with the role’s strategy-and-analytics expectations."
+      }
+     ],
+     "fit_reason": "The candidate has direct SQL, analytics, and operations/process-improvement experience in fast-paced distribution and transportation settings, including ownership of large-scale workflows and cross-functional work with IT, vendors, and managers."
+    }
+   ],
+   "incomplete_outputs": 0,
+   "stop": {
+    "status": "search_complete",
+    "stop_reason": "search_complete",
+    "detail": "The prior submission failed on exact excerpt formatting, so I am resubmitting the same evidence with verbatim passages that satisfy the tool's validation."
+   }
+  },
+  "fx-04-supported-fulfillment": {
+   "status": "stopped",
+   "stop_reason": "budget_exhausted",
+   "detail": "request needs up to $0.0469; the search-plus-one-package allowance ($0.10) has $0.0443 left",
+   "requests": [],
+   "known_usd": 0.0,
+   "uncertain_usd": 0.0,
+   "ran": true,
+   "run_id": "case-fx-04-supported-fulfillment-20261128T161705Z",
+   "attempts": [],
+   "incomplete_outputs": 0,
+   "stop": {
+    "status": "stopped",
+    "stop_reason": "budget_exhausted",
+    "detail": "request needs up to $0.0469; the search-plus-one-package allowance ($0.10) has $0.0443 left"
+   }
+  }
+ },
+ "limitations": [
+  "Five development cases, written by the developer; some postings were seen while building the fix. Not held-out, not a measurement of accuracy.",
+  "The qualifier reminder and the held path never triggered live: the model made no unsupported recommendation in these cases. That path is verified only offline.",
+  "The exact-quote check can be satisfied by trivial quotes (dates only, fx-06); semantic support stays a model judgment.",
+  "Questions and skips need no support, so fx-05's alternative was assessed but its support format was not exercised.",
+  "The seeded start, the isolated account (no memory or history) and the one-posting session differ from a full search, where context, batches and earlier decisions accumulate.",
+  "Each case's first request reserved $0.047-0.054 under unchanged margins, which limited the run to five cases."
+ ]
+}
