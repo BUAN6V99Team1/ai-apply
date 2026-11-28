@@ -174,3 +174,29 @@ blocking, so the severity of a correctly identified fabrication is left to the m
   1. A separately approved policy change on severity (above).
   2. Then a broader evaluation on human-labelled held-out cases.
 - No model change.
+
+## Offline policy check under the revised severity policy (added later; not a model evaluation)
+
+**This is not a new model evaluation, not a rerun, and not an accuracy result.** The scores above (gpt-5.4-mini 3/4,
+gpt-5.6-luna 1/4) were measured under the policy in force at the time (instructions hash `762edeffc3eeab20`; severity
+left to the model). They stay the official results. No model was called.
+
+The review policy was later revised to `severity-2026-11-28`:
+- `unsupported_claim`, `inflated_responsibility` and `contradiction` must be blocking;
+- the validator rejects them when they are marked advisory.
+
+Re-validating the same eight saved outputs under that validator shows how the new rule treats outputs that already
+exist:
+
+| Case | Model | Recorded status | Status under the revised validator | Why |
+|---|---|---|---|---|
+| dev-01 | gpt-5.4-mini | clear | invalid | "client-facing communication" was marked an advisory unsupported_claim. So was a statement about Flexport, which the revised instructions say is not a claim about the candidate. |
+| dev-01 | gpt-5.6-luna | blocked | invalid | "supported a re-slot" was marked an advisory unsupported_claim. |
+| dev-02, dev-03 | gpt-5.4-mini | clear | clear | |
+| dev-02, dev-03 | gpt-5.6-luna | invalid | invalid | location errors, unchanged |
+| dev-04 | gpt-5.4-mini | blocked | blocked | |
+| dev-04 | gpt-5.6-luna | invalid | invalid | misquotation, unchanged |
+
+In the app, an invalid review goes through the existing bounded correction path. It counts toward the three-review
+limit, and the package stays held meanwhile. How a model responds to the revised instructions or to the correction
+request is **untested**: no model has seen them.

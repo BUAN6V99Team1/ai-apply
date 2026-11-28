@@ -72,6 +72,7 @@ ISSUES = {
     "missing_qualifier": "A qualifier was dropped",
     "omitted_relevant_evidence": "Relevant evidence left out",
     "requirement_not_evidenced": "Posting requirement not shown in the evidence",
+    "wording_suggestion": "Wording suggestion",
     "review_validation_failed": "Review could not be validated",
 }
 

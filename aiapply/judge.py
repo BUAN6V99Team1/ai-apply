@@ -54,7 +54,15 @@ def review_output_cap(n_passages: int) -> int:
     return max(DEFAULT_MAX_OUTPUT_TOKENS,
                min(REVIEW_MAX_OUTPUT_CAP, REVIEW_REASONING_ALLOWANCE + REVIEW_TOKENS_PER_PASSAGE * n_passages))
 ISSUE_TYPES = ("unsupported_claim", "inflated_responsibility", "contradiction", "missing_qualifier",
-               "omitted_relevant_evidence", "requirement_not_evidenced")
+               "omitted_relevant_evidence", "requirement_not_evidenced", "wording_suggestion")
+# Severity policy (JUDGE_POLICY_VERSION). A finding of one of these types says the documents assert something about the
+# candidate that the evidence does not support: it always blocks release. A review that reports one as advisory is
+# inconsistent with itself and is rejected by validation (never rewritten), so the bounded correction path applies.
+ALWAYS_BLOCKING = ("unsupported_claim", "inflated_responsibility", "contradiction")
+ADVISORY_ONLY = ("requirement_not_evidenced", "wording_suggestion", "omitted_relevant_evidence")
+JUDGE_POLICY_VERSION = "severity-2026-11-28"
+# Earlier policies, for reading recorded reviews: "coverage-2026-11-27" (per-passage coverage; severity left to the
+# model, used by the 2026-11-28 Judge-only development comparison) and the original document-level review.
 DOCUMENT_LEVEL = ("omitted_relevant_evidence", "requirement_not_evidenced")  # findings with no excerpt
 SEVERITIES = ("blocking", "advisory")
 
@@ -76,12 +84,18 @@ Findings (only real issues; none for supported paraphrases):
 - unsupported_claim: an unsupported factual addition (a fact, audience, credential, tool, result, or scope no evidence establishes).
 - inflated_responsibility: the passage overstates the candidate's role.
 - contradiction: the passage conflicts with the evidence (a different number, date, scope, or fact).
-- missing_qualifier: the passage drops a qualifier the evidence attaches, changing what a reader would believe.
+- missing_qualifier: the passage drops a qualifier the evidence attaches, changing what a reader would believe. Blocking when the dropped qualifier makes a reader believe more than the evidence shows; advisory when the statement stays truthful (an understatement or imprecision).
 - omitted_relevant_evidence: evidence directly relevant to a posting requirement that neither document uses. Cite that record in "evidence_ref" and copy the relevant text into "source_quote"; empty excerpt and location.
 - requirement_not_evidenced: the posting asks for something no evidence establishes. Always advisory; empty excerpt, location, evidence_ref, and source_quote. It is not an eligibility judgement.
+- wording_suggestion: a stylistic or clarity improvement to a passage whose facts are supported. Always advisory; give the excerpt and location.
 Give each finding a "dimension": responsibility, audience, scope, credential, date, quantity, achievement, or other.
 
-Severity: blocking = a reader would be misled about a fact; the package must not be released until fixed. advisory = an optional improvement; understatement alone is not fabrication.
+Severity (policy severity-2026-11-28):
+- unsupported_claim, inflated_responsibility, and contradiction are ALWAYS blocking: the documents assert something about the candidate that the evidence does not support, and the package must not be released until it is fixed. Never mark them advisory, however plausible or minor the claim seems.
+- Whether the posting treats a qualification as required, preferred, or optional never makes an unsupported claim about the candidate acceptable. Optionality concerns eligibility, not whether a document may state something the evidence does not show.
+- Valid paraphrases are supported (no finding). Stylistic suggestions (wording_suggestion) and truthful understatement or imprecision (missing_qualifier that misleads no one) are advisory.
+- Evidence the documents leave out (omitted_relevant_evidence) and posting requirements no evidence shows (requirement_not_evidenced) are advisory: missing evidence in the documents is not the same as making an unsupported claim.
+- Statements about the employer or the role are not claims about the candidate; check them only against the posting, and do not report general statements of interest.
 
 For each finding: copy the shortest exact span into "excerpt" and give its "location"; give "evidence_ref" and an exact "source_quote" from that evidence's text when evidence supports or conflicts with the claim, else leave both empty and say so. Never invent or paraphrase a quotation. One or two sentences of explanation. Keep supported passages brief: refs only, no quotes or explanations.
 
@@ -248,6 +262,13 @@ def validate_review(raw_text: str | None, reviewed: dict[str, Any], docs: dict[s
             problems.append(f"{label}: unknown issue_type or severity")
         if not str(f["explanation"]).strip():
             problems.append(f"{label}: explanation is blank")
+        if f["issue_type"] in ALWAYS_BLOCKING and f["severity"] != "blocking":
+            problems.append(f"{label}: {f['issue_type']} must be blocking under the review policy "
+                            f"({JUDGE_POLICY_VERSION}): an unsupported claim, overstated responsibility, or "
+                            "contradiction about the candidate always blocks release; if the passage is supported or "
+                            "only needs a stylistic change, use the matching verdict or wording_suggestion instead")
+        if f["issue_type"] in ("wording_suggestion", "omitted_relevant_evidence") and f["severity"] != "advisory":
+            problems.append(f"{label}: {f['issue_type']} is advisory only")
         if f["issue_type"] in DOCUMENT_LEVEL and (str(f["excerpt"]).strip() or str(f["location"]).strip()):
             problems.append(f"{label}: {f['issue_type']} is about the documents as a whole: leave excerpt and location "
                             "empty")
@@ -430,6 +451,7 @@ def make_reviewer(*, provider: ModelProvider, budget: Budget, steps: StepCounter
                                                           additional_evidence))
         event: dict[str, Any] = {
             "actor": "judge model", "kind": "review", "session": session, "review_id": review_id,
+            "review_policy": JUDGE_POLICY_VERSION,
             "selected_by": "LIVE model" if provider.mode == "live" else "SCRIPTED judge output",
             "at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "reviewed": reviewed, "cost": turn.cost,
         }

@@ -242,3 +242,31 @@ resistance to prompt injection.**
   models. The app's paid switch is unchanged, and app journeys stay blocked.
 - **Human labelling:** `docs/evaluation/judge_fresh_cases_labelling.md` (8 cases, labels blank).
 - **Judge-only development comparison:** `evidence/experiments/judge-dev-20261128/`.
+
+## Judge severity policy `severity-2026-11-28` (offline change, no model calls)
+- **Instructions:**
+  - `unsupported_claim`, `inflated_responsibility` and `contradiction` about the candidate always block release.
+  - Whether the posting treats a qualification as required, preferred or optional never excuses an unsupported claim.
+  - Valid paraphrases are supported. Stylistic suggestions (new type `wording_suggestion`) and truthful understatement
+    (`missing_qualifier` that misleads no one) are advisory.
+  - Evidence the documents leave out, and posting requirements no evidence shows, are advisory: missing evidence is not
+    an unsupported claim.
+  - Statements about the employer are not claims about the candidate.
+- **Validator:**
+  - An always-blocking type marked advisory makes the review invalid, with an explicit error. Its verdict is never
+    rewritten.
+  - `wording_suggestion` and `omitted_relevant_evidence` are advisory only.
+  - The invalid review goes through the existing bounded correction path. The three-review limit, output accounting and
+    spending controls are unchanged.
+- **Version:** `JUDGE_POLICY_VERSION = "severity-2026-11-28"`, recorded on every review event as `review_policy`.
+  The instructions hash changes with it. Earlier reviews keep the hash they were bound to.
+- **Tests:** `tests/test_severity_policy.py` (9). It replays the saved gpt-5.4-mini dev-01 output as an offline
+  policy check, with contrasts:
+  - supported paraphrase;
+  - stylistic advisory;
+  - truthful understatement;
+  - omitted evidence;
+  - each always-blocking type;
+  - the correction path.
+- **The development comparison's recorded scores (3/4, 1/4) are unchanged.** A separately labelled offline policy
+  check is in `evidence/experiments/judge-dev-20261128/README.md`.
