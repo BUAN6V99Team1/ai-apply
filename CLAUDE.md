@@ -1,7 +1,8 @@
 # CLAUDE.md: session handoff for AI Apply
 
 ## Current state
-- **M0** is published as `6a8c90d` on `origin/main` (private repo `kzarkamanaya/ai-apply`).
+- **Repository:** `https://github.com/BUAN6V99Team1/ai-apply.git` (private; transferred from `kzarkamanaya/ai-apply` on 2026-11-29 at checkpoint `bf68547`). See "Repository and Git workflow".
+- **M0** is published as `6a8c90d` on `origin/main` (then in `kzarkamanaya/ai-apply`).
 - **M1a, the Scout loop, is complete and pushed.** It has the implementation commit `eb9bd5c` and the evidence/docs commit `3fc1751` (on `origin/main`).
 - **Scout decision point:** `aiapply/scout/agent.py::run_scout`, at `# >>> MODEL DECISION`.
 - **Live evidence:** `evidence/scout/LIVE-duplicate-history-scout-20261116T002737Z-579fb0.json` (provenance is in `evidence/scout/README.md`). It is a single user-run live smoke test with `gpt-5.4-mini`: 5 requests, $0.009108 known spend, $0 uncertain.
@@ -334,6 +335,19 @@
   - New fixtures: `jp-2026-0451` (Tableau certification required, Tableau training documented: ambiguous → `clarify`, `skip` also acceptable) and `jp-2026-0463` (Green Belt only preferred → `prepare`). Scenarios: `policy-required-undocumented`, `policy-preferred-undocumented`, `policy-ambiguous-training`.
   - Tests: `tests/test_scout_policy.py` (SCRIPTED mechanics only). No live model has run under this policy yet.
 - **Future UI grading requirement:** a public, zero-paid-call replay of saved traces. Clicking a decision shows the agent, the preceding observation, the tools available, the selected tool and arguments, the result, and the next action or stop. It must distinguish model decisions, seeded inputs, scripted choices, renderer measurements, and workflow events, and link exact document versions. `docs/replay_ui_requirements.md` lists the supported fields and the fields future traces must add: per-turn input items, offered tools and schema hash, per-event mode, session, timestamp, response ID, and artifact paths.
+
+## Repository and Git workflow
+- **Remote:** `origin` = `https://github.com/BUAN6V99Team1/ai-apply.git`; the default branch is `main`.
+- **Who pushes:** Sathya (GitHub `kzarkamanaya`), and Claude Code authenticated as Sathya, may push to `main` directly.
+  Pushes use HTTPS through Git Credential Manager as `kzarkamanaya`. Never print or copy credentials.
+- **Teammates:** they have Write access and submit pull requests. Sathya reviews and controls merging.
+- **Rulesets on `main`:**
+  - "Main changes - Sathya": restricts updates and requires a pull request (1 approval, stale approvals dismissed,
+    conversations resolved). Only `kzarkamanaya` may bypass it, always.
+  - "Protect main hitory" (name as saved): blocks deletion and force pushes, with no bypass.
+- **Never** force-push, delete `main`, rewrite history, or overwrite collaborator work. Fetch first; if `main` has moved,
+  integrate normally or stop and report a conflict.
+- Push only when Sathya asks or a milestone instruction says to.
 
 ## Working rules
 - Each milestone ends in **one verified local Git commit and a report back to the user**, then stops for review. Do not push or deploy unless asked.
