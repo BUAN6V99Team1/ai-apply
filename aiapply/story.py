@@ -118,6 +118,7 @@ STOP = {
     "model_finished": "The Scout ended the search before reaching the target.",
     "model_finished_low_budget": "The Scout ended the search because too little of its budget was left for another "
                                  "posting.",
+    "reassessed": "The Scout rechecked the job with your answer and recorded its decision.",
     "budget_limit": "The search reached its spending limit.",
     "step_limit": "The search reached its step limit.",
     "technical_failure": "A technical problem stopped the search.",

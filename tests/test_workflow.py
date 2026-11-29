@@ -122,7 +122,7 @@ class TestBoundsAcrossHandoff(unittest.TestCase):
         refusals = [e for e in wr.trace["timeline"] if e["kind"] == "observation" and e["tool"] == "handoff_to_preparer" and not e["ok"]]
         self.assertTrue(refusals)
         self.assertIn("already handed off", json.dumps(refusals[0]["result"]))
-        self.assertEqual(wr.stop_reason, "invalid_action")
+        self.assertEqual(wr.stop_reason, "repeated_invalid_action")  # the same refused handoff, repeated unchanged
 
     def test_handoff_limit_stops_before_another_preparer(self):
         other = [

@@ -491,7 +491,8 @@ class Workspace:
                                    **({"prior_snapshots": focus.get("prior_snapshots") or {},
                                        "prior_assessments": focus.get("prior_assessments") or {}}
                                       if continuation else
-                                      {"prior_snapshots": focus.get("prior_snapshots") or {}} if focus else {})},
+                                      {"prior_snapshots": focus.get("prior_snapshots") or {}, "targeted": True,
+                                       "supplied_read": set((focus.get("prior_snapshots") or {}))} if focus else {})},
                             scenario_extra=extra, run_id=run_id, pool=pool, board_status=board_status,
                             pool_decided=set(focus.get("decided", ())) if continuation else None,
                             context={"account_journey": jid, "provider_mode": provider.mode, "run_kind": kind,
@@ -951,20 +952,48 @@ class Workspace:
             journey = self.ledger.journey(self.ledger.open_journey(space.account.account_id, profile_id, "search",
                                                                    search_run_id=base["run_id"]))
         status = "answered" if last["status"] == "answered" else last["status"]
-        note = (f"RESUMED AFTER THE CANDIDATE RESPONDED. This is a workflow event; you did not choose it. Reassess only "
-                f"posting {posting_id} ({row.get('title')} at {row.get('employer')}). Your earlier question "
-                f"({last['clar_id']}) is now {status}; check_history shows the saved question and answer. Read the answer "
-                "exactly as written, together with the dated records of the candidate's evidence; it establishes what it "
-                "says and nothing more. Record one disposition for this posting, then finish_search.")
         from aiapply import progress as prg
         prog = prg.compute(space, profile_id, space.candidate(profile_id).profile.version, memory=mem,
                            store=space.store(profile_id))
         snap = prg.snapshot_for(space, prog, posting_id)  # None when the posting itself changed: read it again
+        qa = "\n".join(f"- Question: {r['question']}\n  Answer ({r['status']}): {r.get('answer') or '(none)'}"
+                       + (f"\n  Limit stated by the candidate: {r['restriction']}" if r.get("restriction") else "")
+                       for r in recs if r["status"] in ("answered", "skipped"))
+        note = (f"TARGETED RECHECK AFTER THE CANDIDATE RESPONDED. This is a workflow event; you did not choose it. "
+                f"Recheck only posting {posting_id} ({row.get('title')} at {row.get('employer')}); a decision can be "
+                "recorded for this posting only, and recording it ends the recheck.\n"
+                f"Saved question(s) and answer(s) for this job (the candidate's own words; get_candidate_evidence returns "
+                f"the citable ae: reference):\n{qa}\n"
+                "Read the answer exactly as written, together with the dated records of the candidate's evidence; it "
+                "establishes what it says and nothing more."
+                + (f"\nSAVED POSTING TEXT (supplied by the workflow; it counts as read):\n{json.dumps({k: snap.get(k) for k in ('posting_id', 'title', 'employer', 'location', 'text') if snap.get(k)}, ensure_ascii=False)}"
+                   if snap else "\nThe posting changed since it was saved; read it again with read_posting."))
         return self.find_jobs(profile_id, on_event, focus={
             "prior_snapshots": {posting_id: snap} if snap else {},
             "memory_ids": [r["clar_id"] for r in recs if r["status"] == "answered"],
             "journey_id": journey["journey_id"], "employers": [row.get("employer")], "posting_id": posting_id,
             "note": note, "search_run_id": base["run_id"], "title": row.get("title"), "employer": row.get("employer")})
+
+    NO_PROGRESS_STOPS = ("invalid_actions", "technical_failure", "step_limit", "output_limit")
+
+    def recheck_answered_jobs(self, profile_id: str, posting_ids: list[str],
+                              on_event: Callable | None = None) -> list[dict[str, Any]]:
+        """Recheck several answered jobs one after another. A stage that ends with no decision recorded for a
+        non-model-judgement reason (invalid actions, a technical failure, a step or output limit) halts the later
+        stages, so a shared broken path is not paid for again. A rejection or a new question is a decision and does
+        not halt anything."""
+        out: list[dict[str, Any]] = []
+        for pid in posting_ids:
+            r = self.resume_job(profile_id, pid, on_event)
+            decided = bool((r.get("counts") or {}).get("assessed"))
+            out.append({"posting_id": pid, **{k: r.get(k) for k in ("status", "run_id", "stop_category", "detail")},
+                        "decision_recorded": decided})
+            if r.get("status") == "refused" or (not decided and r.get("stop_category") in self.NO_PROGRESS_STOPS):
+                out.append({"halted": True, "remaining_not_started": posting_ids[len(out):],
+                            "reason": "the previous recheck recorded no decision (" + str(r.get("stop_category") or
+                                      r.get("status")) + "); later rechecks were not started"})
+                break
+        return out
 
     # --- approach comparison (rule-based baseline vs agentic) ------------------------------------------------
 

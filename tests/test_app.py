@@ -167,7 +167,8 @@ class TestJourney(AppBase):
         self.assertIn("jobs checked across", text)
         self.assertNotIn("candidates", self.main_text(at))
         labels = [t.label for t in at.tabs]
-        for lab in ("Matches (23)", "Needs your answer (1)", "Needs attention (0)", "Prepared (0)", "Dismissed (0)"):
+        for lab in ("Matches (23)", "Needs your answer (1)", "Ready to recheck (0)", "Needs attention (0)", "Prepared (0)",
+                    "Dismissed (0)"):
             self.assertIn(lab, labels)
         self.assertNotIn("Tableau Desktop Specialist", self.main_text(at))  # only the selected subtab is shown
         self.assertIn("Showing 1–10 of 23 matches, ordered by fit.", "\n".join(c.value for c in at.caption))
@@ -340,8 +341,15 @@ class TestJourney(AppBase):
             next(b for b in at.button if b.key and b.key.startswith("ans-open-")).click().run()
         self.assertEqual(at.text_input(key=f"ans-{cid}").value, "Yes, certified in 2025.")
         at.button(key=f"save-{cid}").click().run()
-        self.assertIn("**Your answer:** “Yes, certified in 2025.”", self.md(at))
-        self.assertTrue(any(b.key and b.key.startswith("resume-") for b in at.button))
+        self.jobs_tab(at, "Ready to recheck")  # answered: nothing more is asked; not a match before the recheck
+        self.assertIn("Ready to recheck", self.md(at))
+        if not any(b.key and b.key.startswith("resume-") for b in at.button):
+            next(b for b in at.button if b.key and b.key.startswith("ans-open-")).click().run()
+        self.assertIn("**Your answer:** Yes, certified in 2025.", self.md(at))
+        recheck = next(b for b in at.button if b.key and b.key.startswith("resume-"))
+        self.assertEqual(recheck.label, "Recheck this job")
+        self.assertIn("A paid step from this search's remaining budget", self.md(at))
+        self.assertFalse([t for t in at.text_input if t.key == f"ans-{cid}"])  # no answer box: nothing to answer again
         self.nav(at, "History & Memory")
         at.session_state["hist_sub"] = "Memory"
         at.session_state["hist_force"] = True

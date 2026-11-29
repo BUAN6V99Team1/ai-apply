@@ -249,8 +249,12 @@ def check(requirements: list[dict[str, Any]], posting_text: str, resolve, today:
             except (ValueError, LookupError, KeyError):
                 problems.append(f"{label}: support ref {ref!r} does not resolve")
                 continue
-            if not passage.strip() or len(passage) > MAX_PASSAGE:
-                problems.append(f"{label}: each passage must be a short excerpt (at most {MAX_PASSAGE} characters)")
+            if not passage.strip():
+                problems.append(f"{label}: the support passage from {ref} is empty; quote a short exact excerpt")
+            elif len(passage) > MAX_PASSAGE:
+                problems.append(f"{label}: the support passage from {ref} is {len(passage)} characters; quote a shorter "
+                                f"exact excerpt of that record (at most {MAX_PASSAGE} characters) that still shows the "
+                                "requirement")
             elif not quoted_in(passage, getattr(rec, "text", "") or ""):
                 problems.append(f"{label}: the passage is not an exact excerpt of {ref}")
             else:

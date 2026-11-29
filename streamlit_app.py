@@ -103,7 +103,7 @@ st.markdown(
 )
 
 PAGES = ["Jobs", "Scout", "Preparer", "Judge", "History & Memory", "Evaluation", "Deployment"]
-JOB_TABS = ["Matches", "Needs your answer", "Needs attention", "Prepared", "Dismissed"]
+JOB_TABS = ["Matches", "Needs your answer", "Ready to recheck", "Needs attention", "Prepared", "Dismissed"]
 ss = st.session_state
 APP = AppStore()
 E = lambda s: html.escape(str(s), quote=False)  # text content; attributes use html.escape
@@ -682,7 +682,12 @@ def job_lists(data: dict) -> dict:
     prepared = W.prepared(ss.profile_id)
     dismissed = W.trash(ss.profile_id)
     others = [r for r in rows if r["current_disposition"] in ("skipped", "rejected") and not r["dismissed"]]
+    for w in waiting:  # every question of the job is answered or skipped: nothing more is asked of the user
+        mem = [m for m in w["row"].get("memory") or [] if m["status"] in ("pending", "answered", "skipped")]
+        if w["kind"] == "question" and mem and not any(m["status"] == "pending" for m in mem):
+            w["kind"] = "recheck"
     return {"matches": matches, "waiting": waiting, "questions": [w for w in waiting if w["kind"] == "question"],
+            "recheck": [w for w in waiting if w["kind"] == "recheck"],
             "attention": [w for w in waiting if w["kind"] == "look"], "prepared": prepared, "dismissed": dismissed,
             "others": others}
 
@@ -692,10 +697,12 @@ def jobs_section(data: dict) -> None:
     sec("Your jobs")
     if ss.msg:
         getattr(st, ss.msg[0])(ss.msg[1])
-    counts = {"Matches": len(L["matches"]), "Needs your answer": len(L["questions"]),
+    counts = {"Matches": len(L["matches"]), "Needs your answer": len(L["questions"]), "Ready to recheck": len(L["recheck"]),
               "Needs attention": len(L["attention"]), "Prepared": len(L["prepared"]), "Dismissed": len(L["dismissed"])}
     parts = [sy.plural(counts["Matches"], "match", "matches") + " ready to prepare",
              f"{counts['Needs your answer']} waiting for your answer"]
+    if counts["Ready to recheck"]:
+        parts.append(f"{counts['Ready to recheck']} ready to recheck")
     if counts["Needs attention"]:
         parts.append(f"{counts['Needs attention']} needing attention")
     parts.append(sy.plural(counts["Prepared"], "prepared application"))
@@ -711,7 +718,8 @@ def jobs_section(data: dict) -> None:
     for t, name in zip(tabs, JOB_TABS):
         if t.open:
             with t:
-                {"Matches": matches_tab, "Needs your answer": questions_tab, "Needs attention": attention_tab,
+                {"Matches": matches_tab, "Needs your answer": questions_tab, "Ready to recheck": recheck_tab,
+                 "Needs attention": attention_tab,
                  "Prepared": prepared_tab, "Dismissed": dismissed_tab}[name](data, L)
 
 
@@ -897,6 +905,15 @@ def questions_tab(data: dict, L: dict) -> None:
     waiting_tab(data, L, L["questions"])
 
 
+def recheck_tab(data: dict, L: dict) -> None:
+    if not L["recheck"]:
+        st.caption("Jobs you've answered questions about appear here, ready for the Scout to check again.")
+        return
+    st.caption("You've answered the questions about these jobs; nothing more is needed from you. They aren't matches "
+               "until the Scout checks them again with your answers (a paid step you start).")
+    waiting_tab(data, L, L["recheck"])
+
+
 def attention_tab(data: dict, L: dict) -> None:
     if not L["attention"]:
         st.caption("Nothing needs attention. Jobs on hold and preparations that didn't finish appear here, with their "
@@ -913,7 +930,10 @@ def waiting_tab(data: dict, L: dict, items: list) -> None:
         opened = ss.ans_sel == pid
         mem = [m for m in r.get("memory") or [] if m["status"] in ("pending", "answered", "skipped")]
         cur = next((x for x in mem if x["status"] == "pending"), mem[0] if mem else None)
-        if it["kind"] == "question":
+        if it["kind"] == "recheck":
+            status, kind = "Ready to recheck", "info"
+            topic = f"you answered: {question_topic(cur)}" if cur else "you answered"
+        elif it["kind"] == "question":
             status, kind = ("Question waiting", "warn") if r.get("paused") else ("Answered: ready to resume", "ok")
             topic = f"about {question_topic(cur)}" if cur else "question"
             if cur and cur.get("linked"):
@@ -934,10 +954,33 @@ def waiting_tab(data: dict, L: dict, items: list) -> None:
                               on_click=lambda p=pid: ss.update(ans_sel=None if ss.ans_sel == p else p))
                 muted(f"{r.get('employer')} · {topic}")
             b.markdown(chip(status, kind), unsafe_allow_html=True)
-            if opened and it["kind"] == "question":
+            if opened and it["kind"] == "recheck":
+                recheck_panel(r)
+            elif opened and it["kind"] == "question":
                 question_panel(r)
             elif opened:
                 another_look_panel(r, it.get("attention"))
+
+
+def recheck_panel(r: dict) -> None:
+    """An answered job: the saved question and answer on demand, and the paid recheck (never marked eligible here)."""
+    mem = [m for m in r["memory"] if m["status"] in ("answered", "skipped")]
+    with st.expander(f"Your saved {'answer' if len(mem) == 1 else 'answers'}"):
+        for m in mem:
+            st.markdown(f"**Question:** {E(m['question'])}  \n**Your answer:** "
+                        + (E(m["answer"]) if m["status"] == "answered" else "Skipped (not used as a fact)")
+                        + (f"  \n**Limit:** {E(m['restriction'])}" if m.get("restriction") else ""), unsafe_allow_html=True)
+        muted("To change an answer, use History & Memory.")
+    ov = W.search_overview(ss.profile_id) or {}
+    left = ov.get("discovery_available_usd")
+    row = st.container(horizontal=True, vertical_alignment="center")
+    row.button("Recheck this job", key=f"resume-{r['posting_id']}", type="primary", disabled=bool(PROBLEMS),
+               icon=":material/refresh:", on_click=lambda p=r["posting_id"]: ss.update(pending=("resume", p)))
+    row.markdown('<span class="muted">' + (E(UNAVAILABLE) if PROBLEMS else
+                                          "A paid step from this search's remaining budget"
+                                          + (f" ({money(left)} left)" if left is not None else "")
+                                          + ". It stops without charging more if the next request doesn't fit.")
+                 + "</span>", unsafe_allow_html=True)
 
 
 def _keep_draft(cid: str) -> None:
@@ -1185,7 +1228,11 @@ def handle_pending() -> None:
             if r.get("status") in ("refused", "needs_answer"):
                 ss.msg = ("warning", sy.humanize(r["detail"]).capitalize() + ".")
             elif "counts" in r:
-                ss.msg = ("success", "The Scout reassessed the job with your answer. The Scout page shows its decision.")
+                done = (r.get("counts") or {}).get("assessed")
+                ss.msg = (("success", "The Scout rechecked the job with your answer and recorded its decision. The "
+                                      "Scout page shows it.") if done else
+                          ("warning", "The recheck stopped before a decision was recorded: "
+                           + sy.plain_stop(r.get("detail"), r.get("stop_reason")) + " The job is unchanged."))
             else:
                 report_preparation(r)
 

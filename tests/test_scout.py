@@ -166,7 +166,13 @@ class TestStopsAndBudget(unittest.TestCase):
     def test_repeated_invalid_actions_stop(self):
         steps = [{"call": "search_postings", "arguments": {"employer": "Nowhere Inc", "why": "x"}}] * 4
         result, _ = run("fresh", steps)
-        self.assertEqual(result.stop_reason, "invalid_action")
+        # an identical repeat of a refused action can only be refused again: stopped at the second one
+        self.assertEqual(result.stop_reason, "repeated_invalid_action")
+
+    def test_changed_correction_attempts_keep_the_three_attempt_limit(self):
+        steps = [{"call": "search_postings", "arguments": {"employer": f"Nowhere {n}", "why": "x"}} for n in range(4)]
+        result, _ = run("fresh", steps)
+        self.assertEqual(result.stop_reason, "invalid_action")  # three different attempts, then the usual stop
 
     def test_budget_rules(self):
         with self.assertRaises(BudgetError):

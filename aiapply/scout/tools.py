@@ -282,6 +282,8 @@ class ScoutWorld:
     pool_decided: set[str] = field(default_factory=set)  # assessed in earlier sessions of this search (continuation)
     pool_errors: dict[str, str] = field(default_factory=dict)  # boards that could not be fetched this time
     budget_view: Any = None  # callable() -> the real remaining search budget (budget_facts); None offline
+    targeted: bool = False  # a targeted recheck of ``focus`` after the candidate answered: decisions for it only
+    supplied_read: set[str] = field(default_factory=set)  # postings whose saved text the workflow supplied (read)
     answered_memory: set[str] = field(default_factory=set)  # answered memory ids / ae: refs supplied this session
     conflicting_memory: set[str] = field(default_factory=set)  # supplied answers in conflict (not citable)
     additional_evidence: Any = None  # callable(posting_id | None, posting_text) -> additional_evidence.Snapshot
@@ -340,9 +342,20 @@ class ScoutWorld:
             return _error("arguments must be a JSON object")
         args.pop("why", None)
         try:
-            return getattr(self, f"_tool_{name}")(**args)
+            result = getattr(self, f"_tool_{name}")(**args)
         except TypeError as exc:
             return _error(f"bad arguments for {name}: {exc}")
+        if (self.targeted and result.ok and result.terminal in (None, "search_complete")
+                and name in ("recommend_posting", "skip_posting", "ask_candidate")
+                and self.focus and all(p in self.dispositions for p in self.focus)):
+            # A targeted recheck ends once its job has a recorded decision: no separate paid finish request.
+            counts: dict[str, int] = {}
+            for d in self.dispositions.values():
+                counts[d["disposition"]] = counts.get(d["disposition"], 0) + 1
+            return ToolResult(True, {**result.output, "search": {
+                "summary": "Targeted recheck recorded its decision.", "counts": counts, "reason": "reassessment_complete",
+                "recommended": self._recommended_count(), "target": self.max_results}}, terminal="search_finished")
+        return result
 
     # --- observation tools ---------------------------------------------------
 
@@ -513,6 +526,7 @@ class ScoutWorld:
             return True
         snap = self.prior_snapshots.get(posting_id)
         if snap and snap.get("text"):
+            self.posting_snapshots.setdefault(posting_id, {**snap})  # the text later checks read (preferred headings)
             from aiapply.postings import Posting
             self.postings[posting_id] = Posting(
                 posting_id=posting_id, title=snap.get("title") or "", employer=snap.get("employer") or "",
@@ -637,7 +651,11 @@ class ScoutWorld:
         problems: list[str] = []
         if not self._known(posting_id):
             return [f"no saved posting {posting_id!r}"]
-        if posting_id not in self.read_postings:
+        if self.targeted and self.focus and posting_id not in self.focus:
+            names = ", ".join(f"{p} ({self.postings[p].title})" if p in self.postings else p for p in sorted(self.focus))
+            return [f"this is a targeted recheck of {names}; a decision can be recorded for that posting only, not "
+                    f"{posting_id}. Record the decision for the rechecked posting."]
+        if posting_id not in self.read_postings and posting_id not in self.supplied_read:
             problems.append(f"posting {posting_id} has not been read with read_posting in this run")
         for i, req in enumerate(requirements):
             label = f"requirements[{i}] ({req.get('requirement', '?')!r})"

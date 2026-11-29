@@ -352,6 +352,7 @@ def run_scout(
         return ScoutRun(world.run_id, provider.mode, status, stop_reason, detail, result, trace, trace["budget"], session)
 
     consecutive_invalid = 0
+    last_refusal = None  # (tool, arguments without "why", refusal): a repeat of it can only be refused again
     for _ in range(max_steps):
         if not steps.take():
             return finish("stopped", "max_total_steps", f"shared step limit of {steps.max_total} reached")
@@ -425,6 +426,19 @@ def run_scout(
             return finish(result.terminal, result.terminal, why or "", payload)
 
         consecutive_invalid = 0 if result.ok else consecutive_invalid + 1
+        if not result.ok:
+            try:
+                args_sig = json.dumps({k: v for k, v in (json.loads(call.arguments) or {}).items() if k != "why"},
+                                      sort_keys=True)
+            except (json.JSONDecodeError, AttributeError):
+                args_sig = call.arguments
+            sig = (call.name, args_sig, json.dumps(result.output, sort_keys=True))
+            if sig == last_refusal:  # identical action, identical refusal: nothing changed, so stop paying for it
+                return finish("stopped", "repeated_invalid_action",
+                              f"{call.name} was repeated unchanged after the same refusal")
+            last_refusal = sig
+        else:
+            last_refusal = None
         if consecutive_invalid >= MAX_CONSECUTIVE_INVALID:
             return finish("stopped", "invalid_action", f"{consecutive_invalid} consecutive invalid actions")
 
