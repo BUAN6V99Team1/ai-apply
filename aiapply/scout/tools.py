@@ -340,6 +340,7 @@ class ScoutWorld:
     prior_assessments: dict[str, dict[str, Any]] = field(default_factory=dict)  # completed in earlier sessions
     listing_verdicts: dict[str, dict[str, Any]] = field(default_factory=dict)  # listing-level screening (not decisions)
     shown_rows: dict[str, list[str]] = field(default_factory=dict)  # a row's first posting ID -> every ID in that row
+    current_rows: list[str] = field(default_factory=list)  # first posting IDs of the latest batch's rows
     finalists: set[str] = field(default_factory=set)  # screened as worth the full assessment (not yet decided)
     screening_skips: dict[str, str] = field(default_factory=dict)  # posting -> clear_gap / not_relevant
 
@@ -435,6 +436,11 @@ class ScoutWorld:
     def _tool_next_candidates(self) -> ToolResult:
         if self.pool is None:
             return _error("next_candidates is not available in this session; use search_postings")
+        waiting = self._unscreened_rows()
+        if waiting:  # live 2026-11-29: rows were shown and never judged, so the next batch waits for this one
+            return _error(f"{len(waiting)} of the {len(self.current_rows)} rows in the current batch have no verdict yet "
+                          f"(for example {waiting[:5]}). Record a verdict for every row with screen_listings "
+                          "(possible keeps an uncertain listing) before asking for more rows.")
         from aiapply.sources.adapters import to_posting
         from aiapply.sources.pool import SCREEN_BATCH_SIZE, SCREEN_PER_EMPLOYER
         batch = self.pool.next_batch(size=getattr(self.pool, "screen_size", SCREEN_BATCH_SIZE),
@@ -448,15 +454,17 @@ class ScoutWorld:
             for c in batch:
                 if c.identity in self.postings:
                     self.store.upsert_seen(c.identity, self._meta(c.identity), self.run_id)
-        rows = []
+        rows, current = [], []
         for group in (self.pool.last_rows() or [[c] for c in batch]):
             row = group[0].summary()
             row["why_ranked"] = "; ".join(row.get("why_ranked") or [])[:140]  # compact: one short line
             self.shown_rows[group[0].identity] = [c.identity for c in group]
+            current.append(group[0].identity)
             if len(group) > 1:  # distinct openings with one title: one row, every posting ID kept
                 row["same_title_openings"] = [{"posting_id": c.identity, "location": c.location[:60],
                                                "us_location_eligibility": c.eligibility} for c in group[1:]]
             rows.append(row)
+        self.current_rows = current
         n = len(self.pool.batches) + 1
         self.pool.batches.append({"batch": n, "postings": [c.identity for c in batch],
                                   "employers": sorted({c.employer for c in batch})})
@@ -506,10 +514,20 @@ class ScoutWorld:
             out["investigate_not_yet_read_more"] = len(unread) - 20
         if refused:
             out["refused"] = refused[:10]
-        if next_batch:
+        waiting = self._unscreened_rows()
+        if waiting:
+            out["rows_in_current_batch_without_verdict"] = waiting[:40]
+        if next_batch and waiting:
+            out["next_batch_not_returned"] = ("every row of the current batch needs a verdict first; possible keeps an "
+                                              "uncertain listing")
+        elif next_batch:
             nxt = self._tool_next_candidates()
             out["next_batch"] = nxt.output
         return ToolResult(True, out)
+
+    def _unscreened_rows(self) -> list[str]:
+        """Rows of the latest batch with neither a listing verdict nor a recorded disposition."""
+        return [pid for pid in self.current_rows if pid not in self.listing_verdicts and pid not in self.dispositions]
 
     def _fetch_for_read(self, posting_id: str) -> tuple[Any, str | None]:
         """The posting with its description, from saved text of an earlier session or the board (no model)."""

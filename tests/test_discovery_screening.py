@@ -189,3 +189,48 @@ class TestFrozenDevelopmentChecks(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFirstLiveVerificationDefects(unittest.TestCase):
+    """2026-11-29 live Samwise session (search-20261129T233821Z-da7065): 176 rows shown, 25 judged, because a new
+    batch could be requested while most rows of the current one had no verdict; and office-attendance requirements
+    were refused as accepted_by_preference."""
+
+    def pool_world(self):
+        import tempfile
+        from aiapply.sources.pool import CandidatePool, prefetch
+        reg, _ = fx.sources([])
+        prefetch(reg, Path(tempfile.mkdtemp()))
+        w = ScoutWorld(profile=SAM.profile, postings={}, employers=[], history={}, discovery=True)
+        w.pool, w.sources = CandidatePool.build(reg, SAM.profile, SAM.role_focus), reg
+        w.pool.screen_size, w.pool.screen_per_employer = 10, 4
+        return w
+
+    def test_the_next_batch_waits_until_every_row_has_a_verdict(self):
+        w = self.pool_world()
+        first = w.execute("next_candidates", "{}").output
+        rows = [r["posting_id"] for r in first["candidates"]]
+        self.assertFalse(w.execute("next_candidates", "{}").ok)  # nothing judged yet
+        part = [{"posting_id": p, "verdict": "possible", "reason": ""} for p in rows[:3]]
+        out = w.execute("screen_listings", json.dumps({"verdicts": part, "next_batch": True})).output
+        self.assertNotIn("next_batch", out)
+        self.assertIn("next_batch_not_returned", out)
+        self.assertEqual(len(out["rows_in_current_batch_without_verdict"]), len(rows) - 3)
+        rest = [{"posting_id": p, "verdict": "possible", "reason": ""} for p in rows[3:]]
+        out = w.execute("screen_listings", json.dumps({"verdicts": rest, "next_batch": True})).output
+        self.assertIn("candidates", out["next_batch"])
+        self.assertEqual(len(w.listing_verdicts), sum(len(w.shown_rows[p]) for p in rows))
+
+    def test_office_attendance_wording_is_a_location_condition(self):
+        w = world_with({"p1": "Requirements:\n- SQL\n"})
+        w.search_preferences = {"us_wide": True}
+        for text in ("This role will need to be in the office for in-person collaboration 1–2 times per month and "
+                     "therefore can be situated anywhere in the country.",
+                     "We let the type of work you do guide the collaboration style. That means we’re not always "
+                     "working in an office, but we continue to gather for key moments of collaboration and connection"):
+            problems = w._check_terminal("p1", [{"requirement": text, "required": True,
+                                                 "status": "accepted_by_preference", "evidence_refs": []}])
+            self.assertEqual(problems, [], text)
+        travel = w._check_terminal("p1", [{"requirement": "Up to 25% travel", "required": True,
+                                           "status": "accepted_by_preference", "evidence_refs": []}])
+        self.assertTrue(travel)  # travel is still never covered by the location preference

@@ -25,8 +25,9 @@ _REQ_HEAD = re.compile(r"(qualification|requirement|you should have|you will nee
                        r"must[- ]have|what we're looking for|what we’re looking for|who you are|about you|you have|"
                        r"^you\s*:$|what you bring|what we require|we require)",
                        re.IGNORECASE)
-LOCATION = re.compile(r"relocat|commut|\blocal to\b|on-?site|onsite|in-office|in office|based in|work location|"
-                      r"located in|live in|reside", re.IGNORECASE)
+LOCATION = re.compile(r"relocat|commut|\blocal to\b|on-?site|onsite|in-office|in office|in the office|in an office|"
+                      r"in-?person|hybrid|based in|work location|located in|live in|reside|anywhere in the (?:country|"
+                      r"u\.?s\.?|united states)|situated", re.IGNORECASE)
 _PREF = re.compile(r"(preferred|bonus|nice[- ]to[- ]have|a plus|is a plus|desired|plusses|pluses|optional)", re.IGNORECASE)
 _STOP = {"and", "the", "for", "with", "you", "your", "our", "are", "have", "has", "will", "can", "who", "that", "this",
          "from", "into", "such", "including", "include", "etc", "other", "related", "able", "ability", "strong", "years",
