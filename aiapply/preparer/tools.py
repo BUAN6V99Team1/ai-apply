@@ -341,6 +341,12 @@ class PreparerWorld:
         out = {"saved": version, "content_hash": draft.content_hash, "rendered": False, "reviewed": False}
         if changes:
             out["changes_from_previous"] = changes
+        if self.evidence_plans:  # the release's plan/citation check, now (information; the draft is saved either way)
+            other = next((v for v in sorted(self.drafts, key=lambda x: int(x.rsplit("-v", 1)[1]), reverse=True)
+                          if self.drafts[v].document != document), None)
+            pair = (version, other) if document == "resume" else (other, version)
+            known = self._plan_problems(*pair)
+            out["plan_and_citation_check"] = known or "consistent with your latest plan"
         return ToolResult(True, out, artifacts=[self.rel(f"drafts/{version}.json")])
 
     # --- observation tools ------------------------------------------------------
@@ -476,6 +482,11 @@ class PreparerWorld:
                     content_refs |= set(para.get("evidence_refs") or [])
                     texts.append(para.get("text") or "")
         cited_by_line = {line_ref.fullmatch(r).group(1) for r in cited if line_ref.fullmatch(r)}
+        mixed = sorted(cited_by_line & content_refs)
+        if mixed:  # one instruction for both rules, so a fix of one does not trip the other
+            problems.append(f"the documents cite {mixed} both as whole records and by individual lines; for each record "
+                            "choose one: cite only its lines (e.g. job-01.3) and decide every line in the plan, or cite "
+                            "only the whole record with a single plan entry")
         undecided = sorted(cited_by_line - split)
         if undecided:  # accomplishment-level use must be recorded as accomplishment-level decisions
             problems.append(f"the documents cite individual lines of {undecided}, but your latest plan does not decide "

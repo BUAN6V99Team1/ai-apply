@@ -241,3 +241,33 @@ class TestReplayOfSavedRuns(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMixedCitationsFromTheDanaRun(unittest.TestCase):
+    """2026-11-29 live Dana preparation: drafts cited records both whole and by line; the two refusals each named one
+    rule, the model fixed one at a time, and five steps went on the gate. Now one message names both, and the check
+    is reported when a draft is saved (information; the draft is saved either way)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="aiapply-mixed-"))
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def call(self, w, tool, **args):
+        return w.execute(tool, json.dumps(args))
+
+    def test_mixed_whole_and_line_citations_get_one_instruction_and_an_early_report(self):
+        w, calls = world(self.tmp)
+        whole = [{"evidence_ref": f"{PV}:job-02", "decision": "include", "priority": 1, "reason": "Line work."}]
+        self.assertTrue(self.call(w, "record_evidence_plan", items=whole).ok)
+        mixed = json.loads(json.dumps(RESUME))
+        mixed["sections"][0]["entries"][0]["bullets"].append({"text": "Ran the line.", "evidence_refs": [f"{PV}:job-02"]})
+        saved = self.call(w, "save_resume_draft", **mixed)
+        self.assertTrue(saved.ok)  # saved either way
+        early = json.dumps(saved.output["plan_and_citation_check"])
+        self.assertIn("both as whole records and by individual lines", early)
+        self.call(w, "save_cover_letter_draft", **LETTER)
+        out = self.call(w, "request_review", resume_version="resume-v1", cover_letter_version="cover_letter-v1")
+        self.assertIn("both as whole records and by individual lines", json.dumps(out.output))
+        self.assertEqual(calls, [])  # still no review bought
+        clean = self.call(w, "save_resume_draft", **RESUME)
+        self.assertNotIn("both as whole records", json.dumps(clean.output.get("plan_and_citation_check")))
