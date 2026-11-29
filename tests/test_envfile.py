@@ -45,6 +45,9 @@ class TestEnvFile(unittest.TestCase):
 
     def test_path_is_the_repository_root_and_git_ignores_it(self):
         self.assertEqual(ENV_PATH, REPO_ROOT / ".env")
+        import shutil
+        if not (REPO_ROOT / ".git").exists() or shutil.which("git") is None:  # e.g. a container built from an archive
+            self.skipTest("not a Git checkout")
         out = subprocess.run(["git", "check-ignore", "-q", ".env"], cwd=REPO_ROOT)
         self.assertEqual(out.returncode, 0)
         out = subprocess.run(["git", "check-ignore", "-q", ".env.example"], cwd=REPO_ROOT)
