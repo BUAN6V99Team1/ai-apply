@@ -279,6 +279,8 @@ class Workspace:
             if focus is None:
                 cur = self._current_session(space, profile_id)
                 if cur["journey"] is not None and cur["closed"] is None:
+                    if not cur["journey"].get("search_run_id"):  # opened, nothing searched yet: search in it
+                        return self._find_jobs(profile_id, on_event, journey_id=cur["journey"]["journey_id"], **kw)
                     # A new paid session only through start_new_session (explicit, confirmed, closes this one first).
                     return {"status": "refused", "requests": 0,
                             "detail": "This profile's current search session is still open. End it and start a new "
@@ -291,9 +293,12 @@ class Workspace:
     # --- ending a discovery session and starting a new one (UI and operator command use these) -----------------
 
     def _current_session(self, space: AccountSpace, profile_id: str) -> dict[str, Any]:
-        """The profile's current discovery session: its latest search run and that run's journey."""
+        """The profile's current discovery session: the latest opened session (a search journey), which may not have
+        run a search yet; ``search`` is the latest search run (the Jobs list's base)."""
         base = (space.runs(profile_id, kind="search") or [None])[0]
-        journey = self.ledger.search_journey(space.account.account_id, base["run_id"]) if base else None
+        journey = self.ledger.latest_search_journey(space.account.account_id, profile_id)
+        if journey is None and base is not None:
+            journey = self.ledger.search_journey(space.account.account_id, base["run_id"])
         closed = self.ledger.discovery_closure(journey["journey_id"]) if journey else None
         return {"search": base, "journey": journey, "closed": closed}
 
@@ -369,6 +374,37 @@ class Workspace:
             release_discovery_lock(space, profile_id, token)
         return {"status": "closed", "closure": closed} if closed else {"status": "refused", "detail": why}
 
+    def open_session(self, profile_id: str, *, request_id: str, expected_journey_id: str | None,
+                     reason: str = "ended by the user to open a new session") -> dict[str, Any]:
+        """Close the current discovery session (if open; its unused allowance is recorded as unused, nothing spent,
+        moved or refunded) and open a new normal session. No model call, no job-board request, no search: the work
+        to run in it is chosen afterwards (Find jobs, or rechecking an answered job). A repeated request ID, a running
+        search or an unresolved request is refused before anything changes."""
+        from aiapply.accountspace import acquire_discovery_lock, claim_request, release_discovery_lock
+        space = self._space()
+        space._require_profile(profile_id)
+        if not claim_request(space, request_id, profile_id, "open_session"):
+            return {"status": "refused", "detail": "This action was already submitted; nothing new was opened."}
+        token = acquire_discovery_lock(space, profile_id, "open_session")
+        if token is None:
+            return {"status": "refused", "detail": "A search for this profile is running; no session was opened."}
+        try:
+            closure = None
+            cur = self._current_session(space, profile_id)
+            if cur["journey"] is not None and cur["closed"] is None:
+                if cur["journey"].get("search_run_id") is None and not self.ledger.journey_summary(
+                        cur["journey"]["journey_id"]).get("phases"):
+                    return {"status": "already_open", "journey_id": cur["journey"]["journey_id"],
+                            "detail": "A new session is already open and unused."}
+                closure, why = self._close_locked(space, profile_id, expected_journey_id, reason, request_id)
+                if closure is None:
+                    return {"status": "refused", "detail": why + "; no session was opened."}
+            jid = self.ledger.open_journey(space.account.account_id, profile_id, "search",
+                                           note=f"opened by {self.account().username}")
+            return {"status": "opened", "journey_id": jid, "closed_session": closure}
+        finally:
+            release_discovery_lock(space, profile_id, token)
+
     def start_new_session(self, profile_id: str, on_event: Callable | None = None, *, request_id: str,
                           expected_journey_id: str | None, reason: str = "ended by the user to start a new session",
                           run_cap: float | None = None) -> dict[str, Any]:
@@ -388,7 +424,8 @@ class Workspace:
                     "detail": "A search for this profile is already running; nothing new was started or charged."}
         try:
             closure = None
-            if self._current_session(space, profile_id)["journey"] is not None:
+            cur = self._current_session(space, profile_id)
+            if cur["journey"] is not None and cur["closed"] is None:
                 closure, why = self._close_locked(space, profile_id, expected_journey_id, reason, request_id)
                 if closure is None:
                     return {"status": "refused", "requests": 0, "detail": why + "; nothing new was started or charged."}
@@ -396,7 +433,10 @@ class Workspace:
             if active >= self.search_target():
                 return {"status": "refused", "requests": 0, "closed_session": closure,
                         "detail": f"You already have {active} active matches, so no new search was started or charged."}
-            out = self._find_jobs(profile_id, on_event, run_cap=run_cap)
+            # the same steps as opening a session and then choosing to search in it
+            jid = self.ledger.open_journey(space.account.account_id, profile_id, "search",
+                                           note=f"opened by {self.account().username} to search")
+            out = self._find_jobs(profile_id, on_event, run_cap=run_cap, journey_id=jid)
             out["closed_session"] = closure
             return out
         finally:
@@ -406,7 +446,7 @@ class Workspace:
                    focus: dict[str, Any] | None = None, journey_cap: float = JOURNEY_CAP_USD,
                    discovery_cap: float = DISCOVERY_SHARE_USD, max_recommendations: int | None = None,
                    run_cap: float | None = None,
-                   refresh_listings: bool = False) -> dict[str, Any]:
+                   refresh_listings: bool = False, journey_id: str | None = None) -> dict[str, Any]:
         """Run the Scout over the configured job boards. Without ``focus`` and with no earlier progress: the first
         search, in a new $0.50 journey. Without ``focus`` but with earlier progress: an explicitly started new paid
         session (new journey) that REUSES that progress. With ``focus["continuation"]``: a continuation inside the
@@ -465,7 +505,13 @@ class Workspace:
         run_id = new_run_id("search")
         acct = space.account
         new_session = focus is None or bool(focus.get("new_session"))
-        if new_session:  # an explicit new paid session: a new search allowance; earlier spending is never reset
+        if new_session and journey_id:  # the session was opened first (open_session); its first search attaches to it
+            jid = journey_id
+            self.ledger.attach_search(jid, run_id)
+        elif new_session:  # an explicit new paid session: a new search allowance; earlier spending is never reset
+            pv = self.ledger.preview(acct.account_id, journey_cap=journey_cap, phase_cap=discovery_cap)
+            if pv["available"] <= 0:  # refused before a session exists, so no empty session is left behind
+                raise ConfigProblem("No balance is available for a search: " + json.dumps(pv))
             jid = self.ledger.open_journey(acct.account_id, profile_id, "search", cap_usd=journey_cap,
                                            search_run_id=run_id)
         else:
@@ -568,10 +614,18 @@ class Workspace:
         # What the Find jobs card offers (no model call here): continue inside the remaining allowance while any is
         # left, and, always as a separate explicit choice, ending this session and starting a new one
         # (start_new_session); with nothing left (or the session closed) only the new session.
+        cur = self._current_session(space, profile_id)
+        fresh = cur["journey"] is not None and cur["closed"] is None and not cur["journey"].get("search_run_id")
+        if fresh:  # a session opened without a search yet: its own balance, and searching runs in it
+            avail = self.ledger.available(space.account.account_id, cur["journey"]["journey_id"], "discovery",
+                                          DISCOVERY_SHARE_USD)["available"]
+            can = False
         if len(recs) >= target:
             next_action = "target_reached"
         elif runtime_problems(self.app):
             next_action = "unavailable"
+        elif fresh:
+            next_action = "search_in_session"
         elif can:
             next_action = "continue"
         else:
@@ -944,10 +998,11 @@ class Workspace:
         if last["asked_by"] == "preparer" and row["disposition"] == "recommended":
             return self.prepare(profile_id, row["search_dir"], posting_id, on_event=on_event)
         base = data["search"]
-        journey = self.ledger.search_journey(space.account.account_id, base["run_id"])
-        if journey is not None and self.ledger.discovery_closure(journey["journey_id"]) is not None:
-            return {"status": "refused", "detail": "this search session was ended; start a new search session to "
-                                                   "reassess this job"}
+        cur = self._current_session(space, profile_id)
+        journey = cur["journey"]
+        if journey is not None and cur["closed"] is not None:
+            return {"status": "refused", "detail": "this search session was ended; open a new session to recheck "
+                                                   "this job"}
         if journey is None:
             journey = self.ledger.journey(self.ledger.open_journey(space.account.account_id, profile_id, "search",
                                                                    search_run_id=base["run_id"]))

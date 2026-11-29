@@ -172,6 +172,13 @@ class Ledger:
             r = c.execute("SELECT * FROM journeys WHERE journey_id=?", (journey_id,)).fetchone()
         return dict(r) if r else None
 
+    def latest_search_journey(self, account_id: str, profile_id: str) -> dict[str, Any] | None:
+        """The profile's most recently opened discovery session (a ``search`` journey), with or without a search."""
+        with self.app.conn() as c:
+            r = c.execute("SELECT * FROM journeys WHERE account_id=? AND profile_id=? AND kind='search' "
+                          "ORDER BY created_at DESC, rowid DESC LIMIT 1", (account_id, profile_id)).fetchone()
+        return dict(r) if r else None
+
     def search_journey(self, account_id: str, search_run_id: str) -> dict[str, Any] | None:
         with self.app.conn() as c:
             r = c.execute("SELECT * FROM journeys WHERE account_id=? AND search_run_id=? AND kind='search'",

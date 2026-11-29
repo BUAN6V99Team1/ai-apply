@@ -591,6 +591,14 @@ def find_section(data: dict) -> None:
                 if sy.spending_detail(sm.get("last_stop_detail")):
                     with tech("Spending details"):
                         st.markdown(E(sm.get("last_stop_detail") or ""))
+        elif nxt == "search_in_session":
+            row = st.container(horizontal=True, vertical_alignment="center")
+            row.button(f"Find up to {ov['wanted']} more", key="find-jobs", type="primary", icon=":material/search:",
+                       on_click=lambda: ss.update(pending=("find", _request_id("find"))))
+            row.markdown(f'<span class="muted">A new session is open. Searching can use up to '
+                         f'{money(min(ov["discovery_available_usd"], DISCOVERY_SHARE_USD))} of it.</span>',
+                         unsafe_allow_html=True)
+            return
         elif nxt == "target_reached":
             muted(f"You have {ov['matches']} active matches, so no search is needed. Preparing or dismissing jobs makes "
                   f"room for more (the list holds up to {ov['target']}).")
@@ -633,6 +641,15 @@ def new_session_block(sm: dict) -> None:
     elif sm.get("open_reservations"):
         muted("A request from this search is still being settled; try again in a moment.")
     can = sm["can_start"] and (sm["can_close"] or bool(closed) or not sm.get("journey_id"))
+    if can:  # opening a session runs nothing: the work (a search, or rechecking an answered job) is chosen after
+        if st.button("Open a new session without searching", key="open-session", icon=":material/add:",
+                     help="Ends the current session as described above and opens a new one. Nothing is searched and "
+                          "nothing is spent until you start a search or recheck a job."):
+            res = W.open_session(ss.profile_id, request_id=_request_id("open"), expected_journey_id=sm.get("journey_id"))
+            ss.pop(f"req_open_{ss.profile_id}", None)
+            ss.msg = ("success", "A new session is open. Nothing was searched or spent.") if res["status"] in (
+                "opened", "already_open") else ("warning", res.get("detail", "No session was opened."))
+            st.rerun()
     label = "Start a new paid search" if closed else "End this search and start a new paid search"
     ok = st.checkbox(label, key=f"confirm-new-{ss.profile_id}", disabled=not can)
     st.button("Start new search", key="new-session", type="primary", icon=":material/playlist_add:",
@@ -971,10 +988,13 @@ def recheck_panel(r: dict) -> None:
                         + (E(m["answer"]) if m["status"] == "answered" else "Skipped (not used as a fact)")
                         + (f"  \n**Limit:** {E(m['restriction'])}" if m.get("restriction") else ""), unsafe_allow_html=True)
         muted("To change an answer, use History & Memory.")
-    ov = W.search_overview(ss.profile_id) or {}
-    left = ov.get("discovery_available_usd")
+    sm = W.session_summary(ss.profile_id)
+    closed = bool(sm.get("closed")) or not sm.get("journey_id")
+    left = None if closed else sm.get("unused_allowance_usd")
+    if closed:
+        muted("The search session has ended. Open a new session (Find jobs card) to recheck this job.")
     row = st.container(horizontal=True, vertical_alignment="center")
-    row.button("Recheck this job", key=f"resume-{r['posting_id']}", type="primary", disabled=bool(PROBLEMS),
+    row.button("Recheck this job", key=f"resume-{r['posting_id']}", type="primary", disabled=bool(PROBLEMS) or closed,
                icon=":material/refresh:", on_click=lambda p=r["posting_id"]: ss.update(pending=("resume", p)))
     row.markdown('<span class="muted">' + (E(UNAVAILABLE) if PROBLEMS else
                                           "A paid step from this search's remaining budget"
