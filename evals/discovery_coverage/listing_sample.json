@@ -1,0 +1,266 @@
+{
+ "frozen_at": "2026-11-29",
+ "profile": "samwise-gamgee",
+ "profile_version": "pv-2ce2ebec0cdeb22f",
+ "source": "listing_pool.json of search-20261129T221431Z-7519ab (titles and locations only)",
+ "labelled_by": "Claude Code, title level, BEFORE any ranking or screening change. DEVELOPMENT labels, not an independent evaluation.",
+ "label_meaning": {
+  "plausible": "worth reading the full posting for this candidate (an occupation he has held or an adjacent one; a reachable level)",
+  "uncertain": "the title alone cannot settle it (clearance in the title, a senior title in a field held 7 years); must stay eligible",
+  "not_plausible": "a different occupation or a level far above any held"
+ },
+ "listings": [
+  {
+   "identity": "greenhouse:relativity:8861994002",
+   "employer": "Relativity Space",
+   "title": "Business Systems Analyst",
+   "location": "Long Beach, California, United States",
+   "label": "plausible"
+  },
+  {
+   "identity": "greenhouse:flyzipline:7802153003",
+   "employer": "Zipline",
+   "title": "PLM Systems Analyst",
+   "location": "South San Francisco, California, USA",
+   "label": "plausible"
+  },
+  {
+   "identity": "greenhouse:formlabs:8384126",
+   "employer": "Formlabs",
+   "title": "People Analytics and Systems Analyst",
+   "location": "Somerville, MA",
+   "label": "plausible"
+  },
+  {
+   "identity": "greenhouse:andurilindustries:5160980007",
+   "employer": "Anduril Industries",
+   "title": "Systems Administrator",
+   "location": "Costa Mesa, California, United States",
+   "label": "plausible"
+  },
+  {
+   "identity": "greenhouse:andurilindustries:4768437007",
+   "employer": "Anduril Industries",
+   "title": "Analytics Engineer, Hardware Test",
+   "location": "Costa Mesa, California, United States",
+   "label": "plausible"
+  },
+  {
+   "identity": "greenhouse:andurilindustries:5296416007",
+   "employer": "Anduril Industries",
+   "title": "Finance Business Intelligence & Analytics Analyst",
+   "location": "Costa Mesa, California, United States",
+   "label": "plausible"
+  },
+  {
+   "identity": "lever:palantir:66955c3b-c530-4c4a-9d48-63b4aad61b9c",
+   "employer": "Palantir",
+   "title": "Procurement Operations Analyst",
+   "location": "Denver, CO",
+   "label": "plausible"
+  },
+  {
+   "identity": "greenhouse:formlabs:8371375",
+   "employer": "Formlabs",
+   "title": "Manufacturing Engineer - Software",
+   "location": "Perrysburg, OH",
+   "label": "plausible"
+  },
+  {
+   "identity": "greenhouse:andurilindustries:5236055007",
+   "employer": "Anduril Industries",
+   "title": "Manufacturing Engineer, Battlespace Awareness",
+   "location": "Fort Collins, Colorado, United States",
+   "label": "plausible"
+  },
+  {
+   "identity": "greenhouse:relativity:8891947002",
+   "employer": "Relativity Space",
+   "title": "Manufacturing Engineer I  - Test & Launch Structures",
+   "location": "Cape Canaveral, Florida, United States",
+   "label": "plausible"
+  },
+  {
+   "identity": "greenhouse:flyzipline:8040720003",
+   "employer": "Zipline",
+   "title": "Industrial Engineer",
+   "location": "South San Francisco, California, USA",
+   "label": "plausible"
+  },
+  {
+   "identity": "greenhouse:andurilindustries:5198173007",
+   "employer": "Anduril Industries",
+   "title": "Quality Engineering Specialist",
+   "location": "Ashville, Ohio, United States",
+   "label": "plausible"
+  },
+  {
+   "identity": "greenhouse:andurilindustries:5252900007",
+   "employer": "Anduril Industries",
+   "title": "Manufacturing Engineer II, Autonomous Airpower",
+   "location": "Costa Mesa, California, United States",
+   "label": "plausible"
+  },
+  {
+   "identity": "greenhouse:andurilindustries:5294810007",
+   "employer": "Anduril Industries",
+   "title": "Product Quality Engineer, Intelligence Systems",
+   "location": "Ashville, Ohio, United States",
+   "label": "plausible"
+  },
+  {
+   "identity": "greenhouse:andurilindustries:5281851007",
+   "employer": "Anduril Industries",
+   "title": "Product Quality Engineer - Dive-XL",
+   "location": "Costa Mesa, California, United States",
+   "label": "plausible"
+  },
+  {
+   "identity": "greenhouse:andurilindustries:5178011007",
+   "employer": "Anduril Industries",
+   "title": "System Administrator (Active Clearance), Intelligence Systems",
+   "location": "Reston, Virginia, United States",
+   "label": "uncertain"
+  },
+  {
+   "identity": "greenhouse:andurilindustries:5246822007",
+   "employer": "Anduril Industries",
+   "title": "IT Security Engineer, Space",
+   "location": "Chantilly, Virginia, United States",
+   "label": "uncertain"
+  },
+  {
+   "identity": "lever:palantir:4a9e0649-a925-4b25-914d-1eea058a3e01",
+   "employer": "Palantir",
+   "title": "Site Reliability Operations Analyst - Legal",
+   "location": "Washington, D.C.",
+   "label": "uncertain"
+  },
+  {
+   "identity": "lever:palantir:5f3f9547-2aea-4ac2-995d-e8fa53b16e39",
+   "employer": "Palantir",
+   "title": "Operations Analyst - US Government Security",
+   "location": "Palo Alto, CA",
+   "label": "uncertain"
+  },
+  {
+   "identity": "lever:palantir:b14585f4-9a68-49e8-97af-3f03f2a6c357",
+   "employer": "Palantir",
+   "title": "Operations Analyst - US Government",
+   "location": "New York, NY",
+   "label": "uncertain"
+  },
+  {
+   "identity": "greenhouse:andurilindustries:5025253007",
+   "employer": "Anduril Industries",
+   "title": "Senior Manufacturing Engineer, Drones",
+   "location": "Santa Ana, California, United States",
+   "label": "uncertain"
+  },
+  {
+   "identity": "greenhouse:andurilindustries:5267150007",
+   "employer": "Anduril Industries",
+   "title": "Classified IT Asset & Procurement Administrator",
+   "location": "Costa Mesa, California, United States",
+   "label": "uncertain"
+  },
+  {
+   "identity": "greenhouse:formlabs:8289955",
+   "employer": "Formlabs",
+   "title": "Head of Information Technology (IT)",
+   "location": "Somerville, MA",
+   "label": "not_plausible"
+  },
+  {
+   "identity": "greenhouse:andurilindustries:5234657007",
+   "employer": "Anduril Industries",
+   "title": "Staff Manufacturing Engineer, Manufacturing Automation",
+   "location": "Costa Mesa, California, United States",
+   "label": "not_plausible"
+  },
+  {
+   "identity": "greenhouse:andurilindustries:5254684007",
+   "employer": "Anduril Industries",
+   "title": "Staff DFx Manufacturing Engineer, Avionics & Electronics",
+   "location": "Costa Mesa, California, United States",
+   "label": "not_plausible"
+  },
+  {
+   "identity": "greenhouse:flyzipline:7808628003",
+   "employer": "Zipline",
+   "title": "Senior Electrical Test Engineer, Hardware Validation",
+   "location": "South San Francisco, California, USA",
+   "label": "not_plausible"
+  },
+  {
+   "identity": "lever:palantir:88f8f593-af1f-4d27-9042-454c24a64d3f",
+   "employer": "Palantir",
+   "title": "Senior Software Engineer - Autonomous Systems",
+   "location": "Seattle, WA",
+   "label": "not_plausible"
+  },
+  {
+   "identity": "lever:palantir:5b0f37e6-8569-4a62-9e38-c5a4edc67dcf",
+   "employer": "Palantir",
+   "title": "Forward Deployed Software Engineer - US Government",
+   "location": "Norfolk, VA",
+   "label": "not_plausible"
+  },
+  {
+   "identity": "greenhouse:andurilindustries:5289274007",
+   "employer": "Anduril Industries",
+   "title": "Staff Software Engineer, Space Special Programs",
+   "location": "Chantilly, Virginia, United States",
+   "label": "not_plausible"
+  },
+  {
+   "identity": "greenhouse:doordashusa:8041387",
+   "employer": "DoorDash",
+   "title": "Marketing Manager - Dasher Expansion",
+   "location": "New York, NY; San Francisco, CA; Seattle, WA; Los Angeles, CA; Sunnyvale, CA; Chicago, IL; Austin, TX; Denver, CO; Atlanta, GA; Miami, FL; Boston, MA; Washington D.C.",
+   "label": "not_plausible"
+  },
+  {
+   "identity": "greenhouse:formlabs:7272892",
+   "employer": "Formlabs",
+   "title": "Business Recruiter",
+   "location": "Somerville, MA",
+   "label": "not_plausible"
+  },
+  {
+   "identity": "greenhouse:andurilindustries:5281224007",
+   "employer": "Anduril Industries",
+   "title": "Software Engineer- Infrastructure",
+   "location": "Broomfield, Colorado, United States",
+   "label": "not_plausible"
+  },
+  {
+   "identity": "greenhouse:andurilindustries:5275463007",
+   "employer": "Anduril Industries",
+   "title": "Software Engineer, C++",
+   "location": "Broomfield, Colorado, United States; Fort Collins, Colorado, United States",
+   "label": "not_plausible"
+  },
+  {
+   "identity": "greenhouse:doordashusa:8024644",
+   "employer": "DoorDash",
+   "title": "Software Engineer, Storage",
+   "location": "San Francisco, CA; Seattle, WA; New York, NY",
+   "label": "not_plausible"
+  },
+  {
+   "identity": "greenhouse:andurilindustries:5036672007",
+   "employer": "Anduril Industries",
+   "title": "Senior Software Engineer, Full Stack",
+   "location": "Costa Mesa, California, United States",
+   "label": "not_plausible"
+  },
+  {
+   "identity": "greenhouse:formlabs:8070239",
+   "employer": "Formlabs",
+   "title": "Senior Growth Marketing Manager",
+   "location": "Somerville, MA",
+   "label": "not_plausible"
+  }
+ ]
+}

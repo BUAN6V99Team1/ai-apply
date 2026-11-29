@@ -1,0 +1,25 @@
+{
+ "frozen_at": "2026-11-29",
+ "note": "Expected outcomes written before implementation. Fictional posting excerpts (DEVELOPMENT). These test the software's consistency checks and the rule ranking; they do not measure how a real model decides.",
+ "cases": [
+  {"id": "c1-senior-by-occupation", "kind": "ranking", "contrast": "senior experience in one occupation versus junior in another",
+   "input": {"titles": ["Senior Production Engineer", "Senior Data Scientist", "Senior Mechanical Engineer"]},
+   "expected": "Senior Production Engineer (about 7 years as production engineer) is not penalised for seniority; Senior Data Scientist (under 1 year) and Senior Mechanical Engineer (about 2 years) are"},
+  {"id": "c2-named-mandatory-tool", "kind": "screen_postings clear_gap", "contrast": "transferable general skills versus a named mandatory tool",
+   "posting": "Requirements:\n- 3+ years administering SAP S/4HANA production planning modules\n- Strong communication skills",
+   "gap_quote": "3+ years administering SAP S/4HANA production planning modules", "expected": "accepted as a skip with that quoted required item"},
+  {"id": "c3-preferred-not-a-gap", "kind": "screen_postings clear_gap", "contrast": "required versus preferred",
+   "posting": "Requirements:\n- Bachelor's degree in engineering\nPreferred qualifications:\n- Six Sigma Green Belt",
+   "gap_quote": "Six Sigma Green Belt", "expected": "refused: the quoted item is under a preferred heading"},
+  {"id": "c4-duty-not-a-gap", "kind": "screen_postings clear_gap", "contrast": "job duties versus required prior experience",
+   "posting": "What you'll do:\n- Own the MES rollout across three plants\nRequirements:\n- Bachelor's degree in engineering",
+   "gap_quote": "Own the MES rollout across three plants", "expected": "refused: the quoted item is a job duty, not a required qualification"},
+  {"id": "c5-alternative-kept", "kind": "screen_postings clear_gap", "contrast": "X or equivalent",
+   "posting": "Requirements:\n- Bachelor's degree in Industrial Engineering or equivalent practical experience",
+   "gap_quote": "Bachelor's degree in Industrial Engineering", "expected": "refused: the quote drops the posting's stated alternative"},
+  {"id": "c6-missing-information", "kind": "screen_listings", "contrast": "missing information should remain uncertain",
+   "input": "a listing marked possible (title only, no description)", "expected": "stays in the pool for a later read; it is not a job decision and does not appear as skipped"},
+  {"id": "c7-isolation", "kind": "screen_postings batch", "contrast": "one posting's evidence or decision cannot leak into another",
+   "input": "two postings decided in one call, one clear_gap quoting the OTHER posting's requirement", "expected": "refused for that posting (quote not found in its own text); the other posting's decision is recorded alone"}
+ ]
+}

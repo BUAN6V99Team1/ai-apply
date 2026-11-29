@@ -1,0 +1,31 @@
+{
+ "frozen_at": "2026-11-29",
+ "milestone": "discovery coverage and efficiency (Samwise is the acceptance case; no switching to Dana)",
+ "written_before": "any ranking, screening or employer change and any live run",
+ "budget": {"session_cap_usd": 0.25, "milestone_cap_usd": 1.00},
+ "definitions": {
+  "fetched": "listings returned by the boards for this session (cached or fresh)",
+  "rule_screened": "U.S./unknown-location listings scored by the deterministic location, duplicate and occupation rules",
+  "model_screened": "distinct listings that received an explicit model verdict (investigate / possible / set aside) in screen_listings; being fetched, scored or merely shown does not count",
+  "posting_read": "full posting text given to the model (single or batched read)",
+  "assessed": "a recorded disposition: recommended, held, question pending, or skipped"
+ },
+ "live_checks": [
+  {"id": "throughput", "metric": "distinct model_screened listings in one normal session", "threshold": ">= 100", "rule_screened_reported_separately": true},
+  {"id": "relevance", "metric": "share of listings the model marked investigate that are in the candidate's occupations (data/analytics, IT/business systems, manufacturing/production/quality/industrial/process, mechanical, supply chain/planning), judged by Claude's inspection after the run", "threshold": ">= 0.70"},
+  {"id": "concentration", "metric": "largest single-employer share of model_screened listings; distinct employers screened; distinct employers read", "threshold": "<= 0.30; >= 8; >= 5"},
+  {"id": "investigation_yield", "metric": "postings read; share of read postings ending recommended, held, or question (not skipped)", "threshold": ">= 10 read; report the share (goal >= 0.25)"},
+  {"id": "false_exclusions", "metric": "in a sample of up to 20 listings the model set aside, those Claude judges clearly worth reading", "threshold": "<= 2"},
+  {"id": "mandatory_decisions", "metric": "skips whose quoted mandatory requirement is in a required section of the saved posting and is genuinely not shown by the evidence (Claude's inspection)", "threshold": ">= 0.90"},
+  {"id": "recommendation_support", "metric": "recommendations Claude judges supported against the saved posting and evidence", "threshold": "all; any unsupported one is a defect"},
+  {"id": "cost", "metric": "session spend; per model_screened listing; per assessed posting", "threshold": "<= $0.25 (enforced); report the unit costs (goal <= $0.0015 and <= $0.015)"},
+  {"id": "eligible_per_dollar", "metric": "new eligible recommendations (passing final checks) per dollar", "threshold": "report; user goal >= 3 eligible if the postings support it; standards are never weakened for it"},
+  {"id": "repeated_work", "metric": "completed assessments re-decided without a recorded reason; listings set aside earlier (same profile version) shown again", "threshold": "0; 0"}
+ ],
+ "development_checks": [
+  {"id": "sample_rule_pass", "metric": "plausible and uncertain sample listings that pass the rule screen (score > 0)", "threshold": ">= 0.90"},
+  {"id": "sample_rule_reject", "metric": "not_plausible sample listings that the rule screen still passes", "threshold": "report (the model screens these; a rule pass is not an assessment)"},
+  {"id": "sample_order", "metric": "mean rank of plausible vs not_plausible listings among rule-passed ones", "threshold": "plausible ranks higher"}
+ ],
+ "contrast_cases": "contrast_cases.json (expected outcomes written first; code consistency checks, offline)"
+}
