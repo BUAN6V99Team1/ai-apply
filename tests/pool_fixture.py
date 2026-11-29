@@ -79,6 +79,9 @@ def sources(employers: list[str]):
 
 
 def pool_script(pool: Any, pv: str, decided: set[str], plan: dict[str, Any], target: int) -> list[dict[str, Any]]:
+    # This fixture scripts the earlier one-posting-at-a-time flow with 12-row batches (its tests check that flow's
+    # mechanics); the staged screening flow has its own fixture (tests/screening_fixture.py).
+    pool.screen_size, pool.screen_per_employer = 12, 3
     sim = copy.deepcopy(pool)
     met = [{"requirement": "2+ years of operations analytics", "required": True, "status": "met",
             "evidence_refs": [f"{pv}:job-01"]},

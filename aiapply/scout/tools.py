@@ -215,6 +215,49 @@ DISCOVERY_TOOL_DEFINITIONS: list[dict[str, Any]] = _OBSERVATION_DEFINITIONS + [
         {},
     ),
     _fn(
+        "screen_listings",
+        "Record your listing-level screening of rows from next_candidates (titles and locations only). investigate: "
+        "worth reading the full posting soon; possible: plausible but less promising, kept for later; set_aside: not "
+        "worth reading for this candidate (give the reason, e.g. a different occupation or a level far above any "
+        "held). A listing summary rarely shows qualifications, so missing details are not a reason to set aside. Not "
+        "a job decision: nothing is recorded as skipped. With next_batch true the result also contains the next "
+        "batch of rows (saves a separate next_candidates request).",
+        {"verdicts": {"type": "array", "items": {"type": "object", "properties": {
+            "posting_id": {"type": "string", "description": "A posting ID shown in a next_candidates row."},
+            "verdict": {"type": "string", "enum": ["investigate", "possible", "set_aside"]},
+            "reason": {"type": "string", "description": "Short; required for set_aside, may be empty otherwise."}},
+            "required": ["posting_id", "verdict", "reason"], "additionalProperties": False}},
+         "next_batch": {"type": "boolean"}},
+    ),
+    _fn(
+        "read_postings",
+        "Read up to 4 postings in one request, each as a compact structured view: the items under the posting's "
+        "required, preferred and duty headings (copied verbatim), plus a short excerpt when the posting has no such "
+        "headings. The full text is saved for the final checks; read_posting returns it in full if you need it.",
+        {"posting_ids": {"type": "array", "items": {"type": "string"}, "description": "1 to 4 posting IDs."}},
+    ),
+    _fn(
+        "screen_postings",
+        "Record your screening of postings read in this session, several per request. Each entry concerns only its "
+        "own posting. clear_gap: a hard requirement copied from THAT posting (keep its alternatives and qualifiers) "
+        "that the evidence does not establish (not_established) or contradicts (contradicted, cite refs); recorded as "
+        "a skip. not_relevant: the posting is a different occupation from what its title suggested; recorded as a "
+        "skip with your reason. finalist: worth the full assessment (recommend_posting or ask_candidate) next; nothing "
+        "is recorded yet. undecided: no decision now. A screening skip needs only the one decisive requirement.",
+        {"decisions": {"type": "array", "items": {"type": "object", "properties": {
+            "posting_id": {"type": "string"},
+            "verdict": {"type": "string", "enum": ["clear_gap", "not_relevant", "finalist", "undecided"]},
+            "requirement_quote": {"type": ["string", "null"], "description": "clear_gap only: the requirement "
+                                  "copied exactly from this posting's required items. Otherwise null."},
+            "evidence_status": {"type": ["string", "null"], "enum": ["not_established", "contradicted", None],
+                                "description": "clear_gap only. Otherwise null."},
+            "evidence_refs": {"type": "array", "items": {"type": "string"}, "description": "For contradicted: the "
+                              "records that contradict it. Otherwise empty."},
+            "reason": {"type": "string", "description": "One short sentence."}},
+            "required": ["posting_id", "verdict", "requirement_quote", "evidence_status", "evidence_refs", "reason"],
+            "additionalProperties": False}}},
+    ),
+    _fn(
         "review_assessment",
         "Return the full recorded assessment (requirements, statuses, references, reason) of a posting already "
         "decided in this search. Read-only.",
@@ -234,7 +277,10 @@ DISCOVERY_TOOL_DEFINITIONS: list[dict[str, Any]] = _OBSERVATION_DEFINITIONS + [
 DISCOVERY_TOOL_NAMES = tuple(t["name"] for t in DISCOVERY_TOOL_DEFINITIONS)
 # Sessions without a prefetched pool (the offline sample plans and older scenarios) are offered the same tools
 # minus next_candidates, so their recorded tool sets are unchanged in meaning.
-POOLLESS_DISCOVERY_TOOL_DEFINITIONS = [t for t in DISCOVERY_TOOL_DEFINITIONS if t["name"] != "next_candidates"]
+POOLLESS_DISCOVERY_TOOL_DEFINITIONS = [t for t in DISCOVERY_TOOL_DEFINITIONS
+                                       if t["name"] not in ("next_candidates", "screen_listings")]
+SCREEN_VERDICTS = ("investigate", "possible", "set_aside")
+READ_BATCH_MAX = 4
 
 
 def _norm_words(text: str) -> str:
@@ -292,6 +338,10 @@ class ScoutWorld:
     support_warned: set[str] = field(default_factory=set)  # postings already reminded about qualifiers not shown
     prior_snapshots: dict[str, dict[str, Any]] = field(default_factory=dict)  # postings read in an earlier session
     prior_assessments: dict[str, dict[str, Any]] = field(default_factory=dict)  # completed in earlier sessions
+    listing_verdicts: dict[str, dict[str, Any]] = field(default_factory=dict)  # listing-level screening (not decisions)
+    shown_rows: dict[str, list[str]] = field(default_factory=dict)  # a row's first posting ID -> every ID in that row
+    finalists: set[str] = field(default_factory=set)  # screened as worth the full assessment (not yet decided)
+    screening_skips: dict[str, str] = field(default_factory=dict)  # posting -> clear_gap / not_relevant
 
     def _emit(self, event: dict[str, Any]) -> None:
         if self.emit is not None:
@@ -386,7 +436,10 @@ class ScoutWorld:
         if self.pool is None:
             return _error("next_candidates is not available in this session; use search_postings")
         from aiapply.sources.adapters import to_posting
-        batch = self.pool.next_batch(decided=set(self.dispositions) | self.pool_decided)
+        from aiapply.sources.pool import SCREEN_BATCH_SIZE, SCREEN_PER_EMPLOYER
+        batch = self.pool.next_batch(size=getattr(self.pool, "screen_size", SCREEN_BATCH_SIZE),
+                                     per_employer=getattr(self.pool, "screen_per_employer", SCREEN_PER_EMPLOYER),
+                                     decided=set(self.dispositions) | self.pool_decided | set(self.listing_verdicts))
         for c in batch:
             sp = self.sources.postings.get(c.identity)
             if sp is not None and c.identity not in self.postings:
@@ -398,6 +451,8 @@ class ScoutWorld:
         rows = []
         for group in (self.pool.last_rows() or [[c] for c in batch]):
             row = group[0].summary()
+            row["why_ranked"] = "; ".join(row.get("why_ranked") or [])[:140]  # compact: one short line
+            self.shown_rows[group[0].identity] = [c.identity for c in group]
             if len(group) > 1:  # distinct openings with one title: one row, every posting ID kept
                 row["same_title_openings"] = [{"posting_id": c.identity, "location": c.location[:60],
                                                "us_location_eligibility": c.eligibility} for c in group[1:]]
@@ -408,7 +463,9 @@ class ScoutWorld:
         rec = self._recommended_count()
         out = {"batch": n, "candidates": rows, "remaining_after_this_batch": len(self._remaining()),
                "eligible_recommendations_so_far": rec, "target": self.max_results,
-               "note": "Summaries only. Read a posting in full before recording its disposition."
+               "screened_so_far": len(self.listing_verdicts),
+               "note": "Titles and locations only (not an assessment). Record verdicts with screen_listings; read "
+                       "postings before recording a disposition."
                + ("" if batch else " No candidates remain in the pool.")}
         observed = self._observed_eligibility({c.employer for c in batch})
         if observed:
@@ -416,6 +473,215 @@ class ScoutWorld:
         if callable(self.budget_view):
             out["budget"] = self.budget_view()
         return ToolResult(True, out)
+
+    def _tool_screen_listings(self, verdicts: list, next_batch: bool = False) -> ToolResult:
+        if self.pool is None:
+            return _error("screen_listings is available only with next_candidates batches")
+        shown = {pid for ids in self.shown_rows.values() for pid in ids}
+        recorded, refused = {"investigate": 0, "possible": 0, "set_aside": 0}, []
+        for i, v in enumerate(verdicts or []):
+            pid, verdict, reason = (v or {}).get("posting_id"), (v or {}).get("verdict"), ((v or {}).get("reason") or "").strip()
+            if pid not in shown:
+                refused.append(f"verdicts[{i}]: {pid!r} was not shown in a next_candidates row in this session")
+                continue
+            if verdict not in SCREEN_VERDICTS:
+                refused.append(f"verdicts[{i}]: verdict must be one of {list(SCREEN_VERDICTS)}")
+                continue
+            if verdict == "set_aside" and not reason:
+                refused.append(f"verdicts[{i}] ({pid}): set_aside needs a short reason")
+                continue
+            if pid in self.dispositions:
+                refused.append(f"verdicts[{i}] ({pid}): already has a recorded disposition")
+                continue
+            for member in self.shown_rows.get(pid, [pid]):  # a row's same-title openings share its verdict
+                if member not in self.dispositions:
+                    self.listing_verdicts[member] = {"verdict": verdict, "reason": reason[:200],
+                                                     "batch": len(self.pool.batches), "row": pid}
+            recorded[verdict] += 1
+        unread = [p for p, x in self.listing_verdicts.items() if x["verdict"] == "investigate"
+                  and p not in self.read_postings and p not in self.dispositions]
+        out: dict[str, Any] = {"recorded_rows": recorded, "model_screened_total": len(self.listing_verdicts),
+                               "investigate_not_yet_read": unread[:20]}
+        if len(unread) > 20:
+            out["investigate_not_yet_read_more"] = len(unread) - 20
+        if refused:
+            out["refused"] = refused[:10]
+        if next_batch:
+            nxt = self._tool_next_candidates()
+            out["next_batch"] = nxt.output
+        return ToolResult(True, out)
+
+    def _fetch_for_read(self, posting_id: str) -> tuple[Any, str | None]:
+        """The posting with its description, from saved text of an earlier session or the board (no model)."""
+        prior = self.prior_snapshots.get(posting_id)
+        if prior and prior.get("text"):
+            self.posting_snapshots[posting_id] = {**prior}
+            return self.postings.get(posting_id), None
+        if self.sources is not None and posting_id in self.sources.postings:
+            from aiapply.sources.adapters import to_posting
+            sp, request, error = self.sources.detail(posting_id)
+            if request is not None:
+                self._emit({"actor": "provider response", "kind": "source_fetch_posting", "posting_id": posting_id,
+                            "ok": error is None, "request": request, "error": error})
+            if error:
+                return None, f"the posting's description could not be fetched: {error}"
+            self.postings[posting_id] = to_posting(sp)
+        posting = self.postings.get(posting_id)
+        if posting is None:
+            return None, f"no saved posting {posting_id!r}"
+        snap = {"posting_id": posting.posting_id, "title": posting.title, "employer": posting.employer,
+                "location": posting.location, "employment_type": posting.employment_type,
+                "posted_date": posting.posted_date, "text": posting.text, "source_label": posting.source}
+        source = self.source_of(posting_id)
+        if source:
+            snap["source"] = source
+        if self.us_only:
+            snap["us_location_eligibility"] = self.eligibility(posting_id)
+        self.posting_snapshots[posting_id] = snap
+        return posting, None
+
+    def _tool_read_postings(self, posting_ids: list) -> ToolResult:
+        from aiapply.scout.requirements import item_preferred, posting_items
+        ids = [str(x) for x in (posting_ids or [])]
+        if not ids or len(ids) > READ_BATCH_MAX or len(set(ids)) != len(ids):
+            return _error(f"give 1 to {READ_BATCH_MAX} distinct posting IDs")
+        views, problems = [], []
+        for pid in ids:
+            self._known(pid)
+            if pid not in self.postings and not (self.sources is not None and pid in self.sources.postings):
+                problems.append(f"no saved posting {pid!r}")
+                continue
+            posting, err = self._fetch_for_read(pid)
+            if err:
+                problems.append(f"{pid}: {err}")
+                continue
+            self.read_postings.add(pid)
+            snap = self.posting_snapshots[pid]
+            text = snap.get("text") or ""
+            groups: dict[str, list[str]] = {"required": [], "preferred": [], "duties": [], "unclassified": []}
+            for kind, heading, item in posting_items(text):
+                item = item[:300]
+                if kind == "required" and not item_preferred(item):
+                    groups["required"].append(item)
+                elif kind == "preferred" or (kind == "required" and item_preferred(item)):
+                    groups["preferred"].append(item)
+                elif kind == "duty":
+                    groups["duties"].append(item)
+                elif kind == "review":
+                    groups["unclassified"].append(item)
+            view = {"posting_id": pid, "title": snap.get("title"), "employer": snap.get("employer"),
+                    "location": (snap.get("location") or "")[:80],
+                    "required": groups["required"][:16], "preferred": groups["preferred"][:10],
+                    "duties": groups["duties"][:6]}
+            if snap.get("us_location_eligibility"):
+                view["us_location_eligibility"] = snap["us_location_eligibility"]
+            if groups["unclassified"]:
+                view["under_other_headings_after_requirements"] = groups["unclassified"][:8]
+            if len(groups["required"]) < 2:  # no clear requirement headings: give the reader the text itself
+                view["text_excerpt"] = text[:2500]
+                view["note"] = "No clear requirement headings; the excerpt is the posting's own text."
+            omitted = {k: len(v) - n for k, v, n in (("required", groups["required"], 16),
+                                                     ("preferred", groups["preferred"], 10),
+                                                     ("duties", groups["duties"], 6)) if len(v) > n}
+            if omitted:
+                view["more_items_in_full_text"] = omitted
+            views.append(view)
+        out: dict[str, Any] = {"postings": views}
+        if problems:
+            out["problems"] = problems
+        return ToolResult(bool(views), out)
+
+    _ALTERNATIVE = re.compile(r"\b(or|and/or|equivalent|similar|comparable|related field)\b", re.IGNORECASE)
+
+    @staticmethod
+    def _norm_quote(text: str) -> str:
+        t = (text or "").replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
+        t = t.replace("–", "-").replace("—", "-")
+        return re.sub(r"\s+", " ", t).strip().strip("-•* ").casefold()
+
+    def _gap_problems(self, pid: str, quote: str, status: str | None, refs: list) -> list[str]:
+        """Consistency of a screening skip with its own posting (never a qualification judgment)."""
+        from aiapply.scout.requirements import item_preferred, listed_as_preferred, posting_items
+        text = (self.posting_snapshots.get(pid) or {}).get("text") or ""
+        q = self._norm_quote(quote)
+        if len(q) < 8:
+            return ["requirement_quote must copy the requirement from the posting"]
+        if q not in self._norm_quote(text):
+            return [f"requirement_quote is not in the text of {pid}; copy it exactly from this posting's own items"]
+        if status not in ("not_established", "contradicted"):
+            return ["evidence_status must be not_established or contradicted for clear_gap"]
+        if status == "contradicted":
+            if not refs:
+                return ["contradicted must cite the records that contradict the requirement"]
+            for ref in refs:
+                try:
+                    self.profile.resolve(ref)
+                except (ValueError, LookupError, KeyError):
+                    if ref not in self.answered_memory:
+                        return [f"reference {ref!r} does not resolve"]
+        for kind, heading, item in posting_items(text):
+            n = self._norm_quote(item)
+            if q not in n:
+                continue
+            if kind == "preferred" or item_preferred(item):
+                return [f"the quoted item is listed as preferred ({heading or 'preferred'}); a missing preferred "
+                        "qualification is not a clear gap"]
+            if kind == "duty":
+                return [f"the quoted item is a job duty (under {heading!r}), not a required prior qualification"]
+            rest = n.replace(q, " ")
+            if n != q and self._ALTERNATIVE.search(rest):
+                return [f"the posting's item reads {item[:200]!r}; it states an alternative or qualifier your quote "
+                        "leaves out. Quote the whole item, and record clear_gap only if the evidence meets no branch"]
+            return []
+        heading = listed_as_preferred(quote, text)
+        if heading:
+            return [f"the quoted requirement is under the posting's preferred heading ({heading!r})"]
+        return []
+
+    def _tool_screen_postings(self, decisions: list) -> ToolResult:
+        results, any_ok = [], False
+        for i, d in enumerate(decisions or []):
+            d = d or {}
+            pid, verdict, reason = d.get("posting_id"), d.get("verdict"), (d.get("reason") or "").strip()
+            problems: list[str] = []
+            if pid not in self.read_postings and pid not in self.supplied_read:
+                problems.append(f"{pid} has not been read in this session (read_postings or read_posting)")
+            elif self.targeted and self.focus and pid not in self.focus:
+                problems.append("this is a targeted recheck; screen only the rechecked posting")
+            elif pid in self.dispositions and pid not in self.focus and pid not in self.returned:
+                problems.append(f"{pid} already has a recorded disposition")
+            elif verdict not in ("clear_gap", "not_relevant", "finalist", "undecided"):
+                problems.append("verdict must be clear_gap, not_relevant, finalist, or undecided")
+            elif verdict in ("clear_gap", "not_relevant") and not reason:
+                problems.append("a reason is required")
+            elif verdict == "clear_gap":
+                problems = self._gap_problems(pid, d.get("requirement_quote") or "", d.get("evidence_status"),
+                                              d.get("evidence_refs") or [])
+            if problems:
+                results.append({"posting_id": pid, "accepted": False, "problems": problems})
+                continue
+            any_ok = True
+            if verdict in ("clear_gap", "not_relevant"):
+                reqs = [] if verdict == "not_relevant" else [{
+                    "requirement": d["requirement_quote"].strip(), "required": True, "status": d["evidence_status"],
+                    "evidence_refs": list(d.get("evidence_refs") or [])}]
+                self.dispositions[pid] = {"disposition": "skipped", "skip": {
+                    "posting_id": pid, "profile_version": self.profile.version, "requirements": reqs,
+                    "reason": reason, "screening": verdict}}
+                self.screening_skips[pid] = verdict
+                self.finalists.discard(pid)
+                self._record(pid, "rejected", reason)
+                results.append({"posting_id": pid, "accepted": True, "recorded": "skipped"})
+            elif verdict == "finalist":
+                self.finalists.add(pid)
+                results.append({"posting_id": pid, "accepted": True, "recorded": "finalist (not yet a decision)"})
+            else:
+                results.append({"posting_id": pid, "accepted": True, "recorded": "nothing"})
+        out = {"results": results, "finalists_not_yet_decided": sorted(p for p in self.finalists
+                                                                         if p not in self.dispositions)}
+        if callable(self.budget_view):
+            out["budget"] = self.budget_view()
+        return ToolResult(any_ok, out)
 
     _ELIGIBILITY = re.compile(r"u\.?\s?s\.?\s+person|citizen|security clearance|\bclearance\b|\bitar\b|export[- ]control",
                               re.IGNORECASE)

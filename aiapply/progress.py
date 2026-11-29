@@ -74,6 +74,20 @@ def aggregate_results(space: Any, profile_id: str) -> dict[str, tuple[dict[str, 
     return out
 
 
+def listing_screening(space: Any, profile_id: str, profile_version: str) -> dict[str, dict[str, Any]]:
+    """Latest listing-level verdict per posting from earlier sessions made with this profile version. A set-aside
+    listing is not offered again while the profile is unchanged (a new profile version screens it afresh); an
+    investigate verdict that was never read comes first next time. Never a job decision."""
+    out: dict[str, dict[str, Any]] = {}
+    for run in discovery_runs(space, profile_id):
+        data = _load(space, run, "listing_screening.json")
+        if not data or data.get("profile_version") != profile_version:
+            continue
+        for pid, v in (data.get("verdicts") or {}).items():
+            out[pid] = {**v, "run_id": run["run_id"]}
+    return out
+
+
 def _record_of(space: Any, run: dict[str, Any], pid: str, cache: dict[str, Any]) -> dict[str, Any]:
     if run["run_id"] not in cache:
         cache[run["run_id"]] = (_load(space, run, "scout_session.json") or {}).get("dispositions", {})

@@ -774,6 +774,19 @@ def search_summary(outcome: dict[str, Any], target: int, events: list[dict[str, 
             "remaining": outcome.get("remaining_candidates"), "stop": stop.format(target=target) if stop else NOT_RECORDED}
 
 
+def screening_line(outcome: dict[str, Any]) -> str | None:
+    """The screening stages of one search in plain words (each a different number), or None for older runs."""
+    sc = outcome.get("screening")
+    if not sc:
+        return None
+    v = sc.get("model_verdicts") or {}
+    return (f"{sc['fetched']} listings collected from the job boards (free). Location and job-title rules checked "
+            f"{sc['rule_screened']} U.S. listings and kept {sc['rule_passed']}. The Scout looked at "
+            f"{sc['model_screened']} titles in batches ({v.get('investigate', 0)} to look into, {v.get('possible', 0)} "
+            f"possible, {v.get('set_aside', 0)} set aside), read {sc['read_in_full']} full postings, and decided "
+            f"{sc['assessed']} jobs, {sc['full_assessments']} of them with a full requirement-by-requirement check.")
+
+
 def job_decision(events: list[dict[str, Any]], posting_id: str | None) -> dict[str, Any] | None:
     """The Scout's own recorded disposition for one posting (never a Preparer event)."""
     if not posting_id:
@@ -791,14 +804,28 @@ def job_decision(events: list[dict[str, Any]], posting_id: str | None) -> dict[s
         if e.get("tool") in ("recommend_posting", "skip_posting", "ask_candidate", "handoff_to_preparer") \
                 and rec.get("posting_id") == posting_id:
             hit = (e, rec)
+        if e.get("tool") == "screen_postings" and any(x.get("posting_id") == posting_id and x.get("recorded") == "skipped"
+                                                       for x in (e.get("result") or {}).get("results") or []):
+            call = next((c for c in reversed(events) if c.get("kind") == "tool_call" and c.get("tool") == "screen_postings"
+                         and c.get("seq", 0) < e.get("seq", 0)), None)
+            d = next((x for x in ((call or {}).get("arguments") or {}).get("decisions") or []
+                      if x.get("posting_id") == posting_id), {})
+            hit = (e, {"posting_id": posting_id, "reason": d.get("reason"), "screening": d.get("verdict"),
+                       "requirements": [{"requirement": d["requirement_quote"], "required": True,
+                                         "status": d.get("evidence_status"), "evidence_refs": d.get("evidence_refs") or []}]
+                       if d.get("requirement_quote") else []})
     if hit is None:
         return None
     e, rec = hit
+
+    def read_it(x: dict[str, Any]) -> bool:
+        r = x.get("result") or {}
+        return r.get("posting_id") == posting_id or any(v.get("posting_id") == posting_id for v in r.get("postings") or [])
     read = next((x for x in reversed(events) if x.get("kind") == "observation" and x.get("agent") == "scout"
-                 and x.get("tool") == "read_posting" and x.get("ok") and x.get("seq", 0) < e["seq"]
-                 and (x.get("result") or {}).get("posting_id") == posting_id), None)
+                 and x.get("tool") in ("read_posting", "read_postings") and x.get("ok") and x.get("seq", 0) < e["seq"]
+                 and read_it(x)), None)
     verb = {"recommend_posting": "recommended", "skip_posting": "skipped", "ask_candidate": "paused to ask about",
-            "handoff_to_preparer": "handed over"}[e["tool"]]
+            "handoff_to_preparer": "handed over", "screen_postings": "skipped"}[e["tool"]]
     q = rec.get("question")
     return {"event": e, "record": rec, "tool": e["tool"], "verb": verb, "read": read,
             "reason": rec.get("fit_reason") or rec.get("reason") or (q.get("question") if isinstance(q, dict) else q)}
@@ -809,6 +836,10 @@ def scout_basis(job: dict[str, Any] | None, requirements: list[dict[str, Any]]) 
     if not job:
         return None
     req = [q for q in requirements if q.get("required")]
+    if job["tool"] == "screen_postings":
+        return ("It read the posting and skipped this job at screening: one required item it quoted from the posting "
+                "is not shown in your experience." if req else "It read the posting and skipped it at screening as "
+                "a different kind of job from what the title suggested.")
     out = (f"It {'read the full posting and ' if job['read'] else ''}compared {plural(len(requirements), 'requirement')} "
            f"({len(req)} required) with your experience before it {job['verb']} this job.")
     if job["tool"] == "ask_candidate":

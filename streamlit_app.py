@@ -1551,15 +1551,19 @@ def page_scout() -> None:
                                         "model_finished_low_budget") and left >= 0.005:
         muted(f"No spending limit stopped this search: {money(left)} of its budget was still available when the Scout "
               "chose to end it.")
-    st.caption((f"{sm['fetched']} listings were collected from the job boards (free); the Scout read {sm['read']} in "
-                "full." if sm["fetched"] is not None else "")
+    stages = sy.screening_line(outcome)
+    st.caption((stages if stages else f"{sm['fetched']} listings were collected from the job boards (free); the Scout "
+                f"read {sm['read']} in full." if sm["fetched"] is not None else "")
                + (f" {sm['remaining']} promising listings weren't reached." if sm["remaining"] else "")
                + " Counts are for this run; current statuses are on the Jobs page.")
     if outcome.get("coverage"):
         with st.expander("By employer"):
-            st.markdown(table(["Employer", "Board", "Collected", "Outside U.S.", "Offered", "Read", "Checked", "Recommended"],
+            staged = bool(outcome.get("screening"))  # older runs record titles offered, not screened
+            st.markdown(table(["Employer", "Board", "Collected", "Outside U.S.", "Titles screened" if staged else "Offered",
+                               "Read", "Checked", "Recommended"],
                               [[E(r["employer"]), "read" if r["board_ok"] else "failed", str(r["fetched"]),
-                                str(r["outside_us_excluded"]), str(r["offered_in_batches"] + r["listed_by_search"]),
+                                str(r["outside_us_excluded"]),
+                                str(r.get("model_screened", 0) if staged else r["offered_in_batches"] + r["listed_by_search"]),
                                 str(r["read_in_full"]), str(r["assessed"]), str(r["recommended"])]
                                for r in outcome["coverage"]]), unsafe_allow_html=True)
 

@@ -288,21 +288,51 @@ def _coverage(world: Any, events: list[dict[str, Any]], results: list[dict[str, 
     for name, st in pool.stats.items():
         b = status.get(name)
         read = sum(1 for pid in world.read_postings if emp_of(pid) == name)
+        screened = sum(1 for pid in (getattr(world, "listing_verdicts", {}) or {})
+                       if pid in world.sources.postings and world.sources.postings[pid].employer == name)
         assessed = sum(1 for r in results if r.get("employer") == name)
         rec = sum(1 for r in results if r.get("employer") == name and r["disposition"] == "recommended")
         rows.append({"employer": name, "board_ok": bool(b and b.ok), "from_cache": bool(b and b.from_cache),
                      "fetched_at": b.fetched_at if b else None, "error": b.error if b else None,
                      "fetched": st["fetched"], "outside_us_excluded": st["outside_us"],
                      "us_or_unknown": st["us_or_unknown"], "title_matches": st["title_match"],
-                     "offered_in_batches": offered.get(name, 0), "listed_by_search": len(listed.get(name, ())),
+                     "offered_in_batches": offered.get(name, 0), "model_screened": screened,
+                     "listed_by_search": len(listed.get(name, ())),
                      "read_in_full": read, "assessed": assessed, "recommended": rec})
     for name, b in status.items():
         if name not in pool.stats:
             rows.append({"employer": name, "board_ok": False, "from_cache": False, "fetched_at": None, "error": b.error,
                          "fetched": 0, "outside_us_excluded": 0, "us_or_unknown": 0, "title_matches": 0,
-                         "offered_in_batches": 0, "listed_by_search": 0, "read_in_full": 0, "assessed": 0,
-                         "recommended": 0})
+                         "offered_in_batches": 0, "model_screened": 0, "listed_by_search": 0, "read_in_full": 0,
+                         "assessed": 0, "recommended": 0})
     return sorted(rows, key=lambda r: (-r["recommended"], -r["assessed"], -r["title_matches"], r["employer"]))
+
+
+def screening_counts(world: Any, pool: Any, results: list[dict[str, Any]]) -> dict[str, Any]:
+    """Stage counts for one session, each a different number (discovery-screening-2026-11-29): fetched, rule-screened
+    (location and occupation rules), rule-passed, shown to the model, model-screened (an explicit verdict), read in
+    full, and assessed (a recorded disposition), plus the employers at each model stage."""
+    verdicts = getattr(world, "listing_verdicts", {}) or {}
+    emp = lambda pid: (world.sources.postings[pid].employer if world.sources is not None  # noqa: E731
+                       and pid in world.sources.postings else (world.postings[pid].employer if pid in world.postings else "?"))
+    by: dict[str, int] = {}
+    for v in verdicts.values():
+        by[v["verdict"]] = by.get(v["verdict"], 0) + 1
+    shown = [pid for b in pool.batches for pid in b["postings"]]
+    screened_emp: dict[str, int] = {}
+    for pid in verdicts:
+        screened_emp[emp(pid)] = screened_emp.get(emp(pid), 0) + 1
+    skips = getattr(world, "screening_skips", {}) or {}
+    return {"fetched": sum(s["fetched"] for s in pool.stats.values()),
+            "rule_screened": sum(s["us_or_unknown"] for s in pool.stats.values()),
+            "rule_passed": sum(s["title_match"] for s in pool.stats.values()),
+            "shown_to_model": len(set(shown)), "model_screened": len(verdicts), "model_verdicts": by,
+            "read_in_full": len(world.read_postings), "assessed": len(results),
+            "screening_skips": {k: sum(1 for x in skips.values() if x == k) for k in ("clear_gap", "not_relevant")},
+            "full_assessments": len(results) - len(skips),
+            "employers_screened": len(screened_emp),
+            "largest_employer_share": round(max(screened_emp.values()) / len(verdicts), 3) if verdicts else None,
+            "employers_read": len({emp(p) for p in world.read_postings})}
 
 
 def _batches(pool: Any, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -426,8 +456,13 @@ def run_discovery(candidate: Any, provider: ModelProvider, *, store: Any = None,
         outcome["counts"]["excluded_outside_us"] = sum(s["outside_us"] for s in pool.stats.values())
         outcome["counts"]["offered_in_batches"] = sum(len(b["postings"]) for b in pool.batches)
         outcome["batches"] = _batches(pool, events)
+        outcome["screening"] = screening_counts(world, pool, results)
         outcome["board_status"] = [vars(b) for b in board_status or []]
     outcome["stop_category"] = _stop_category(scout, outcome, max_results)
+    if getattr(world, "listing_verdicts", None):  # listing-level screening (not job decisions), reused later
+        _write_json(out_dir / "listing_screening.json", {
+            "profile_version": candidate.profile.version, "note": "model verdicts on listing rows (titles and "
+            "locations only); not job decisions", "verdicts": world.listing_verdicts})
     _write_json(out_dir / "tool_sets.json", tool_sets)
     _write_json(out_dir / "results.json", {"run_id": run_id, "candidate_id": candidate.candidate_id,
                                            "profile_version": candidate.profile.version, "outcome": outcome,

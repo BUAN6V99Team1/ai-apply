@@ -1,6 +1,6 @@
 {
  "description": "Employer job boards the Scout may search. 'live' boards are fetched read-only from the documented public endpoints. 'fixture' boards are fictional and served from data/sources/fixtures/responses.json (SIMULATED). Each live board records the employer's careers page and the evidence connecting the employer to the board (a link on the careers page, the Greenhouse board name, job URLs on the employer's domain, or Lever postings naming the employer), with its verification time. Add a board only with such evidence. 'excluded' boards are kept with the reason they are not searched.",
- "verified_on": "2026-11-26",
+ "verified_on": "2026-11-29",
  "employers": [
   {
    "employer": "Flexport",
@@ -391,6 +391,216 @@
    "relevance": "data platforms / defense and government software; verified board with 305 postings at verification time.",
    "ownership_evidence": "careers page https://www.palantir.com/careers/ (HTTP 200) links to the Lever site 'palantir'. Lever postings for 'palantir' (fetched with documented skip/limit paging; 305 postings) describe the employer by name.",
    "verified_at": "2026-11-26T21:10:00+00:00"
+  },
+  {
+   "employer": "Lucid Motors",
+   "provider": "greenhouse",
+   "board": "lucidmotors",
+   "mode": "live",
+   "industry": "electric vehicle manufacturing",
+   "careers_url": "https://lucidmotors.com/careers",
+   "useful_for": [
+    "samwise"
+   ],
+   "relevance": "electric vehicle manufacturing; verified board with 518 postings at verification time (500 U.S. or unknown location; 55 passed the Samwise rule screen: quality / reliability 18, mechanical engineering 11, manufacturing / production 11, data science / machine learning 5).",
+   "ownership_evidence": "the board's job URLs are on the employer's domain (https://lucidmotors.com/careers/search/5093940007?gh_jid=5093940007) (careers pages checked read-only; job-list pages rendered in a headless browser where the list is built by JavaScript).",
+   "verified_at": "2026-11-29T23:10:07+00:00"
+  },
+  {
+   "employer": "HelloFresh",
+   "provider": "greenhouse",
+   "board": "hellofresh",
+   "mode": "live",
+   "industry": "food production / meal-kit operations",
+   "careers_url": "https://careers.hellofresh.com/",
+   "useful_for": [
+    "samwise"
+   ],
+   "relevance": "food production / meal-kit operations; verified board with 355 postings at verification time (103 U.S. or unknown location; 17 passed the Samwise rule screen: manufacturing / production 8, quality / reliability 4, it / business systems 2, continuous improvement 2).",
+   "ownership_evidence": "the board's job URLs are on the employer's domain (https://careers.hellofresh.com/global/en/job/8416654?gh_jid=8416654) (careers pages checked read-only; job-list pages rendered in a headless browser where the list is built by JavaScript).",
+   "verified_at": "2026-11-29T23:10:08+00:00"
+  },
+  {
+   "employer": "Xometry",
+   "provider": "greenhouse",
+   "board": "xometry",
+   "mode": "live",
+   "industry": "manufacturing marketplace",
+   "careers_url": "https://www.xometry.com/careers/",
+   "useful_for": [
+    "samwise"
+   ],
+   "relevance": "manufacturing marketplace; verified board with 266 postings at verification time (234 U.S. or unknown location; 32 passed the Samwise rule screen: manufacturing / production 11, data science / machine learning 8, data analysis 7, quality / reliability 4).",
+   "ownership_evidence": "careers page https://www.xometry.com/careers/ (HTTP 200) references the board ('greenhouse.io/xometry') (careers pages checked read-only; job-list pages rendered in a headless browser where the list is built by JavaScript).",
+   "verified_at": "2026-11-29T23:10:08+00:00"
+  },
+  {
+   "employer": "Stripe",
+   "provider": "greenhouse",
+   "board": "stripe",
+   "mode": "live",
+   "industry": "payments / data and analytics",
+   "careers_url": "https://stripe.com/jobs",
+   "useful_for": [
+    "samwise"
+   ],
+   "relevance": "payments / data and analytics; verified board with 771 postings at verification time (400 U.S. or unknown location; 37 passed the Samwise rule screen: operations analysis 15, data science / machine learning 11, data analysis 7, it / business systems 2).",
+   "ownership_evidence": "the board's job URLs are on the employer's domain (https://stripe.com/jobs/search?gh_jid=8172510) (careers pages checked read-only; job-list pages rendered in a headless browser where the list is built by JavaScript).",
+   "verified_at": "2026-11-29T23:10:08+00:00"
+  },
+  {
+   "employer": "Pinterest",
+   "provider": "greenhouse",
+   "board": "pinterest",
+   "mode": "live",
+   "industry": "consumer internet / data science",
+   "careers_url": "https://www.pinterestcareers.com/",
+   "useful_for": [
+    "samwise"
+   ],
+   "relevance": "consumer internet / data science; verified board with 164 postings at verification time (138 U.S. or unknown location; 28 passed the Samwise rule screen: data science / machine learning 26, data analysis 1, other 1).",
+   "ownership_evidence": "the board's job URLs are on the employer's domain (https://www.pinterestcareers.com/jobs/?gh_jid=8396724) (careers pages checked read-only; job-list pages rendered in a headless browser where the list is built by JavaScript).",
+   "verified_at": "2026-11-29T23:10:08+00:00"
+  },
+  {
+   "employer": "Databricks",
+   "provider": "greenhouse",
+   "board": "databricks",
+   "mode": "live",
+   "industry": "data and AI platform",
+   "careers_url": "https://www.databricks.com/company/careers",
+   "useful_for": [
+    "samwise"
+   ],
+   "relevance": "data and AI platform; verified board with 889 postings at verification time (490 U.S. or unknown location; 27 passed the Samwise rule screen: manufacturing / production 14, data science / machine learning 11, other 1, it / business systems 1).",
+   "ownership_evidence": "the board's job URLs are on the employer's domain (https://databricks.com/company/careers/open-positions/job?gh_jid=8805655002) (careers pages checked read-only; job-list pages rendered in a headless browser where the list is built by JavaScript).",
+   "verified_at": "2026-11-29T23:10:08+00:00"
+  },
+  {
+   "employer": "Reddit",
+   "provider": "greenhouse",
+   "board": "reddit",
+   "mode": "live",
+   "industry": "consumer internet / data science",
+   "careers_url": "https://www.redditinc.com/careers",
+   "useful_for": [
+    "samwise"
+   ],
+   "relevance": "consumer internet / data science; verified board with 149 postings at verification time (123 U.S. or unknown location; 32 passed the Samwise rule screen: data science / machine learning 29, data analysis 1, operations analysis 1, it / business systems 1).",
+   "ownership_evidence": "careers page https://www.redditinc.com/careers (HTTP 200) references the board ('greenhouse.io/reddit') (careers pages checked read-only; job-list pages rendered in a headless browser where the list is built by JavaScript).",
+   "verified_at": "2026-11-29T23:10:09+00:00"
+  },
+  {
+   "employer": "Figure AI",
+   "provider": "greenhouse",
+   "board": "figureai",
+   "mode": "live",
+   "industry": "robotics manufacturing",
+   "careers_url": "https://www.figure.ai/careers",
+   "useful_for": [
+    "samwise"
+   ],
+   "relevance": "robotics manufacturing; verified board with 101 postings at verification time (89 U.S. or unknown location; 26 passed the Samwise rule screen: manufacturing / production 7, data science / machine learning 6, quality / reliability 5, mechanical engineering 4).",
+   "ownership_evidence": "careers page https://www.figure.ai/careers (HTTP 200) requests the board's API: https://boards-api.greenhouse.io/v1/boards/figureai/departments; careers page https://www.figure.ai/careers links to the board: https://job-boards.greenhouse.io/figureai/jobs/4612612006 (careers pages checked read-only; job-list pages rendered in a headless browser where the list is built by JavaScript).",
+   "verified_at": "2026-11-29T23:10:07+00:00"
+  },
+  {
+   "employer": "Redwood Materials",
+   "provider": "greenhouse",
+   "board": "redwoodmaterials",
+   "mode": "live",
+   "industry": "battery materials manufacturing",
+   "careers_url": "https://www.redwoodmaterials.com/careers/",
+   "useful_for": [
+    "samwise"
+   ],
+   "relevance": "battery materials manufacturing; verified board with 88 postings at verification time (88 U.S. or unknown location; 11 passed the Samwise rule screen: manufacturing / production 7, quality / reliability 3, mechanical engineering 1).",
+   "ownership_evidence": "careers page https://www.redwoodmaterials.com/join/ (HTTP 200) requests the board's API: https://boards-api.greenhouse.io/v1/boards/redwoodmaterials/offices?callback=jsonp_1e116a34fdaaff0; careers page https://www.redwoodmaterials.com/join/ links to the board: https://boards.greenhouse.io/redwoodmaterials/jobs/6262731004?gh_jid=6262731004 (careers pages checked read-only; job-list pages rendered in a headless browser where the list is built by JavaScript).",
+   "verified_at": "2026-11-29T23:10:07+00:00"
+  },
+  {
+   "employer": "Fictiv",
+   "provider": "greenhouse",
+   "board": "fictiv",
+   "mode": "live",
+   "industry": "manufacturing services",
+   "careers_url": "https://www.fictiv.com/careers",
+   "useful_for": [
+    "samwise"
+   ],
+   "relevance": "manufacturing services; verified board with 97 postings at verification time (57 U.S. or unknown location; 7 passed the Samwise rule screen: it / business systems 2, manufacturing / production 2, quality / reliability 1, mechanical engineering 1).",
+   "ownership_evidence": "careers page https://www.fictiv.com/careers (HTTP 200) requests the board's API: https://boards-api.greenhouse.io/v1/boards/fictiv/jobs?content=true (careers pages checked read-only; job-list pages rendered in a headless browser where the list is built by JavaScript).",
+   "verified_at": "2026-11-29T23:10:07+00:00"
+  },
+  {
+   "employer": "Cloudflare",
+   "provider": "greenhouse",
+   "board": "cloudflare",
+   "mode": "live",
+   "industry": "internet infrastructure / IT and business systems",
+   "careers_url": "https://www.cloudflare.com/careers/jobs/",
+   "useful_for": [
+    "samwise"
+   ],
+   "relevance": "internet infrastructure / IT and business systems; verified board with 532 postings at verification time (529 U.S. or unknown location; 22 passed the Samwise rule screen: other 6, quality / reliability 5, data analysis 3, data science / machine learning 3).",
+   "ownership_evidence": "careers page https://www.cloudflare.com/careers/jobs/ (HTTP 200) requests the board's API: https://boards-api.greenhouse.io/v1/boards/cloudflare/jobs; careers page https://www.cloudflare.com/careers/jobs/ links to the board: https://boards.greenhouse.io/cloudflare/jobs/8417031?gh_jid=8417031 (careers pages checked read-only; job-list pages rendered in a headless browser where the list is built by JavaScript).",
+   "verified_at": "2026-11-29T23:10:08+00:00"
+  },
+  {
+   "employer": "Lyft",
+   "provider": "greenhouse",
+   "board": "lyft",
+   "mode": "live",
+   "industry": "transportation / data science",
+   "careers_url": "https://www.lyft.com/careers",
+   "useful_for": [
+    "samwise"
+   ],
+   "relevance": "transportation / data science; verified board with 143 postings at verification time (73 U.S. or unknown location; 11 passed the Samwise rule screen: other 6, data science / machine learning 5).",
+   "ownership_evidence": "careers page https://www.lyft.com/careers (HTTP 200) requests the board's API: https://api.greenhouse.io/v1/boards/lyft/jobs?content=true (careers pages checked read-only; job-list pages rendered in a headless browser where the list is built by JavaScript).",
+   "verified_at": "2026-11-29T23:10:08+00:00"
+  },
+  {
+   "employer": "Verkada",
+   "provider": "greenhouse",
+   "board": "verkada",
+   "mode": "live",
+   "industry": "security hardware / IT and business systems",
+   "careers_url": "https://www.verkada.com/careers/",
+   "useful_for": [
+    "samwise"
+   ],
+   "relevance": "security hardware / IT and business systems; verified board with 349 postings at verification time (274 U.S. or unknown location; 19 passed the Samwise rule screen: it / business systems 11, operations analysis 4, data analysis 1, mechanical engineering 1).",
+   "ownership_evidence": "careers page https://www.verkada.com/careers/ (HTTP 200) requests the board's API: https://boards-api.greenhouse.io/v1/boards/verkada/jobs?content=true; careers page https://www.verkada.com/careers/ links to the board: https://job-boards.greenhouse.io/verkada/jobs/5173135007 (careers pages checked read-only; job-list pages rendered in a headless browser where the list is built by JavaScript).",
+   "verified_at": "2026-11-29T23:10:09+00:00"
+  },
+  {
+   "employer": "Scale AI",
+   "provider": "greenhouse",
+   "board": "scaleai",
+   "mode": "live",
+   "industry": "AI data / data science",
+   "careers_url": "https://scale.com/careers",
+   "useful_for": [
+    "samwise"
+   ],
+   "relevance": "AI data / data science; verified board with 158 postings at verification time (140 U.S. or unknown location; 10 passed the Samwise rule screen: data science / machine learning 8, it / business systems 1, other 1).",
+   "ownership_evidence": "careers page https://scale.com/careers (HTTP 200) requests the board's API: https://api.greenhouse.io/v1/boards/scaleai/jobs?content=true (careers pages checked read-only; job-list pages rendered in a headless browser where the list is built by JavaScript).",
+   "verified_at": "2026-11-29T23:10:08+00:00"
+  },
+  {
+   "employer": "Zoox",
+   "provider": "lever",
+   "board": "zoox",
+   "mode": "live",
+   "industry": "autonomous vehicle manufacturing",
+   "careers_url": "https://zoox.com/careers",
+   "useful_for": [
+    "samwise"
+   ],
+   "relevance": "autonomous vehicle manufacturing; verified board with 246 postings at verification time (244 U.S. or unknown location; 46 passed the Samwise rule screen: data science / machine learning 21, manufacturing / production 10, mechanical engineering 4, operations analysis 2).",
+   "ownership_evidence": "careers page https://zoox.com/careers (HTTP 200) requests the board's API: https://api.lever.co/v0/postings/zoox?limit=999; careers page https://zoox.com/careers links to the board: https://jobs.lever.co/zoox/8befaec7-bb9f-4cf3-a48c-46b5e3886bf3 (careers pages checked read-only; job-list pages rendered in a headless browser where the list is built by JavaScript).",
+   "verified_at": "2026-11-29T23:10:09+00:00"
   }
  ]
 }

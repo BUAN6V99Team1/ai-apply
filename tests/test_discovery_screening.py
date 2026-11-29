@@ -1,0 +1,191 @@
+"""Staged discovery screening (discovery-screening-2026-11-29), offline: rule ranking by occupation, listing screening,
+batched reads, screening skips that must be consistent with their own posting, finalists that still need the full
+assessment, persistence across sessions, and the frozen development checks (evals/discovery_coverage/).
+
+The contrast cases' expected outcomes were written before the implementation (contrast_cases.json). SCRIPTED plans
+(tests/screening_fixture.py) exercise the mechanics through the account service; they are not model decisions."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from unittest import mock
+import unittest
+
+from aiapply.candidates import get_candidate
+from aiapply.scout.tools import ScoutWorld
+from aiapply.sources.pool import ProfileSignals, score_listing
+from tests import screening_fixture as fx
+from tests.test_live_service import Base
+
+REPO = Path(__file__).resolve().parents[1]
+CASES = {c["id"]: c for c in json.loads((REPO / "evals/discovery_coverage/contrast_cases.json").read_text(encoding="utf-8"))["cases"]}
+SAM = get_candidate("samwise-gamgee")
+ENV = {"AIAPPLY_PROVIDER_FACTORY": "tests.screening_fixture:provider",
+       "AIAPPLY_SOURCES_FACTORY": "tests.screening_fixture:sources"}
+
+
+def world_with(texts: dict[str, str]) -> ScoutWorld:
+    """A discovery world with postings already read (their saved text supplied)."""
+    from aiapply.postings import Posting as P
+    postings = {pid: P(pid, "Fixture role", "Fixture Co", "Dallas, TX", "Full-time", "2026-11-29", "fixture", t)
+                for pid, t in texts.items()}
+    w = ScoutWorld(profile=SAM.profile, postings=postings, employers=[], history={}, discovery=True)
+    for pid, t in texts.items():
+        w.read_postings.add(pid)
+        w.posting_snapshots[pid] = {"posting_id": pid, "text": t}
+    return w
+
+
+def gap(pid: str, quote: str, status: str = "not_established", refs=None) -> dict:
+    return {"posting_id": pid, "verdict": "clear_gap", "requirement_quote": quote, "evidence_status": status,
+            "evidence_refs": refs or [], "reason": "SCRIPTED test."}
+
+
+def screen(w: ScoutWorld, decisions: list) -> dict:
+    return w.execute("screen_postings", json.dumps({"decisions": decisions})).output
+
+
+class TestContrastCases(unittest.TestCase):
+    def test_c1_seniority_by_occupation_not_total_career(self):
+        sig = ProfileSignals.build(SAM.profile, SAM.role_focus)
+        comp = {t: score_listing(t, "us", sig)[1] for t in CASES["c1-senior-by-occupation"]["input"]["titles"]}
+        self.assertNotIn("seniority", comp["Senior Production Engineer"])
+        self.assertIn("seniority", comp["Senior Data Scientist"])
+        self.assertIn("seniority", comp["Senior Mechanical Engineer"])
+
+    def _one(self, case_id: str) -> dict:
+        c = CASES[case_id]
+        w = world_with({"p1": c["posting"]})
+        return screen(w, [gap("p1", c["gap_quote"])])["results"][0], w
+
+    def test_c2_a_named_mandatory_system_is_a_clear_gap(self):
+        r, w = self._one("c2-named-mandatory-tool")
+        self.assertTrue(r["accepted"], r)
+        rec = w.dispositions["p1"]
+        self.assertEqual((rec["disposition"], rec["skip"]["screening"]), ("skipped", "clear_gap"))
+        self.assertEqual(rec["skip"]["requirements"][0]["requirement"], CASES["c2-named-mandatory-tool"]["gap_quote"])
+
+    def test_c3_a_preferred_item_is_not_a_clear_gap(self):
+        r, w = self._one("c3-preferred-not-a-gap")
+        self.assertFalse(r["accepted"])
+        self.assertIn("preferred", json.dumps(r))
+        self.assertNotIn("p1", w.dispositions)
+
+    def test_c4_a_duty_is_not_a_required_qualification(self):
+        r, _ = self._one("c4-duty-not-a-gap")
+        self.assertFalse(r["accepted"])
+        self.assertIn("job duty", json.dumps(r))
+
+    def test_c5_a_quote_that_drops_the_alternative_is_refused(self):
+        r, _ = self._one("c5-alternative-kept")
+        self.assertFalse(r["accepted"])
+        self.assertIn("alternative", json.dumps(r))
+        whole = "Bachelor's degree in Industrial Engineering or equivalent practical experience"
+        w = world_with({"p1": CASES["c5-alternative-kept"]["posting"]})
+        self.assertTrue(screen(w, [gap("p1", whole)])["results"][0]["accepted"])
+
+    def test_c7_one_postings_quote_cannot_decide_another(self):
+        w = world_with({"a": CASES["c2-named-mandatory-tool"]["posting"], "b": CASES["c4-duty-not-a-gap"]["posting"]})
+        out = screen(w, [gap("b", CASES["c2-named-mandatory-tool"]["gap_quote"]),  # a's requirement, cited for b
+                         {"posting_id": "a", "verdict": "finalist", "requirement_quote": None, "evidence_status": None,
+                          "evidence_refs": [], "reason": "worth checking"}])
+        res = {r["posting_id"]: r for r in out["results"]}
+        self.assertFalse(res["b"]["accepted"])
+        self.assertIn("is not in the text of b", json.dumps(res["b"]))
+        self.assertTrue(res["a"]["accepted"])
+        self.assertEqual(w.dispositions, {})  # a finalist is not a decision; nothing leaked to b
+        self.assertEqual(out["finalists_not_yet_decided"], ["a"])
+
+    def test_unread_postings_and_contradicted_without_refs_are_refused(self):
+        w = world_with({"p1": CASES["c2-named-mandatory-tool"]["posting"]})
+        out = screen(w, [gap("zz", "anything at all here")])
+        self.assertIn("has not been read", json.dumps(out))
+        out = screen(w, [gap("p1", CASES["c2-named-mandatory-tool"]["gap_quote"], status="contradicted")])
+        self.assertIn("must cite", json.dumps(out))
+
+
+class Screening(Base):
+    def setUp(self):
+        super().setUp()
+        p = mock.patch.dict(os.environ, ENV)
+        p.start()
+        self.addCleanup(p.stop)
+        fx.CALLS.clear()
+        fx.PLAN.update(investigate_max=8, recommend=True, finish="no_relevant_candidates_remain")
+
+    def run_dir(self, run_id):
+        return Path(self.w.run(run_id)[1])
+
+    def outcome(self, run_id):
+        return json.loads((self.run_dir(run_id) / "results.json").read_text(encoding="utf-8"))["outcome"]
+
+    def timeline(self, run_id):
+        return json.loads((self.run_dir(run_id) / "trace.json").read_text(encoding="utf-8"))["timeline"]
+
+
+class TestStagedFlowThroughTheService(Screening):
+    def test_counts_dispositions_and_compaction(self):
+        r = self.w.find_jobs("samwise-gamgee")
+        o = self.outcome(r["run_id"])
+        sc = o["screening"]
+        self.assertEqual(sc["fetched"], 60)
+        self.assertEqual(sc["rule_screened"], 58)  # two listings outside the U.S.
+        self.assertGreaterEqual(sc["rule_passed"], sc["shown_to_model"])
+        self.assertLess(sc["rule_passed"], sc["rule_screened"])  # plainly unrelated titles never reach the model
+        self.assertEqual(sc["model_screened"], sc["shown_to_model"])  # every shown row got an explicit verdict
+        self.assertEqual(sc["read_in_full"], 8)
+        self.assertGreaterEqual(sc["model_verdicts"]["investigate"], 8)  # 8 rows; a row's same-title openings share it
+        self.assertGreater(sc["model_verdicts"]["set_aside"], 0)
+        self.assertEqual(sc["assessed"], 8)
+        self.assertGreater(sc["screening_skips"]["clear_gap"], 0)
+        self.assertEqual(sc["full_assessments"], 8 - sc["screening_skips"]["clear_gap"])
+        self.assertEqual(sc["employers_screened"], 3)
+        rows = {x["posting_id"]: x for x in self.w.rows("samwise-gamgee")["rows"]}
+        for pid, x in rows.items():  # each decision is saved to its own job
+            self.assertEqual(x["current_disposition"], "skipped" if fx.shape_of(pid) == "gap" else "recommended", pid)
+        self.assertEqual(len(rows), 8)  # set-aside and possible listings are not job decisions
+        tl = self.timeline(r["run_id"])
+        self.assertTrue(any(e.get("kind") == "context_compaction" and "screen_characters_before" in e for e in tl))
+        self.assertTrue(any(e.get("kind") == "context_compaction" and "read_characters_before" in e for e in tl))
+        calls = [e["tool"] for e in tl if e.get("kind") == "tool_call"]
+        self.assertNotIn("next_candidates", calls[2:])  # later batches came with screen_listings (no extra request)
+        self.assertEqual(calls.count("read_postings"), 2)  # eight postings in two requests
+
+    def test_set_aside_listings_are_not_offered_again_and_investigate_comes_first(self):
+        fx.PLAN.update(investigate_max=12, recommend=False, finish="other")
+        r1 = self.w.find_jobs("samwise-gamgee")
+        data = json.loads((self.run_dir(r1["run_id"]) / "listing_screening.json").read_text(encoding="utf-8"))
+        set_aside = {p for p, v in data["verdicts"].items() if v["verdict"] == "set_aside"}
+        self.assertTrue(set_aside)
+        self.assertEqual(data["profile_version"], SAM.profile.version)
+        self.w.start_new_session("samwise-gamgee", request_id="n1", expected_journey_id=r1["journey_id"])
+        pool = fx.CALLS[-1]["pool"]
+        ids = {c.identity for c in pool.candidates}
+        self.assertFalse(ids & set_aside)  # not shown again while the profile is unchanged
+
+    def test_a_verdict_for_a_row_not_shown_is_refused(self):
+        w = ScoutWorld(profile=SAM.profile, postings={}, employers=[], history={}, discovery=True)
+        reg, _ = fx.sources([])
+        from aiapply.sources.pool import CandidatePool, prefetch
+        import tempfile
+        prefetch(reg, Path(tempfile.mkdtemp()))
+        w.pool, w.sources = CandidatePool.build(reg, SAM.profile, SAM.role_focus), reg
+        out = w.execute("screen_listings", json.dumps({"verdicts": [{"posting_id": "greenhouse:fixture-northfield:5000",
+                                                                     "verdict": "set_aside", "reason": "x"}],
+                                                       "next_batch": False})).output
+        self.assertIn("was not shown", json.dumps(out))
+        self.assertEqual(w.listing_verdicts, {})
+
+
+class TestFrozenDevelopmentChecks(unittest.TestCase):
+    def test_sample_rule_pass_and_order(self):
+        from evals.discovery_coverage.measure_sample import measure
+        m = measure()
+        self.assertGreaterEqual(m["sample_rule_pass"], 0.90)
+        self.assertLess(m["plausible"]["mean_rank_among_passed"], m["not_plausible"]["mean_rank_among_passed"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -491,9 +491,12 @@ class Workspace:
                 focus = self._progress_focus(space, profile_id, prog, focus)
                 continuation = True
                 target = focus["target"]
+            screened = prg.listing_screening(space, profile_id, cand.profile.version)
+            set_aside = {p for p, v in screened.items() if v["verdict"] == "set_aside"}
+            look_first = {p for p, v in screened.items() if v["verdict"] == "investigate"} - set(prog.assessed)
             pool = CandidatePool.build(sources, cand.profile, cand.role_focus,
-                                       exclude=set(focus.get("decided", ())) if continuation else set(),
-                                       priority=set(focus.get("priority", ())) if continuation else set(),
+                                       exclude=(set(focus.get("decided", ())) if continuation else set()) | set_aside,
+                                       priority=(set(focus.get("priority", ())) if continuation else set()) | look_first,
                                        offered_before=focus.get("offered_before") if continuation else None)
             if continuation and focus.get("catalog_change"):  # record the boards actually searched now
                 orig = focus["catalog_change"]["original_employers"]
