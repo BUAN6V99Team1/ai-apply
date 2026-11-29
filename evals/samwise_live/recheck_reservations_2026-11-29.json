@@ -1,0 +1,14 @@
+{
+ "description": "Reservation sizes of the new targeted-recheck path for Samwise's two answered jobs, computed with the real estimator (aiapply/scout/budget.py::estimate_request) on requests captured from a disposable copy of the account data. No model was called. Request 2's anchored estimate uses the live run's measured ratio of reported to byte-bound input tokens (2,785 / 19,281) for request 1. Answer text is not included.",
+ "remaining_discovery_allowance_usd": 0.044286,
+ "max_output_tokens": 4000,
+ "output_reservation_usd": 0.018,
+ "jobs": {
+  "greenhouse:oscar:8346730": {"request_1": {"payload_bytes": 21920, "reserve_usd": 0.0369, "method": "byte_bound"},
+                               "request_2": {"payload_bytes": 53089, "reserve_usd": 0.0467, "method": "anchored"}},
+  "greenhouse:andurilindustries:5261730007": {"request_1": {"payload_bytes": 26480, "reserve_usd": 0.0406, "method": "byte_bound"},
+                                              "request_2": {"payload_bytes": 57649, "reserve_usd": 0.0473, "method": "anchored"}}
+ },
+ "live_actual_cost_per_recheck_request_usd": {"min": 0.0008, "typical": "0.001-0.004", "max": 0.0106},
+ "conclusion": "Request 1 fits the remainder; after its actual cost (about $0.003) about $0.041 remains, below the decision request's reservation (about $0.047), so the ledger would refuse the decision before sending it unless the model requested a smaller evidence set."
+}
