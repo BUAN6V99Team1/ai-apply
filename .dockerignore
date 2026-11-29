@@ -1,0 +1,18 @@
+# Never in the image: secrets, local data, private profiles, tooling, tests, history
+.env
+.env.*
+*.env
+.venv/
+venv/
+runs/
+data/candidate/private/
+*.private.md
+**/__pycache__/
+*.py[cod]
+.git/
+.gitignore
+tests/
+docs/
+design/
+evals/
+CLAUDE.md

@@ -84,3 +84,8 @@ class TestRunLabels(unittest.TestCase):
         fixture = {"run": {"posting_id": None, "employer": None},
                    "events": [{"result": "text"}, {"result": {"posting_id": "greenhouse:fixture-larkmoor:2001"}}]}
         self.assertTrue(f(fixture))
+
+
+class TestBlindedLabels(unittest.TestCase):
+    def test_the_comparison_view_explains_the_blinded_labels(self):
+        self.assertIn("The reviewer saw the two versions as A and B", fn("comparison_view"))

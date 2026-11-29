@@ -1796,6 +1796,10 @@ def comparison_view(prep: dict, where: str) -> None:
             st.button("Show the reviewer's verdict", key=f"btn-{where}-{key}", on_click=lambda k=key: ss.update({k: True}))
             muted("Hidden until you choose to see it, so you can read both versions and record your own view first.")
         elif c.get("preferences"):
+            order = c.get("order") or {}
+            if order:  # the reviewer saw blinded labels; its reasons may use them
+                muted("The reviewer saw the two versions as A and B: " + ", ".join(
+                    f"{k} = {APPROACH.get(v, v)}" for k, v in sorted(order.items())) + ".")
             for doc in ("resume", "cover_letter"):
                 comparison_document(c, doc)
         else:  # earlier rubric: one verdict for the pair, shown as recorded
