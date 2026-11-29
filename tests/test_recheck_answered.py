@@ -138,3 +138,16 @@ class TestRecheckEndToEnd(Recheck):
         decided = {(r["posting_id"], r["current_disposition"]) for r in self.w.rows(SAM)["rows"]}
         self.assertIn((fx.ident("3004"), "skipped"), decided)  # the first search decided three different jobs
         self.assertEqual(len(decided), 3)
+
+
+class TestEvidenceRequestForms(Recheck):
+    def test_a_blank_or_the_profile_version_returns_all_records(self):
+        from aiapply.candidates import get_candidate
+        from aiapply.scout.tools import ScoutWorld
+        prof = get_candidate(SAM).profile
+        w = ScoutWorld(profile=prof, postings={}, employers=[], history={}, discovery=True)
+        for ids in ([""], [prof.version], []):
+            out = w.execute("get_candidate_evidence", json.dumps({"evidence_ids": ids}))
+            self.assertTrue(out.ok, ids)
+            self.assertEqual(len(out.output["records"]), len(prof.records))
+        self.assertFalse(w.execute("get_candidate_evidence", json.dumps({"evidence_ids": ["job-99"]})).ok)

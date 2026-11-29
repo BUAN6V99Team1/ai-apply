@@ -573,6 +573,8 @@ class ScoutWorld:
     def _tool_get_candidate_evidence(self, evidence_ids: list[str]) -> ToolResult:
         records = self.profile.evidence_for_model()
         from aiapply.scout.requirements import bare_evidence_ids
+        # blanks and the bare profile version name no record: they mean "all records" (two live calls passed them)
+        evidence_ids = [i for i in (evidence_ids or []) if str(i).strip() and str(i).strip() != self.profile.version]
         evidence_ids, bad = bare_evidence_ids(evidence_ids, self.profile.version)
         if bad:
             return _error(bad)
