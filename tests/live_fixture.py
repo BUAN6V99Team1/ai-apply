@@ -236,23 +236,45 @@ def preparation_script(profile_id: str, posting_id: str, blocked: bool = False, 
                                           note="SCRIPTED fixture package.")})
     compare = os.environ.get("AIAPPLY_FIXTURE_COMPARE", "A")
     if compare != "none":  # the one blinded comparison request after a queued package
-        out.append({"agent": "comparison", "text": comparison_text(compare)})
+        out.append(comparison_step(compare))
     return out
 
 
-def comparison_text(outcome: str) -> str:
-    """SCRIPTED comparison output: "A" | "B" | "tie" | "neither" | "invalid". Which approach A is depends on the
-    recorded blind order (tests fix it with AIAPPLY_COMPARISON_SEED)."""
+def comparison_text(outcome: str, request: dict | None = None) -> str:
+    """SCRIPTED comparison output (rubric compare-2026-11-29, one verdict per document). ``outcome`` is one value for
+    both documents ("A" | "B" | "tie" | "neither" | "invalid") or "<résumé>/<letter>", e.g. "A/tie". Which approach A
+    is depends on the recorded blind order (tests fix it with AIAPPLY_COMPARISON_SEED). Examples quote the first
+    passage of each side's real document from the request, so the excerpt check runs on real text."""
+    from aiapply.comparison import CRITERIA
     if outcome == "invalid":
-        return json.dumps({"preference": "A"})
-    ok = {"factually_acceptable": True, "unsupported_claims": [],
-          "scores": {c: 4 for c in ("factual_support", "evidence_coverage", "unsupported_or_exaggerated",
-                                    "job_specific_usefulness", "clarity_and_limits")}}
-    bad = {**ok, "factually_acceptable": False}
-    sides = {"A": (ok, ok), "B": (ok, ok), "tie": (ok, ok), "neither": (bad, bad)}[outcome]
-    pref = {"A": "A", "B": "B", "tie": "tie", "neither": "neither_acceptable"}[outcome]
-    return json.dumps({"A": sides[0], "B": sides[1], "preference": pref,
-                       "reasons": [f"SCRIPTED comparison: {pref}."]})
+        return json.dumps({"resume": {"preference": "A"}})
+    per = outcome.split("/") if "/" in outcome else [outcome, outcome]
+    first = {"A": "", "B": ""}
+    pairs = json.loads(request["input"][0]["content"])["pairs"] if request else {}
+    out = {}
+    for doc, o in zip(("resume", "cover_letter"), per):
+        for side in ("A", "B"):
+            first[side] = (pairs.get(side, {}).get(doc) or [{"text": ""}])[0]["text"]
+        ok = {"factually_acceptable": True, "unsupported_claims": [], "scores": {c: 4 for c in CRITERIA}}
+        bad = {"factually_acceptable": False, "scores": {c: 2 for c in CRITERIA},
+               "unsupported_claims": [{"excerpt": "", "explanation": "SCRIPTED: stands in for an unsupported claim."}]}
+        sides = {"A": (ok, ok), "B": (ok, ok), "tie": (ok, ok), "neither": (bad, bad)}[o]
+        pref = {"A": "A", "B": "B", "tie": "tie", "neither": "neither_acceptable"}[o]
+        a, b = json.loads(json.dumps(sides[0])), json.loads(json.dumps(sides[1]))
+        for side, x in (("A", a), ("B", b)):
+            for c in x["unsupported_claims"]:
+                c["excerpt"] = first[side][:40]
+        ex_side = "B" if pref == "B" else "A"
+        out[doc] = {"A": a, "B": b, "preference": pref,
+                    "reasons": [f"SCRIPTED comparison of the {doc.replace('_', ' ')}: {pref}."],
+                    "examples": [{"side": ex_side, "excerpt": first[ex_side][:40],
+                                  "point": "SCRIPTED: the opening passage."}]}
+    return json.dumps(out)
+
+
+def comparison_step(outcome: str) -> dict:
+    """A scripted comparison step whose output quotes the documents actually sent in the request."""
+    return {"agent": "comparison", "text_from_request": lambda req, o=outcome: comparison_text(o, req)}
 
 
 RENATA_SOURCE = "data/candidate/profiles/renata_okafor_career_profile.txt"
@@ -395,7 +417,7 @@ def renata_selection_script(pv: str, posting_id: str, ae_ref: str | None = None)
                                           note="SCRIPTED Renata selection package.")})
     compare = os.environ.get("AIAPPLY_FIXTURE_COMPARE", "A")
     if compare != "none":
-        out.append({"agent": "comparison", "text": comparison_text(compare)})
+        out.append(comparison_step(compare))
     return out
 
 

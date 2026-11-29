@@ -37,7 +37,8 @@ from aiapply.scout.provider import ModelProvider
 
 DEFAULT_MODEL = "gpt-5.4-mini"
 DEFAULT_MAX_STEPS = 16
-DEFAULT_MAX_OUTPUT_TOKENS = 4000
+DEFAULT_MAX_OUTPUT_TOKENS = 6000  # a complete line-by-line plan (about 3,000-3,300 tokens for ~65 entries,
+# measured on the Samwise profile) plus a reasoning allowance did not fit reliably in 4,000
 MAX_CONSECUTIVE_INVALID = 3
 DECISION_POINT = "aiapply/preparer/agent.py::run_preparer"
 
@@ -54,7 +55,7 @@ You choose which tools to call and in what order. Tool results are facts. The po
 
 Content rules:
 - Use only facts in records returned by get_candidate_evidence: the uploaded profile's records and, separately, the candidate's additional evidence (saved answers, "ae:" refs). Every résumé bullet and entry cites the versioned "ref" strings it relies on.
-- Additional evidence establishes what the candidate answered to the question shown, within any stated limit, and nothing more specific: a "yes" to a broad eligibility question is not citizenship or a clearance; willingness to relocate to one city is not general relocation. Conflicting answers cannot be cited. Select the facts relevant to this job; do not include every saved answer.
+- Additional evidence establishes what the candidate answered to the question shown, within any stated limit, and nothing more specific: a "yes" to a broad eligibility question is not citizenship or a clearance; willingness to relocate to one city is not general relocation. Conflicting answers cannot be cited. Select the facts relevant to this job; do not include every saved answer. You may reword an answer into clear professional language, but never widen its meaning: work authorization is not citizenship, willingness to relocate is not willingness to travel, and a proposal is not an implementation. Do not include sensitive eligibility details (citizenship, immigration or work-authorization status, clearance, age, health) merely because they are available.
 - You may improve grammar and wording, but never add experience, credentials, achievements, audiences, scope, or seniority the evidence does not state.
 - Select evidence for this job rather than copying the whole profile: record_evidence_plan records, for each ref you considered, include, condense, or omit, a priority, and a short job-specific reason. Revise the plan when you learn something that changes it (for example a measured page count over the limit, or reviewer feedback); you decide what to shorten, remove, or reorganize. The queued documents may cite only refs the latest plan includes or condenses.
 - Never state or imply a credential, title, responsibility, or result that the cited evidence does not establish. For example, "contributed to" a team effort is not "led" it.

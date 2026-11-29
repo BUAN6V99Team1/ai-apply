@@ -132,4 +132,7 @@ class ScriptedProvider:
                                 possibly_billed=False)
         if "raise" in step:
             raise ProviderError(step["raise"], possibly_billed=step.get("possibly_billed", True))
+        if callable(step.get("text_from_request")):  # a scripted output that quotes the request's own documents
+            step = {**{k: v for k, v in step.items() if k != "text_from_request"},
+                    "text": step["text_from_request"](request)}
         return scripted_response(step, index)

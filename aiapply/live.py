@@ -917,7 +917,9 @@ class Workspace:
         rec = c.get("comparison") or {}
         return self._space().add_comparison_feedback(profile_id, run_id, verdict=verdict, preferred=preferred,
                                                      explanation=explanation, saw_judge=saw_judge,
-                                                     judge_preferred=rec.get("preferred"),
+                                                     judge_preferred=rec.get("preferred") or (
+                                                         json.dumps(rec["preferences"], sort_keys=True)
+                                                         if rec.get("preferences") else None),
                                                      comparison_status=rec.get("status"),
                                                      username=self.account().username)
 

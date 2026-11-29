@@ -187,7 +187,7 @@ if ss.profile_id not in {p["profile_id"] for p in PROFILES}:
     ss.profile_id = PROFILES[0]["profile_id"]
 PROFILE = next(p for p in PROFILES if p["profile_id"] == ss.profile_id)
 PROBLEMS = runtime_problems(APP)
-UNAVAILABLE = "Unavailable right now: paid runs are switched off or not configured."
+UNAVAILABLE = "Searching and preparing are switched off right now."
 
 
 def reset_selection() -> None:
@@ -231,9 +231,8 @@ with h3:
         prev_s = W.preview_search()
         st.markdown(f"**Balances**  \nYour account: {money(prev_s['account'])} left  \nWhole application: "
                     f"{money(prev_s['application'])} left")
-        st.caption(f"A search may use up to {money(DISCOVERY_SHARE_USD)}; a search plus one prepared application is "
-                   f"limited to {money(JOURNEY_CAP_USD)}. Browsing, opening, downloading, and deleting never call a "
-                   "model and cost nothing.")
+        st.caption(f"A search can use up to {money(DISCOVERY_SHARE_USD)}, and a search plus one application up to "
+                   f"{money(JOURNEY_CAP_USD)}. Browsing, opening, downloading and deleting are free.")
         if ACCOUNT.is_admin and PROBLEMS:
             st.markdown("**Configuration (administrator)**")
             for prob in PROBLEMS:
@@ -303,55 +302,54 @@ def requirements_html(reqs: list[dict], titles: dict[str, str], posting_text: st
         status = q.get("status")
         ev = evidence_words(q.get("evidence_refs"), titles)
         if status in ("met", "candidate_confirmed", "accepted_by_preference"):
-            ev_html = E(ev) if ev else '<span class="muted">none cited</span>'
+            ev_html = E(ev) if ev else '<span class="muted">nothing named</span>'
             if q.get("support") and not q.get("corrected"):  # support-2026-11-28: what the Scout quoted and why
-                quotes = "; ".join(f"“{E(s['passage'])}” ({E(s['ref'].split(':')[-1])})" for s in q["support"])
-                ev_html += (f'<br><span class="muted">Quoted: {quotes}. Why: {E(q.get("explanation") or "")} '
-                            "A quote shows what was cited; it is not proof the requirement is met.</span>")
+                quotes = "; ".join(f"“{E(s['passage'])}”" for s in q["support"])
+                ev_html += f'<br><span class="muted">From your profile: {quotes}. Why it counts: {E(q.get("explanation") or "")}</span>'
             if q.get("support_shown") is False and not q.get("corrected"):
-                ev_html += "<br>" + chip("Support not shown", "bad") + ' <span class="muted">The quoted passages ' \
-                           "do not show this requirement's specific qualifier, so the job is held.</span>"
+                ev_html += "<br>" + chip("Detail not shown", "bad") + ' <span class="muted">The quoted lines ' \
+                           "don't show this requirement's specific detail, so the job is on hold.</span>"
         elif group == "duty":
-            ev_html = "No record shows prior experience of this duty." + (f' <span class="muted">Looked at: {E(ev)}</span>' if ev else "")
+            ev_html = "Your profile doesn't show this duty before." + (f' <span class="muted">Looked at: {E(ev)}</span>' if ev else "")
         else:
-            ev_html = "No evidence record establishes it." + (f' <span class="muted">Looked at: {E(ev)}</span>' if ev else "")
+            ev_html = "Not shown in your profile." + (f' <span class="muted">Looked at: {E(ev)}</span>' if ev else "")
         req_html = E(q["requirement"])
         if note:
-            req_html += " " + chip("Check type", "warn")
+            req_html += " " + chip("Check category", "warn")
         changed = ""
         if original is not None:
             o = original.get(q["requirement"])
             if q.get("corrected") or (o is not None and (o.get("status") != q.get("status")
                                                          or bool(o.get("required")) != bool(q.get("required")))):
-                changed = " " + chip("Updated later", "info")
+                changed = " " + chip("Corrected later", "info")
         if group == "duty" and status not in STATUS_CHIP:
             status_html = chip("Not shown before", "warn")  # a duty is not a qualification: never shown as a blocker
         else:
             status_html = chip(SHORT_STATUS.get(status, sy.requirement_status(status)), STATUS_CHIP.get(status, "bad"))
         groups[group].append([req_html, status_html + changed, ev_html])
     caps = {"required": "Required qualifications", "preferred": "Preferred qualifications",
-            "duty": "Job duties (what the job involves; not counted as qualifications)"}
-    out = "".join(table(["Requirement", "Status", "Evidence"], rows, caption=f"{caps[g]} ({len(rows)})")
+            "duty": "Job duties (what the job involves; they don't decide whether you qualify)"}
+    out = "".join(table(["Requirement", "Status", "From your profile"], rows, caption=f"{caps[g]} ({len(rows)})")
                   for g, rows in groups.items() if rows)
     # Posting lines the assessment does not cover, from the same current state preparation gates on.
     unassessed, review = sy.uncovered_lines(state, posting_text)
     if unassessed:
         out += table(["Posting line", "Status", "Effect"],
-                     [[E(u), chip("Not assessed", "bad"), "Stated as required; holds the job until it is assessed."]
-                      for u in unassessed], caption=f"Stated requirements not assessed ({len(unassessed)})")
+                     [[E(u), chip("Not checked", "bad"), "Listed as required; the job is on hold until it's checked."]
+                      for u in unassessed], caption=f"Required items not checked yet ({len(unassessed)})")
     if review:
         out += table(["Posting line", "Status", "Why"],
                      [[E(line), chip("Needs review", "warn"),
-                       f"Listed under “{E(head)}”, after the required qualifications. The heading does not say whether "
-                       "it is required, so it is not counted toward eligibility."] for line, head in review],
+                       f"Listed under “{E(head)}”, after the required qualifications. The heading doesn't say whether "
+                       "it's required, so it doesn't decide whether you qualify."] for line, head in review],
                      caption=f"Posting lines to review ({len(review)})")
     return out, notes
 
 
 def show_profile(cand) -> None:
     prof = cand.profile
-    st.caption(f"{sy.plural(len(prof.records), 'evidence record')}. The agents may use only these records; contact "
-               "details are kept apart and never sent to the model.")
+    st.caption(f"{sy.plural(len(prof.records), 'entry', 'entries')}, exactly as uploaded. AI Apply uses only these "
+               "and your saved answers; your contact details are never sent to the model.")
     for section, title in [("work", "Experience"), ("education", "Education"), ("project", "Projects"),
                            ("certification", "Certifications"), ("skill", "Skills")]:
         recs = [r for r in prof.records if r.section == section]
@@ -360,11 +358,11 @@ def show_profile(cand) -> None:
             for r in recs:
                 body = "\n".join(l for l in r.text.splitlines() if not l.startswith("### "))
                 st.markdown((f"*{r.title}*  \n" if section != "skill" else "") + body)
-    with st.expander("Contact (printed on your documents only; never sent to the model)"):
+    with st.expander("Contact details (printed on your documents only; never sent to the model)"):
         for k, v in prof.contact.items():
             st.write(f"{k}: {v}")
     with tech():
-        st.markdown(f"Profile version `{prof.version}` · evidence IDs: " + ", ".join(f"`{r.evidence_id}`" for r in prof.records))
+        st.markdown(f"Profile version `{prof.version}` · entry IDs: " + ", ".join(f"`{r.evidence_id}`" for r in prof.records))
 
 
 def run_with_progress(label: str, fn):
@@ -382,8 +380,8 @@ def run_with_progress(label: str, fn):
         try:
             out = fn(on_event)
         except ConfigProblem as exc:
-            status.update(label="Not started: live execution is not available", state="error")
-            ss.msg = ("error", "This could not start because live execution is not available right now."
+            status.update(label="Not started", state="error")
+            ss.msg = ("error", "This couldn't start because searching and preparing are switched off right now."
                       + (f" ({exc})" if ACCOUNT.is_admin else ""))
             return None
         status.update(label=f"{label}: finished", state="complete", expanded=False)
@@ -445,17 +443,16 @@ def profile_actions() -> None:
 
 def upload_panel() -> None:
     with st.container(border=True):
-        st.markdown("**Upload a profile** (.md or .txt): your ordinary résumé or career profile works. AI Apply "
-                    "reads common headings (Experience, Education, Projects, Certifications, Skills) and copies your "
-                    "own lines into evidence records; it never rewords or adds anything. The template below is "
-                    "optional.")
+        st.markdown("**Upload a profile** (.md or .txt). An ordinary résumé or career profile works: AI Apply reads "
+                    "common headings (Experience, Education, Projects, Certifications, Skills) and keeps your own lines "
+                    "exactly as written. The template is optional.")
         a, b = st.columns(2)
         a.download_button("Download the template", TEMPLATE, file_name="profile_template.md", key="tpl",
                           on_click="ignore")
         with b.expander("Short example"):
             st.code(EXAMPLE, language="markdown")
-        st.warning("When you search or prepare with an uploaded profile, its career evidence (not your contact "
-                   "details) is sent to the model provider (OpenAI).")
+        st.warning("When you search or prepare, your experience (not your contact details) is sent to the model "
+                   "provider (OpenAI).")
         f = st.file_uploader("Profile file", type=["md", "txt"], key="up_file")
         if f is None:
             return
@@ -475,8 +472,8 @@ def upload_panel() -> None:
                       on_click=lambda pid=chk.profile_id: (ss.update(profile_id=pid, show_upload=False),
                                                            ss.pop("profile_pick", None)))
             return
-        st.markdown(f"Found {sy.plural(len(chk.profile.records), 'evidence record')}. Check them before saving:")
-        with st.expander("Parsed evidence records"):
+        st.markdown(f"Found {sy.plural(len(chk.profile.records), 'entry', 'entries')}. Check them before saving:")
+        with st.expander("Entries found"):
             for r in chk.profile.records:
                 st.markdown(f"*{r.title}*")
         uploaded = [p for p in PROFILES if p["kind"] == "uploaded"]
@@ -530,8 +527,8 @@ def find_section(data: dict) -> None:
         if not data["search"]:
             st.markdown("**Find jobs**")
             muted(f"No search yet for {PROFILE['name']}."
-                  + ("" if PROBLEMS else " A search reads employers' job boards for U.S. roles and assesses the "
-                     "promising postings against this profile."))
+                  + ("" if PROBLEMS else " A search reads employers' job boards for U.S. roles and checks the "
+                     "promising ones against this profile."))
             row = st.container(horizontal=True, vertical_alignment="center")
             disabled = bool(PROBLEMS) or prev["available"] <= 0
             row.button("Find jobs", key="find-jobs", type="primary", icon=":material/search:", disabled=disabled,
@@ -547,27 +544,27 @@ def find_section(data: dict) -> None:
                      else "")
                   + (f" · {progress['held']} held" if progress["held"] else "")
                   + (f" · {rem} more listing{'s' if rem != 1 else ''} not reviewed yet" if rem else "")
-                  + ". Your matches are listed below; nothing is assessed again unless something it depended on "
-                    "changed.")
+                  + ". Jobs already checked aren't checked again unless something they depended on changed.")
         nxt = ov["next_action"]
         sm = W.session_summary(ss.profile_id)
         if nxt == "continue":
             row = st.container(horizontal=True, vertical_alignment="center")
             row.button("Continue finding jobs", key="continue-search", type="primary", icon=":material/playlist_add:",
                        on_click=lambda: ss.update(pending=("continue", _request_id("continue"))))
-            row.markdown(f'<span class="muted">Uses what is left of this search session\'s allowance (up to '
-                         f'{money(min(ov["discovery_available_usd"], DISCOVERY_SHARE_USD))}).</span>',
-                         unsafe_allow_html=True)
+            row.markdown(f'<span class="muted">Can use up to {money(min(ov["discovery_available_usd"], DISCOVERY_SHARE_USD))} '
+                         "of this search's remaining budget.</span>", unsafe_allow_html=True)
             if sm.get("last_stop_category") == "budget_limit":
-                muted("This session last stopped because its next request did not fit what was left "
-                      f"({sy.humanize(sm.get('last_stop_detail') or '')}). Continuing tries again with a new request "
-                      "size; it may stop at once.")
+                muted("This search last stopped because its next step would have gone over what was left. Continuing "
+                      "tries again, and may stop right away.")
+                if sy.spending_detail(sm.get("last_stop_detail")):
+                    with tech("Spending details"):
+                        st.markdown(E(sm.get("last_stop_detail") or ""))
         elif nxt == "target_reached":
             muted(f"The target of {ov['target']} matches is reached.")
         elif nxt == "unavailable":
             muted(f"{UNAVAILABLE} Saved jobs, documents, and history stay available.")
             return
-        box = st.expander("End this session and start a new one") if nxt in ("continue", "target_reached") \
+        box = st.expander("End this search and start a new one") if nxt in ("continue", "target_reached") \
             else st.container()
         with box:
             new_session_block(sm)
@@ -579,34 +576,32 @@ def new_session_block(sm: dict) -> None:
     closed = sm.get("closed")
     lines = []
     if sm.get("journey_id") and not closed:
-        lines.append(f"This search session's discovery spending: {money(sm.get('charged_usd', 0))} over "
-                     f"{sy.plural(sm.get('requests', 0), 'request')}"
+        lines.append(f"This search has spent {money(sm.get('charged_usd', 0))} over "
+                     f"{sy.plural(sm.get('requests', 0), 'model request')}"
                      + (f" (including {money(sm['uncertain_usd'])} of uncertain cost)" if sm.get("uncertain_usd") else "")
-                     + ". It stays recorded.")
-        lines.append(f"Unused allowance in this session: {money(sm.get('unused_allowance_usd', 0))}. Unused allowance "
-                     "is not spending: nothing is charged for it, and it is not moved to the new session.")
+                     + ". That record is kept.")
+        lines.append(f"Its unused budget ({money(sm.get('unused_allowance_usd', 0))}) isn't charged and doesn't move to "
+                     "the new search.")
         if sm.get("last_stop_category") == "budget_limit":
-            lines.append("The session stopped because its next request did not fit what was left "
-                         f"({sy.humanize(sm.get('last_stop_detail') or '')}).")
+            lines.append("It stopped because its next step would have gone over what was left.")
     elif closed:
-        lines.append(f"The last search session was ended ({money(closed['discovery_known_usd'] + closed['discovery_uncertain_usd'])} "
-                     f"spent; {money(closed['unused_allowance_usd'])} left unused).")
-    lines.append(f"A new session may spend up to {money(sm['new_session_max_usd'])}, within your account and "
-                 "application balances.")
+        lines.append(f"The last search was ended ({money(closed['discovery_known_usd'] + closed['discovery_uncertain_usd'])} "
+                     f"spent; {money(closed['unused_allowance_usd'])} unused).")
+    lines.append(f"A new search can spend up to {money(sm['new_session_max_usd'])}, within your account's balance.")
     k = sm["retained"]
-    lines.append(f"Kept: {sy.plural(k['matches'], 'match', 'matches')}, {sy.plural(k['assessed'], 'assessed job')}, "
-                 f"{k['waiting_on_answers']} waiting on your answers, and the saved posting text. Completed assessments "
-                 "are reused, not repeated; prepared applications stay available.")
+    lines.append(f"Kept: {sy.plural(k['matches'], 'match', 'matches')}, {sy.plural(k['assessed'], 'checked job')}, "
+                 f"{k['waiting_on_answers']} waiting on your answers, and the saved job descriptions. Jobs already checked "
+                 "aren't checked again; prepared applications stay available.")
     for ln in lines:
         muted(ln)
     if sm.get("running"):
-        muted("A search for this profile is running; a session cannot be ended underneath it.")
+        muted("A search for this profile is running; wait for it to finish.")
     elif sm.get("open_reservations"):
-        muted("A request of this session is still unresolved; try again once it has settled.")
+        muted("A request from this search is still being settled; try again in a moment.")
     can = sm["can_start"] and (sm["can_close"] or bool(closed) or not sm.get("journey_id"))
-    label = "Start a new paid search session" if closed else "End this session and start a new paid search session"
+    label = "Start a new paid search" if closed else "End this search and start a new paid search"
     ok = st.checkbox(label, key=f"confirm-new-{ss.profile_id}", disabled=not can)
-    st.button("Start new session", key="new-session", type="primary", icon=":material/playlist_add:",
+    st.button("Start new search", key="new-session", type="primary", icon=":material/playlist_add:",
               disabled=not ok or not can,
               on_click=lambda: ss.update(pending=("new_session", _request_id("new"), sm.get("journey_id"))))
     if sm["new_session_max_usd"] <= 0:
@@ -620,8 +615,8 @@ def _cost_note(row, prev) -> None:
     elif prev["available"] <= 0:
         row.markdown('<span class="muted">No search balance left.</span>', unsafe_allow_html=True)
     else:
-        row.markdown(f'<span class="muted">Cost limit: up to {money(min(prev["available"], DISCOVERY_SHARE_USD))} per '
-                     "search</span>", unsafe_allow_html=True)
+        row.markdown(f'<span class="muted">Costs up to {money(min(prev["available"], DISCOVERY_SHARE_USD))}</span>',
+                     unsafe_allow_html=True)
 
 
 def job_lists(data: dict) -> dict:
@@ -831,11 +826,11 @@ def match_detail(data: dict, row: dict) -> None:
             hard = [q for q in reqs if requirement_category(q) == "required"]
             met = sum(1 for q in hard if q.get("status") in ("met", "candidate_confirmed", "accepted_by_preference"))
             if notes:
-                st.warning("Assessment review: " + " ".join(notes) + " Eligibility is not changed by this note.")
-            with st.expander(f"Requirements and your evidence ({met} of {len(hard)} required met)"):
+                st.warning("How a requirement was classified: " + " ".join(notes) + " This note doesn't change "
+                           "whether you qualify.")
+            with st.expander(f"Requirements and your experience ({met} of {len(hard)} required met)"):
                 st.markdown(body, unsafe_allow_html=True)
-                st.caption("Current assessment, including any later reviews. Grouped as preparation treats each item: "
-                           "only required qualifications count toward eligibility.")
+                st.caption("Only required qualifications decide whether you qualify. Includes any later corrections.")
         if snap:
             with st.expander("Full job description"):
                 locs = [x.strip() for x in (snap.get("location") or "").replace("|", ";").split(";") if x.strip()]
@@ -855,8 +850,7 @@ def waiting_tab(data: dict, L: dict) -> None:
     if not items:
         st.caption("Nothing is waiting for you. Questions from the agents and jobs that need another look appear here.")
         return
-    st.caption("Open one job at a time. Answering or skipping makes no model call; resuming a job is a separate, "
-               "paid step that you start.")
+    st.caption("Answering or skipping is free. Resuming a job afterwards is a separate paid step that you start.")
     for it in items:
         r = it["row"]
         pid = r["posting_id"]
@@ -869,13 +863,13 @@ def waiting_tab(data: dict, L: dict) -> None:
             if cur and cur.get("linked"):
                 topic += " (a question shared with another job)"
         elif r.get("current_disposition") == "held" and not r.get("returned_by_preparer"):
-            status, kind = "Held—not an eligible recommendation", "warn"
-            topic = ("the quoted evidence does not show a required qualifier"
+            status, kind = "On hold", "warn"
+            topic = ("your profile's wording doesn't show a required detail"
                      if "support not shown" in (r.get("held_reason") or "")
                      or any("(support not shown)" in u for u in r.get("unresolved_mandatory") or [])
-                     else "required items not assessed yet")
+                     else "required items not checked yet")
         else:
-            status, kind, topic = "Needs another look", "warn", "the last preparation did not finish"
+            status, kind, topic = "Needs another look", "warn", "the last preparation didn't finish"
         with st.container(border=True):
             a, b = st.columns([4, 1.4], vertical_alignment="center")
             with a:
@@ -903,9 +897,9 @@ def question_panel(r: dict) -> None:
     if m is None:
         st.markdown("No open question is recorded for this job.")
         return
-    who = ASKED_BY.get(m["asked_by"], "Added when the assessment was reviewed (not asked by an agent)")
+    who = ASKED_BY.get(m["asked_by"], "Added when the assessment was corrected (not asked by an agent)")
     st.markdown(f'<div class="quote">{E(m["question"])}</div>', unsafe_allow_html=True)
-    muted(f"{who}, {sy.day(m['asked_at'])}. Until it is settled, this job cannot be prepared.")
+    muted(f"{who}, {sy.day(m['asked_at'])}. This job can't be prepared until it's settled.")
     cid = m["clar_id"]
     if m["status"] == "pending":
         st.text_input("Your answer", key=f"ans-{cid}", value=ss.drafts.get(cid, ""), on_change=_keep_draft, args=(cid,))
@@ -919,9 +913,8 @@ def question_panel(r: dict) -> None:
         if row.button("Skip this question", key=f"skip-{cid}"):
             W.skip(ss.profile_id, cid)
             st.rerun()
-        st.caption("Your answer is saved as additional evidence for this profile, always together with this question. "
-                   "Later jobs may use it only within the question's meaning and any limit you write. Your uploaded "
-                   "profile document is not changed.")
+        st.caption("Your answer is saved with this question as one of this profile's saved answers. Later jobs can "
+                   "use it only within the question's meaning and any limit you add. Your uploaded profile doesn't change.")
     else:
         shown = f"“{m['answer']}”" if m["status"] == "answered" else "Skipped (not used as a fact)"
         st.markdown(f"**Your answer:** {shown}" + (f" · limit: {E(m['restriction'])}" if m.get("restriction") else "")
@@ -930,7 +923,7 @@ def question_panel(r: dict) -> None:
         row.button("Resume this job", key=f"resume-{r['posting_id']}", type="primary", disabled=bool(PROBLEMS),
                    on_click=lambda p=r["posting_id"]: ss.update(pending=("resume", p)))
         row.markdown('<span class="muted">' + (E(UNAVAILABLE) if PROBLEMS else "A paid step: the agent that asked "
-                                              "reassesses this job with your answer.") + "</span>", unsafe_allow_html=True)
+                                              "checks this job again with your answer.") + "</span>", unsafe_allow_html=True)
 
 
 def another_look_panel(r: dict, a: dict | None) -> None:
@@ -940,16 +933,16 @@ def another_look_panel(r: dict, a: dict | None) -> None:
     status = (a or {}).get("status")
     if status == "needs_attention" and any(x.get("issue_type") == "review_validation_failed"
                                            for x in o.get("unresolved_claims") or []):
-        st.markdown("**Review could not be validated.** The Judge's output broke the review rules on every allowed "
-                    "attempt, so no review covers the drafts. This is not a finding about your qualifications.")
+        st.markdown("**The review couldn't be used.** The Judge's output broke the review rules on every allowed "
+                    "attempt, so no review covers the drafts. It isn't a finding about your qualifications.")
     elif status == "needs_attention":
-        st.markdown("**Some claims are still not supported by your evidence** after the last allowed review:")
+        st.markdown("**Some claims still aren't supported by your experience** after the last allowed review:")
         for x in o.get("unresolved_claims") or []:
             st.markdown(f"- {sy.doc_version(x.get('version'))}: “{x.get('excerpt')}” — "
                         f"{sy.ISSUES.get(x.get('issue_type'), 'a concern')}. {sy.humanize(x.get('explanation'))}")
-        st.caption("If your profile is missing evidence, update it; otherwise you can try again.")
+        st.caption("If your profile is missing something true, update it; otherwise you can try again.")
     elif status == "technical_failure":
-        st.markdown("**Stopped by a technical problem**, not a problem with your evidence. You can try again.")
+        st.markdown("**Stopped by a technical problem**, not a problem with your experience. You can try again.")
     elif status == "held":
         st.markdown(f"**Held when saving:** {sy.humanize(o.get('held_reason'))}")
     elif ret:
@@ -959,7 +952,8 @@ def another_look_panel(r: dict, a: dict | None) -> None:
         st.markdown("**On hold:** a required qualification is not established yet: " + "; ".join(r["unresolved_mandatory"]))
     kept = o.get("drafts_kept") or []
     if kept:
-        st.caption("Unreleased drafts kept: " + ", ".join(sy.doc_version(k) for k in sorted(kept)) + " (on the Preparer page).")
+        st.caption("Drafts kept (not an application): " + ", ".join(sy.doc_version(k) for k in sorted(kept))
+                   + ". They're on the Preparer page.")
     run_id = (a or {}).get("run_id") or (ret or {}).get("run_id")
     if run_id:
         st.button("See what happened", key=f"att-open-{run_id}", icon=":material/visibility:",
@@ -1164,19 +1158,20 @@ def report_preparation(r: dict | None) -> None:
             ss.msg = ("warning", "Needs another look: the Preparer sent the job back without making an application. "
                                  + (f"Reason: {sy.humanize(back.get('reason'))}" if back.get("reason") else ""))
         elif st_ == "needs_attention":
-            ss.msg = ("warning", "Needs another look: after the last allowed review some claims are still not supported "
-                                 "by your evidence, or the review could not be validated. The drafts are kept.")
+            ss.msg = ("warning", "Your application isn't ready yet: after the last allowed review some claims still "
+                                 "aren't supported by your experience, or the review couldn't be used. The drafts are kept.")
         elif st_ == "technical_failure":
-            ss.msg = ("error", "Stopped by a technical problem. This is not an evidence problem; the drafts are kept and "
-                               "you can try again.")
+            ss.msg = ("error", "Stopped by a technical problem, not a problem with your experience. The drafts are kept "
+                               "and you can try again.")
         elif st_ == "needs_answer":
             ss.msg = ("warning", "The Preparer asked you a question; answer it under Needs your answer.")
         elif st_ == "held":
             ss.msg = ("warning", f"Held when saving: {sy.humanize(o.get('held_reason'))}")
         elif st_ == "stopped_budget":
-            ss.msg = ("warning", "Stopped at the spending limit. The drafts are kept.")
+            ss.msg = ("warning", "Your application isn't ready yet. " + sy.plain_stop(r.get("detail"), "budget_exhausted")
+                      + " The drafts are kept.")
         else:
-            ss.msg = ("warning", f"{sy.RUN_STATUS.get(st_, st_)}: {sy.humanize(r.get('detail'))}")
+            ss.msg = ("warning", f"{sy.run_outcome({'status': st_})}: {sy.plain_stop(r.get('detail'))}")
     ss.jobs_force = True
 
 
@@ -1240,10 +1235,31 @@ def load_run(run: dict) -> dict:
             "load_json": load_json, "resolve": resolve, "live": str(trace.get("mode", "")).startswith("LIVE")}
 
 
-def mode_note(ctx: dict) -> None:
+def fictional(ctx: dict) -> bool:
+    """A run on fictional job postings written for an experiment (fixture boards), not real employer postings."""
+    r = ctx["run"]
+
+    def pid(e: dict) -> str:  # recorded results are usually objects, but some older events store plain text
+        res = e.get("result")
+        return str((res.get("posting_id") if isinstance(res, dict) else None) or e.get("posting_id") or "")
+    return ":fixture-" in str(r.get("posting_id") or "") or "(fixture)" in str(r.get("employer") or "") or \
+        any(":fixture-" in pid(e) for e in ctx["events"][:200])
+
+
+def mode_note(ctx: dict, who: str = "choices") -> None:
+    """Says plainly when a run's decisions were scripted or its job posting is fictional; quiet for ordinary live runs."""
+    chips, text = [], []
     if not ctx["live"]:
-        st.markdown(chip("TEST DOUBLE", "warn") + " The choices in this run were written by a script for verification, "
-                    "not made by a live model.", unsafe_allow_html=True)
+        chips.append(chip("Scripted", "warn"))
+        text.append(f"The {who} in this run were written in advance by a script, not made by a live model.")
+    elif fictional(ctx):
+        chips.append(chip("Live model", "info"))
+        text.append(f"The {who} were made by the live model.")
+    if fictional(ctx):
+        chips.append(chip("Fictional job posting", "warn"))
+        text.append("The job posting was written for an experiment; it isn't a real job.")
+    if chips:
+        st.markdown(" ".join(chips) + " " + E(" ".join(text)), unsafe_allow_html=True)
 
 
 def page_title(title: str, subtitle: str) -> None:
@@ -1264,7 +1280,7 @@ def run_bar(runs: list[dict], current: dict, page: str, kinds=None) -> None:
 
 # --- the decision explorer (Scout and Preparer) ---------------------------------------------------------------
 
-BADGE = {sy.INFO: ("info", "Returned"), sy.RULE: ("rule", "Check")}
+BADGE = {sy.INFO: ("info", "Result"), sy.RULE: ("rule", "Check")}
 
 
 def decision_explorer(ctx: dict, agent: str, ds: list, featured_seq: int | None, word: str) -> None:
@@ -1277,9 +1293,9 @@ def decision_explorer(ctx: dict, agent: str, ds: list, featured_seq: int | None,
     if idx is None or idx >= len(ds):
         idx = next((i for i, d in enumerate(ds) if featured_seq is not None and
                     (d.seq == featured_seq or (d.result or {}).get("seq") == featured_seq)), 0)
-    st.markdown(f'<span class="badge choice">1</span> numbered rows are the {E(word)}\'s own choices (select one) · '
-                f'<span class="badge info">Returned</span> what a tool or the Judge reported · '
-                f'<span class="badge rule">Check</span> a software rule, not a model decision',
+    st.markdown(f'<span class="badge choice">1</span> the {E(word)}\'s choices (select one to see why) · '
+                f'<span class="badge info">Result</span> what came back · '
+                f'<span class="badge rule">Check</span> an automatic rule, not a model choice',
                 unsafe_allow_html=True)
     left, right = st.columns([1, 1.15], gap="large")
     with left:
@@ -1316,16 +1332,16 @@ def decision_panel(ctx: dict, ds: list, idx: int, fkey: str, where: str) -> None
                    on_click=lambda: ss.focus.update({fkey: idx - 1}))
         nav.button("Next decision", key=f"next-{fkey}-{where}", icon=":material/chevron_right:", icon_position="right",
                    disabled=idx == len(ds) - 1, on_click=lambda: ss.focus.update({fkey: idx + 1}))
-        st.markdown(f"**What it learned**  \n{E(v['learned'])}", unsafe_allow_html=True)
+        st.markdown(f"**What it saw**  \n{E(v['learned'])}", unsafe_allow_html=True)
         st.markdown("**Options available**")
         if v["options"]:
             st.markdown(" ".join(chip(o, "pick" if o == v["chosen_option"] else "") for o in v["options"]),
                         unsafe_allow_html=True)
-            st.caption("The actions offered to the model on this turn, as recorded. Highlighted: the one it chose.")
+            st.caption("The actions it could choose at this point. Highlighted: the one it chose.")
         else:
             st.markdown(sy.NOT_RECORDED)
         st.markdown(f"**What it chose**  \n{E(v['chose'])}"
-                    + (f"  \nRecorded reason: “{E(v['reason'])}”" if v["reason"] else ""), unsafe_allow_html=True)
+                    + (f"  \nIts reason: “{E(v['reason'])}”" if v["reason"] else ""), unsafe_allow_html=True)
         st.markdown("**What happened next**  \n" + "  \n".join(E(x) for x in v["next"]), unsafe_allow_html=True)
         with tech():
             st.markdown(f"Tool `{d.tool}` · chosen by {'the live model' if d.selected_by == 'LIVE' else 'a script'} · "
@@ -1375,8 +1391,8 @@ def availability_for(posting_id: str) -> dict | None:
 
 
 def page_scout() -> None:
-    page_title("Scout", "Finds U.S. jobs on employers' boards and decides, job by job, whether to recommend, skip, or "
-               "ask you a question. One of the two tool-selecting agents.")
+    page_title("Scout", "Finds U.S. jobs on employers' job boards and decides, job by job, whether to recommend it, "
+               "skip it, or ask you a question first.")
     runs = profile_runs()
     current = selected_run(runs)
     if current is None:
@@ -1390,7 +1406,7 @@ def page_scout() -> None:
         st.info("The search behind this run is not available.")
         return
     ctx = load_run(src)
-    mode_note(ctx)
+    mode_note(ctx, "Scout's choices")
     ev = ctx["events"]
     ds = [d for d in ctx["decisions"] if d.agent == "scout"]
     results = json.loads((ctx["dir"] / "results.json").read_text(encoding="utf-8")) if (ctx["dir"] / "results.json").exists() else {}
@@ -1398,21 +1414,21 @@ def page_scout() -> None:
     sm = sy.search_summary(outcome, W.search_target(), ev)
     root = src.get("search_run_id") or src["run_id"]
     all_rows = {r["posting_id"]: r for r in W.rows(ss.profile_id, root)["rows"]}
-    sec("Outcome of this run")
+    sec("What this search found")
     total = len(all_rows)
-    scope = (f"{sy.plural(sm['assessed'], 'job posting')} assessed in this run"
+    scope = (f"{sy.plural(sm['assessed'], 'job')} checked in this run"
              + (f", of {total} in this search so far" if total > sm["assessed"] else "")
              + f" ({sy.RUN_KIND.get(src['kind'], src['kind']).lower()}, {sy.when(src['started_at'])}).")
     st.markdown(E(scope) + "  \n" + chip(f"{sm['matches']} recommended", "ok") + chip(f"{sm['questions']} questions", "warn")
                 + chip(f"{sm['skipped']} skipped"), unsafe_allow_html=True)
     st.markdown(f"**Why it stopped:** {E(sm['stop'])}", unsafe_allow_html=True)
-    st.caption((f"{sm['fetched']} listings were fetched from the job boards without any model call; the Scout read "
-                f"{sm['read']} in full." if sm["fetched"] is not None else "")
-               + (f" {sm['remaining']} promising listings were not reviewed." if sm["remaining"] else "")
+    st.caption((f"{sm['fetched']} listings were collected from the job boards (free); the Scout read {sm['read']} in "
+                "full." if sm["fetched"] is not None else "")
+               + (f" {sm['remaining']} promising listings weren't reached." if sm["remaining"] else "")
                + " Counts are for this run; current statuses are on the Jobs page.")
     if outcome.get("coverage"):
-        with st.expander("Coverage by employer"):
-            st.markdown(table(["Employer", "Board", "Fetched", "Outside U.S.", "Offered", "Read", "Assessed", "Recommended"],
+        with st.expander("By employer"):
+            st.markdown(table(["Employer", "Board", "Collected", "Outside U.S.", "Offered", "Read", "Checked", "Recommended"],
                               [[E(r["employer"]), "read" if r["board_ok"] else "failed", str(r["fetched"]),
                                 str(r["outside_us_excluded"]), str(r["offered_in_batches"] + r["listed_by_search"]),
                                 str(r["read_in_full"]), str(r["assessed"]), str(r["recommended"])]
@@ -1421,14 +1437,14 @@ def page_scout() -> None:
     assessed = results.get("results") or []
     featured = None
     if assessed:
-        sec("A job from this run")
+        sec("A job from this search")
         pids = [r["posting_id"] for r in assessed]
         key = f"scoutjob-{src['run_id']}"
         default = focus_pid if focus_pid in pids else ss.get(key) if ss.get(key) in pids else \
             next((r["posting_id"] for r in assessed if r.get("disposition") == "recommended"), pids[0])
         lab = {r["posting_id"]: f"{r.get('title')} · {r.get('employer')} — "
                                 f"{sy.DISPOSITION.get(r.get('disposition'), r.get('disposition'))}" for r in assessed}
-        pid = st.selectbox("Job assessed in this run", pids, index=pids.index(default), format_func=lambda x: lab[x],
+        pid = st.selectbox("Job checked in this run", pids, index=pids.index(default), format_func=lambda x: lab[x],
                            key=key + (f"-{focus_pid}" if focus_pid else ""))
         featured = scout_job(ctx, next(r for r in assessed if r["posting_id"] == pid), all_rows.get(pid))
     discovery_comparison_section(src["run_id"])
@@ -1436,104 +1452,142 @@ def page_scout() -> None:
     decision_explorer(ctx, "scout", ds, featured, "Scout")
 
 
-DECISION_LABEL = {"include": "Included", "condense": "Condensed", "omit": "Left out"}
-APPROACH = {"agentic": "Agentic application", "baseline": "Rule-based baseline (no model)", "tie": "Tie",
-            "neither_acceptable": "Neither acceptable"}
+DECISION_LABEL = {"include": "Include", "condense": "Shorten", "omit": "Leave out"}
+APPROACH = {"agentic": "AI Apply application", "baseline": "Rule-based version", "tie": "Tie",
+            "neither_acceptable": "Neither is acceptable"}
+DOC_LABEL = {"resume": "Résumé", "cover_letter": "Cover letter"}
 
 
-def _cited_refs(prep: dict) -> set[str]:
-    return _cited(prep)[0]
-
-
-def _cited(prep: dict) -> tuple[set[str], str]:
-    """(refs the documents cite, where from): the released package, else the latest saved résumé and letter."""
-    pkg = next((x for x in W.prepared(ss.profile_id) if x.get("run_id") == prep["run_id"]), None)
-    if pkg and pkg.get("package_usable"):
-        m = json.loads((Path(pkg["package_path"]) / "manifest.json").read_text(encoding="utf-8"))
-        return {r for d in m["documents"].values() for r in d.get("evidence_refs", [])}, "the released documents"
-    try:
-        run_dir = W.run(prep["run_id"])[1]
-    except Exception:
-        return set(), ""
-    from aiapply.preparer.tools import _refs_in
-    refs: set[str] = set()
+def selected_documents(prep: dict) -> tuple[dict[str, dict], dict[str, str], bool]:
+    """The exact document versions this view describes: the released package, else the latest saved drafts.
+    Returns (doc -> content, doc -> version, released). Reads saved files only."""
+    run_dir = Path(W.run(prep["run_id"])[1])
+    pkg = next((x for x in W.prepared(ss.profile_id) if x.get("run_id") == prep["run_id"] and x.get("package_usable")), None)
+    contents, versions = {}, {}
+    if pkg:
+        pdir = Path(pkg["package_path"])
+        m = json.loads(W.document(ss.profile_id, pdir / "manifest.json").read_text(encoding="utf-8"))
+        for doc in ("resume", "cover_letter"):
+            f = pdir / f"{doc}.json"
+            if f.exists():
+                c = json.loads(W.document(ss.profile_id, f).read_text(encoding="utf-8"))
+                contents[doc], versions[doc] = c.get("content", c), m["documents"][doc]["version"]
+        return contents, versions, True
     for doc in ("resume", "cover_letter"):
-        files = sorted((Path(run_dir) / "preparer-1" / "drafts").glob(f"{doc}-v*.json"),
+        files = sorted((run_dir / "preparer-1" / "drafts").glob(f"{doc}-v*.json"),
                        key=lambda f: int(f.stem.rsplit("-v", 1)[1]))
         if files:
-            refs |= set(_refs_in(doc, json.loads(files[-1].read_text(encoding="utf-8"))["content"]))
-    return refs, ("the latest drafts (not released)" if refs else "")
+            c = json.loads(W.document(ss.profile_id, files[-1]).read_text(encoding="utf-8"))
+            contents[doc], versions[doc] = c.get("content", c), files[-1].stem
+    return contents, versions, False
+
+
+def answer_snapshot(prep: dict) -> dict[str, dict]:
+    """ref -> saved-answer item of the run's own fixed snapshot (never today's answers)."""
+    f = Path(W.run(prep["run_id"])[1]) / "preparer-1" / "additional_evidence.json"
+    if not f.exists():
+        return {}
+    snap = json.loads(W.document(ss.profile_id, f).read_text(encoding="utf-8"))
+    return {i["ref"]: i for i in snap.get("items") or []}
+
+
+def _where(docs: set[str]) -> str:
+    return "Résumé and cover letter" if len(docs) > 1 else DOC_LABEL[next(iter(docs))]
 
 
 def evidence_selection_section(prep: dict) -> None:
-    """The Preparer's own recorded evidence selection (record_evidence_plan), never reconstructed afterwards."""
-    sec("Evidence selected for this job")
+    """What the selected document versions actually refer to, grouped by entry, with the Preparer's own recorded
+    reason where it recorded one for that exact item. Nothing is reconstructed or inferred."""
+    contents, versions, released = selected_documents(prep)
+    sec("Included in your documents" if released else "Included in the latest drafts")
+    if not contents:
+        muted("No document was saved in this run.")
+        return
     data = W.comparison(ss.profile_id, prep["run_id"])
     plans = data.get("evidence_plans") or []
+    plan = {x["evidence_ref"]: x for x in (plans[-1]["items"] if plans else [])}
+    cand = W.candidate(ss.profile_id, prep.get("profile_version"))
+    prof = cand.profile
+    answers = answer_snapshot(prep)
+    uses: dict[str, dict] = {}
+    for doc, content in contents.items():
+        for it in sy.flatten(content).values():
+            for ref in it["refs"]:
+                u = uses.setdefault(ref, {"docs": set(), "text": []})
+                u["docs"].add(doc)
+                u["text"].append((doc, it["text"]))
+    muted(("These are the parts of your experience that the saved " if released else
+           "These are the parts of your experience that the latest unreleased ")
+          + f"{sy.pair(versions.get('resume'), versions.get('cover_letter')).lower()} refer to"
+          + (". Whether each claim is fully supported is checked by the Judge's review, not by this list."))
     if not plans:
-        muted("Not recorded for this run: the Preparer began recording its evidence selection on 2026-11-28.")
-        return
-    latest = plans[-1]
-    cited, cited_from = _cited(prep)
-    titles = record_titles(W.candidate(ss.profile_id, prep.get("profile_version")).profile)
-    muted(f"Recorded by the Preparer during preparation ({latest['version']}"
-          + (f", after {len(plans) - 1} earlier version{'s' if len(plans) > 2 else ''}" if len(plans) > 1 else "")
-          + "). Reasons are its short decision notes, not its full reasoning. “Cited” means the saved documents cite "
-            "the record; a plan alone does not show that a fact was used.")
-    planned = [x["evidence_ref"] for x in latest["items"] if x["decision"] in ("include", "condense")]
-    left_out = [x["evidence_ref"] for x in latest["items"] if x["decision"] == "omit"]
-
-    def used(ref):
-        return ref in cited or any(c.startswith(ref + ".") for c in cited)
-    if cited_from:
-        not_cited = [r for r in planned if not used(r)]
-        muted(f"Planned for use: {len(planned)} · cited in {cited_from}: {len(cited)} · left out: {len(left_out)}"
-              + (f" · planned but not cited: {len(not_cited)}" if not_cited else "")
-              + ". Condensing or combining planned evidence in new words is legitimate; a planned item need not "
-                "appear word for word.")
-    cols = st.columns(3)
-    for col, decision in zip(cols, ("include", "condense", "omit")):
-        items = [x for x in latest["items"] if x["decision"] == decision]
-        with col:
-            st.markdown(f"**{DECISION_LABEL[decision]}** ({len(items)})")
-            for x in items:
-                eid = x["evidence_ref"].split(":")[-1]
-                name = titles.get(eid) or ("your saved answer" if x["evidence_ref"].startswith("ae:") else eid)
-                mark = ""
-                if cited:
-                    hit = used(x["evidence_ref"])
-                    mark = chip("cited", "ok") if hit else (
-                        chip("not cited", "warn") if decision != "omit" else "")
-                st.markdown(f"{E(name)} {mark}  \n<span class=\"muted\">{E(x['reason'])}</span>",
-                            unsafe_allow_html=True)
-    if len(plans) > 1:
-        with st.expander(f"How the selection changed ({len(plans)} versions)"):
+        muted("The Preparer's reasons weren't recorded for this run; it began recording them on Nov 28, 2026.")
+    groups: dict[str, list[str]] = {}
+    for ref in uses:
+        key = "answers" if ref.startswith("ae:") else ref.split(":")[-1].split(".")[0]
+        groups.setdefault(key, []).append(ref)
+    order = [r.evidence_id for r in prof.records]
+    for key in sorted((k for k in groups if k != "answers"), key=lambda k: order.index(k) if k in order else 999):
+        rec = prof.records[order.index(key)] if key in order else None
+        lines = dict(prof.items(key)) if rec else {}
+        with st.container(border=True):
+            st.markdown(f"**{E(rec.title if rec else key)}**  " + chip("Candidate profile", "info"), unsafe_allow_html=True)
+            whole = next((r for r in groups[key] if r.split(":")[-1] == key), None)
+            entry = next((plan[r] for r in plan if r.split(":")[-1] == key), None)
+            if entry and entry.get("decision") in ("include", "condense"):
+                muted(f"Why this entry: {entry['reason']}")
+            for ref in sorted((r for r in groups[key] if r != whole), key=lambda r: int(r.rsplit(".", 1)[1])
+                              if r.rsplit(".", 1)[-1].isdigit() else 0):
+                iid = ref.split(":")[-1]
+                why = (plan.get(ref) or {}).get("reason") if (plan.get(ref) or {}).get("decision") in ("include", "condense") else None
+                st.markdown(f"- {E(lines.get(iid, iid))}  \n"
+                            f'<span class="muted">In: {E(_where(uses[ref]["docs"]))}'
+                            + (f" · Why: {E(why)}" if why else "") + "</span>", unsafe_allow_html=True)
+            if whole:
+                muted(("Both documents use" if len(uses[whole]["docs"]) > 1 else
+                       f"The {DOC_LABEL[next(iter(uses[whole]['docs']))].lower()} uses")
+                      + " this entry as a whole, in these passages:")
+                for doc, text in uses[whole]["text"][:4]:
+                    st.markdown(f'<div class="quote">{E(text)}<br><span class="muted">{E(DOC_LABEL[doc])}</span></div>',
+                                unsafe_allow_html=True)
+    for ref in groups.get("answers", []):
+        item = answers.get(ref)
+        with st.container(border=True):  # the question always stays with the answer: a bare "yes" means nothing alone
+            st.markdown(chip("Saved answer", "info") + f" **Question:** {E((item or {}).get('question') or 'not in this run’s snapshot')}"
+                        f"  \n**Your answer:** {E((item or {}).get('answer') or '')}", unsafe_allow_html=True)
+            why = (plan.get(ref) or {}).get("reason")
+            muted(f"In: {_where(uses[ref]['docs'])}" + (f" · Why: {why}" if why else ""))
+            with st.expander("Details of this answer"):
+                if item:
+                    st.markdown((f"**Limit you gave:** {E(item['restriction'])}  \n" if item.get("restriction") else
+                                 "No limit was given.  \n") + f"Version {E(item.get('version'))}, as saved when this run "
+                                "started; later edits in Memory don't change it.", unsafe_allow_html=True)
+                else:
+                    muted("This answer isn't in the run's saved snapshot.")
+    with tech():
+        if plans:
+            latest = plans[-1]
+            st.markdown(f"Selection plan {latest['version']} (latest of {len(plans)}); documents "
+                        f"{', '.join(f'`{v}`' for v in versions.values())}.")
+            rows = [[E(x["evidence_ref"].split(":")[-1] if not x["evidence_ref"].startswith("ae:") else x["evidence_ref"]),
+                     DECISION_LABEL.get(x["decision"], x["decision"]), str(x.get("priority", "")), E(x.get("reason") or "")]
+                    for x in latest["items"]]
+            st.markdown(table(["Item", "Decision", "Priority", "Reason"], rows), unsafe_allow_html=True)
             for pl in plans[1:]:
                 st.markdown(f"**{pl['version']}**" + (f": {E(pl['change_note'])}" if pl.get("change_note") else ""),
                             unsafe_allow_html=True)
                 for ch in pl.get("changes") or []:
-                    eid = ch["evidence_ref"].split(":")[-1]
-                    st.markdown(f"- {E(titles.get(eid, eid))}: {DECISION_LABEL.get(ch['from'], 'not listed')} → "
+                    st.markdown(f"- `{E(ch['evidence_ref'].split(':')[-1])}`: {DECISION_LABEL.get(ch['from'], 'not listed')} → "
                                 f"{DECISION_LABEL.get(ch['to'], 'not listed')}" + (f" — {E(ch['reason'])}" if ch.get("reason") else ""),
                                 unsafe_allow_html=True)
-
-
-def _status_chip(c: dict) -> str:
-    st_ = c.get("status")
-    mode = c.get("mode", "")
-    if st_ == "completed":
-        return chip(f"{mode} comparison", "info")
-    if st_ == "not_run_budget":
-        return chip("Not run: spending limit", "warn")
-    if st_ == "not_run_missing_documents":
-        return chip("Not run: documents missing", "warn")
-    if st_ == "not_run_not_requested":
-        return chip("Not run: not requested", "info")
-    return chip(f"{mode} comparison failed", "bad")
+        else:
+            st.markdown("No selection plan was recorded for this run.")
+        st.markdown("References in the documents: " + ", ".join(f"`{E(r.split(':')[-1] if not r.startswith('ae:') else r)}`"
+                                                                 for r in sorted(uses)), unsafe_allow_html=True)
 
 
 def compare_section(prep: dict) -> None:
-    sec("Compare approaches")
+    sec("Compared with the rule-based version")
     comparison_view(prep, "pre")
 
 
@@ -1548,32 +1602,38 @@ def _latest_drafts(prep: dict) -> list[tuple[str, Path, int | None]]:
         pdfs = sorted((run_dir / "preparer-1" / "renders").glob(f"{doc}-v*.pdf"),
                       key=lambda f: int(f.stem.rsplit("-v", 1)[1]))
         if pdfs:
-            out.append((f"Unreleased {label} (v{pdfs[-1].stem.rsplit('-v', 1)[1]})", pdfs[-1], None))
+            out.append((f"Unreleased {label} draft (v{pdfs[-1].stem.rsplit('-v', 1)[1]})", pdfs[-1], None))
     return out
 
 
+NOT_COMPARED = {
+    "not_run_not_requested": "The comparison wasn't requested for this run.",
+    "not_run_budget": "The comparison would have gone over this run's spending limit, so it wasn't run.",
+    "not_run_missing_documents": "The application wasn't finished, so there was no pair to compare.",
+}
+
+
 def comparison_view(prep: dict, where: str) -> None:
-    """The recorded rule-based versus agentic comparison of one run, the same on every page. Reads saved files only:
+    """The recorded rule-based versus AI Apply comparison of one run, the same on every page. Reads saved files only:
     browsing never runs a comparison or any model call."""
     data = W.comparison(ss.profile_id, prep["run_id"])
     b, c = data.get("baseline"), data.get("comparison")
     if b is None and c is None:
-        muted("No comparison was generated for this run (no rule-based baseline and no comparison reviewer).")
+        st.info("These documents haven't been compared. No rule-based version was made for this run.")
         return
-    muted("Alongside each new application, AI Apply builds a rule-based résumé and cover letter from the same posting "
-          "and evidence, with no model. The agentic application selects evidence, chooses its tools, and changes its "
-          "approach after measurements and feedback; this comparison shows how much that helps on this job. It never "
-          "replaces your application or its factual review.")
+    muted("AI Apply also builds a rule-based résumé and cover letter from the same job posting and your experience, "
+          "without a model, so the two approaches can be compared. The comparison never replaces your application "
+          "or its review.")
     a_col, b_col = st.columns(2)
     with a_col:
-        st.markdown("**Agentic application**")
+        st.markdown(f"**{APPROACH['agentic']}**")
         pkg = next((x for x in W.prepared(ss.profile_id) if x.get("run_id") == prep["run_id"] and x.get("package_usable")), None)
         if pkg:
             download_buttons(st.container(horizontal=True), Path(pkg["package_path"]), f"cmp-{where}-{prep['run_id']}")
         else:
             drafts = _latest_drafts(prep)
-            muted("No application was saved in this run." + (" The latest drafts are shown; they were never released."
-                                                             if drafts else ""))
+            muted("Your application isn't ready yet." + (" These are the latest drafts; they were never released."
+                                                         if drafts else ""))
             row = st.container(horizontal=True)
             for label, pdf, _ in drafts:
                 path = W.document(ss.profile_id, pdf)
@@ -1581,93 +1641,121 @@ def comparison_view(prep: dict, where: str) -> None:
                                     key=f"cmpd-{where}-{pdf.stem}-{prep['run_id']}", on_click="ignore",
                                     icon=":material/download:")
     with b_col:
-        st.markdown("**Rule-based baseline (no model)**")
+        st.markdown(f"**{APPROACH['baseline']}**")
         if b is None:
-            muted("Not generated for this run.")
+            muted("Not made for this run.")
         else:
             row = st.container(horizontal=True)
             for doc, label in (("resume", "Résumé"), ("cover_letter", "Cover letter")):
                 d = b["documents"].get(doc) or {}
                 if d.get("pdf"):
                     path = W.document(ss.profile_id, Path(data["baseline_dir"]) / d["pdf"])
-                    row.download_button(f"Baseline {label.lower()} ({sy.plural(d['measured_pages'], 'page')})",
-                                        path.read_bytes(), file_name=f"baseline_{doc}.pdf", mime="application/pdf",
+                    row.download_button(f"Rule-based {label.lower()} ({sy.plural(d['measured_pages'], 'page')})",
+                                        path.read_bytes(), file_name=f"rule_based_{doc}.pdf", mime="application/pdf",
                                         key=f"bl-{where}-{doc}-{prep['run_id']}", on_click="ignore",
                                         icon=":material/download:")
-            muted(f"Rules {b['baseline_version']}; " + ("reused for identical inputs" if b.get("reused") else "0 model calls"))
-    if c is None:
-        muted("Comparison reviewer: not run for this run.")
-        return
-    st.markdown(_status_chip(c), unsafe_allow_html=True)
-    if c["status"] == "not_run_not_requested":
-        st.info("The comparison reviewer was not run for this run (not requested). Both document pairs are above; no "
-                "preference was recorded.")
-    elif c["status"] == "not_run_budget":
-        st.info("Comparison not run: spending limit reached.")
-    elif c["status"] == "not_run_missing_documents":
-        muted(c.get("detail", ""))
-    elif c["status"] != "completed":
-        muted("The comparison request did not produce a valid result, so it established nothing: "
-              + E("; ".join(c.get("problems") or [c.get("detail") or ""]))[:300])
+            muted("Made by fixed rules, without a model (free).")
+    status = (c or {}).get("status")
+    if c is None or status in NOT_COMPARED:
+        st.info("These documents haven't been compared. " + NOT_COMPARED.get(status, "No comparison was recorded."))
+    elif status != "completed":
+        st.warning("The comparison didn't produce a usable result, so it says nothing about either version.")
     else:
         key = f"reveal-{prep['run_id']}"
         revealed = ss.get(key, False)
         if not revealed:
-            st.button("Show the comparison reviewer's preference", key=f"btn-{where}-{key}",
-                      on_click=lambda k=key: ss.update({k: True}))
-            muted("Hidden until you choose to see it, so you can record your own view first.")
-        else:
-            st.markdown(f"**Preference:** {E(APPROACH.get(c['preferred'], c['preferred']))}", unsafe_allow_html=True)
+            st.button("Show the reviewer's verdict", key=f"btn-{where}-{key}", on_click=lambda k=key: ss.update({k: True}))
+            muted("Hidden until you choose to see it, so you can read both versions and record your own view first.")
+        elif c.get("preferences"):
+            for doc in ("resume", "cover_letter"):
+                comparison_document(c, doc)
+        else:  # earlier rubric: one verdict for the pair, shown as recorded
+            st.markdown(f"**Preference for the pair (one verdict for both documents):** "
+                        f"{E(APPROACH.get(c['preferred'], c['preferred']))}", unsafe_allow_html=True)
             for r in c.get("reasons") or []:
                 st.markdown(f"- {E(r)}")
             for who in ("agentic", "baseline"):
                 ok = (c.get("factually_acceptable") or {}).get(who)
-                claims = (c.get("unsupported") or {}).get(who) or []
-                st.markdown(f"{E(APPROACH[who])}: " + (chip("factually acceptable", "ok") if ok else
-                                                      chip("factual concerns", "bad")), unsafe_allow_html=True)
-                for x in claims:
+                st.markdown(f"{E(APPROACH[who])}: " + (chip("No factual concerns", "ok") if ok else chip("Factual concerns", "bad")),
+                            unsafe_allow_html=True)
+                for x in (c.get("unsupported") or {}).get(who) or []:
                     muted(f"“{x['excerpt']}” — {x['explanation']}")
         cost = c.get("cost") or {}
-        muted(f"{c.get('mode')} · blinded A/B order recorded · rubric {c['rubric_version']}"
-              + (f" · ${cost['usd']:.4f}" if cost.get("usd") is not None else "")
-              + (f" · {c['duration_s']} s" if c.get("duration_s") is not None else ""))
-        muted("A preference is not a factual approval: the Judge's review and your own review decide whether a "
-              "document can be used.")
+        if revealed:
+            muted("A preference isn't a factual approval: only the Judge's review and your own reading decide whether "
+                  "a document can be used." + (f" This comparison cost ${cost['usd']:.4f}." if cost.get("usd") is not None else ""))
         if where == "pre":
             human_review(prep["run_id"], c, revealed)
-    if data.get("selection"):
-        with st.expander("How the rule-based baseline selected evidence"):
+    with tech():
+        if c is not None:
+            st.markdown(f"Comparison status `{status}`" + (f" · rubric `{c['rubric_version']}`" if c.get("rubric_version") else "")
+                        + (f" · output `{c['output_format']}`" if c.get("output_format") else "")
+                        + (f" · blind order {json.dumps(c['order'])} (seed {c.get('seed')})" if c.get("order") else "")
+                        + (f" · {c['duration_s']} s" if c.get("duration_s") is not None else "")
+                        + (f" · {c.get('mode')}" if c.get("mode") else ""))
+            if c.get("problems") or c.get("detail"):
+                st.markdown("Recorded detail: " + E("; ".join(c.get("problems") or [c.get("detail") or ""]))[:600])
+            if c.get("limit_detail"):
+                st.markdown(f"Spending detail: {E(c['limit_detail'])}")
+        if b is not None:
+            st.markdown(f"Rule-based version: rules `{b['baseline_version']}`"
+                        + (" (reused for identical inputs)" if b.get("reused") else "") + "; 0 model calls.")
+        if data.get("selection"):
             titles = record_titles(W.candidate(ss.profile_id, prep.get("profile_version")).profile)
             rows = [[E(titles.get(x["ref"].split(":")[-1], "your saved answer")), DECISION_LABEL.get(x["decision"], x["decision"]),
                      str(x["score"]), E(x["rule"])] for x in data["selection"]["ranking"][:14]]
-            st.markdown(table(["Evidence", "Decision", "Score", "Rule"], rows), unsafe_allow_html=True)
+            st.markdown(table(["Entry", "Decision", "Match score", "Rule"], rows,
+                              caption="How the rule-based version chose (highest scores first)"), unsafe_allow_html=True)
             for f in data["selection"].get("fitting") or []:
-                muted(f"Fitting the page limit: removed {E(f.get('removed_line') or f.get('removed_entry') or f.get('removed_paragraph') or '')}")
+                muted(f"Removed to fit the page limit: {E(f.get('removed_line') or f.get('removed_entry') or f.get('removed_paragraph') or '')}")
+
+
+def comparison_document(c: dict, doc: str) -> None:
+    pref = c["preferences"].get(doc)
+    with st.container(border=True):
+        st.markdown(f"**{DOC_LABEL[doc]}:** {E(APPROACH.get(pref, pref))}", unsafe_allow_html=True)
+        for r in (c.get("reasons") or {}).get(doc) or []:
+            st.markdown(f"- {E(r)}")
+        for x in (c.get("examples") or {}).get(doc) or []:
+            st.markdown(f'<div class="quote">“{E(x["excerpt"])}”<br><span class="muted">'
+                        f'{E(APPROACH.get(x["approach"], x["approach"]))} · {E(x["point"])}</span></div>',
+                        unsafe_allow_html=True)
+        fa = (c.get("factually_acceptable") or {}).get(doc) or {}
+        st.markdown(" ".join(f"{E(APPROACH[w])}: " + (chip("No factual concerns", "ok") if fa.get(w) else chip("Factual concerns", "bad"))
+                             for w in ("agentic", "baseline")), unsafe_allow_html=True)
+        for w in ("agentic", "baseline"):
+            for x in ((c.get("unsupported") or {}).get(doc) or {}).get(w) or []:
+                muted(f"{APPROACH[w]}: “{x['excerpt']}” — {x['explanation']}")
 
 
 def human_review(run_id: str, c: dict, revealed: bool) -> None:
     fb = W.comparison(ss.profile_id, run_id).get("feedback") or []
-    with st.expander(f"Your review of this comparison ({len(fb)})"):
+    with st.expander(f"Your own assessment ({len(fb)} saved)"):
         for f in fb:
-            muted(f"{f['created_at'][:16]} · {f['verdict']} · preferred {f['preferred']}"
-                  + (" · after seeing the reviewer's answer" if f["saw_judge"] else " · before seeing the reviewer's answer")
+            muted(f"{sy.when(f['created_at'])} · {f['verdict']} · your preference: {f['preferred']}"
+                  + (" · recorded after seeing the reviewer's verdict" if f["saw_judge"] else " · recorded before seeing the reviewer's verdict")
                   + (f" — {f['explanation']}" if f.get("explanation") else ""))
-        v = st.radio("Compared with the reviewer's preference", ["Agree", "Disagree", "Unsure"], horizontal=True,
+        opts = ["AI Apply", "Rule-based", "Tie", "Neither"]
+        if c.get("preferences"):
+            r = st.radio("Your preference for the résumé", opts, horizontal=True, key=f"fb-pr-{run_id}")
+            l_ = st.radio("Your preference for the cover letter", opts, horizontal=True, key=f"fb-pl-{run_id}")
+            pref = f"resume={r.lower()}; cover_letter={l_.lower()}"
+        else:
+            pref = st.radio("Your preference", opts, horizontal=True, key=f"fb-p-{run_id}").lower()
+        v = st.radio("Compared with the reviewer's verdict", ["Agree", "Disagree", "Unsure"], horizontal=True,
                      key=f"fb-v-{run_id}")
-        pref = st.radio("Your preference", ["Agentic", "Baseline", "Tie", "Neither"], horizontal=True,
-                        key=f"fb-p-{run_id}")
         note = st.text_input("Short explanation", key=f"fb-n-{run_id}")
-        if st.button("Save my review", key=f"fb-save-{run_id}"):
-            W.record_comparison_feedback(ss.profile_id, run_id, verdict=v.lower(), preferred=pref.lower(),
+        if st.button("Save my assessment", key=f"fb-save-{run_id}"):
+            W.record_comparison_feedback(ss.profile_id, run_id, verdict=v.lower(), preferred=pref,
                                          explanation=note, saw_judge=revealed)
             st.rerun()
-        st.caption("Stored beside the reviewer's verdict, never replacing it. A view recorded after seeing the "
-                   "reviewer's answer is not an independent blind label.")
+        st.caption("Saved beside the reviewer's verdict, never replacing it. An assessment recorded after seeing the "
+                   "verdict isn't an independent judgment.")
 
 
 def discovery_comparison_section(run_id: str) -> None:
     d = W.discovery_comparison(ss.profile_id, run_id)
-    with st.expander("Rule-based ranking comparison (no model)"):
+    with tech("Technical details: keyword ranking for comparison (no model)"):
         if d is None:
             muted("Not generated for this run.")
             return
@@ -1719,39 +1807,38 @@ def scout_job(ctx: dict, res_row: dict, cur: dict | None) -> int | None:
         if res_row.get("posting_url"):
             row.link_button("Open posting", res_row["posting_url"], icon=":material/open_in_new:")
         chk = availability_for(pid)
-        muted(("Software check: " + sy.availability_text(chk)[0].lower() + sy.availability_text(chk)[1:]
-               + " It runs when an application is saved; it is not a model decision.") if chk else
-              "Posting availability: not checked yet (a software check runs when an application is saved).")
+        muted((sy.availability_text(chk) + " This automatic check runs when an application is saved.") if chk else
+              "Whether the job is still open is checked automatically when an application is saved.")
         current = (cur or {}).get("effective_requirements") or []
         corrections = (cur or {}).get("corrections") or []
         if current:
             orig = {q["requirement"]: q for q in original}
             body, notes = requirements_html(current, titles, text, orig if corrections else None, state=cur)
-            st.markdown("**Current qualification status**" + (f" (after {sy.plural(len(corrections), 'later review')})"
-                                                            if corrections else ""))
+            st.markdown("**Whether you qualify now**" + (f" (after {sy.plural(len(corrections), 'correction')})"
+                                                       if corrections else ""))
             if notes:
-                st.warning("Assessment review: " + " ".join(notes))
+                st.warning("How a requirement was classified: " + " ".join(notes))
             st.markdown(body, unsafe_allow_html=True)
             if (cur or {}).get("unresolved_mandatory"):
-                st.markdown("Still unresolved: " + "; ".join(E(x) for x in cur["unresolved_mandatory"]))
-        st.markdown("**Original Scout assessment**" + f" ({sy.day(ctx['run'].get('started_at'))})")
+                st.markdown("Still open: " + "; ".join(E(sy.humanize(x)) for x in cur["unresolved_mandatory"]))
+        st.markdown("**The Scout's original decision**" + f" ({sy.day(ctx['run'].get('started_at'))})")
         if job:
             st.markdown(f"The Scout {job['verb']} this job" + (" after reading the full posting." if job["read"] else ".")
-                        + (f"  \nRecorded reason: “{E(sy.humanize(job['reason']))}”" if job["reason"] else ""),
+                        + (f"  \nIts reason: “{E(sy.humanize(job['reason']))}”" if job["reason"] else ""),
                         unsafe_allow_html=True)
             basis = sy.scout_basis(job, original)
             if basis:
                 muted(basis)
         else:
-            st.markdown("The Scout's decision for this job is not recorded in this run.")
+            st.markdown("The Scout's decision for this job isn't recorded in this run.")
         if res_row.get("material_gap"):
             muted(f"Gap noted then: {res_row['material_gap']}")
         if original:
-            with st.expander(f"Original requirement notes ({len(original)})"):
+            with st.expander(f"The Scout's original requirement notes ({len(original)})"):
                 body, _n = requirements_html(original, titles, text)
                 st.markdown(body, unsafe_allow_html=True)
         if corrections:
-            with st.expander(f"Later reviews of this assessment ({len(corrections)})"):
+            with st.expander(f"Corrections to this assessment ({len(corrections)})"):
                 for c in corrections:
                     st.markdown(f"- {sy.day(c['created_at'])} · {sy.humanize(c['note'])}")
     return job["event"]["seq"] if job else None
@@ -1772,19 +1859,20 @@ def outcome_statement(prep: dict, story: dict) -> tuple[str, str]:
     st_ = prep.get("status")
     ret = story.get("returned")
     if st_ == "queued":
-        return "Ready for your review", "Both documents passed the Judge's review and were saved as an application. " \
-                                        "Nothing has been submitted."
+        return "Ready for your review", "Both documents passed the Judge's review and were saved. Nothing has been " \
+                                        "submitted."
     if st_ == "returned_to_scout":
         why = sy.humanize((ret or {}).get("return", {}).get("reason")) if ret else sy.humanize(prep.get("detail"))
-        return "Needs another look", f"The Preparer sent the job back without saving an application: {why}"
+        return "Needs another look", f"The Preparer sent the job back without making an application: {why}"
     if st_ == "needs_attention":
-        return "Needs another look", "No application was saved: after the last allowed review some claims were still " \
-                                     "unsupported, or the review could not be validated."
+        return "Your application isn't ready yet", "After the last allowed review some claims still weren't " \
+                                                   "supported by your experience, or the review couldn't be used."
     if st_ == "held":
-        return "Held when saving", f"No application was saved: {sy.humanize(prep.get('detail'))}"
+        return "Held when saving", f"Your application isn't ready yet: {sy.humanize(prep.get('detail'))}"
     if st_ == "technical_failure":
-        return "Stopped by a technical problem", "No application was saved. This is not a problem with your evidence."
-    return sy.run_outcome(prep), f"No application was saved. {sy.humanize(prep.get('detail') or '')}".strip()
+        return "Stopped by a technical problem", "Your application isn't ready yet. This isn't a problem with your " \
+                                                 "experience."
+    return "Your application isn't ready yet", sy.plain_stop(prep.get("detail"), prep.get("stop_reason"))
 
 
 def revision_block(v: dict, titles: dict[str, str], key: str, review_summary: str | None = None) -> None:
@@ -1803,17 +1891,17 @@ def revision_block(v: dict, titles: dict[str, str], key: str, review_summary: st
         st.markdown(f'<div class="quote diff"><del>{E(v["original"]["text"])}</del></div>', unsafe_allow_html=True)
         muted("The Preparer removed the sentence in the revision.")
     else:
-        muted("The exact sentences could not be matched in the saved drafts.")
+        muted("The exact sentences couldn't be matched in the saved drafts.")
     st.markdown(f"**The Judge's concern:** {E(sy.humanize(f.get('explanation')))}", unsafe_allow_html=True)
     st.markdown("**Recheck:** " + (chip(sy.REVIEW.get(rc.get("status")), "ok" if rc.get("status") == "clear" else "warn")
                                    + E(sy.pair(rc["reviewed"]["resume_version"], rc["reviewed"]["cover_letter_version"]))
                                    if rc else "no later review is recorded."), unsafe_allow_html=True)
-    with st.expander("Evidence and full review"):
-        ev_line = (f"Cited record: {evidence_words([f['evidence_ref']], titles)} — “{f.get('source_quote')}”"
-                   if f.get("evidence_ref") else "No record was cited: the Judge found none that establishes this phrase.")
+    with st.expander("Your experience and the full review"):
+        ev_line = (f"From your profile: {evidence_words([f['evidence_ref']], titles)} — “{f.get('source_quote')}”"
+                   if f.get("evidence_ref") else "The Judge found nothing in your profile that shows this wording.")
         st.markdown(ev_line)
         if v.get("original"):
-            st.markdown(f"The original sentence cited: {evidence_words(v['original']['refs'], titles) or 'no record'}.")
+            st.markdown(f"The original sentence was based on: {evidence_words(v['original']['refs'], titles) or 'nothing named'}.")
         if v.get("original") and v.get("revised"):
             st.markdown(f"**Original sentence:** {v['original']['text']}  \n**Revised sentence:** {v['revised']['text']}")
         if review_summary:
@@ -1821,8 +1909,8 @@ def revision_block(v: dict, titles: dict[str, str], key: str, review_summary: st
 
 
 def page_preparer() -> None:
-    page_title("Preparer", "Writes the résumé and cover letter from your evidence, checks their length, asks the Judge "
-               "for a review, and decides how to respond. One of the two tool-selecting agents.")
+    page_title("Preparer", "Writes your résumé and cover letter for the job, checks their length, asks the Judge to "
+               "check them, and revises them when needed.")
     runs = profile_runs()
     current = selected_run(runs)
     prep = prep_run_for(runs, current) if current else None
@@ -1832,7 +1920,7 @@ def page_preparer() -> None:
         return
     run_bar(runs, prep, "preparer", kinds=("preparation",))
     ctx = load_run(prep)
-    mode_note(ctx)
+    mode_note(ctx, "Preparer's choices and the Judge's reviews")
     ev = ctx["events"]
     drafts = sy.draft_contents(ev, ctx["load_json"])
     story = sy.preparer_story(ev, prep.get("status"), drafts)
@@ -1851,7 +1939,10 @@ def page_preparer() -> None:
                        on_click=lambda x=pkg["identity"]: go_jobs("Prepared", open_docs=x))
             download_buttons(row, Path(pkg["package_path"]), f"prep-{prep['run_id']}")
         elif story["renders"]:
-            muted("The unreleased drafts are kept for inspection under Draft versions below; they are not an application.")
+            muted("The drafts are kept for you to look at (under Draft versions below); they aren't an application.")
+            if sy.spending_detail(prep.get("detail")):
+                with tech("Spending details"):
+                    st.markdown(E(prep.get("detail") or ""))
 
     evidence_selection_section(prep)
 
@@ -1864,25 +1955,28 @@ def page_preparer() -> None:
             with st.container(border=True):
                 revision_block(v, titles, f"prep-{i}", v["review"].get("summary"))
     elif reviews:
-        for rv in reviews:
+        for n, rv in enumerate(reviews):
             rvd = rv.get("reviewed") or {}
-            st.markdown(f"- The Judge reviewed {E(sy.pair(rvd.get('resume_version'), rvd.get('cover_letter_version')))}: "
-                        f"**{E(sy.REVIEW.get(rv.get('status'), rv.get('status')))}**"
-                        + (" — it established nothing about the documents." if rv.get("status") == "invalid" else ""),
+            nxt = reviews[n + 1]["seq"] if n + 1 < len(reviews) else 10 ** 9
+            saved = [str((e.get("result") or {}).get("saved")) for e in story["saves"] if rv["seq"] < e["seq"] < nxt]
+            what = {"invalid": " Its output broke the review rules, so it says nothing about the documents.",
+                    "not_completed": " " + sy.plain_stop(rv.get("detail"), rv.get("stop_reason"))}.get(rv.get("status"), "")
+            st.markdown(f"- The Judge's review of {E(sy.pair(rvd.get('resume_version'), rvd.get('cover_letter_version')))}: "
+                        f"**{E(sy.REVIEW.get(rv.get('status'), rv.get('status')))}**.{E(what)}"
+                        + (f" Afterwards the Preparer saved {E(', '.join(sy.doc_version(x) for x in saved))}." if saved else ""),
                         unsafe_allow_html=True)
-        if all(rv.get("status") == "clear" for rv in reviews):
+        if all(rv.get("status") == "clear" for rv in reviews) and story["queued"]:
             muted("No revision was needed in this run.")
-        else:
-            muted("No revision was saved after this feedback in this run.")
     else:
-        muted("No Judge review happened in this run.")
-    fixes = [lp for lp in story["loops"] if lp["name"].startswith("Software check")]
+        muted("The Judge didn't review anything in this run.")
+    fixes = [lp for lp in story["loops"] if lp["name"].startswith("Software check")
+             and "review didn't finish" not in lp["text"].lower() and "review not completed" not in lp["text"].lower()]
     for lp in fixes:
-        muted("Also in this run: a software check refused a step. " + lp["text"])
+        muted("Also in this run, an automatic check stopped a step: " + lp["text"])
     checks = [e for e in ev if e.get("kind") == "availability_check"]
     if checks:
         st.markdown("**Final checks**  \n" + "  \n".join(E(sy.availability_text(e)) for e in checks)
-                    + '  \n<span class="muted">A software check before saving, not a model decision.</span>',
+                    + '  \n<span class="muted">An automatic check before saving.</span>',
                     unsafe_allow_html=True)
 
     compare_section(prep)
@@ -1908,8 +2002,8 @@ def drafts_section(ctx: dict, story: dict, prep: dict) -> None:
         return
     with st.expander(f"Draft versions and page counts ({sy.plural(len(renders), 'draft')})"):
         if prep.get("status") != "queued":
-            st.caption("These drafts were not released: no passed review covers them. They are kept for inspection "
-                       "only; they are not an application package.")
+            st.caption("These drafts weren't released: no passed review covers them. They're kept so you can look at "
+                       "them; they aren't an application.")
         final = set()
         for e in ev_queue(ctx["events"]):
             final |= {x["version"] for x in (((e.get("result") or {}).get("package") or {}).get("documents") or {}).values()}
@@ -1932,26 +2026,28 @@ def ev_queue(events: list[dict]) -> list[dict]:
 
 
 def page_judge() -> None:
-    page_title("Judge", "An independent reviewer that checks document claims against the candidate's evidence. It does "
-               "not choose tools or edit documents.")
+    page_title("Judge", "An independent reviewer that checks each claim in your documents against your experience. It "
+               "doesn't choose actions or edit documents.")
     runs = profile_runs()
     current = selected_run(runs)
     prep = prep_run_for(runs, current) if current else None
     if prep is None:
-        st.info("The Judge reviews documents during preparation. No application has been prepared from this search yet.")
+        st.info("The Judge checks documents while an application is prepared. No application has been prepared from "
+                "this search yet.")
         return
     run_bar(runs, prep, "judge", kinds=("preparation",))
-    st.caption("A separate model call with fresh input (the posting, the evidence records, and the exact documents). "
-               "Software validates its output, and only a passed review lets the Preparer save the application.")
+    st.caption("Each review is a separate model call that sees the job posting, your experience and the exact "
+               "documents. The app checks that each review follows the rules, and only a passed review lets the "
+               "application be saved.")
     ctx = load_run(prep)
-    mode_note(ctx)
+    mode_note(ctx, "Judge's reviews")
     ev = ctx["events"]
     drafts = sy.draft_contents(ev, ctx["load_json"])
     revs = sy.revisions(ev, drafts)
     rounds = sy.judge_rounds(ev, revs)
-    sec("Review rounds")
+    sec("Reviews")
     if not rounds:
-        st.info("The Judge did not review anything in this run.")
+        st.info("The Judge didn't review anything in this run.")
     titles = record_titles(W.candidate(ss.profile_id, prep.get("profile_version")).profile)
     for rd in rounds:
         e = rd["event"]
@@ -1961,10 +2057,14 @@ def page_judge() -> None:
             st.markdown(chip(sy.REVIEW.get(rd["status"], rd["status"]), kind) + chip(rd["pair"], "info")
                         + (chip("Correction request", "warn") if rd["correction_of"] else ""), unsafe_allow_html=True)
             st.markdown(E(rd["summary"]), unsafe_allow_html=True)
+            if rd["status"] == "not_completed" and sy.spending_detail(e.get("detail")):
+                with tech("Spending details"):
+                    st.markdown(E(e.get("detail") or ""))
             if rd["status"] == "invalid":
-                st.markdown("What broke the review rules:\n" + "\n".join(f"- {x}" for x in rd["errors"]))
+                with tech("What the app found wrong with the review"):
+                    st.markdown("\n".join(f"- {E(x)}" for x in rd["errors"]), unsafe_allow_html=True)
                 if rd["unaccepted"]:
-                    with st.expander("Unaccepted reviewer output (not findings)"):
+                    with st.expander("What the review said (not used)"):
                         for f in rd["unaccepted"]:
                             st.markdown(f"- {sy.ISSUES.get(f.get('issue_type'), 'note')}: {sy.humanize(f.get('explanation'))}")
             for i, it in enumerate(rd["items"]):
@@ -1972,7 +2072,7 @@ def page_judge() -> None:
             if rd["status"] == "clear" and not rd["items"]:
                 muted("No claim needed changing.")
             if rd["response"] is not None and rd["status"] != "clear":
-                st.markdown(f"**The Preparer's next choice:** {E(sy.action(rd['response'].get('tool')))}"
+                st.markdown(f"**What the Preparer did next:** {E(sy.action(rd['response'].get('tool')))}"
                             + (f" — “{E(sy.humanize(rd['response'].get('why')))}”" if rd['response'].get('why') else ""),
                             unsafe_allow_html=True)
             with tech():
@@ -1982,16 +2082,16 @@ def page_judge() -> None:
                             f"(`{rv.get('resume_hash')}`) · cover letter `{rv.get('cover_letter_version')}` "
                             f"(`{rv.get('cover_letter_hash')}`) · profile `{rv.get('profile_version')}` · posting text "
                             f"`{rv.get('posting_text_sha256')}` · instructions `{rv.get('judge_instructions_sha256')}`")
-                st.markdown(f"Code validation: {'passed' if cv.get('ok') else 'failed'} — {cv.get('checked', '')}"
+                st.markdown(f"Code validation: {'passed' if cv.get('ok') else 'not run' if not cv else 'failed'} — {cv.get('checked', '')}"
                             + ("; problems: " + "; ".join(cv.get("problems") or []) if cv.get("problems") else ""))
                 if e.get("correction_of"):
                     st.markdown(f"Correction of `{e['correction_of']}`; input: "
                                 + json.dumps(e.get("correction_input") or {}, ensure_ascii=False))
-    st.caption("A passed review is the Judge's recorded verdict on these exact versions; it does not guarantee that "
-               "every claim is correct. Your own review decides whether a document is used.")
-    sec("Rule-based versus agentic comparison")
-    muted("A preference between two document pairs, recorded separately from the factual review above. A preferred "
-          "pair is not thereby factually acceptable or approved for submission.")
+    st.caption("A passed review is the Judge's verdict on these exact versions, not a guarantee that every claim is "
+               "correct. You decide whether to use a document.")
+    sec("Compared with the rule-based version")
+    muted("This is a preference between two versions, separate from the factual reviews above. The preferred version "
+          "isn't thereby accurate or approved for use.")
     comparison_view(prep, "judge")
 
 
@@ -2007,13 +2107,13 @@ def finding_chain(it: dict, titles: dict[str, str], key: str) -> None:
                     unsafe_allow_html=True)
         st.markdown(f"**Claim:** “{E(f.get('excerpt') or '(whole document)')}” "
                     f'<span class="muted">{E(sy.doc_version(f.get("version")))}</span>', unsafe_allow_html=True)
-        st.markdown("**Evidence:** " + (E(f"{evidence_words([f['evidence_ref']], titles)}: “{f.get('source_quote')}”")
-                                        if f.get("evidence_ref") else "No record cited; no evidence record establishes it."),
+        st.markdown("**Your experience:** " + (E(f"{evidence_words([f['evidence_ref']], titles)}: “{f.get('source_quote')}”")
+                                               if f.get("evidence_ref") else "Nothing in your profile shows this."),
                     unsafe_allow_html=True)
         st.markdown(f"**Feedback:** {E(sy.humanize(f.get('explanation')))}", unsafe_allow_html=True)
-        resp = ("No revision of this claim is recorded." if f.get("severity") == "blocking"
+        resp = ("No change to this claim is recorded." if f.get("severity") == "blocking"
                 else "Not required (a suggestion).")
-        st.markdown(f"**Preparer response:** {resp}")
+        st.markdown(f"**What the Preparer did:** {resp}")
 
 
 # =========================================================================================================
@@ -2026,7 +2126,7 @@ STATUS_FILTER = {"Any outcome": None, "Ready for your review": "queued", "Needs 
 
 
 def page_history() -> None:
-    page_title("History & Memory", "Every saved run, and the questions the agents asked with your answers.")
+    page_title("History & Memory", "Every saved run, and the questions you were asked with your answers.")
     labels = ["History", "Memory"]
     key = "hist_tab"
     if key not in ss or ss.pop("hist_force", False):
@@ -2077,26 +2177,24 @@ def open_run(r: dict) -> None:
     ss.page = "Preparer" if r["kind"] == "preparation" else "Scout"
 
 
-EVIDENCE_STATUS = {"active": ("Active evidence", "ok"), "conflicting": ("Conflicts with another answer", "bad"),
-                   "replaced": ("Superseded by a later answer", "warn")}
+EVIDENCE_STATUS = {"active": ("In use", "ok"), "conflicting": ("Conflicts with another answer", "bad"),
+                   "replaced": ("Replaced by a later answer", "warn")}
 MEM_STATUS = {"pending": "Waiting for your answer", "answered": "Answered", "skipped": "Skipped: not used as a fact",
-              "superseded": "No longer needed", "resolved_by_preference": "Settled by your search preference",
+              "superseded": "No longer needed (question withdrawn)", "resolved_by_preference": "Settled by your search preference",
               "deleted": "Deleted"}
 
 
 def memory_tab() -> None:
-    st.markdown("**Additional evidence you’ve provided for this profile**")
-    st.caption("Your answers to the agents' questions, each kept with its question. They are separate from your "
-               "uploaded profile document, which View profile shows unchanged. The Scout, the Preparer and the Judge "
-               "may use an active answer within its question's meaning and any limit you wrote. Changes reach future "
-               "runs only; past runs and saved applications keep exactly what they were given.")
-    names = [p["name"] + (" (selected)" if p["profile_id"] == ss.profile_id else "") for p in PROFILES]
-    muted("Profiles in this account: " + ", ".join(names) + ". Each profile's answers stay with that profile.")
+    st.markdown(f"**{E(PROFILE['name'])}'s saved answers**", unsafe_allow_html=True)
+    st.caption("Your answers to questions about specific jobs, each kept with its question. They stay with this "
+               "profile only and are kept apart from the uploaded profile (View profile shows it unchanged). An answer "
+               "in use can help with later jobs, but only within its question's meaning and any limit you gave. "
+               "Changes apply to future runs; past runs and saved applications keep what they used.")
     mem = W.memory(ss.profile_id)
     clash = [m for m in mem if m.get("evidence_status") == "conflicting"]
     if clash:
         st.warning(f"{sy.plural(len(clash), 'answer')} disagree on the same topic, so none of them is used until you "
-                   "choose which one is right.")
+                   "choose the right one.")
         by_id = {m["clar_id"]: m for m in mem}
         for m in clash:
             row = st.container(horizontal=True, vertical_alignment="center")
@@ -2110,7 +2208,8 @@ def memory_tab() -> None:
     skipped = [m for m in mem if m["status"] == "skipped"]
     older = [m for m in mem if m["status"] not in ("pending", "answered", "skipped")]
     if not mem:
-        st.caption("No questions yet.")
+        st.caption("No questions yet. When a job's requirement isn't clear from your profile, the question appears "
+                   "under Jobs → Needs your answer.")
     if pending:
         st.markdown(f"#### Waiting for your answer ({len(pending)})")
         for m in pending:
@@ -2137,11 +2236,11 @@ def memory_tab() -> None:
 
 def memory_card(m: dict, editable: bool) -> None:
     cid = m["clar_id"]
-    who = ASKED_BY.get(m["asked_by"], "Added when the assessment was reviewed (not asked by an agent)")
+    who = ASKED_BY.get(m["asked_by"], "Added when the assessment was corrected (not asked by an agent)")
     with st.container(border=True):
         st.markdown(f"**{E(m.get('posting_title') or 'A job')}** · {E(m.get('posting_employer') or '')}  \n"
                     f'<span class="muted">{E(who)} · {E(sy.day(m["asked_at"]))}</span>', unsafe_allow_html=True)
-        st.markdown(f"“{m['question']}”  \nAbout: {m['requirement']}")
+        st.markdown(f"**Question:** “{m['question']}”  \nAbout this requirement: {m['requirement']}")
         if m["status"] == "answered":
             st.markdown(f"**Your answer:** “{m['answer']}”")
             if m.get("restriction"):
@@ -2161,7 +2260,8 @@ def memory_card(m: dict, editable: bool) -> None:
             with st.expander("Change or delete"):
                 new = st.text_input("Answer", value=m.get("answer") or "", key=f"m-ans-{cid}")
                 lim = st.text_input("Limits, if any", value=m.get("restriction") or "", key=f"m-lim-{cid}")
-                st.caption("Saving creates a new version for future runs; past runs keep the version they used.")
+                st.caption("Saving makes a new version for future runs; past runs keep the version they used. Use this "
+                           "to correct a fact; to withdraw it, delete it.")
                 x, y = st.columns(2)
                 if x.button("Save change", key=f"m-save-{cid}", disabled=not new.strip()):
                     W.answer(ss.profile_id, cid, new, lim.strip())
@@ -2197,8 +2297,8 @@ LIVE_COSTS = [("Scout smoke test (M1a)", "5", "$0.009108", "fixture postings"),
 
 
 def page_evaluation() -> None:
-    page_title("Evaluation", "What is evaluated, how, and what has been published so far. The last section shows the "
-               "selected run's recorded comparison.")
+    page_title("Evaluation", "What is evaluated, how, and what has been published so far. Only the last section changes "
+               "with the run you select.")
     sec("What is evaluated")
     st.markdown("- **Scout:** whether each posting is recommended, skipped, or turned into a question as expected, "
                 "using cases whose expected answers are written before the run.\n"
@@ -2206,19 +2306,56 @@ def page_evaluation() -> None:
                 "supports each claim, including material qualifications (a degree still in progress, generated data, "
                 "project work versus workplace work, proposals versus realized results).\n"
                 "- **Judge:** whether its review verdicts agree with independent human labels on the same documents.\n"
-                "- **Rule-based versus agentic:** whether the agentic documents are preferred over documents built "
-                "by fixed rules from the same posting and evidence, without a model.")
+                "- **Rule-based versus AI Apply:** for each document type separately, which version a blinded "
+                "reviewer prefers: the one AI Apply wrote, or one built by fixed rules from the same posting and "
+                "experience without a model.")
     sec("Metrics and baseline")
     st.markdown(table(["Part", "Metric", "Compared with"], [
         ["Scout", "Share of 5–10 pre-labelled cases decided as expected; threshold fixed before running",
          "Rule-based keyword ranking of the same postings"],
         ["Judge", "Agreement with five independently hand-labelled cases", "The human labels"],
-        ["Documents", "Comparison reviewer's preference (agentic, rule-based, tie, or neither) with factual concerns",
-         "Rule-based résumé and cover letter (no model)"],
+        ["Documents", "Blinded reviewer's preference per document (AI Apply, rule-based, tie, or neither acceptable), "
+         "with reasons, examples and factual concerns", "Rule-based résumé and cover letter (no model)"],
         ["Cost", "Known and uncertain spend per request, recorded by the ledger", "The $0.50 journey ceiling"]]),
         unsafe_allow_html=True)
     muted("A preference is not a factual check: a preferred document can still contain an unsupported claim, and only "
-          "the Judge's review and your own review decide whether it can be used.")
+          "the Judge's review and your own reading decide whether it can be used.")
+    sec("How the rule-based version works")
+    st.markdown(
+        "The rule-based version is built for every new application, before AI Apply starts writing, from the same job "
+        "posting, the same profile version and the same saved answers. It uses no model and costs nothing.\n\n"
+        "- **Matching.** It collects the posting's words and weights them by where they appear: required "
+        "qualifications count most, then the job title and preferred qualifications, then duties. Each entry in "
+        "your profile, and each saved answer in use, gets a score from the posting words it contains.\n"
+        "- **Choosing.** It keeps your three most recent jobs (and an older one only if it scores well), the two "
+        "best-scoring projects, your degrees, courses and certifications that share a posting term, and all skills. "
+        "From each job it keeps up to four of the best-matching lines, and from each project up to two. Dates, "
+        "locations and a degree's \"expected\" date go with the entry's heading, and a project's note that its "
+        "data was generated is kept among its selected lines.\n"
+        "- **Writing.** Every résumé bullet is one of your own lines, copied word for word. The summary names your two "
+        "most recent roles and the matching skills. The cover letter is a fixed template: an opening sentence, the "
+        "best-matching lines from your top two jobs or projects, the matching skills, and a closing. A saved answer is "
+        "used only when it is a clear, positive statement of at least six words (never a bare \"yes\").\n"
+        "- **Fitting the page limits.** While the résumé is over two pages it removes the lowest-scoring bullet, then "
+        "the last project or oldest job; while the letter is over one page it drops its last content paragraph.")
+    sec("How AI Apply writes its version")
+    st.markdown(
+        "The Preparer, a model that chooses its own next step, reads the posting and your experience, records which "
+        "entries and lines to include, shorten or leave out (with a short reason for each), and writes the résumé and "
+        "cover letter in its own words, tied to the entries it used. It measures the real page count, and asks the "
+        "Judge, a separate model call, to check every claim against your experience. When the Judge or the page count "
+        "finds a problem, the Preparer decides how to revise. Nothing is saved until the exact versions pass both "
+        "checks. Each step is a paid model call.")
+    sec("The practical difference")
+    st.markdown(
+        "- The rule-based version can't misstate your experience, because it copies your lines; but it can't connect "
+        "them into an argument, adapt wording to the job, or tell a keyword match from a relevant accomplishment, so "
+        "it can read like a list and include lines that only share a word with the posting.\n"
+        "- AI Apply can choose what matters for the job and write a connected case, but it can misstate or overstate "
+        "what you did, which is why its drafts must pass the Judge's review before they're saved, and why you should "
+        "still read them.\n"
+        "- Neither is better in general. The comparison records, job by job, which version a blinded reviewer "
+        "preferred and why; it is a small set of examples, not a measurement.")
     sec("Published results")
     st.markdown("- Real job board to a saved application, end to end: observed in two recorded live journeys (Dana, "
                 "after one Judge-requested revision; Renata, passed on its first review).\n"

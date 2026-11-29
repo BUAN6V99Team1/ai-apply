@@ -360,8 +360,8 @@ def preparation_script(posting_id: str, pv: str) -> list[dict[str, Any]]:
     out.append({"agent": "preparer", **_s("queue_for_review", "SCRIPTED: within limits, clear, plan matches.",
                                           resume_version="resume-v2", cover_letter_version="cover_letter-v1",
                                           note="SCRIPTED Samwise selection package.")})
-    from tests.live_fixture import comparison_text
-    out.append({"agent": "comparison", "text": comparison_text(os.environ.get("AIAPPLY_FIXTURE_COMPARE", "A"))})
+    from tests.live_fixture import comparison_step
+    out.append(comparison_step(os.environ.get("AIAPPLY_FIXTURE_COMPARE", "A")))
     return out
 
 

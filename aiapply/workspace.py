@@ -682,7 +682,8 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
                                   snapshot, comparison_seed)
             events.append({"actor": "comparison reviewer" if comparison.get("cost") else "workflow",
                            "kind": "comparison", "at": now(), "status": comparison["status"],
-                           "preferred": comparison.get("preferred"), "detail": comparison.get("detail"),
+                           "preferred": comparison.get("preferred"), "preferences": comparison.get("preferences"),
+                           "detail": comparison.get("detail"),
                            "cost": comparison.get("cost"), "artifacts": ["comparison.json"]})
         phase = allowance.record("preparation", budget, provider.mode)
         store.record_spend(run_id, "preparation", provider.mode, phase["known_usd"], phase["uncertain_usd"],

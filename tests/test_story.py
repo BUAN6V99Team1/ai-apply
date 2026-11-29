@@ -96,7 +96,7 @@ class TestWording(unittest.TestCase):
     def test_statuses_and_labels(self):
         self.assertEqual(sy.run_outcome({"status": "queued"}), "Ready for your review")
         self.assertEqual(sy.run_outcome({"status": "returned_to_scout"}), "Needs another look")
-        self.assertEqual(sy.REVIEW["invalid"], "Review could not be validated")
+        self.assertEqual(sy.REVIEW["invalid"], "Review couldn't be used")
         self.assertEqual(sy.doc_version("cover_letter-v3"), "Cover letter v3")
         self.assertEqual(sy.when("2026-11-27T01:02:44+00:00"), "Nov 27, 2026, 01:02 UTC")
         self.assertEqual(sy.result_text("queue_for_review", {}, ok=False,

@@ -23,7 +23,7 @@ class TestRunViews(unittest.TestCase):
         for gone in ("KNOWN_JUDGE_MISSES", "Found during later review", "incident", "Agreement with independent"):
             self.assertNotIn(gone, src)
         self.assertIn('comparison_view(prep, "judge")', src)
-        self.assertIn("not thereby factually acceptable or approved", src)
+        self.assertIn("isn't thereby accurate or approved for use", src)
 
     def test_scout_page_shows_only_the_recorded_stop_reason(self):
         self.assertNotIn("run_issue(", SRC)
@@ -45,9 +45,10 @@ class TestRunViews(unittest.TestCase):
         self.assertIn("W.comparison(", src)
         for spending in ("find_jobs", "prepare(", "resume_job", "continue_search", "run_comparison", "compare_pair"):
             self.assertNotIn(spending, src)
-        self.assertIn("No comparison was generated for this run", src)
-        self.assertIn("not_run_not_requested", src)
-        self.assertIn("A preference is not a factual approval", src)
+        self.assertIn("These documents haven't been compared", src)
+        self.assertIn("NOT_COMPARED", src)
+        self.assertIn("not_run_not_requested", SRC)
+        self.assertIn("A preference isn't a factual approval", src)
         self.assertIn('if where == "pre":', src)  # the human feedback form appears once
 
     def test_known_claim_problem_is_a_short_notice_with_details_on_demand(self):
@@ -66,3 +67,20 @@ class TestRunViews(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRunLabels(unittest.TestCase):
+    def fictional(self):
+        ns: dict = {}
+        exec(fn("fictional"), ns)  # the page helper itself, without starting the app
+        return ns["fictional"]
+
+    def test_fixture_postings_are_labelled_fictional_and_text_results_never_crash(self):
+        f = self.fictional()
+        real = {"run": {"posting_id": "greenhouse:flexport:8011615", "employer": "Flexport"},
+                "events": [{"kind": "observation", "result": "plain text result"}, {"result": None},
+                           {"result": {"posting_id": "greenhouse:flexport:8011615"}}]}
+        self.assertFalse(f(real))
+        fixture = {"run": {"posting_id": None, "employer": None},
+                   "events": [{"result": "text"}, {"result": {"posting_id": "greenhouse:fixture-larkmoor:2001"}}]}
+        self.assertTrue(f(fixture))

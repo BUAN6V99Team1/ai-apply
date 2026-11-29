@@ -20,11 +20,11 @@ ACTIONS = {
     "search_postings": "Searched an employer's postings",
     "next_candidates": "Asked for the next batch of candidates",
     "read_posting": "Read a posting",
-    "get_candidate_evidence": "Reviewed the candidate's evidence",
+    "get_candidate_evidence": "Reviewed your experience",
     "check_history": "Checked earlier decisions",
     "recommend_posting": "Recommended a job",
     "skip_posting": "Skipped a job",
-    "ask_candidate": "Asked the candidate a question",
+    "ask_candidate": "Asked you a question",
     "finish_search": "Ended the search",
     "handoff_to_preparer": "Handed the job to the Preparer",
     "record_rejection": "Rejected a job",
@@ -37,7 +37,9 @@ ACTIONS = {
     "request_review": "Asked the Judge for a review",
     "queue_for_review": "Tried to save the application",
     "return_to_scout": "Sent the job back for another look",
-    "request_clarification": "Asked the candidate a question",
+    "request_clarification": "Asked you a question",
+    "record_evidence_plan": "Chose what to include",
+    "review_assessment": "Rechecked an assessment",
 }
 
 # What each tool would do, as an option offered to the model on a turn (never implies that it happened).
@@ -46,11 +48,11 @@ OPTIONS = {
     "search_postings": "Search an employer's postings",
     "next_candidates": "Get the next batch of postings",
     "read_posting": "Read the posting",
-    "get_candidate_evidence": "Review the candidate's evidence",
+    "get_candidate_evidence": "Review your experience",
     "check_history": "Check earlier decisions",
     "recommend_posting": "Recommend the job",
     "skip_posting": "Skip the job",
-    "ask_candidate": "Ask the candidate a question",
+    "ask_candidate": "Ask you a question",
     "finish_search": "End the search",
     "handoff_to_preparer": "Hand the job to the Preparer",
     "record_rejection": "Reject the job",
@@ -62,25 +64,29 @@ OPTIONS = {
     "request_review": "Ask the Judge for a review",
     "queue_for_review": "Save the application (final checks run first)",
     "return_to_scout": "Send the job back to the Scout",
-    "request_clarification": "Ask the candidate a question",
+    "request_clarification": "Ask you a question",
+    "record_evidence_plan": "Choose what to include",
+    "review_assessment": "Recheck an assessment",
 }
 
 ISSUES = {
-    "unsupported_claim": "Claim not supported by the evidence",
+    "unsupported_claim": "Not supported by your experience",
     "inflated_responsibility": "Overstated responsibility",
-    "contradiction": "Contradicts the evidence",
+    "contradiction": "Contradicts your experience",
     "missing_qualifier": "A qualifier was dropped",
     "omitted_relevant_evidence": "Relevant evidence left out",
-    "requirement_not_evidenced": "Posting requirement not shown in the evidence",
+    "requirement_not_evidenced": "A job requirement the documents don't show",
     "wording_suggestion": "Wording suggestion",
     "unsupported_employer_claim": "Statement about the employer not in the posting",
-    "review_validation_failed": "Review could not be validated",
+    "review_validation_failed": "The review couldn't be used",
 }
 
-REVIEW = {"blocked": "Needs revision", "clear": "Passed review", "invalid": "Review could not be validated"}
-RECHECK = {"clear": "which passed", "blocked": "which still needs revision", "invalid": "which could not be validated"}
+REVIEW = {"blocked": "Needs revision", "clear": "Passed review", "invalid": "Review couldn't be used",
+          "not_completed": "Review didn't finish"}
+RECHECK = {"clear": "which passed", "blocked": "which still needs revision", "invalid": "which couldn't be used",
+           "not_completed": "which didn't finish"}
 
-REQ_STATUS = {"met": "Met", "not_established": "Not established by the evidence", "contradicted": "Contradicted",
+REQ_STATUS = {"met": "Met", "not_established": "Not shown in your experience", "contradicted": "Contradicted",
               "candidate_confirmed": "Confirmed by your answer", "accepted_by_preference": "Accepted by your preference"}
 
 DISPOSITION = {"recommended": "Recommended", "skipped": "Skipped (not a match)", "needs_answer": "Paused for your answer",
@@ -96,6 +102,7 @@ RUN_STATUS = {
     "technical_failure": "Stopped by a technical problem",
     "held": "Held when saving",
     "stopped_budget": "Stopped at the spending limit",
+    "not_completed": "Didn't finish",
     "stopped": "Stopped early",
     "search_finished": "Search finished",
     "search_complete": "Search finished",
@@ -118,6 +125,26 @@ STOP = {
 }
 
 NOT_RECORDED = "Not recorded for this run."
+
+_BUDGET = re.compile(r"(request needs up to|would exceed|spending limit|test cap|budget|allowance|has \$[0-9.]+ left)", re.I)
+
+
+def plain_stop(detail: Any, stop_reason: str | None = None) -> str:
+    """A recorded stop detail in ordinary words. Budget stops get one fixed sentence; the exact reservation figures
+    belong in spending details (``spending_detail``)."""
+    d = str(detail or "")
+    if stop_reason in ("budget_exhausted", "paid_disabled") or _BUDGET.search(d):
+        if "review" in d.lower() or "judge" in d.lower():
+            return "Preparation stopped before the next review because it would exceed this run's spending limit."
+        return "It stopped before the next step because that step would exceed the spending limit."
+    return humanize(d)
+
+
+def spending_detail(detail: Any) -> str | None:
+    """The exact recorded reservation figures of a budget stop (for a collapsed Spending details section)."""
+    d = str(detail or "")
+    m = re.search(r"request needs up to \$[0-9.]+[^.]*", d)
+    return m.group(0) if m else None
 
 # Documented Judge misses (docs/incident_log.md). Constants, so runtime code never reads the evaluation files.
 # The app shows only a short "Review this claim" notice on the affected package, with "check" on demand.
@@ -143,6 +170,9 @@ _TOOL_RE = re.compile(r"\b(" + "|".join(sorted(ACTIONS, key=len, reverse=True)) 
 _VER_RE = re.compile(r"\b(resume|cover_letter)-v(\d+)\b")
 _RUN_RE = re.compile(r"(?:run )?`?\b(?:LIVE-|SCRIPTED-)?(?:prep|search|wf)-\d{8}T\d{6}Z-[0-9a-f]{6}\b`?")
 _REF_RE = re.compile(r"\bpv-[0-9a-f]{16}:([a-z]+-\d+)\b")
+_MEM_RE = re.compile(r"\b(?:ae:)?(?:mem|clar)-[0-9a-f]{6,}(?:@v\d+)?\b,?\s*")
+_INDEX_RE = re.compile(r"\b([A-Za-z]+)\[(\d+)\]")
+_SNAKE_RE = re.compile(r"\b[a-z]+(?:_[a-z]+)+\b")
 
 
 def action(tool: str | None) -> str:
@@ -183,6 +213,9 @@ def humanize(text: Any) -> str:
     s = _TOOL_RE.sub(lambda m: f"“{action(m.group(1)).lower()}”", s)
     for k, v in ISSUES.items():
         s = s.replace(k, v.lower())
+    s = _MEM_RE.sub("", s)  # saved-answer IDs: the job title next to them stays
+    s = _INDEX_RE.sub(lambda m: f"{m.group(1).rstrip('s').lower()} {int(m.group(2)) + 1}", s)
+    s = _SNAKE_RE.sub(lambda m: m.group(0).replace("_", " "), s)
     return s
 
 
@@ -209,7 +242,7 @@ def plural(n: int, word: str, many: str | None = None) -> str:
 
 
 def run_outcome(run: dict[str, Any]) -> str:
-    return RUN_STATUS.get(run.get("status") or "", str(run.get("status") or "unknown").replace("_", " ").capitalize())
+    return RUN_STATUS.get(run.get("status") or "", str(run.get("status") or "not recorded").replace("_", " ").capitalize())
 
 
 def short_when(iso: str | None) -> str:
@@ -269,6 +302,8 @@ def refusal(result: dict[str, Any]) -> str:
 def result_text(tool: str | None, r: Any, ok: bool = True, names: dict[str, str] | None = None) -> str:
     names = names or {}
     r = r if isinstance(r, dict) else {}
+    if not ok and str(r.get("error") or "").startswith("review not completed"):
+        return "The review didn't finish. " + plain_stop(r.get("error"))
     if not ok:
         return "A software check refused it: " + refusal(r) + "."
     if tool == "render_draft":
@@ -280,8 +315,8 @@ def result_text(tool: str | None, r: Any, ok: bool = True, names: dict[str, str]
         rv = r.get("reviewed") or {}
         st = r.get("status")
         if st == "invalid":
-            return f"The Judge's review of {pair(rv.get('resume_version'), rv.get('cover_letter_version'))} could not be " \
-                   "validated, so it established nothing about the documents."
+            return f"The Judge's review of {pair(rv.get('resume_version'), rv.get('cover_letter_version'))} couldn't be " \
+                   "used: its output broke the review rules, so it says nothing about the documents."
         b, a = r.get("blocking_findings") or [], r.get("advisory_findings") or []
         first = f" (“{b[0].get('excerpt')}”: {ISSUES.get(b[0].get('issue_type'), 'a concern').lower()})" if b else ""
         return f"Judge: {REVIEW.get(st, st)} for {pair(rv.get('resume_version'), rv.get('cover_letter_version'))}" + \
@@ -292,7 +327,9 @@ def result_text(tool: str | None, r: Any, ok: bool = True, names: dict[str, str]
     if tool in ("save_resume_draft", "save_cover_letter_draft"):
         return f"Saved {doc_version(r.get('saved'))}."
     if tool == "get_candidate_evidence":
-        return f"Received {plural(len(r.get('records') or []), 'evidence record')} from the profile."
+        n_ans = len(r.get("additional_evidence") or [])
+        return f"Received {plural(len(r.get('records') or []), 'entry', 'entries')} from your profile" + \
+            (f" and {plural(n_ans, 'saved answer')}." if n_ans else ".")
     if tool == "read_posting":
         loc = f" ({r['location']})" if r.get("location") else ""
         return f"Read “{r.get('title')}” at {r.get('employer')}{loc}."
@@ -316,13 +353,23 @@ def result_text(tool: str | None, r: Any, ok: bool = True, names: dict[str, str]
         return f"Read page {r.get('page')} of {r.get('of_pages')} of {doc_version(r.get('version'))}."
     if tool == "recommend_posting":
         b = r.get("brief") or {}
-        return f"Recommended “{b.get('title')}” at {b.get('employer')}."
+        if b.get("title"):
+            return f"Recommended “{b.get('title')}” at {b.get('employer')}."
+        return f"Recommended {_job(names, r.get('posting_id'))}."  # compact result: the job is named from the run
     if tool == "skip_posting":
         s = r.get("skip") or {}
+        if not s.get("posting_id"):
+            return f"Skipped {_job(names, r.get('posting_id'))}."
         return f"Skipped {_job(names, s.get('posting_id'))}: {humanize(s.get('reason'))}"
     if tool == "ask_candidate":
-        q = r.get("question") or {}
+        q = r.get("question") if isinstance(r.get("question"), dict) else {"question": r.get("question")}
+        if not q.get("question"):
+            return f"Asked you a question about {_job(names, r.get('posting_id'))}."
         return f"Asked: “{q.get('question')}”"
+    if tool == "record_evidence_plan":
+        return "Recorded which parts of your experience to include."
+    if tool == "review_assessment":
+        return f"Rechecked its assessment of {_job(names, r.get('posting_id'))}."
     if tool == "finish_search":
         return "Ended the search."
     if tool == "return_to_scout":
@@ -342,6 +389,10 @@ def event_text(e: dict[str, Any], names: dict[str, str] | None = None) -> str:
     kind = e.get("kind")
     if kind == "observation":
         return result_text(e.get("tool"), e.get("result"), e.get("ok", True), names)
+    if kind == "review" and e.get("status") == "not_completed":
+        rv = e.get("reviewed") or {}
+        return f"The review of {pair(rv.get('resume_version'), rv.get('cover_letter_version'))} didn't finish. " \
+               + plain_stop(e.get("detail"), e.get("stop_reason"))
     if kind == "review":
         rv = e.get("reviewed") or {}
         f = [x for x in e.get("findings") or []] if e.get("status") != "invalid" else []
@@ -359,14 +410,16 @@ def event_text(e: dict[str, Any], names: dict[str, str] | None = None) -> str:
     if kind == "return":
         return "The job went back for another look: " + humanize((e.get("return") or {}).get("reason"))
     if kind == "model_input":
-        return "Its starting instructions for this run." if e.get("actor") == "workflow" else "Test-supplied input."
+        return "Its starting instructions for this run." if e.get("actor") == "workflow" else "Starting input written for a test."
     if kind == "memory_retrieval":
         items = e.get("supplied") or []
         return f"Saved answers supplied: {plural(len(items), 'item')}." if items else "No saved answers applied."
     if kind == "seeded_draft":
         return f"A test-supplied starting draft ({doc_version(e.get('version'))})."
     if kind in ("terminal", "stop"):
-        return f"{str(e.get('actor', '')).title()} finished: {RUN_STATUS.get(e.get('status'), e.get('status'))}."
+        if e.get("stop_reason") in ("budget_exhausted", "paid_disabled"):
+            return plain_stop(e.get("detail"), e.get("stop_reason"))
+        return f"{str(e.get('actor', '')).title()} finished: {run_outcome({'status': e.get('status')})}."
     return "Recorded event (see Technical details)."
 
 
@@ -611,7 +664,9 @@ def preparer_story(events: list[dict[str, Any]], run_status: str | None, drafts:
         elif r.get("status") == "clear":
             milestones.append("Passed review")
         elif r.get("status") == "invalid":
-            milestones.append("Review could not be validated")
+            milestones.append("Review couldn't be used")
+        elif r.get("status") == "not_completed":
+            milestones.append("Review didn't finish")
     if queued:
         milestones.append("Saved application")
     elif returned:
@@ -635,7 +690,9 @@ def preparer_story(events: list[dict[str, Any]], run_status: str | None, drafts:
     if last is not None and last.get("status") == "clear":
         parts.append("The revised documents passed review." if real else "The documents passed review.")
     elif last is not None and last.get("status") == "invalid":
-        parts.append("The last review could not be validated, so it established nothing about the documents.")
+        parts.append("The last review couldn't be used, so it says nothing about the documents.")
+    elif last is not None and last.get("status") == "not_completed":
+        parts.append("The last review didn't finish.")
     if queued:
         parts.append("Saved as an application ready for your review; nothing was submitted.")
     elif returned:
@@ -723,7 +780,11 @@ def job_decision(events: list[dict[str, Any]], posting_id: str | None) -> dict[s
         if e.get("kind") != "observation" or e.get("agent") != "scout" or not e.get("ok"):
             continue
         r = e.get("result") or {}
-        rec = r.get("brief") or r.get("skip") or r.get("question") or {}
+        rec = r.get("brief") or r.get("skip") or (r.get("question") if isinstance(r.get("question"), dict) else None) or {}
+        if not rec.get("posting_id") and r.get("posting_id"):  # compact result: the call's own arguments say why
+            call = next((c for c in reversed(events) if c.get("kind") == "tool_call" and c.get("tool") == e.get("tool")
+                         and c.get("seq", 0) < e.get("seq", 0)), None)
+            rec = {**((call or {}).get("arguments") or {}), "posting_id": r["posting_id"]}
         if e.get("tool") in ("recommend_posting", "skip_posting", "ask_candidate", "handoff_to_preparer") \
                 and rec.get("posting_id") == posting_id:
             hit = (e, rec)
@@ -735,8 +796,9 @@ def job_decision(events: list[dict[str, Any]], posting_id: str | None) -> dict[s
                  and (x.get("result") or {}).get("posting_id") == posting_id), None)
     verb = {"recommend_posting": "recommended", "skip_posting": "skipped", "ask_candidate": "paused to ask about",
             "handoff_to_preparer": "handed over"}[e["tool"]]
+    q = rec.get("question")
     return {"event": e, "record": rec, "tool": e["tool"], "verb": verb, "read": read,
-            "reason": rec.get("fit_reason") or rec.get("reason") or rec.get("question")}
+            "reason": rec.get("fit_reason") or rec.get("reason") or (q.get("question") if isinstance(q, dict) else q)}
 
 
 def scout_basis(job: dict[str, Any] | None, requirements: list[dict[str, Any]]) -> str | None:
@@ -744,10 +806,10 @@ def scout_basis(job: dict[str, Any] | None, requirements: list[dict[str, Any]]) 
     if not job:
         return None
     req = [q for q in requirements if q.get("required")]
-    out = (f"It {'read the full posting and ' if job['read'] else ''}recorded {plural(len(requirements), 'requirement')} "
-           f"({len(req)} marked required) against the evidence records before it {job['verb']} this job.")
+    out = (f"It {'read the full posting and ' if job['read'] else ''}compared {plural(len(requirements), 'requirement')} "
+           f"({len(req)} required) with your experience before it {job['verb']} this job.")
     if job["tool"] == "ask_candidate":
-        out += " It asked because the evidence did not settle a requirement that could change eligibility."
+        out += " It asked because your profile didn't settle a requirement that could change whether you qualify."
     return out
 
 
@@ -876,9 +938,10 @@ def judge_rounds(events: list[dict[str, Any]], revs: list[dict[str, Any]]) -> li
             items.append({"finding": f, "revision": v})
         out.append({"n": n, "event": rv, "status": rv.get("status"), "title": f"Review {n} — {REVIEW.get(rv.get('status'), rv.get('status'))}",
                     "pair": pair((rv.get("reviewed") or {}).get("resume_version"), (rv.get("reviewed") or {}).get("cover_letter_version")),
-                    "summary": humanize(rv.get("summary")) if not invalid else
-                    "The reviewer's output broke the review rules, so it established nothing about the documents. "
-                    "This is not a finding about the candidate's qualifications.",
+                    "summary": (plain_stop(rv.get("detail"), rv.get("stop_reason")) if rv.get("status") == "not_completed"
+                                else humanize(rv.get("summary")) if not invalid else
+                                "The Judge's output broke the review rules, so it can't be used and says nothing about "
+                                "the documents. It is not a finding about your qualifications."),
                     "errors": [humanize(p) for p in (rv.get("code_validation") or {}).get("problems") or []],
                     "unaccepted": rv.get("unaccepted_findings") or (rv.get("findings") if invalid else []) or [],
                     "items": items, "response": response, "correction_of": rv.get("correction_of")})

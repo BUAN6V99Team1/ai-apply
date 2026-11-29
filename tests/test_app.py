@@ -149,7 +149,7 @@ class TestSignIn(AppBase):
                          ("View profile", "Upload profile"))  # visible on the Jobs page, not inside the account menu
         text = self.md(at)
         self.assertLess(text.index("**Find jobs**"), text.index('<div class="sec">Your jobs</div>'))
-        self.assertIn("Cost limit: up to $0.25 per search", text)  # beside the action
+        self.assertIn("Costs up to $0.25", text)  # beside the action
         at.button(key="btn-upload").click().run()
         self.assertTrue(any(f.label == "Profile file" for f in at.get("file_uploader")))
         at.button(key="signout").click().run()
@@ -186,7 +186,7 @@ class TestJourney(AppBase):
         self.assertFalse(at.button(key="prepare").disabled)
         self.assertEqual([b.key for b in at.button if b.type == "primary" or b.key == "prepare"].count("prepare"), 1)
         self.assertTrue(any(e.label == "Full job description" for e in at.expander))
-        req = next(e for e in at.expander if e.label.startswith("Requirements and your evidence"))
+        req = next(e for e in at.expander if e.label.startswith("Requirements and your experience"))
         body = "\n".join(m.value for m in req.markdown)
         self.assertIn("<caption>Required qualifications (3)</caption>", body)  # grouped as the posting lists them
         self.assertIn("<caption>Preferred qualifications (1)</caption>", body)
@@ -236,10 +236,10 @@ class TestJourney(AppBase):
             self.assertIn(f'<div class="sec">{heading}</div>', text)
         # main sections: result, evidence selection, feedback, approach comparison, decisions; drafts are secondary
         self.assertEqual(text.count('<div class="sec">'), 5)
-        for title in ("Evidence selected for this job", "Compare approaches"):
+        for title in ("Included in your documents", "Compared with the rule-based version"):
             self.assertIn(f'<div class="sec">{title}</div>', text)
         self.assertTrue(any(e.label.startswith("Draft versions and page counts") for e in at.expander))
-        self.assertIn("Both documents passed the Judge's review and were saved as an application.", text)
+        self.assertIn("Both documents passed the Judge's review and were saved.", text)
         self.assertEqual(at.button(key="prep-open-app").label, "Open application")
         self.assertEqual(len(at.get("download_button")) >= 2, True)
         # The loop, once: the exact saved sentences with the changed words highlighted, then the recheck.
@@ -278,16 +278,16 @@ class TestJourney(AppBase):
         self.assertIn("**Recheck:**", text)
         self.assertNotIn("Found during later review", text)  # recorded in-app activity only
         self.assertNotIn("incident", "\n".join(c.value for c in at.caption).lower())
-        self.assertIn("Rule-based versus agentic comparison", text)
+        self.assertIn("Compared with the rule-based version", text)
         self.assertIn("independent reviewer", text)
         self.assert_no_leaks(at, "Judge")
 
         self.nav(at, "Scout")
         text = self.md(at)
         self.assertIn("You selected a preparation run", text)
-        self.assertIn("Original Scout assessment", text)
-        self.assertIn("Current qualification status", text)
-        self.assertIn("posting availability check: open when checked", text)
+        self.assertIn("The Scout's original decision", text)
+        self.assertIn("Whether you qualify now", text)
+        self.assertIn("Posting availability check: open when checked", text)
         main = self.main_text(at)
         for prep_only in ("Wrote a résumé draft", "Asked the Judge for a review", "Saved the application for your review"):
             self.assertNotIn(prep_only, main)  # no Preparer event is presented as a Scout step
@@ -331,7 +331,7 @@ class TestJourney(AppBase):
         self.assertFalse([t for t in at.text_input if t.key and t.key.startswith("ans-")])  # one at a time, closed
         opener = next(b for b in at.button if b.key and b.key.startswith("ans-open-"))
         opener.click().run()
-        self.assertIn("Until it is settled, this job cannot be prepared.", self.md(at))
+        self.assertIn("This job can't be prepared until it's settled.", self.md(at))
         ti = next(t for t in at.text_input if t.key and t.key.startswith("ans-"))
         cid = ti.key[4:]
         ti.input("Yes, certified in 2025.").run()
@@ -348,9 +348,9 @@ class TestJourney(AppBase):
         at.session_state["hist_force"] = True
         at.run()
         self.assertIn("#### Saved answers (1)", self.md(at))
-        self.assertIn("Additional evidence you’ve provided for this profile", self.md(at))
-        self.assertIn("separate from your uploaded profile document", "\n".join(c.value for c in at.caption))
-        self.assertIn("Profiles in this account:", self.md(at))
+        self.assertIn("'s saved answers**", self.md(at))
+        self.assertIn("kept apart from the uploaded profile", "\n".join(c.value for c in at.caption))
+        self.assertNotIn("Profiles in this account:", self.md(at))  # one person's answers only
         self.assert_no_leaks(at, "Memory")
         at.text_input(key=f"m-ans-{cid}").input("No, only the course.").run()
         at.button(key=f"m-save-{cid}").click().run()
@@ -397,7 +397,7 @@ class TestJourney(AppBase):
         text = self.md(at)
         self.assertIn("**Needs another look.** The Preparer sent the job back without making an application: SCRIPTED return",
                       text)
-        self.assertIn("Unreleased drafts kept: Cover letter v1, Résumé v1", "\n".join(c.value for c in at.caption))
+        self.assertIn("Drafts kept (not an application): Cover letter v1, Résumé v1", "\n".join(c.value for c in at.caption))
         self.assertNotIn(f"open-{pid}", [b.key for b in at.button])  # not presented as a prepared application
         self.assert_no_leaks(at, "Needs another look")
         calls = len(live_fixture.CALLS)
@@ -405,32 +405,32 @@ class TestJourney(AppBase):
         self.assertEqual(at.session_state["page"], "Preparer")
         text = self.md(at)
         self.assertIn('<span class="chip warn">Needs another look</span>', text)
-        self.assertIn("The Preparer sent the job back without saving an application", text)
-        self.assertIn("No Judge review happened in this run.", text)  # no loop is implied
+        self.assertIn("The Preparer sent the job back without making an application", text)
+        self.assertIn("The Judge didn't review anything in this run.", text)  # no loop is implied
         self.assertNotIn('<div class="quote diff">', text)
         self.assertFalse([b for b in at.button if b.key == "prep-open-app"])
-        self.assertIn("not an application package", "\n".join(c.value for c in at.caption))
+        self.assertIn("they aren't an application", "\n".join(c.value for c in at.caption))
         labels = [d.label for d in at.get("download_button")]
-        self.assertEqual(sorted(x for x in labels if not x.startswith(("Baseline", "Unreleased"))),
+        self.assertEqual(sorted(x for x in labels if not x.startswith(("Rule-based", "Unreleased"))),
                          ["Draft Cover letter v1 (PDF)", "Draft Résumé v1 (PDF)"])
         # the comparison shows the run's latest drafts, labelled as never released
         self.assertEqual(sorted(x for x in labels if x.startswith("Unreleased")),
-                         ["Unreleased cover letter (v1)", "Unreleased résumé (v1)"])
-        self.assertIn("No application was saved in this run.", self.md(at))  # nothing to compare against
+                         ["Unreleased cover letter draft (v1)", "Unreleased résumé draft (v1)"])
+        self.assertIn("Your application isn't ready yet.", self.md(at))  # nothing to compare against
         self.assertNotIn("Next decision: Checked earlier decisions", self.md(at))  # a Scout step, not the Preparer's
         self.assertEqual(len(live_fixture.CALLS), calls)
 
     def test_an_invalid_review_is_not_a_finding_about_the_candidate(self):
         at = self.find_jobs(self.sign_in())
         self.prepare_first(at, judge="invalid")
-        self.assertIn("**Review could not be validated.**", self.md(at))
-        self.assertIn("This is not a finding about your qualifications.", self.md(at))
+        self.assertIn("**The review couldn't be used.**", self.md(at))
+        self.assertIn("It isn't a finding about your qualifications.", self.md(at))
         next(b for b in at.button if b.key and b.key.startswith("att-open-prep-")).click().run()
         self.nav(at, "Judge")
         text = self.md(at)
         self.assertIn("#### Review 1", text)
-        self.assertIn('<span class="chip warn">Review could not be validated</span>', text)
-        self.assertIn("This is not a finding about the candidate's qualifications.", text)
+        self.assertIn('<span class="chip warn">Review couldn\'t be used</span>', text)
+        self.assertIn("It is not a finding about your qualifications.", text)
         self.assertNotIn("Must change", text)  # old wording
         self.assert_no_leaks(at, "Judge / invalid")
 
@@ -448,7 +448,7 @@ class TestWithoutLiveConfiguration(AppBase):
         self.assertEqual(self.errors(at), [])
         self.assertTrue(at.button(key="find-jobs").disabled)
         shown = self.main_text(at)
-        self.assertIn("Unavailable right now: paid runs are switched off or not configured.", shown)
+        self.assertIn("Searching and preparing are switched off right now.", shown)
         self.assertNotIn("OPENAI_API_KEY", shown)  # ordinary users never see configuration names
         self.assertNotIn("A search reads", shown)  # the empty state does not invite a disabled search
         self.assertNotIn("TEST DOUBLE", self.md(at))

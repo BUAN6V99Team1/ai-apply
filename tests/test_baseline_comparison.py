@@ -105,8 +105,39 @@ class TestComparisonOutcomes(Prep):
             with self.subTest(outcome=out, seed=seed):
                 self.setUp()
                 r, c = self.outcome(out, seed)
-                self.assertEqual((c["status"], c["preferred"]), ("completed", want))
+                self.assertEqual((c["status"], c["preferences"]), ("completed", {"resume": want, "cover_letter": want}))
+                self.assertIsNone(c["preferred"])  # no pair-level verdict is derived from the two documents
                 self.assertEqual(r["status"], "queued")  # the comparison never changes the application result
+
+    def test_each_document_gets_its_own_verdict_reasons_and_examples(self):
+        r, c = self.outcome("A/tie", "1")
+        self.assertEqual(c["preferences"], {"resume": "agentic", "cover_letter": "tie"})
+        self.assertEqual((c["rubric_version"], c["output_format"]), ("compare-2026-11-29", "per-document-2026-11-29"))
+        for doc in ("resume", "cover_letter"):
+            self.assertTrue(c["reasons"][doc])
+            self.assertTrue(c["examples"][doc] and c["examples"][doc][0]["approach"] in ("agentic", "baseline"))
+            self.assertEqual(set(c["factually_acceptable"][doc]), {"agentic", "baseline"})
+
+    def test_an_example_that_is_not_in_the_document_invalidates_the_comparison(self):
+        from aiapply import comparison as comp
+        pairs = {s: {"resume": {"summary": {"text": "Built weekly SQL reports.", "evidence_refs": []}, "sections": []},
+                     "cover_letter": {"paragraphs": [{"text": "I am applying for the role.", "evidence_refs": []}]}}
+                 for s in ("A", "B")}
+        ok = {"factually_acceptable": True, "unsupported_claims": [], "scores": {k: 4 for k in comp.CRITERIA}}
+        doc = {"A": ok, "B": ok, "preference": "A", "reasons": ["A is clearer."],
+               "examples": [{"side": "A", "excerpt": "Built weekly SQL reports", "point": "concrete"}]}
+        good = {"resume": doc, "cover_letter": {**doc, "examples": [{"side": "B", "excerpt": "applying for the role",
+                                                                      "point": "direct"}]}}
+        self.assertEqual(comp.validate(json.dumps(good), pairs)[1], [])
+        bad = json.loads(json.dumps(good))
+        bad["resume"]["examples"][0]["excerpt"] = "Led a team of ten"
+        self.assertIn("example 1 excerpt does not occur", " ".join(comp.validate(json.dumps(bad), pairs)[1]))
+        bad = json.loads(json.dumps(good))
+        bad["cover_letter"]["reasons"] = []
+        self.assertTrue(comp.validate(json.dumps(bad), pairs)[1])  # a verdict needs at least one reason
+        bad = json.loads(json.dumps(good))
+        bad["resume"]["A"]["factually_acceptable"] = False
+        self.assertIn("not factually acceptable", " ".join(comp.validate(json.dumps(bad), pairs)[1]))
 
     def test_invalid_and_failed_comparisons_are_recorded_not_repaired(self):
         r, c = self.outcome("invalid")
@@ -126,7 +157,7 @@ class TestComparisonOutcomes(Prep):
         for word in ("agentic", "rule-based", "preparer", "no model", "baseline (", '"approach"', '"order"'):
             self.assertNotIn(word, body)  # ("baseline" alone occurs in Dana's evidence: "baseline dwell-time")
         self.assertEqual(sorted(json.loads(req["input"][0]["content"])["pairs"]), ["A", "B"])
-        self.assertEqual(c["preferred"], "baseline")  # "A" maps back through the recorded order
+        self.assertEqual(c["preferences"]["resume"], "baseline")  # "A" maps back through the recorded order
 
     def test_insufficient_budget_skips_the_comparison_and_keeps_the_application(self):
         from aiapply import comparison as comp
@@ -152,7 +183,7 @@ class TestHumanFeedback(Prep):
         self.assertEqual(after["comparison"], before)  # the recorded verdict is never rewritten
         fb = after["feedback"][0]
         self.assertEqual((fb["verdict"], fb["preferred"], fb["saw_judge"], fb["judge_preferred"]),
-                         ("disagree", "baseline", 1, "agentic"))
+                         ("disagree", "baseline", 1, json.dumps({"cover_letter": "agentic", "resume": "agentic"})))
         with self.assertRaises(ValueError):
             self.w.record_comparison_feedback(DANA, r["run_id"], verdict="maybe", preferred="tie", explanation="",
                                               saw_judge=False)
