@@ -119,3 +119,36 @@ artifacts and spending records are unchanged.
   (in quotes) and may contain the model's own terms.
 - Whether reasons and examples are apt is a model-quality question; the software checks only structure and quotations.
 - Fixture verifications use scripted outputs; they test the display and mechanics, not model quality.
+
+## Part 2: one real Samwise discovery (normal account, 2026-11-29)
+
+### Run
+- **What ran.** `Workspace.find_jobs` (the Find jobs path) on the built-in, fictionalized Samwise Gamgee profile in the
+  normal account. It searched real Greenhouse/Lever boards with live Scout decisions (`gpt-5.4-mini`). Run
+  `search-20261129T180234Z-964e0b`.
+- **Procedure.** No other app process was running. Databases were backed up first. Test doubles were off, paid
+  execution was off before the run, and there were no open reservations. Paid execution was turned on only inside
+  `try` and off in `finally`. There was no extra per-run cap (the journey's $0.25 discovery share applied) and no
+  retry.
+
+### Outcome
+- **Spend.** 31 requests; $0.130291 known, $0 uncertain. After the run, paid execution was off, there were no open
+  reservations, and earlier ledger rows and run files were byte-identical.
+- **Boards.** 5,726 listings were fetched from 24 boards (no model); 610 were excluded as outside the U.S. The Scout
+  received 9 batches and read 10 postings in full.
+- **Decisions.** 0 recommended; 2 questions; 8 skipped (each skip names undocumented required items, such as years of
+  experience, specific platforms or standards).
+- **Stop.** The Scout ended the search itself (`model_finished`) with $0.119709 of its share unused and 523 promising
+  listings not reviewed. Its recorded reason: the remaining postings "would require additional reading or candidate
+  answers beyond the current budget, and no recommendations can be supported yet".
+- **Pending questions (genuine; not answered for Samwise):**
+  1. Oscar Health, Senior Data Scientist, Oswell: "Did you have at least 3 years of professional work experience using
+     SQL, R, and/or Python to query, manipulate, and analyze data?"
+  2. Anduril Industries, Manufacturing Process Engineer, Supply Chain Material Flow: "Did your past work include 3+
+     years in a high-rate manufacturing or supply chain environment where complex mechanical and/or electrical
+     assemblies were being built?"
+
+### Observations (not changed)
+- The shortlist the Scout chose from was dominated by senior roles: 8 of the 10 postings it read have "Senior" in the
+  title.
+- The Scout stopped with budget remaining, judging further reading unaffordable. Neither observation is evaluated.

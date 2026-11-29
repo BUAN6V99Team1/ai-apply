@@ -1,0 +1,1065 @@
+{
+  "label": "Keyword/rule-based matching, not a verified qualification assessment.",
+  "discovery_rules_version": "discovery-rules-2026-11-29",
+  "model_calls": 0,
+  "profile_version": "pv-2ce2ebec0cdeb22f",
+  "note": "Different recommendations do not show that either method is wrong: there are no labelled reference answers for these postings.",
+  "listing_level": {
+    "scope": "The initial eligible listing pool of this search: 5116 U.S. or unknown-location listings across 24 boards, ranked by title and location only (fields both approaches could see before reading).",
+    "listings": 5116,
+    "top": [
+      {
+        "posting_id": "greenhouse:nuro:6121565",
+        "title": "Senior/Staff Machine Learning Research Scientist: Generative Modeling for Planning",
+        "employer": "Nuro",
+        "score": 9.5,
+        "title_terms": [
+          "genera",
+          "learni",
+          "machin",
+          "modeli",
+          "planni",
+          "resear",
+          "scient",
+          "senior",
+          "staff"
+        ],
+        "rank": 1
+      },
+      {
+        "posting_id": "greenhouse:nuro:8114754",
+        "title": "Staff/Lead Machine Learning Research Scientist, Behavior & Planning",
+        "employer": "Nuro",
+        "score": 8.5,
+        "title_terms": [
+          "behavi",
+          "lead",
+          "learni",
+          "machin",
+          "planni",
+          "resear",
+          "scient",
+          "staff"
+        ],
+        "rank": 2
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:4657144007",
+        "title": "Senior Open Architecture Systems Engineer, UCI Command & Control",
+        "employer": "Anduril Industries",
+        "score": 7.5,
+        "title_terms": [
+          "archit",
+          "comman",
+          "contro",
+          "engine",
+          "open",
+          "senior",
+          "system"
+        ],
+        "rank": 3
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:4984597007",
+        "title": "Senior Modeling and Simulation Engineer, Space Mission Design",
+        "employer": "Anduril Industries",
+        "score": 7.5,
+        "title_terms": [
+          "design",
+          "engine",
+          "missio",
+          "modeli",
+          "senior",
+          "simula",
+          "space"
+        ],
+        "rank": 4
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5019348007",
+        "title": "Senior Product Sourcing Engineer, Intelligence Systems & Space (Active Clearance)",
+        "employer": "Anduril Industries",
+        "score": 7.5,
+        "title_terms": [
+          "engine",
+          "intell",
+          "produc",
+          "senior",
+          "sourci",
+          "space",
+          "system"
+        ],
+        "rank": 5
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5029719007",
+        "title": "Senior Product Sourcing Engineer, Intelligence Systems & Space (Active Clearance)",
+        "employer": "Anduril Industries",
+        "score": 7.5,
+        "title_terms": [
+          "engine",
+          "intell",
+          "produc",
+          "senior",
+          "sourci",
+          "space",
+          "system"
+        ],
+        "rank": 6
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5029729007",
+        "title": "Senior Supplier Sourcing Engineer, Intelligence Systems & Space (Active Clearance)",
+        "employer": "Anduril Industries",
+        "score": 7.5,
+        "title_terms": [
+          "engine",
+          "intell",
+          "senior",
+          "sourci",
+          "space",
+          "suppli",
+          "system"
+        ],
+        "rank": 7
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5153052007",
+        "title": "Senior Technical Program Manager, Sentry Fixed Site Systems",
+        "employer": "Anduril Industries",
+        "score": 7.5,
+        "title_terms": [
+          "fixed",
+          "manage",
+          "progra",
+          "senior",
+          "site",
+          "system",
+          "techni"
+        ],
+        "rank": 8
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5160053007",
+        "title": "Senior Electrical Design Engineer, Integrated Product Team Lead",
+        "employer": "Anduril Industries",
+        "score": 7.5,
+        "title_terms": [
+          "design",
+          "electr",
+          "engine",
+          "integr",
+          "lead",
+          "produc",
+          "senior"
+        ],
+        "rank": 9
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5167158007",
+        "title": "Senior Manufacturing Process Development Engineer, Intelligence Systems",
+        "employer": "Anduril Industries",
+        "score": 7.5,
+        "title_terms": [
+          "develo",
+          "engine",
+          "intell",
+          "manufa",
+          "proces",
+          "senior",
+          "system"
+        ],
+        "rank": 10
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5177625007",
+        "title": "Staff Technical Program Manager, Sentry Fixed Site Systems",
+        "employer": "Anduril Industries",
+        "score": 7.5,
+        "title_terms": [
+          "fixed",
+          "manage",
+          "progra",
+          "site",
+          "staff",
+          "system",
+          "techni"
+        ],
+        "rank": 11
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5201685007",
+        "title": "Senior Air Vehicle Systems Engineer, Hardware Verification, Integration & Validation",
+        "employer": "Anduril Industries",
+        "score": 7.5,
+        "title_terms": [
+          "engine",
+          "integr",
+          "senior",
+          "system",
+          "valida",
+          "vehicl",
+          "verifi"
+        ],
+        "rank": 12
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5236153007",
+        "title": "Senior Electrical Integration Systems Engineer, Edge Compute and Communications, Active Clearance",
+        "employer": "Anduril Industries",
+        "score": 7.5,
+        "title_terms": [
+          "commun",
+          "edge",
+          "electr",
+          "engine",
+          "integr",
+          "senior",
+          "system"
+        ],
+        "rank": 13
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5236154007",
+        "title": "Staff Electrical Integration Systems Engineer, Edge Compute and Communications, Active Clearance",
+        "employer": "Anduril Industries",
+        "score": 7.5,
+        "title_terms": [
+          "commun",
+          "edge",
+          "electr",
+          "engine",
+          "integr",
+          "staff",
+          "system"
+        ],
+        "rank": 14
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5251729007",
+        "title": "Senior Software Test Engineer (Python), Intelligence Systems",
+        "employer": "Anduril Industries",
+        "score": 7.5,
+        "title_terms": [
+          "engine",
+          "intell",
+          "python",
+          "senior",
+          "softwa",
+          "system",
+          "test"
+        ],
+        "rank": 15
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5261730007",
+        "title": "Manufacturing Process Engineer, Supply Chain Material Flow",
+        "employer": "Anduril Industries",
+        "score": 7.5,
+        "title_terms": [
+          "chain",
+          "engine",
+          "flow",
+          "manufa",
+          "materi",
+          "proces",
+          "supply"
+        ],
+        "rank": 16
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5271244007",
+        "title": "Senior Manufacturing Process Development Engineer, Intelligence Systems",
+        "employer": "Anduril Industries",
+        "score": 7.5,
+        "title_terms": [
+          "develo",
+          "engine",
+          "intell",
+          "manufa",
+          "proces",
+          "senior",
+          "system"
+        ],
+        "rank": 17
+      },
+      {
+        "posting_id": "greenhouse:flyzipline:7826986003",
+        "title": "Senior/Staff Technical Program Manager, Manufacturing Strategy & Operations",
+        "employer": "Zipline",
+        "score": 7.5,
+        "title_terms": [
+          "manage",
+          "manufa",
+          "operat",
+          "progra",
+          "senior",
+          "staff",
+          "techni"
+        ],
+        "rank": 18
+      },
+      {
+        "posting_id": "greenhouse:nuro:5416913",
+        "title": "Machine Learning Research Scientist: Generative Modeling for Planning",
+        "employer": "Nuro",
+        "score": 7.5,
+        "title_terms": [
+          "genera",
+          "learni",
+          "machin",
+          "modeli",
+          "planni",
+          "resear",
+          "scient"
+        ],
+        "rank": 19
+      },
+      {
+        "posting_id": "greenhouse:nuro:5434059",
+        "title": "Machine Learning Research Scientist, Behavior Planning and Prediction",
+        "employer": "Nuro",
+        "score": 7.5,
+        "title_terms": [
+          "behavi",
+          "learni",
+          "machin",
+          "planni",
+          "predic",
+          "resear",
+          "scient"
+        ],
+        "rank": 20
+      },
+      {
+        "posting_id": "greenhouse:nuro:8163209",
+        "title": "Senior Software Engineer, Networking & Real-Time Systems",
+        "employer": "Nuro",
+        "score": 7.5,
+        "title_terms": [
+          "engine",
+          "networ",
+          "real",
+          "senior",
+          "softwa",
+          "system",
+          "time"
+        ],
+        "rank": 21
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:4657146007",
+        "title": "Open Architecture Systems Engineer, UCI Command & Control",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "archit",
+          "comman",
+          "contro",
+          "engine",
+          "open",
+          "system"
+        ],
+        "rank": 22
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:4926000007",
+        "title": "Senior Low Observables Engineer - Mission Systems",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "engine",
+          "low",
+          "missio",
+          "observ",
+          "senior",
+          "system"
+        ],
+        "rank": 23
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:4936900007",
+        "title": "Senior Product Sourcing Engineer, Intelligence Systems (Active Clearance)",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "engine",
+          "intell",
+          "produc",
+          "senior",
+          "sourci",
+          "system"
+        ],
+        "rank": 24
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:4984579007",
+        "title": "Modeling and Simulation Engineer, Space Mission Design",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "design",
+          "engine",
+          "missio",
+          "modeli",
+          "simula",
+          "space"
+        ],
+        "rank": 25
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:4991795007",
+        "title": "Senior Technical Program Manager, Space Systems",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "manage",
+          "progra",
+          "senior",
+          "space",
+          "system",
+          "techni"
+        ],
+        "rank": 26
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5029720007",
+        "title": "Supplier Sourcing Engineer, Intelligence Systems & Space (Active Clearance)",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "engine",
+          "intell",
+          "sourci",
+          "space",
+          "suppli",
+          "system"
+        ],
+        "rank": 27
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5029721007",
+        "title": "Senior BOM Sourcing Engineer, Intelligence Systems & Space (Active Clearance)",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "engine",
+          "intell",
+          "senior",
+          "sourci",
+          "space",
+          "system"
+        ],
+        "rank": 28
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5029727007",
+        "title": "Senior Cost Value Engineer, Intelligence Systems & Space (Active Clearance)",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "cost",
+          "engine",
+          "intell",
+          "senior",
+          "space",
+          "system"
+        ],
+        "rank": 29
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5034237007",
+        "title": "Senior Technical Program Manager, Integration & Test - Active Clearance",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "integr",
+          "manage",
+          "progra",
+          "senior",
+          "techni",
+          "test"
+        ],
+        "rank": 30
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5045103007",
+        "title": "Senior Industrial Engineer, Supply Chain Material Flow",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "chain",
+          "engine",
+          "flow",
+          "materi",
+          "senior",
+          "supply"
+        ],
+        "rank": 31
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5045104007",
+        "title": "Staff Industrial Engineer, Supply Chain Material Flow",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "chain",
+          "engine",
+          "flow",
+          "materi",
+          "staff",
+          "supply"
+        ],
+        "rank": 32
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5053269007",
+        "title": "Senior Supplier Sourcing Engineer, Intelligence Systems (Active Clearance)",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "engine",
+          "intell",
+          "senior",
+          "sourci",
+          "suppli",
+          "system"
+        ],
+        "rank": 33
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5062730007",
+        "title": "Senior Technical Program Manager, Sentry Maneuver Systems",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "manage",
+          "maneuv",
+          "progra",
+          "senior",
+          "system",
+          "techni"
+        ],
+        "rank": 34
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5079001007",
+        "title": "Manager, Manufacturing Test Engineering (Intelligence Systems)",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "engine",
+          "intell",
+          "manage",
+          "manufa",
+          "system",
+          "test"
+        ],
+        "rank": 35
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5082600007",
+        "title": "Staff Manufacturing Engineer, Mechanical Actuation Systems",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "actuat",
+          "engine",
+          "manufa",
+          "mechan",
+          "staff",
+          "system"
+        ],
+        "rank": 36
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5088314007",
+        "title": "Senior Software Engineer (Full Stack), Intelligence Systems",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "engine",
+          "full",
+          "intell",
+          "senior",
+          "softwa",
+          "system"
+        ],
+        "rank": 37
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5091119007",
+        "title": "Senior Supplier Quality Engineer, Precision Mechanical",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "engine",
+          "mechan",
+          "precis",
+          "qualit",
+          "senior",
+          "suppli"
+        ],
+        "rank": 38
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5128443007",
+        "title": "Senior Design Validation Engineer, Intelligence Systems",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "design",
+          "engine",
+          "intell",
+          "senior",
+          "system",
+          "valida"
+        ],
+        "rank": 39
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5131979007",
+        "title": "Air Vehicle Systems Engineer, Hardware Verification, Integration & Validation",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "engine",
+          "integr",
+          "system",
+          "valida",
+          "vehicl",
+          "verifi"
+        ],
+        "rank": 40
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5136534007",
+        "title": "Senior Software Engineer (Full Stack), Intelligence Systems",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "engine",
+          "full",
+          "intell",
+          "senior",
+          "softwa",
+          "system"
+        ],
+        "rank": 41
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5139666007",
+        "title": "Senior Leadership Recruiter, Supply Chain/Mission Readiness",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "chain",
+          "leader",
+          "missio",
+          "readin",
+          "senior",
+          "supply"
+        ],
+        "rank": 42
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5147214007",
+        "title": "Senior Product Quality Engineer, Electromechanical Systems",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "electr",
+          "engine",
+          "produc",
+          "qualit",
+          "senior",
+          "system"
+        ],
+        "rank": 43
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5152227007",
+        "title": "Senior Software Engineer (Python), Intelligence Systems",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "engine",
+          "intell",
+          "python",
+          "senior",
+          "softwa",
+          "system"
+        ],
+        "rank": 44
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5164821007",
+        "title": "Senior Manager, Product Sourcing Engineering, Advanced Effects",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "advanc",
+          "engine",
+          "manage",
+          "produc",
+          "senior",
+          "sourci"
+        ],
+        "rank": 45
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5165489007",
+        "title": "Senior Systems Engineer, Payload Module Lead",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "engine",
+          "lead",
+          "module",
+          "payloa",
+          "senior",
+          "system"
+        ],
+        "rank": 46
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5173087007",
+        "title": "Senior Open Architecture Systems Engineer, Mission Systems",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "archit",
+          "engine",
+          "missio",
+          "open",
+          "senior",
+          "system"
+        ],
+        "rank": 47
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5177623007",
+        "title": "Staff Technical Program Manager, Sentry Maneuver Systems",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "manage",
+          "maneuv",
+          "progra",
+          "staff",
+          "system",
+          "techni"
+        ],
+        "rank": 48
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5186322007",
+        "title": "Senior Software Engineer, Robotics Data Foundation (Cloud)",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "cloud",
+          "data",
+          "engine",
+          "founda",
+          "senior",
+          "softwa"
+        ],
+        "rank": 49
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5186574007",
+        "title": "Senior Mechatronics Engineer, Electro-Mechanical (PCB design + Motors/Actuation)",
+        "employer": "Anduril Industries",
+        "score": 6.5,
+        "title_terms": [
+          "actuat",
+          "design",
+          "electr",
+          "engine",
+          "mechan",
+          "senior"
+        ],
+        "rank": 50
+      }
+    ],
+    "scout_read": [
+      {
+        "posting_id": "greenhouse:andurilindustries:5261730007",
+        "listing_rank": 16,
+        "scout_disposition": "needs_answer"
+      },
+      {
+        "posting_id": "greenhouse:relativity:8585898002",
+        "listing_rank": 123,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:flatironhealth:8327183",
+        "listing_rank": 1151,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:formlabs:8311915",
+        "listing_rank": 1217,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:formlabs:8329544",
+        "listing_rank": 1219,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5150350007",
+        "listing_rank": 1652,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5239957007",
+        "listing_rank": 1900,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:doordashusa:6103225",
+        "listing_rank": 2261,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:oscar:8256400",
+        "listing_rank": 2640,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:oscar:8346730",
+        "listing_rank": 2653,
+        "scout_disposition": "needs_answer"
+      }
+    ],
+    "rule_top_20_read_by_scout": 1
+  },
+  "read_subset": {
+    "scope": "Only the 10 postings the Scout chose to read (full text). The Scout selected this subset, so it cannot measure discovery quality.",
+    "ranking": [
+      {
+        "posting_id": "greenhouse:oscar:8346730",
+        "title": "Senior Data Scientist, Oswell",
+        "employer": "Oscar Health",
+        "score": 51.4,
+        "required_term_coverage": 0.89,
+        "rule_match": "strong",
+        "matched_required_terms": [
+          "academ",
+          "advanc",
+          "analyt",
+          "analyz",
+          "data",
+          "fields",
+          "manipu",
+          "method",
+          "modeli",
+          "models"
+        ],
+        "rank": 1,
+        "scout_disposition": "needs_answer"
+      },
+      {
+        "posting_id": "greenhouse:formlabs:8329544",
+        "title": "Senior Advanced Manufacturing Engineer",
+        "employer": "Formlabs",
+        "score": 46.1,
+        "required_term_coverage": 0.73,
+        "rule_match": "strong",
+        "matched_required_terms": [
+          "applic",
+          "budget",
+          "degree",
+          "electr",
+          "engine",
+          "evalua",
+          "field",
+          "line",
+          "manufa",
+          "market"
+        ],
+        "rank": 2,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:oscar:8256400",
+        "title": "Senior Data Scientist, Fraud",
+        "employer": "Oscar Health",
+        "score": 50.5,
+        "required_term_coverage": 0.72,
+        "rule_match": "strong",
+        "matched_required_terms": [
+          "academ",
+          "advanc",
+          "analys",
+          "analyt",
+          "analyz",
+          "applyi",
+          "cluste",
+          "data",
+          "field",
+          "financ"
+        ],
+        "rank": 3,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:doordashusa:6103225",
+        "title": "Data Scientist / Senior Data Scientist",
+        "employer": "DoorDash",
+        "score": 37.0,
+        "required_term_coverage": 0.61,
+        "rule_match": "strong",
+        "matched_required_terms": [
+          "analys",
+          "analyt",
+          "data",
+          "degree",
+          "domain",
+          "driven",
+          "econom",
+          "experi",
+          "funnel",
+          "hypoth"
+        ],
+        "rank": 4,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5261730007",
+        "title": "Manufacturing Process Engineer, Supply Chain Material Flow",
+        "employer": "Anduril Industries",
+        "score": 44.4,
+        "required_term_coverage": 0.55,
+        "rule_match": "moderate",
+        "matched_required_terms": [
+          "assemb",
+          "built",
+          "cad",
+          "chain",
+          "comple",
+          "compon",
+          "data",
+          "degree",
+          "docume",
+          "electr"
+        ],
+        "rank": 5,
+        "scout_disposition": "needs_answer"
+      },
+      {
+        "posting_id": "greenhouse:relativity:8585898002",
+        "title": "Senior Manufacturing Test Engineer, Electromechanical Mechanisms",
+        "employer": "Relativity Space",
+        "score": 40.4,
+        "required_term_coverage": 0.54,
+        "rule_match": "moderate",
+        "matched_required_terms": [
+          "assemb",
+          "author",
+          "build",
+          "checki",
+          "checko",
+          "degree",
+          "design",
+          "electr",
+          "engine",
+          "execut"
+        ],
+        "rank": 6,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:formlabs:8311915",
+        "title": "Senior R&D Reliability/Test Engineer",
+        "employer": "Formlabs",
+        "score": 40.1,
+        "required_term_coverage": 0.54,
+        "rule_match": "moderate",
+        "matched_required_terms": [
+          "actuat",
+          "analys",
+          "clear",
+          "comple",
+          "compon",
+          "concis",
+          "data",
+          "develo",
+          "effici",
+          "electr"
+        ],
+        "rank": 7,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:flatironhealth:8327183",
+        "title": "Senior Data Analytics Engineer",
+        "employer": "Flatiron Health",
+        "score": 43.4,
+        "required_term_coverage": 0.5,
+        "rule_match": "moderate",
+        "matched_required_terms": [
+          "applic",
+          "cloud",
+          "collab",
+          "commun",
+          "data",
+          "datase",
+          "discus",
+          "docume",
+          "engine",
+          "field"
+        ],
+        "rank": 8,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5150350007",
+        "title": "Senior Production Engineer",
+        "employer": "Anduril Industries",
+        "score": 38.0,
+        "required_term_coverage": 0.43,
+        "rule_match": "moderate",
+        "matched_required_terms": [
+          "access",
+          "admini",
+          "cluste",
+          "comple",
+          "contro",
+          "develo",
+          "distri",
+          "engine",
+          "facili",
+          "failur"
+        ],
+        "rank": 9,
+        "scout_disposition": "skipped"
+      },
+      {
+        "posting_id": "greenhouse:andurilindustries:5239957007",
+        "title": "Manufacturing Engineer, Avionics, Space",
+        "employer": "Anduril Industries",
+        "score": 37.8,
+        "required_term_coverage": 0.4,
+        "rule_match": "weak",
+        "matched_required_terms": [
+          "alongs",
+          "analys",
+          "assemb",
+          "author",
+          "class",
+          "compar",
+          "compon",
+          "degree",
+          "electr",
+          "engine"
+        ],
+        "rank": 10,
+        "scout_disposition": "skipped"
+      }
+    ]
+  }
+}

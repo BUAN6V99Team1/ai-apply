@@ -294,6 +294,13 @@
     - Scripted, live-model and fictional-posting labels; compact Scout results read correctly ("None at None" fixed).
     - Preparer output cap raised to 6,000 (a complete line-by-line plan did not fit 4,000); comparison cap 4,000.
     - Report: `docs/review/integration_milestone_2026-11-29.md`.
+  - **Real Samwise discovery (2026-11-29, run once, authorized; normal account):**
+    - `search-20261129T180234Z-964e0b`: 31 requests, $0.130291 known, $0 uncertain.
+    - 10 postings read: 0 recommended, 2 questions pending, 8 skipped.
+    - The Scout ended the search itself with $0.119709 of the discovery share unused and 523 listings not reviewed.
+    - Evidence: `evidence/workspace/LIVE-samwise-discovery-20261129/`.
+    - **Paused** at Sathya's request for the repository move to the BUAN6V99Team1 organization. No answers, no
+      reassessment, no preparation, no further discovery. Keep both questions and the remaining allowance unchanged.
   - Gaps: hosting (Linux, HTTPS) and Linux verification; hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.

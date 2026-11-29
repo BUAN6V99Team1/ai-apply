@@ -1,0 +1,139 @@
+{
+ "description": "Sanitized summary of the single authorized real discovery session for the fictionalized demonstration profile samwise-gamgee (2026-11-29 UTC), run in the normal account through Workspace.find_jobs on real Greenhouse/Lever boards with live Scout decisions. Files listed in 'files' are byte-identical copies; the full trace stays in the gitignored runs/ directory.",
+ "authorization": "Sathya authorized one discovery session within the journey's $0.25 discovery share (milestone maximum $0.50), with no extra per-run cap and no retry. No other app or aiapply process was running; databases were backed up first; paid execution was off before, on only inside try, and off in finally. No reservations were open before or after.",
+ "run": "search-20261129T180234Z-964e0b",
+ "journey": "jrn-87820e717d04",
+ "profile_version": "pv-2ce2ebec0cdeb22f",
+ "models": {
+  "requested": "gpt-5.4-mini",
+  "api_reported": [
+   "gpt-5.4-mini-2026-03-17"
+  ]
+ },
+ "spend": {
+  "requests": 31,
+  "known_usd": 0.130291,
+  "uncertain_usd": 0,
+  "discovery_share_usd": 0.25,
+  "discovery_unused_usd": 0.119709,
+  "usage_totals": {
+   "input_tokens": 393470,
+   "cached_input_tokens": 298752,
+   "output_tokens": 8188,
+   "reasoning_tokens": 2134
+  }
+ },
+ "counts": {
+  "fetched_from_boards": 5726,
+  "listed_to_scout": 0,
+  "excluded_outside_us": 610,
+  "read_in_full": 10,
+  "assessed": 10,
+  "recommended": 0,
+  "needs_answer": 2,
+  "skipped": 8,
+  "offered_in_batches": 129
+ },
+ "boards": 24,
+ "stop": {
+  "category": "model_finished",
+  "recorded_reason": "End the session because the remaining undecided postings would require additional reading or candidate answers beyond the current budget, and no recommendations can be supported yet.",
+  "remaining_candidates": 523,
+  "target": 10
+ },
+ "tool_calls": {
+  "next_candidates": 9,
+  "get_candidate_evidence": 1,
+  "read_posting": 10,
+  "skip_posting": 8,
+  "ask_candidate": 2,
+  "finish_search": 1
+ },
+ "decisions": [
+  {
+   "disposition": "needs_answer",
+   "title": "Manufacturing Process Engineer, Supply Chain Material Flow",
+   "employer": "Anduril Industries",
+   "recorded_reason": "Did your past work include 3+ years in a high-rate manufacturing or supply chain environment where complex mechanical and/or electrical assemblies were being built?"
+  },
+  {
+   "disposition": "needs_answer",
+   "title": "Senior Data Scientist, Oswell",
+   "employer": "Oscar Health",
+   "recorded_reason": "Did you have at least 3 years of professional work experience using SQL, R, and/or Python to query, manipulate, and analyze data?"
+  },
+  {
+   "disposition": "skipped",
+   "title": "Senior Production Engineer",
+   "employer": "Anduril Industries",
+   "recorded_reason": "The profile does not document the core Go, distributed-systems, Kubernetes, or SRE/backend experience this role requires, and the legal/security eligibility is also unresolved."
+  },
+  {
+   "disposition": "skipped",
+   "title": "Senior Advanced Manufacturing Engineer",
+   "employer": "Formlabs",
+   "recorded_reason": "The profile shows engineering and production-adjacent work, but it does not document 5+ years of manufacturing engineering experience or overseas contract manufacturer/supplier experience, both of which are core requirements."
+  },
+  {
+   "disposition": "skipped",
+   "title": "Senior Manufacturing Test Engineer, Electromechanical Mechanisms",
+   "employer": "Relativity Space",
+   "recorded_reason": "The profile shows relevant engineering education and production-adjacent work, but it does not document the required hardware test-procedure, test-systems, or safety-standard experience for this role."
+  },
+  {
+   "disposition": "skipped",
+   "title": "Manufacturing Engineer, Avionics, Space",
+   "employer": "Anduril Industries",
+   "recorded_reason": "The profile shows a relevant engineering degree and some hands-on production support, but it does not document the required high-reliability electronics manufacturing background, standards knowledge, or avionics/PCBA process experience."
+  },
+  {
+   "disposition": "skipped",
+   "title": "Data Scientist / Senior Data Scientist",
+   "employer": "DoorDash",
+   "recorded_reason": "The profile fits the analytical and technical stack well, but the posting requires 2+ years of data analytics/consulting or related experience, which the evidence does not establish."
+  },
+  {
+   "disposition": "skipped",
+   "title": "Senior Data Scientist, Fraud",
+   "employer": "Oscar Health",
+   "recorded_reason": "The profile shows strong SQL/Python and analytics capability, but it does not document the required 4+ years of data science/quantitative experience or fraud-focused ML work, and the healthcare/insurance domain requirement is also not established."
+  },
+  {
+   "disposition": "skipped",
+   "title": "Senior Data Analytics Engineer",
+   "employer": "Flatiron Health",
+   "recorded_reason": "The profile strongly supports the SQL, Python, analytics, documentation, and cross-functional work, but it does not document Snowflake, AWS/Docker, or other cloud-platform experience, which are core requirements for this role."
+  },
+  {
+   "disposition": "skipped",
+   "title": "Senior R&D Reliability/Test Engineer",
+   "employer": "Formlabs",
+   "recorded_reason": "The profile supports hardware-adjacent engineering and strong Python/data analysis, but it does not document the specific test-planning and breadth of sensor/actuator/component testing this role requires."
+  }
+ ],
+ "pending_questions": [
+  {
+   "question": "Did you have at least 3 years of professional work experience using SQL, R, and/or Python to query, manipulate, and analyze data?",
+   "requirement": "3+ years of work experience working with SQL, R, and/or Python to query, manipulate and analyze data",
+   "job": "Senior Data Scientist, Oswell",
+   "employer": "Oscar Health"
+  },
+  {
+   "question": "Did your past work include 3+ years in a high-rate manufacturing or supply chain environment where complex mechanical and/or electrical assemblies were being built?",
+   "requirement": "3+ years of experience in a high-rate supply chain or manufacturing environment, where complex mechanical and/or electrical assemblies are built with heavy data utilization",
+   "job": "Manufacturing Process Engineer, Supply Chain Material Flow",
+   "employer": "Anduril Industries"
+  }
+ ],
+ "after": {
+  "paid_enabled": false,
+  "open_reservations": 0,
+  "earlier_ledger_rows_unchanged": true,
+  "earlier_run_files_unchanged": true
+ },
+ "answers": "None supplied. The two questions were pending when this evidence was written; no answer is invented.",
+ "files": [
+  "discovery_baseline.json",
+  "search_results.json"
+ ]
+}
