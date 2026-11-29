@@ -730,3 +730,21 @@ For each agent: the file and function where the model chooses its next tool afte
 | Judge (enrichment, not an agent) and Preparer revision | `aiapply/judge.py::review_pair` via the Preparer's `request_review`; the revision choice is in `run_preparer` | [`evidence/workflow/LIVE-m2-planted-claim-0388-wf-20261116T025741Z-eb465c/trace.json`](evidence/workflow/LIVE-m2-planted-claim-0388-wf-20261116T025741Z-eb465c/trace.json): events 9–12 (finding → `save_resume_draft`), 18–19 (recheck CLEAR), 21–26 (queue). SCRIPTED counterpart: `evidence/workflow/SCRIPTED-m2-planted-claim-0388-…/`. |
 
 **Grading requirement for the future UI:** a public, zero-paid-call replay where the grader clicks any decision and sees the agent, the preceding observation, the tools available, the selected tool and arguments, the result, and the next action or stop. Model decisions, seeded inputs, scripted choices, renderer measurements, and workflow events must be distinguishable, and document versions must be linked. `docs/replay_ui_requirements.md` lists which fields the current trace supports and which future traces must add.
+
+## Deployment
+A Docker image and a Fly.io example config are ready and were verified locally in Linux containers. Nothing is
+hosted yet. See [docs/deployment.md](docs/deployment.md) for the install, secrets, backup/restore steps, verified host
+prices and the shortest path to a hosted URL.
+
+## Measured cost of the MVP demonstration (2026-11-29)
+Summary: [evidence/workspace/LIVE-mvp-20261129/](evidence/workspace/LIVE-mvp-20261129/README.md).
+
+| Work | Spend |
+|---|---|
+| Two answered-job rechecks | $0.030 |
+| Two discovery sessions | $0.293 |
+| One stopped preparation attempt | $0.088 |
+| One queued application (preparation, Judge and comparison) | $0.063 |
+| **Total** | **$0.474** |
+
+Uncertain cost: $0.
