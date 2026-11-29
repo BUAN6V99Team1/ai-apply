@@ -104,10 +104,18 @@ no model call):
   smaller second request). That is possible but not something to count on.
 - **Both jobs.** They cannot both be rechecked within the remainder.
 
-**When "budget really is low".** `finish_search` with reason `budget_low` is accepted only when the reported budget
-cannot cover two more requests at the recent reservation size, so the ledger is about to refuse. Above that it is
-refused with the figures. It never forces spending: ending for any real reason (`no_relevant_candidates_remain`,
-`other`) is always accepted, and a voluntary stop is displayed as voluntary.
+**When "budget really is low".** `finish_search` with reason `budget_low` is accepted only when the reported
+*estimate* (what is left divided by the largest recent reservation) is under two requests. That is a heuristic, not
+proof that the next request will be refused: reservations are made one at a time and the unused part is released, so
+more requests may fit.
+
+- **The ledger decides.** Its reservation decision on each request is the only budget refusal; it stops the search on
+  its own.
+- **Display.** A `budget_low` finish is shown as the Scout's own choice ("No request was refused"), with the note that
+  budget was still available.
+- **No forced spending.** Ending for any real reason (`no_relevant_candidates_remain`, `other`) is always accepted.
+
+(Corrected 2026-11-29; the earlier wording said the ledger was "about to refuse".)
 
 ## Shortest expected live path
 For one job: the evidence request, then the decision (saved, and the recheck ends). That is 2 requests, or 3 when

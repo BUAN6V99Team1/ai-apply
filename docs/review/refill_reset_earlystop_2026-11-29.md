@@ -44,8 +44,9 @@ reported in its own section once it has run.
 - **Budget in `next_candidates`.** It now reports the real remaining budget from the ledger-backed budget object: what
   is left, recent cost and reservation, and about how many more requests fit.
 - **`budget_low` finish reason.** `finish_search` gains `budget_low`, which is accepted only when that report shows
-  too little left for another read and decision (fewer than 2 requests at the recent reservation size); otherwise it
-  is refused with the facts. A voluntary stop for any real reason is still accepted.
+  too little left for another read and decision (an estimate of fewer than 2 requests at the recent reservation size;
+  a heuristic, not a ledger refusal); otherwise it is refused with the figures. A voluntary stop for any real reason
+  is still accepted.
 - **Instructions.** They say not to estimate the budget, and that the target counts eligible recommendations, not
   assessments.
 - **Scout page.** A voluntary stop now adds "No spending limit stopped this search: $X of its budget was still

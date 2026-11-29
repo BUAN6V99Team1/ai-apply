@@ -1014,9 +1014,11 @@ class ScoutWorld:
         budget = self.budget_view() if callable(self.budget_view) else None
         if reason == "budget_low" and budget is not None and (budget.get("about_requests_left") or 0) >= LOW_BUDGET_REQUESTS:
             return _rejected_action("finish_search", [
-                f"budget_low is for a budget too small for another read and decision; ${budget['left_usd']:.4f} is left, "
-                f"about {budget['about_requests_left']} more request(s) at the recent reservation size. Continue, or "
-                "finish with the actual reason."])
+                f"budget_low is accepted only when the budget estimate shows fewer than {LOW_BUDGET_REQUESTS} more "
+                f"requests at the recent reservation size; ${budget['left_usd']:.4f} is left, an estimated "
+                f"{budget['about_requests_left']} or more. This is an estimate, not a spending refusal: the ledger "
+                "decides each request and stops the search itself when one does not fit. Continue, or finish with the "
+                "actual reason."])
         if reason == "target_reached" and rec < self.max_results:
             return _rejected_action("finish_search", [f"target_reached needs {self.max_results} recommendations; this "
                                                       f"search has {rec}. {len(self._remaining())} candidate(s) have not "
@@ -1029,7 +1031,7 @@ class ScoutWorld:
                           terminal="search_finished")
 
 
-LOW_BUDGET_REQUESTS = 2  # a read and a decision; below this, ending for lack of budget is a real reason
+LOW_BUDGET_REQUESTS = 2  # a read and a decision; a heuristic for the Scout's own choice, never a ledger refusal
 
 
 def budget_facts(budget: Any) -> dict[str, Any]:
@@ -1044,8 +1046,10 @@ def budget_facts(budget: Any) -> dict[str, Any]:
             "recent_request_cost_usd": round(sum(known) / len(known), 4) if known else None,
             "recent_reservation_usd": round(res, 4) if res else None,
             "about_requests_left": int(left // res) if res else None,
-            "note": "From the spending ledger. Each request reserves its worst-case cost first; the search is stopped "
-                    "by software when the next reservation no longer fits."}
+            "note": "left_usd is from the spending ledger. about_requests_left is an ESTIMATE (what is left divided by "
+                    "the largest recent reservation): reservations are made one at a time and the unused part is "
+                    "released, so more requests may fit. Only the ledger's decision on the next request is "
+                    "authoritative; it stops the search itself when a request does not fit."}
 
 
 def _error(message: str) -> ToolResult:

@@ -325,3 +325,30 @@ class TestReassessmentDefectsFromTheLiveRun(Base):
         out = self.skip(w, ["ae:mem-0000000001@v1"], status="met")
         self.assertFalse(out.ok)
         self.assertIn("candidate_confirmed, not met", json.dumps(out.output))
+
+
+class TestBudgetStopWording(Base):
+    """budget_low is the Scout's own choice from an estimate; the ledger's decision on each request stays authoritative."""
+
+    def test_the_estimate_is_labelled_an_estimate_and_a_low_budget_finish_is_not_a_refusal(self):
+        from aiapply import story as sy
+        from aiapply.scout.budget import Budget
+        from aiapply.scout.tools import LOW_BUDGET_REQUESTS, ScoutWorld, budget_facts
+        b = Budget(limit_usd=0.12)
+        b.log = [{"status": "known", "usd": 0.004, "upper_bound_usd": 0.03}] * 3
+        facts = budget_facts(b)
+        self.assertIn("ESTIMATE", facts["note"])
+        self.assertIn("Only the ledger's decision on the next request is authoritative", facts["note"])
+        w = ScoutWorld.__new__(ScoutWorld)
+        w.dispositions, w.pool, w.max_results, w.budget_view = {}, None, 10, (lambda: facts)
+        w._recommended_count = lambda: 0
+        msg = json.dumps(w._tool_finish_search("x", "budget_low").output)
+        self.assertIn("not a spending refusal", msg)
+        self.assertEqual(LOW_BUDGET_REQUESTS, 2)  # the safety threshold itself is unchanged
+        self.assertIn("No request was refused", sy.STOP["model_finished_low_budget"])
+        self.assertNotIn("model_finished_low_budget", ("budget_limit",))  # a separate category from a ledger stop
+
+    def test_a_low_budget_finish_gets_the_voluntary_stop_note_on_the_scout_page(self):
+        src = (Path(__file__).resolve().parents[1] / "streamlit_app.py").read_text(encoding="utf-8")
+        i = src.index("No spending limit stopped this search")
+        self.assertIn('"model_finished_low_budget"', src[i - 400:i])

@@ -1527,7 +1527,8 @@ def page_scout() -> None:
     st.markdown(f"**Why it stopped:** {E(sm['stop'])}", unsafe_allow_html=True)
     b = ctx["trace"].get("budget") or {}
     left = (b.get("limit_usd") or 0) - (b.get("known_spend_usd") or 0) - (b.get("uncertain_spend_upper_bound_usd") or 0)
-    if outcome.get("stop_category") in ("model_finished", "model_judged_rest_irrelevant") and left >= 0.005:
+    if outcome.get("stop_category") in ("model_finished", "model_judged_rest_irrelevant",
+                                        "model_finished_low_budget") and left >= 0.005:
         muted(f"No spending limit stopped this search: {money(left)} of its budget was still available when the Scout "
               "chose to end it.")
     st.caption((f"{sm['fetched']} listings were collected from the job boards (free); the Scout read {sm['read']} in "
