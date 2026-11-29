@@ -1,0 +1,130 @@
+{
+ "description": "Sanitized summary of the authorized bounded live phase for the fictionalized demonstration profile samwise-gamgee (2026-11-29 UTC): reassessment of the two answered jobs, then a continuation of the same search, all inside the existing journey's remaining discovery share. Answer text and model reasons that restate the answers are omitted (private); the full traces stay in the gitignored runs/ directory.",
+ "authorization": "Reassessment of affected jobs and, if needed, continuation of the same discovery using only the $0.119709 remainder; no new session, allowance, cap or retry; no preparation. Exclusive run: no other app process; databases backed up; paid execution on only inside try, off in finally.",
+ "before": {
+  "discovery_available_usd": 0.119709,
+  "active_matches": 0
+ },
+ "runs": [
+  {
+   "step": "reassess",
+   "run": "search-20261129T195144Z-f95e5b",
+   "posting": "greenhouse:oscar:8346730",
+   "status": "stopped",
+   "stop_category": "step_limit",
+   "stop_detail": "no terminal action within 8 steps",
+   "requests": 8,
+   "known_usd": 0.023632,
+   "tool_sequence": [
+    "check_history",
+    "list_employers",
+    "search_postings",
+    "search_postings",
+    "check_history",
+    "read_posting",
+    "get_candidate_evidence",
+    "recommend_posting"
+   ],
+   "refusals": [
+    {
+     "tool": "check_history",
+     "problem": "no saved posting 'greenhouse:oscar:8346730'"
+    },
+    {
+     "tool": "recommend_posting",
+     "problem": "requirements[2] (…): each passage must be a short excerpt (at most 300 characters)"
+    }
+   ],
+   "decisions_recorded": {}
+  },
+  {
+   "step": "reassess",
+   "run": "search-20261129T195207Z-36eb82",
+   "posting": "greenhouse:andurilindustries:5261730007",
+   "status": "stopped",
+   "stop_category": "step_limit",
+   "stop_detail": "no terminal action within 8 steps",
+   "requests": 8,
+   "known_usd": 0.028457,
+   "tool_sequence": [
+    "check_history",
+    "search_postings",
+    "search_postings",
+    "search_postings",
+    "read_posting",
+    "get_candidate_evidence",
+    "search_postings",
+    "skip_posting"
+   ],
+   "refusals": [
+    {
+     "tool": "check_history",
+     "problem": "no saved posting 'greenhouse:andurilindustries:5261730007'"
+    },
+    {
+     "tool": "skip_posting",
+     "problem": "requirements[1] (…): reference 'ae:mem-8526afa68d@v1' does not resolve (reference ae:mem-8526afa68d@v1 was made against profile ae, but the loaded profile is pv-2ce2ebec0cdeb22f)"
+    }
+   ],
+   "decisions_recorded": {}
+  },
+  {
+   "step": "continue",
+   "run": "search-20261129T195433Z-8c11b9",
+   "posting": null,
+   "status": "stopped",
+   "stop_category": "invalid_actions",
+   "stop_detail": "3 consecutive invalid actions",
+   "requests": 7,
+   "known_usd": 0.023334,
+   "tool_sequence": [
+    "next_candidates",
+    "review_assessment",
+    "get_candidate_evidence",
+    "read_posting",
+    "skip_posting",
+    "skip_posting",
+    "skip_posting"
+   ],
+   "refusals": [
+    {
+     "tool": "skip_posting",
+     "problem": "requirements[1] (…): reference 'ae:mem-8526afa68d@v1' does not resolve (reference ae:mem-8526afa68d@v1 was made against profile ae, but the loaded profile is pv-2ce2ebec0cdeb22f)"
+    },
+    {
+     "tool": "skip_posting",
+     "problem": "requirements[1] (…): reference 'mem-8526afa68d' does not resolve (evidence reference must look like 'pv-...:job-01', got 'mem-8526afa68d')"
+    },
+    {
+     "tool": "skip_posting",
+     "problem": "requirements[1] (…): status 'contradicted' must cite at least one evidence reference"
+    }
+   ],
+   "decisions_recorded": {}
+  }
+ ],
+ "spend": {
+  "requests": 23,
+  "known_usd": 0.075423,
+  "uncertain_usd": 0,
+  "all_in_existing_journey_discovery_phase": true,
+  "discovery_available_after_usd": 0.044286,
+  "milestone_discovery_total_usd": 0.205714
+ },
+ "after": {
+  "paid_enabled": false,
+  "open_reservations": 0,
+  "earlier_ledger_rows_unchanged": true,
+  "earlier_run_files_unchanged": true,
+  "profile_unchanged": true,
+  "answers_unchanged": true,
+  "active_matches": 0,
+  "pending_questions": 0
+ },
+ "outcome": "No disposition was recorded in any of the three runs; current job statuses are unchanged.",
+ "defects_found": [
+  "A focused reassessment did not load the job's saved posting, so check_history and read_posting refused its ID ('no saved posting'); the Scout spent its 8 steps searching boards (fixed offline: saved snapshots are passed to reassessments and loaded by ID).",
+  "A saved answer could not be cited for a contradicted or not-established requirement (it was resolved as a profile reference); three such refusals ended the continuation (fixed offline: answers supplied in the session are accepted for those statuses; conflicting answers refused; 'met' from an answer stays candidate_confirmed).",
+  "The Oscar reassessment's one recommendation was refused for a support passage over 300 characters (a model error under an existing rule), after which the step limit ended the run."
+ ]
+}

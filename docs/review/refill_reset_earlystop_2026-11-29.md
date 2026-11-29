@@ -142,3 +142,35 @@ reported in its own section once it has run.
 - **Calls.** No new model calls.
 - **Tokens.** `next_candidates` results carry a small budget block (about 60 tokens). The instructions grow by about
   80 tokens, cached.
+
+## Part 2: bounded live reassessment and continuation (run once, 2026-11-29)
+
+### Run
+- **Procedure.** No other app process was running; databases were backed up first. Paid execution was on only inside
+  `try` and off in `finally`. Everything ran in the existing journey's discovery phase, starting from $0.119709, with
+  no new session, cap or retry.
+- **Spend.** 23 requests; $0.075423 known, $0 uncertain. $0.044286 of the discovery share is left. Milestone discovery
+  total: $0.205714 over 54 requests.
+- **After.** Paid execution is off and no reservations are open. Earlier ledger rows, earlier run files, the profile
+  and both answers are unchanged.
+
+### Results
+- **Oscar reassessment.** It stopped at the 8-step limit. It spent 4 steps finding the job because the reassessment
+  could not open it by ID. Its one recommendation was refused for a support passage over 300 characters (a model error
+  under an existing rule).
+- **Anduril reassessment.** It stopped at the 8-step limit for the same reason. It read a different posting
+  (Industrial Engineer, Supply Chain Material Flow). Its skip, which cited the saved answer, was refused because the
+  validator did not accept answer references for a contradicted requirement.
+- **Continuation.** The target was 10 because 0 matches were active. It stopped after 3 invalid actions: the same
+  answer-reference refusal three times while recording a skip of the Anduril job.
+- **Outcome.** No disposition was recorded in any of the three runs. Statuses are unchanged: 0 active matches, both
+  answered jobs still waiting to be checked again, 8 skipped.
+
+### Fixed offline afterwards (no rerun)
+1. **Saved postings are opened by ID.** Reassessments receive the job's saved posting, and `check_history`,
+   `read_posting` and the decision tools load a saved snapshot by ID without a board search.
+2. **Answers can be cited for unmet requirements.** An answer supplied in the session can be cited for a contradicted
+   or not-established requirement. Conflicting answers are refused, and a requirement an answer establishes stays
+   `candidate_confirmed`.
+
+Tests: `TestReassessmentDefectsFromTheLiveRun`. Evidence: `evidence/workspace/LIVE-samwise-reassess-continue-20261129/`.
