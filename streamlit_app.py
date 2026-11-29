@@ -103,7 +103,7 @@ st.markdown(
 )
 
 PAGES = ["Jobs", "Scout", "Preparer", "Judge", "History & Memory", "Evaluation", "Deployment"]
-JOB_TABS = ["Matches", "Needs your answer", "Prepared", "Dismissed"]
+JOB_TABS = ["Matches", "Needs your answer", "Needs attention", "Prepared", "Dismissed"]
 ss = st.session_state
 APP = AppStore()
 E = lambda s: html.escape(str(s), quote=False)  # text content; attributes use html.escape
@@ -429,6 +429,7 @@ def profile_actions() -> None:
             show_profile(cand)
             vers = W.profile_versions(ss.profile_id)
             st.caption(f"{sy.plural(len(vers), 'version')} kept so past runs still show what they used.")
+            reset_panel()
             if PROFILE["kind"] == "uploaded":
                 new = st.text_input("Rename this profile", value=PROFILE["name"], key="rename")
                 if st.button("Save name", key="rename-save") and new != PROFILE["name"]:
@@ -439,6 +440,35 @@ def profile_actions() -> None:
                         st.error(str(exc))
     if ss.show_upload:
         upload_panel()
+
+
+def reset_panel() -> None:
+    """Demonstration reset for the selected profile only (confirmed; no model call; spending records kept)."""
+    with st.expander("Reset this profile's activity", icon=":material/restart_alt:"):
+        pre = W.reset_preview(ss.profile_id)
+        name = pre["profile_name"]
+        st.markdown(f"Removes **{E(name)}'s** found and saved jobs, their assessments, questions and saved answers, "
+                    "prepared applications and documents, and run history, so the profile can be demonstrated from "
+                    f"the start. **Kept:** the profile itself (as uploaded), your other profiles, your settings and "
+                    "search preferences, and every spending record. Nothing is refunded, and the current search's "
+                    "unused budget isn't carried over; a new search starts through Find jobs as usual.",
+                    unsafe_allow_html=True)
+        r = pre["rows"]
+        muted(f"Would remove: {sy.plural(r['runs'], 'run')}, {sy.plural(r['jobs'], 'job')}, "
+              f"{sy.plural(r['clarifications'], 'question')} and their answers, {sy.plural(r['queue'], 'application')}, "
+              f"and {sy.plural(pre['files'], 'saved file')}.")
+        if pre["blocked"]:
+            st.info(pre["blocked"][:1].upper() + pre["blocked"][1:] + "; reset is available when it has finished.")
+            return
+        typed = st.text_input(f"Type the profile name ({name}) to confirm", key=f"reset-name-{ss.profile_id}")
+        if st.button("Reset this profile's activity", key=f"reset-go-{ss.profile_id}", type="primary",
+                     disabled=typed.strip() != name, icon=":material/restart_alt:"):
+            res = W.reset_profile_activity(ss.profile_id, request_id=_request_id("reset"), confirm_name=typed)
+            ss.pop(f"req_reset_{ss.profile_id}", None)
+            reset_selection()
+            ss.msg = ("success", f"{name}'s activity was reset. The profile itself is unchanged.") \
+                if res["status"] in ("reset", "already_done") else ("warning", res.get("detail", "Nothing was removed."))
+            st.rerun()
 
 
 def upload_panel() -> None:
@@ -527,8 +557,8 @@ def find_section(data: dict) -> None:
         if not data["search"]:
             st.markdown("**Find jobs**")
             muted(f"No search yet for {PROFILE['name']}."
-                  + ("" if PROBLEMS else " A search reads employers' job boards for U.S. roles and checks the "
-                     "promising ones against this profile."))
+                  + ("" if PROBLEMS else f" A search reads employers' job boards for U.S. roles and looks for up to "
+                     f"{W.search_target()} matches for this profile."))
             row = st.container(horizontal=True, vertical_alignment="center")
             disabled = bool(PROBLEMS) or prev["available"] <= 0
             row.button("Find jobs", key="find-jobs", type="primary", icon=":material/search:", disabled=disabled,
@@ -538,8 +568,8 @@ def find_section(data: dict) -> None:
         st.markdown("**Continue finding jobs**" if progress.get("assessed") else "**Find jobs**")
         rem = ov.get("remaining_candidates")
         if progress.get("assessed"):
-            muted(f"{sy.plural(ov['matches'], 'match', 'matches')} · {sy.plural(progress['assessed'], 'job posting')} "
-                  f"assessed across {sy.plural(progress['sessions'], 'session')}"
+            muted(f"{sy.plural(ov['matches'], 'active match', 'active matches')} · {sy.plural(progress['assessed'], 'job')} "
+                  f"checked across {sy.plural(progress['sessions'], 'search', 'searches')}"
                   + (f" · {progress['waiting_on_answers']} waiting on your answers" if progress["waiting_on_answers"]
                      else "")
                   + (f" · {progress['held']} held" if progress["held"] else "")
@@ -549,10 +579,12 @@ def find_section(data: dict) -> None:
         sm = W.session_summary(ss.profile_id)
         if nxt == "continue":
             row = st.container(horizontal=True, vertical_alignment="center")
-            row.button("Continue finding jobs", key="continue-search", type="primary", icon=":material/playlist_add:",
+            row.button(f"Find up to {ov['wanted']} more", key="continue-search", type="primary",
+                       icon=":material/playlist_add:",
                        on_click=lambda: ss.update(pending=("continue", _request_id("continue"))))
-            row.markdown(f'<span class="muted">Can use up to {money(min(ov["discovery_available_usd"], DISCOVERY_SHARE_USD))} '
-                         "of this search's remaining budget.</span>", unsafe_allow_html=True)
+            row.markdown(f'<span class="muted">Your list holds up to {ov["target"]} matches; you have {ov["matches"]}. '
+                         f'Can use up to {money(min(ov["discovery_available_usd"], DISCOVERY_SHARE_USD))} of this '
+                         "search's remaining budget.</span>", unsafe_allow_html=True)
             if sm.get("last_stop_category") == "budget_limit":
                 muted("This search last stopped because its next step would have gone over what was left. Continuing "
                       "tries again, and may stop right away.")
@@ -560,7 +592,8 @@ def find_section(data: dict) -> None:
                     with tech("Spending details"):
                         st.markdown(E(sm.get("last_stop_detail") or ""))
         elif nxt == "target_reached":
-            muted(f"The target of {ov['target']} matches is reached.")
+            muted(f"You have {ov['matches']} active matches, so no search is needed. Preparing or dismissing jobs makes "
+                  f"room for more (the list holds up to {ov['target']}).")
         elif nxt == "unavailable":
             muted(f"{UNAVAILABLE} Saved jobs, documents, and history stay available.")
             return
@@ -587,7 +620,8 @@ def new_session_block(sm: dict) -> None:
     elif closed:
         lines.append(f"The last search was ended ({money(closed['discovery_known_usd'] + closed['discovery_uncertain_usd'])} "
                      f"spent; {money(closed['unused_allowance_usd'])} unused).")
-    lines.append(f"A new search can spend up to {money(sm['new_session_max_usd'])}, within your account's balance.")
+    lines.append(f"A new search can spend up to {money(sm['new_session_max_usd'])}, within your account's balance, and "
+                 f"looks for up to {max(0, W.search_target() - k_active())} more matches.")
     k = sm["retained"]
     lines.append(f"Kept: {sy.plural(k['matches'], 'match', 'matches')}, {sy.plural(k['assessed'], 'checked job')}, "
                  f"{k['waiting_on_answers']} waiting on your answers, and the saved job descriptions. Jobs already checked "
@@ -606,6 +640,10 @@ def new_session_block(sm: dict) -> None:
               on_click=lambda: ss.update(pending=("new_session", _request_id("new"), sm.get("journey_id"))))
     if sm["new_session_max_usd"] <= 0:
         muted("No search balance is available on this account.")
+
+
+def k_active() -> int:
+    return W.active_match_count(ss.profile_id)
 
 
 def _cost_note(row, prev) -> None:
@@ -644,7 +682,9 @@ def job_lists(data: dict) -> dict:
     prepared = W.prepared(ss.profile_id)
     dismissed = W.trash(ss.profile_id)
     others = [r for r in rows if r["current_disposition"] in ("skipped", "rejected") and not r["dismissed"]]
-    return {"matches": matches, "waiting": waiting, "prepared": prepared, "dismissed": dismissed, "others": others}
+    return {"matches": matches, "waiting": waiting, "questions": [w for w in waiting if w["kind"] == "question"],
+            "attention": [w for w in waiting if w["kind"] == "look"], "prepared": prepared, "dismissed": dismissed,
+            "others": others}
 
 
 def jobs_section(data: dict) -> None:
@@ -652,11 +692,13 @@ def jobs_section(data: dict) -> None:
     sec("Your jobs")
     if ss.msg:
         getattr(st, ss.msg[0])(ss.msg[1])
-    counts = {"Matches": len(L["matches"]), "Needs your answer": len(L["waiting"]), "Prepared": len(L["prepared"]),
-              "Dismissed": len(L["dismissed"])}
+    counts = {"Matches": len(L["matches"]), "Needs your answer": len(L["questions"]),
+              "Needs attention": len(L["attention"]), "Prepared": len(L["prepared"]), "Dismissed": len(L["dismissed"])}
     parts = [sy.plural(counts["Matches"], "match", "matches") + " ready to prepare",
-             f"{counts['Needs your answer']} need{'s' if counts['Needs your answer'] == 1 else ''} your answer or another look",
-             sy.plural(counts["Prepared"], "application") + " ready for review"]
+             f"{counts['Needs your answer']} waiting for your answer"]
+    if counts["Needs attention"]:
+        parts.append(f"{counts['Needs attention']} needing attention")
+    parts.append(sy.plural(counts["Prepared"], "prepared application"))
     if L["others"]:
         parts.append(f"{sy.plural(len(L['others']), 'assessed job')} {'was' if len(L['others']) == 1 else 'were'} "
                      "not a match")
@@ -669,8 +711,8 @@ def jobs_section(data: dict) -> None:
     for t, name in zip(tabs, JOB_TABS):
         if t.open:
             with t:
-                {"Matches": matches_tab, "Needs your answer": waiting_tab, "Prepared": prepared_tab,
-                 "Dismissed": dismissed_tab}[name](data, L)
+                {"Matches": matches_tab, "Needs your answer": questions_tab, "Needs attention": attention_tab,
+                 "Prepared": prepared_tab, "Dismissed": dismissed_tab}[name](data, L)
 
 
 FIT = {"strong": ("Strong fit", "ok"), "moderate": ("Moderate fit", "info"), "partial": ("Partial fit", "warn")}
@@ -845,12 +887,26 @@ def question_topic(m: dict | None) -> str:
     return req if len(req) <= 70 else req[:67].rsplit(" ", 1)[0] + "…"
 
 
-def waiting_tab(data: dict, L: dict) -> None:
-    items = L["waiting"]
-    if not items:
-        st.caption("Nothing is waiting for you. Questions from the agents and jobs that need another look appear here.")
+def questions_tab(data: dict, L: dict) -> None:
+    if not L["questions"]:
+        st.caption("No questions are waiting. When a job's requirement isn't clear from your profile, its question "
+                   "appears here.")
         return
-    st.caption("Answering or skipping is free. Resuming a job afterwards is a separate paid step that you start.")
+    st.caption("Answering or skipping is free. Checking the job again afterwards is a separate paid step that you "
+               "start. These jobs don't count as matches until they're settled.")
+    waiting_tab(data, L, L["questions"])
+
+
+def attention_tab(data: dict, L: dict) -> None:
+    if not L["attention"]:
+        st.caption("Nothing needs attention. Jobs on hold and preparations that didn't finish appear here, with their "
+                   "drafts.")
+        return
+    st.caption("Jobs on hold and preparations that didn't finish. Their drafts are kept; they aren't applications.")
+    waiting_tab(data, L, L["attention"])
+
+
+def waiting_tab(data: dict, L: dict, items: list) -> None:
     for it in items:
         r = it["row"]
         pid = r["posting_id"]
@@ -1118,7 +1174,7 @@ def handle_pending() -> None:
         ss.pop(f"req_continue_{ss.profile_id}", None)
         if r:
             ss.msg = ("warning", sy.humanize(r["detail"])) if r.get("status") == "refused" else \
-                ("success", "Search continued with postings not assessed before; earlier results are kept.")
+                ("success", "Search continued with jobs not checked before; earlier results are kept.")
     elif p[0] == "prepare":
         r = run_with_progress("Preparing your résumé and cover letter",
                               lambda cb: W.prepare(ss.profile_id, p[1], p[2], on_event=cb))
@@ -1151,7 +1207,7 @@ def report_preparation(r: dict | None) -> None:
         ss.open_docs, ss.sel = o.get("posting_id"), None
         ss.jobs_sub = "Prepared"
     else:
-        ss.jobs_sub = "Needs your answer"
+        ss.jobs_sub = "Needs your answer" if st_ == "needs_answer" else "Needs attention"
         ss.ans_sel, ss.sel = o.get("posting_id"), None
         if st_ == "returned_to_scout":
             back = o.get("return") or {}
@@ -1422,6 +1478,11 @@ def page_scout() -> None:
     st.markdown(E(scope) + "  \n" + chip(f"{sm['matches']} recommended", "ok") + chip(f"{sm['questions']} questions", "warn")
                 + chip(f"{sm['skipped']} skipped"), unsafe_allow_html=True)
     st.markdown(f"**Why it stopped:** {E(sm['stop'])}", unsafe_allow_html=True)
+    b = ctx["trace"].get("budget") or {}
+    left = (b.get("limit_usd") or 0) - (b.get("known_spend_usd") or 0) - (b.get("uncertain_spend_upper_bound_usd") or 0)
+    if outcome.get("stop_category") in ("model_finished", "model_judged_rest_irrelevant") and left >= 0.005:
+        muted(f"No spending limit stopped this search: {money(left)} of its budget was still available when the Scout "
+              "chose to end it.")
     st.caption((f"{sm['fetched']} listings were collected from the job boards (free); the Scout read {sm['read']} in "
                 "full." if sm["fetched"] is not None else "")
                + (f" {sm['remaining']} promising listings weren't reached." if sm["remaining"] else "")
@@ -2140,7 +2201,17 @@ def page_history() -> None:
             memory_tab()
 
 
+ACTIVITY = {"dismissed": "Dismissed", "restored": "Restored", "awaiting_review": "Application prepared",
+            "approved": "Approved by you", "applied_confirmed": "You recorded applying"}
+
+
 def history_tab() -> None:
+    acts = W.job_activity(ss.profile_id)
+    if acts:
+        with st.expander(f"Your actions on jobs ({len(acts)})"):
+            st.markdown(table(["When", "Action", "Job"], [[E(sy.when(a["at"])), ACTIVITY.get(a["kind"], a["kind"]),
+                                                          E(f"{a['title']} · {a['employer']}")] for a in acts]),
+                        unsafe_allow_html=True)
     row = st.columns([3, 2, 2])
     q = row[0].text_input("Search title, employer, or date", key="hist_q")
     scope = row[1].selectbox("Profiles", ["This profile", "All my profiles"], key="hist_scope")

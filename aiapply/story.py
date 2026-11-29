@@ -116,6 +116,8 @@ STOP = {
     "candidates_exhausted": "No promising candidates remained on the configured job boards.",
     "model_judged_rest_irrelevant": "The Scout judged the remaining candidates not worth reading.",
     "model_finished": "The Scout ended the search before reaching the target.",
+    "model_finished_low_budget": "The Scout ended the search because too little of its budget was left for another "
+                                 "posting.",
     "budget_limit": "The search reached its spending limit.",
     "step_limit": "The search reached its step limit.",
     "technical_failure": "A technical problem stopped the search.",

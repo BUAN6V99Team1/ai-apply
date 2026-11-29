@@ -44,7 +44,10 @@ MAX_QUESTIONS_PER_JOB = 2
 SCOPES = ("job", "profile")  # legacy values of clarifications.scope (no longer chosen)
 ASSERTION_LABEL = "candidate-provided additional evidence (cite its ref, never the uploaded profile)"
 _STOP = {"with", "have", "from", "that", "this", "your", "year", "years", "experience", "required", "preferred",
-         "must", "will", "able", "work", "role", "least", "minimum", "plus", "knowledge", "strong"}
+         "must", "will", "able", "work", "role", "least", "minimum", "plus", "knowledge", "strong",
+         # question filler ("Did your past work include ...", "an environment where ..."): connects nothing
+         "include", "includes", "including", "where", "which", "what", "when", "past", "were", "been", "being",
+         "your", "their", "there", "other", "such", "using", "used", "following", "within"}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS clarifications (

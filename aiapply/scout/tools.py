@@ -224,9 +224,11 @@ DISCOVERY_TOOL_DEFINITIONS: list[dict[str, Any]] = _OBSERVATION_DEFINITIONS + [
         "finish_search",
         "TERMINAL. End the search. Recommendations, skips, and questions already recorded are kept.",
         {"summary": {"type": "string", "description": "One or two sentences on what was searched and found."},
-         "reason": {"type": "string", "enum": ["target_reached", "no_relevant_candidates_remain", "other"],
+         "reason": {"type": "string", "enum": ["target_reached", "no_relevant_candidates_remain", "budget_low", "other"],
                     "description": "target_reached only when the recommendation target is met; no_relevant_candidates_remain "
-                                   "when the remaining candidates are not worth reading; other otherwise (explain in summary)."}},
+                                   "when the remaining candidates are not worth reading; budget_low only when the budget "
+                                   "reported by next_candidates is too small for another read and decision; other "
+                                   "otherwise (explain in summary)."}},
     ),
 ]
 DISCOVERY_TOOL_NAMES = tuple(t["name"] for t in DISCOVERY_TOOL_DEFINITIONS)
@@ -279,6 +281,7 @@ class ScoutWorld:
     pool: Any = None  # aiapply.sources.pool.CandidatePool: every configured board, prefetched and locally ranked
     pool_decided: set[str] = field(default_factory=set)  # assessed in earlier sessions of this search (continuation)
     pool_errors: dict[str, str] = field(default_factory=dict)  # boards that could not be fetched this time
+    budget_view: Any = None  # callable() -> the real remaining search budget (budget_facts); None offline
     answered_memory: set[str] = field(default_factory=set)  # answered memory ids / ae: refs supplied this session
     conflicting_memory: set[str] = field(default_factory=set)  # supplied answers in conflict (not citable)
     additional_evidence: Any = None  # callable(posting_id | None, posting_text) -> additional_evidence.Snapshot
@@ -397,6 +400,8 @@ class ScoutWorld:
         observed = self._observed_eligibility({c.employer for c in batch})
         if observed:
             out["observed_in_this_session"] = observed
+        if callable(self.budget_view):
+            out["budget"] = self.budget_view()
         return ToolResult(True, out)
 
     _ELIGIBILITY = re.compile(r"u\.?\s?s\.?\s+person|citizen|security clearance|\bclearance\b|\bitar\b|export[- ]control",
@@ -959,8 +964,15 @@ class ScoutWorld:
         for d in self.dispositions.values():
             counts[d["disposition"]] = counts.get(d["disposition"], 0) + 1
         rec = self._recommended_count()
-        if reason not in ("target_reached", "no_relevant_candidates_remain", "other"):
-            return _rejected_action("finish_search", ["reason must be target_reached, no_relevant_candidates_remain, or other"])
+        if reason not in ("target_reached", "no_relevant_candidates_remain", "budget_low", "other"):
+            return _rejected_action("finish_search", ["reason must be target_reached, no_relevant_candidates_remain, "
+                                                      "budget_low, or other"])
+        budget = self.budget_view() if callable(self.budget_view) else None
+        if reason == "budget_low" and budget is not None and (budget.get("about_requests_left") or 0) >= LOW_BUDGET_REQUESTS:
+            return _rejected_action("finish_search", [
+                f"budget_low is for a budget too small for another read and decision; ${budget['left_usd']:.4f} is left, "
+                f"about {budget['about_requests_left']} more request(s) at the recent reservation size. Continue, or "
+                "finish with the actual reason."])
         if reason == "target_reached" and rec < self.max_results:
             return _rejected_action("finish_search", [f"target_reached needs {self.max_results} recommendations; this "
                                                       f"search has {rec}. {len(self._remaining())} candidate(s) have not "
@@ -968,8 +980,28 @@ class ScoutWorld:
         remaining = len(self._remaining()) if self.pool is not None else None
         return ToolResult(True, {"accepted": True, "search": {"summary": summary, "counts": counts, "reason": reason,
                                                               "recommended": rec, "target": self.max_results,
-                                                              "remaining_unoffered_candidates": remaining}},
+                                                              "remaining_unoffered_candidates": remaining,
+                                                              **({"budget_at_finish": budget} if budget else {})}},
                           terminal="search_finished")
+
+
+LOW_BUDGET_REQUESTS = 2  # a read and a decision; below this, ending for lack of budget is a real reason
+
+
+def budget_facts(budget: Any) -> dict[str, Any]:
+    """The real remaining search budget, as the ledger-backed budget object holds it (no estimate of the Scout's).
+    A request is sent only while its reservation fits what is left, so the count uses the recent reservations."""
+    left = max(0.0, float(budget.remaining_usd))
+    recent = (budget.log or [])[-3:]
+    known = [x["usd"] for x in recent if x.get("status") == "known" and x.get("usd") is not None]
+    ups = [x["upper_bound_usd"] for x in recent if x.get("upper_bound_usd")]
+    res = max(ups) if ups else None
+    return {"left_usd": round(left, 4),
+            "recent_request_cost_usd": round(sum(known) / len(known), 4) if known else None,
+            "recent_reservation_usd": round(res, 4) if res else None,
+            "about_requests_left": int(left // res) if res else None,
+            "note": "From the spending ledger. Each request reserves its worst-case cost first; the search is stopped "
+                    "by software when the next reservation no longer fits."}
 
 
 def _error(message: str) -> ToolResult:

@@ -240,6 +240,8 @@ _ENTRY = re.compile(r"\b(intern|internship|co-?op|early career|new grad|graduate
 _MINOR_ROLE = re.compile(r"\b(intern|internship|co-?op|part[- ]time|seasonal|summer|student|volunteer)\b", re.IGNORECASE)
 _HOURLY = re.compile(r"\b(part[- ]time|seasonal|weekend shift|1st shift|2nd shift|3rd shift)\b", re.IGNORECASE)
 _SENIOR_MOD = re.compile(r"\b(senior|sr\.?)\b", re.IGNORECASE)
+_SENIOR_TITLE = re.compile(r"\b(senior|sr\.?|staff|lead|principal)\b", re.IGNORECASE)
+SENIOR_TITLE_MIN_YEARS = 3
 _SEGMENT = re.compile(r"\s*(?:\||—|–|\s-\s|,|;|\(|\)|\bat\b)\s*", re.IGNORECASE)
 _SKILL_WORDS = ("sql", "python", "tableau", "power bi", "excel", "sas", "r", "wms", "sap", "netsuite")
 
@@ -318,10 +320,13 @@ class ProfileSignals:
     level: float
     years: int
     skills: set[str]
+    noun_years: dict[str, int] = field(default_factory=dict)  # role noun -> years spent in roles with that noun
 
     @classmethod
     def build(cls, profile: Any, role_focus: str = "") -> "ProfileSignals":
         roles, minor_years, years = [], [], []
+        noun_years: dict[str, int] = {}
+        now_year = datetime.now(timezone.utc).year
         for r in profile.records:
             if r.section != "work":
                 continue
@@ -332,6 +337,9 @@ class ProfileSignals:
                 roles.append(role)
                 if found:
                     years.append(min(found))
+                    end = now_year if re.search(r"\bpresent|current\b", text, re.IGNORECASE) else max(found)
+                    for n in set(_role_nouns(norm_tokens(role))):
+                        noun_years[n] = noun_years.get(n, 0) + max(0, end - min(found))
             elif found:
                 minor_years.append(min(found))
         drop = {"senior", "sr", "junior", "jr", "i", "ii", "iii", "iv"}
@@ -355,7 +363,7 @@ class ProfileSignals:
         return cls(roles=roles, held_phrases=phrases, held_pairs=[p[-2:] for p in phrases if len(p) >= 2],
                    held_nouns=nouns, held_families={_FAMILY[n] for n in nouns if n in _FAMILY}, strong=strong,
                    weak=weak, level=max(levels) if levels else 2.0, years=max(0, end - min(years)) if years else 0,
-                   skills=skills)
+                   skills=skills, noun_years=noun_years)
 
 
 _SITE = re.compile(r"(warehouse|distribution cent(?:er|re)|fulfil+ment cent(?:er|re)|cross-?dock|dc)", re.IGNORECASE)
@@ -436,6 +444,13 @@ def score_listing(title: str, eligibility: str, sig: ProfileSignals, location: s
                 comp["seniority"] = f"below the highest level held (-{pen:g})"
                 if strong and score < 0.5:
                     score = 0.5  # the candidate's own field at a lower level: kept, at the bottom
+        # Seniority by role, not by total career: a senior/staff/lead title in a kind of role the candidate has held
+        # only briefly ranks lower; one held for years is not penalised (relevant experience is per occupation).
+        held_for = max((sig.noun_years.get(n, 0) for n in nouns if n in sig.held_nouns), default=None) if nouns else None
+        if held_for is not None and held_for < SENIOR_TITLE_MIN_YEARS and _SENIOR_TITLE.search(title):
+            score -= 2
+            comp["seniority"] = (comp.get("seniority", "") + "; " if comp.get("seniority") else "") + \
+                f"senior title in a role held about {held_for} year(s)"
         if sig.level >= 3 and _HOURLY.search(title):
             score -= 2
             comp["schedule"] = "part-time / seasonal / shift listing"
@@ -510,8 +525,9 @@ def _why(comp: dict[str, Any]) -> list[str]:
     elif comp.get("held_role_words"):
         out.append(f"role words held: {comp['held_role_words']}")
     for k in ("related", "skills", "workplace", "generic"):
-        if comp.get(k):
-            out.append(f"{k}: " + ", ".join(comp[k]))
+        if comp.get(k):  # lists are joined; a single description is kept whole (never split into characters)
+            v = comp[k]
+            out.append(f"{k}: " + (", ".join(v) if isinstance(v, (list, tuple, set)) else str(v)))
     for k in ("domain", "role", "seniority", "schedule", "location"):
         if comp.get(k):
             out.append(f"{k}: {comp[k]}")

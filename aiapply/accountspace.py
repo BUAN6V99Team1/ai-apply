@@ -78,6 +78,10 @@ CREATE TABLE IF NOT EXISTS discovery_locks (
 );
 CREATE TABLE IF NOT EXISTS discovery_requests (
   request_id TEXT PRIMARY KEY, profile_id TEXT NOT NULL, kind TEXT, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS profile_resets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, profile_id TEXT NOT NULL, request_id TEXT UNIQUE, at TEXT NOT NULL,
+  by TEXT, removed TEXT NOT NULL, closed_journeys TEXT NOT NULL
 )
 """
 
@@ -432,14 +436,139 @@ class AccountSpace:
 
     def dismiss(self, profile_id: str, posting_id: str, search_run_id: str | None, title: str, employer: str) -> None:
         self._require_profile(profile_id)
+        self.store(profile_id)  # job history tables exist
         with self.conn() as c:
             c.execute("INSERT OR REPLACE INTO dismissals VALUES (?,?,?,?,?,?,NULL)",
                       (profile_id, posting_id, search_run_id, title, employer, _now()))
+            c.execute("INSERT INTO job_events(candidate, identity, at, run_id, kind, detail) VALUES (?,?,?,?,?,?)",
+                      (profile_id, posting_id, _now(), search_run_id, "dismissed",
+                       json.dumps({"title": title, "employer": employer})))
 
     def restore(self, profile_id: str, posting_id: str) -> None:
+        """Back from Dismissed with the same identity and history (no copy, no model call). The job lands wherever
+        its current state puts it (a match, a question, on hold), never automatically among the matches."""
+        self.store(profile_id)
         with self.conn() as c:
+            row = c.execute("SELECT * FROM dismissals WHERE profile_id=? AND posting_id=? AND restored_at IS NULL",
+                            (profile_id, posting_id)).fetchone()
+            if row is None:
+                return
             c.execute("UPDATE dismissals SET restored_at=? WHERE profile_id=? AND posting_id=?",
                       (_now(), profile_id, posting_id))
+            c.execute("INSERT INTO job_events(candidate, identity, at, run_id, kind, detail) VALUES (?,?,?,?,?,?)",
+                      (profile_id, posting_id, _now(), None, "restored",
+                       json.dumps({"title": row["title"], "employer": row["employer"]})))
+
+    def job_activity(self, profile_id: str, limit: int = 100) -> list[dict[str, Any]]:
+        """The user's own actions on this profile's jobs (dismissed, restored, prepared, approved, applied), newest
+        first, with the job's title where known."""
+        self.store(profile_id)
+        with self.conn() as c:
+            rows = [dict(r) for r in c.execute(
+                "SELECT e.*, j.title AS job_title, j.employer AS job_employer FROM job_events e LEFT JOIN jobs j "
+                "ON j.candidate=e.candidate AND j.identity=e.identity WHERE e.candidate=? AND e.kind IN "
+                "('dismissed','restored','awaiting_review','approved','applied_confirmed') ORDER BY e.id DESC LIMIT ?",
+                (profile_id, limit))]
+        for r in rows:
+            d = json.loads(r.get("detail") or "{}") if (r.get("detail") or "").startswith("{") else {}
+            r["title"] = r.get("job_title") or d.get("title") or "A job"
+            r["employer"] = r.get("job_employer") or d.get("employer") or ""
+        return rows
+
+    # --- resetting one profile's activity (demonstrations) ----------------------------------------------------------
+    # Removed: everything the candidate UI shows as activity for this profile. Kept: the profile and its versions,
+    # other profiles, account settings, and every financial record (the ledger in the app database, and the
+    # per-profile ``spend`` mirror here). A ``profile_resets`` row records what was removed and which discovery
+    # sessions were closed; ledger rows keep their run IDs as audit references to runs that no longer exist.
+
+    RESET_TABLES = (  # (table, column naming the profile)
+        ("runs", "profile_id"), ("assessment_corrections", "profile_id"), ("review_flags", "profile_id"),
+        ("dismissals", "profile_id"), ("comparison_feedback", "profile_id"), ("discovery_locks", "profile_id"),
+        ("jobs", "candidate"), ("job_events", "candidate"), ("queue", "candidate"), ("superseded_packages", "candidate"),
+        ("reservations", "candidate"), ("question_links", "profile_id"))
+
+    def reset_plan(self, profile_id: str) -> dict[str, Any]:
+        """What a reset would remove (no change)."""
+        self._require_profile(profile_id)
+        self.store(profile_id)
+        with self.conn() as c:
+            counts = {t: c.execute(f"SELECT COUNT(*) FROM {t} WHERE {col}=?", (profile_id,)).fetchone()[0]
+                      for t, col in self.RESET_TABLES}
+            counts["clarifications"] = c.execute("SELECT COUNT(*) FROM clarifications WHERE profile_id=?",
+                                                 (profile_id,)).fetchone()[0]
+        folder = self.runs_root / profile_id
+        files = sum(1 for p in folder.rglob("*") if p.is_file()) if folder.exists() else 0
+        return {"profile_id": profile_id, "rows": counts, "files": files}
+
+    def reset_activity(self, profile_id: str, *, request_id: str, by: str,
+                       closed_journeys: list[str]) -> dict[str, Any]:
+        """Remove one profile's activity in one database transaction; files are moved aside first and deleted only
+        after the transaction commits (moved back if it fails). A repeated request ID does nothing."""
+        import shutil
+        import time as _time
+        self._require_profile(profile_id)
+        self.store(profile_id)
+        with self.conn() as c:
+            done = c.execute("SELECT * FROM profile_resets WHERE request_id=?", (request_id,)).fetchone()
+        if done is not None:
+            return {"status": "already_done", "reset": dict(done)}
+        trash_root = self.root / ".reset-trash"
+        if trash_root.exists():  # left by an earlier interrupted reset: finish deleting it
+            shutil.rmtree(trash_root, ignore_errors=True)
+        moved: list[tuple[Path, Path]] = []
+        targets = [self.runs_root / profile_id]
+        versions = {r["version"] for r in self.versions(profile_id)}
+        base_cache = self.root / "baselines"
+        if base_cache.exists() and versions:
+            for d in base_cache.iterdir():
+                m = d / "manifest.json"
+                try:
+                    pv = json.loads(m.read_text(encoding="utf-8")).get("inputs", {}).get("profile_version")
+                except (OSError, ValueError):
+                    pv = None
+                if pv in versions:
+                    targets.append(d)
+        stamp = f"{profile_id}-{int(_time.time())}"
+        for i, src in enumerate(t for t in targets if t.exists()):
+            dst = trash_root / stamp / str(i)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            src.rename(dst)
+            moved.append((src, dst))
+        removed: dict[str, int] = {}
+        try:
+            with self.conn() as c:
+                c.execute("BEGIN IMMEDIATE")
+                try:
+                    ids = [r[0] for r in c.execute("SELECT clar_id FROM clarifications WHERE profile_id=?", (profile_id,))]
+                    for t in ("clarification_revisions", "memory_uses", "evidence_meta"):
+                        n = 0
+                        for cid in ids:
+                            n += c.execute(f"DELETE FROM {t} WHERE clar_id=?", (cid,)).rowcount
+                        removed[t] = n
+                    removed["clarifications"] = c.execute("DELETE FROM clarifications WHERE profile_id=?",
+                                                          (profile_id,)).rowcount
+                    for t, col in self.RESET_TABLES:
+                        removed[t] = c.execute(f"DELETE FROM {t} WHERE {col}=?", (profile_id,)).rowcount
+                    removed["files_moved"] = len(moved)
+                    c.execute("INSERT INTO profile_resets(profile_id, request_id, at, by, removed, closed_journeys) "
+                              "VALUES (?,?,?,?,?,?)", (profile_id, request_id, _now(), by, json.dumps(removed),
+                                                      json.dumps(closed_journeys)))
+                    c.execute("COMMIT")
+                except Exception:
+                    c.execute("ROLLBACK")
+                    raise
+        except Exception:
+            for src, dst in reversed(moved):  # nothing was removed: put the files back
+                if dst.exists() and not src.exists():
+                    dst.rename(src)
+            raise
+        shutil.rmtree(trash_root, ignore_errors=True)
+        return {"status": "reset", "removed": removed, "closed_journeys": closed_journeys}
+
+    def resets(self, profile_id: str) -> list[dict[str, Any]]:
+        with self.conn() as c:
+            return [dict(r) for r in c.execute("SELECT * FROM profile_resets WHERE profile_id=? ORDER BY id DESC",
+                                               (profile_id,))]
 
     def dismissed(self, profile_id: str) -> list[dict[str, Any]]:
         with self.conn() as c:

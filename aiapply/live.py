@@ -36,7 +36,14 @@ from aiapply.scout.agent import DEFAULT_MODEL, new_run_id
 
 MAX_REVIEWS = 3
 MAX_RECOMMENDATIONS = 30  # hard cap on one session's recommendations
-DEFAULT_SEARCH_TARGET = 10  # the Scout's target per search (operator setting "search_target")
+DEFAULT_SEARCH_TARGET = 10  # the desired number of ACTIVE eligible matches (operator setting "search_target")
+
+
+def is_active_match(row: dict[str, Any]) -> bool:
+    """An eligible job available to prepare: recommended now, and not prepared, dismissed, or waiting on an answer.
+    Questions, held jobs, dismissed jobs and prepared applications never count toward the list target."""
+    return (row.get("current_disposition") == "recommended" and not row.get("prepared") and not row.get("dismissed")
+            and not row.get("paused"))
 # Operator setting "search_preferences". Initial project scope chosen by Sathya (2026-11-26): U.S.-wide, no
 # relocation restriction. A search preference only: never evidence, never a document claim, and silent on work
 # authorization, citizenship, or export-control status.
@@ -236,6 +243,12 @@ class Workspace:
             if e.get("kind") == "memory_retrieval" and e.get("memory_ids"):
                 mem.record_use(e["memory_ids"], run_id, e.get("agent"), e.get("seq"), e.get("supplied"))
 
+    def active_match_count(self, profile_id: str) -> int:
+        try:
+            return sum(is_active_match(r) for r in self.rows(profile_id)["rows"])
+        except (OSError, ValueError, KeyError):
+            return 0
+
     def search_target(self) -> int:
         return max(1, min(MAX_RECOMMENDATIONS, int(self.app.setting("search_target", DEFAULT_SEARCH_TARGET))))
 
@@ -257,6 +270,12 @@ class Workspace:
             return {"status": "refused", "requests": 0,
                     "detail": "A search for this profile is already running; nothing new was started or charged."}
         try:
+            if focus is None or focus.get("continuation"):
+                active = self.active_match_count(profile_id)
+                if active >= self.search_target():
+                    return {"status": "refused", "requests": 0,
+                            "detail": f"You already have {active} active matches (the list target is "
+                                      f"{self.search_target()}), so no search is needed; nothing was started or charged."}
             if focus is None:
                 cur = self._current_session(space, profile_id)
                 if cur["journey"] is not None and cur["closed"] is None:
@@ -306,7 +325,7 @@ class Workspace:
         out["last_stop_detail"] = (last or {}).get("detail") or (last or {}).get("stop_reason")
         rows = self.rows(profile_id)["rows"] if cur["search"] else []
         out["retained"] = {"assessed": len(rows),
-                           "matches": sum(r["current_disposition"] == "recommended" for r in rows),
+                           "matches": sum(is_active_match(r) for r in rows),
                            "waiting_on_answers": sum(r["current_disposition"] == "needs_answer" or bool(r.get("paused"))
                                                      for r in rows),
                            "held": sum(r["current_disposition"] == "held" for r in rows)}
@@ -373,6 +392,10 @@ class Workspace:
                 closure, why = self._close_locked(space, profile_id, expected_journey_id, reason, request_id)
                 if closure is None:
                     return {"status": "refused", "requests": 0, "detail": why + "; nothing new was started or charged."}
+            active = self.active_match_count(profile_id)
+            if active >= self.search_target():
+                return {"status": "refused", "requests": 0, "closed_session": closure,
+                        "detail": f"You already have {active} active matches, so no new search was started or charged."}
             out = self._find_jobs(profile_id, on_event, run_cap=run_cap)
             out["closed_session"] = closure
             return out
@@ -518,7 +541,7 @@ class Workspace:
         last = chain[-1]
         d = space.run_dir(last)
         outcome = json.loads((d / "results.json").read_text(encoding="utf-8"))["outcome"] if d else {}
-        recs = [r for r in data["rows"] if r.get("current_disposition") == "recommended"]  # current, not historical
+        recs = [r for r in data["rows"] if is_active_match(r)]  # current, active (not prepared/dismissed/paused)
         target = self.search_target()
         journey = self.ledger.search_journey(space.account.account_id, base["run_id"])
         avail = 0.0
@@ -556,6 +579,7 @@ class Workspace:
                     "read_undecided": len(prog.read_undecided), "offered_not_assessed": len(prog.offered_before),
                     "waiting_on_answers": waiting, "held": held, "older_policy": len(prog.older_policy)}
         return {"search": base, "runs": [r["run_id"] for r in chain], "matches": len(recs),
+                "wanted": max(0, target - len(recs)),
                 "progress": progress, "next_action": next_action, "session_closed": closed,
                 "employers": len({r["employer"] for r in recs}), "target": target, "assessed": len(data["rows"]),
                 "stop_category": stop, "remaining_candidates": remaining, "legacy_search": legacy,
@@ -591,7 +615,7 @@ class Workspace:
         """The session inputs that make a later session continue instead of starting over (aiapply/progress.py)."""
         from aiapply import progress as prg
         rows = self.rows(profile_id)["rows"]
-        eligible = sum(r["current_disposition"] == "recommended" for r in rows)
+        eligible = sum(is_active_match(r) for r in rows)
         waiting = sum(r["current_disposition"] == "needs_answer" or r.get("paused") for r in rows)
         target = max(1, self.search_target() - eligible)
         snaps = dict(prog.read_undecided)
@@ -602,13 +626,15 @@ class Workspace:
         stale_lines = "; ".join(f"{pid}: {why[0]}" for pid, why in list(prog.stale.items())[:5])
         note = ((focus or {}).get("note", "") + " " if focus else "") + (
             "SEARCH PROGRESS FROM EARLIER SESSIONS (workflow event; you did not choose it). "
-            f"Kept and not offered again: {len(prog.reusable)} completed assessment(s) ({eligible} eligible match(es), "
+            f"Kept and not offered again: {len(prog.reusable)} completed assessment(s) ({eligible} active eligible "
+            "match(es), "
             f"{waiting} waiting on the candidate's answers, the rest skipped or held). "
             + (f"{len(prog.stale)} earlier assessment(s) need another look because something they depended on changed "
                f"({stale_lines}); they come first, and review_assessment shows the earlier record. " if prog.stale else "")
             + (f"{len(prog.read_undecided)} posting(s) were read but not decided; they come first and read_posting "
                "returns their saved text. " if prog.read_undecided else "")
-            + f"Target for this session: {target} more eligible recommendation(s).")
+            + f"Target for this session: {target} more eligible recommendation(s), to bring the candidate's active "
+              f"matches to {self.search_target()}.")
         return {**(focus or {}), "continuation": True, "new_session": focus is None,
                 "decided": sorted(prog.reusable), "priority": sorted(set(prog.read_undecided) | set(prog.stale)),
                 "prior_snapshots": snaps, "offered_before": dict(prog.offered_before),
@@ -764,6 +790,64 @@ class Workspace:
     def trash(self, profile_id: str) -> list[dict[str, Any]]:
         return self._space().dismissed(profile_id)
 
+    def job_activity(self, profile_id: str) -> list[dict[str, Any]]:
+        return self._space().job_activity(profile_id)
+
+    def reset_preview(self, profile_id: str) -> dict[str, Any]:
+        """What "Reset this profile's activity" would remove, and whether it can run now (no change)."""
+        from aiapply.accountspace import discovery_lock
+        space = self._space()
+        plan = space.reset_plan(profile_id)
+        cur = self._current_session(space, profile_id)
+        journeys = {r["journey_id"] for r in space.runs(profile_id) if r.get("journey_id")}
+        if cur["journey"] is not None:
+            journeys.add(cur["journey"]["journey_id"])
+        open_res = [r for r in self.ledger.stale_reservations() if r.get("journey_id") in journeys]
+        import time as _time
+        space.store(profile_id)
+        with space.conn() as c:
+            preparing = c.execute("SELECT COUNT(*) FROM reservations WHERE candidate=? AND expires_at>?",
+                                  (profile_id, _time.time())).fetchone()[0]
+        blocked = ("a search for this profile is running" if discovery_lock(space, profile_id) is not None else
+                   "a request of this profile is still being settled" if open_res else
+                   "an application for this profile is being prepared" if preparing else "")
+        return {**plan, "profile_name": space.profile_row(profile_id)["name"], "blocked": blocked,
+                "open_session": cur["journey"] is not None and cur["closed"] is None}
+
+    def reset_profile_activity(self, profile_id: str, *, request_id: str, confirm_name: str) -> dict[str, Any]:
+        """Remove this profile's jobs, assessments, questions and answers, applications, documents and run history,
+        keeping the profile itself, other profiles, settings and every spending record. The open search session is
+        closed first (its unused allowance is recorded as unused, nothing transferred). No model call."""
+        from aiapply.accountspace import acquire_discovery_lock, release_discovery_lock
+        space = self._space()
+        name = space.profile_row(profile_id)["name"]
+        if confirm_name.strip() != name:
+            return {"status": "refused", "detail": f"Type the profile name exactly ({name}) to confirm."}
+        with space.conn() as c:
+            if c.execute("SELECT 1 FROM profile_resets WHERE request_id=?", (request_id,)).fetchone():
+                return {"status": "already_done", "detail": "This reset was already done; nothing else was removed."}
+        token = acquire_discovery_lock(space, profile_id, "reset")
+        if token is None:
+            return {"status": "refused", "detail": "A search for this profile is running; nothing was removed."}
+        try:
+            pre = self.reset_preview(profile_id)
+            if pre["blocked"] and "running" not in pre["blocked"]:
+                return {"status": "refused", "detail": pre["blocked"][:1].upper() + pre["blocked"][1:]
+                                                       + "; nothing was removed."}
+            closed = []
+            cur = self._current_session(space, profile_id)
+            if cur["journey"] is not None and cur["closed"] is None:
+                c_, why = self._close_locked(space, profile_id, cur["journey"]["journey_id"],
+                                             "closed by a reset of this profile's activity", request_id)
+                if c_ is None:
+                    return {"status": "refused", "detail": why + "; nothing was removed."}
+                closed.append(cur["journey"]["journey_id"])
+            res = space.reset_activity(profile_id, request_id=request_id, by=self.account().username,
+                                       closed_journeys=closed)
+        finally:
+            release_discovery_lock(space, profile_id, token)
+        return res
+
     # --- preparation ----------------------------------------------------------------------------------
 
     def prepare(self, profile_id: str, search_dir: str, posting_id: str, *, new_version: bool = False,
@@ -868,8 +952,9 @@ class Workspace:
         status = "answered" if last["status"] == "answered" else last["status"]
         note = (f"RESUMED AFTER THE CANDIDATE RESPONDED. This is a workflow event; you did not choose it. Reassess only "
                 f"posting {posting_id} ({row.get('title')} at {row.get('employer')}). Your earlier question "
-                f"({last['clar_id']}) is now {status}; check_history shows the saved question and answer. Record one "
-                "disposition for this posting, then finish_search.")
+                f"({last['clar_id']}) is now {status}; check_history shows the saved question and answer. Read the answer "
+                "exactly as written, together with the dated records of the candidate's evidence; it establishes what it "
+                "says and nothing more. Record one disposition for this posting, then finish_search.")
         return self.find_jobs(profile_id, on_event, focus={
             "memory_ids": [r["clar_id"] for r in recs if r["status"] == "answered"],
             "journey_id": journey["journey_id"], "employers": [row.get("employer")], "posting_id": posting_id,

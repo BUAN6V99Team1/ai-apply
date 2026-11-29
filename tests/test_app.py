@@ -162,12 +162,12 @@ class TestJourney(AppBase):
         at = self.find_jobs(self.sign_in())
         self.assertEqual(self.errors(at), [])
         text = self.md(at)
-        self.assertIn("23 matches ready to prepare · 1 needs your answer or another look · 0 applications ready for "
-                      "review · 3 assessed jobs were not a match", text)
-        self.assertIn("job postings assessed", text)
+        self.assertIn("23 matches ready to prepare · 1 waiting for your answer · 0 prepared applications · 3 assessed "
+                      "jobs were not a match", text)
+        self.assertIn("jobs checked across", text)
         self.assertNotIn("candidates", self.main_text(at))
         labels = [t.label for t in at.tabs]
-        for lab in ("Matches (23)", "Needs your answer (1)", "Prepared (0)", "Dismissed (0)"):
+        for lab in ("Matches (23)", "Needs your answer (1)", "Needs attention (0)", "Prepared (0)", "Dismissed (0)"):
             self.assertIn(lab, labels)
         self.assertNotIn("Tableau Desktop Specialist", self.main_text(at))  # only the selected subtab is shown
         self.assertIn("Showing 1–10 of 23 matches, ordered by fit.", "\n".join(c.value for c in at.caption))
@@ -208,8 +208,7 @@ class TestJourney(AppBase):
         self.assertIn("Ready for your review. Nothing has been submitted.", self.md(at))
         self.assertEqual(sorted(d.label for d in at.get("download_button")),
                          ["Download cover letter (1 page)", "Download résumé (2 pages)"])
-        self.assertIn("22 matches ready to prepare · 1 needs your answer or another look · 1 application ready for "
-                      "review", self.md(at))
+        self.assertIn("22 matches ready to prepare · 1 waiting for your answer · 1 prepared application", self.md(at))
         self.assertIn("Prepared (1)", [t.label for t in at.tabs])
         self.assert_no_leaks(at, "Jobs / prepared")
         calls = len(live_fixture.CALLS)
@@ -393,7 +392,7 @@ class TestJourney(AppBase):
     def test_a_returned_preparation_needs_another_look_with_its_reason(self):
         at = self.find_jobs(self.sign_in())
         pid = self.prepare_first(at, prep="return_after_drafts")
-        self.assertEqual(at.session_state["jobs_sub"], "Needs your answer")
+        self.assertEqual(at.session_state["jobs_sub"], "Needs attention")  # not a question: a job needing attention
         text = self.md(at)
         self.assertIn("**Needs another look.** The Preparer sent the job back without making an application: SCRIPTED return",
                       text)
