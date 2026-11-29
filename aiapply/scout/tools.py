@@ -506,7 +506,24 @@ class ScoutWorld:
             return us_eligibility(sp.location, sp.extra)
         return us_eligibility(p.location if p else "")
 
+    def _known(self, posting_id: str) -> bool:
+        """True when the posting can be used by ID: seen in this session, or saved in an earlier session of this
+        search (its snapshot is then loaded; nothing is fetched)."""
+        if posting_id in self.postings:
+            return True
+        snap = self.prior_snapshots.get(posting_id)
+        if snap and snap.get("text"):
+            from aiapply.postings import Posting
+            self.postings[posting_id] = Posting(
+                posting_id=posting_id, title=snap.get("title") or "", employer=snap.get("employer") or "",
+                location=snap.get("location") or "", employment_type=snap.get("employment_type") or "",
+                posted_date=snap.get("posted_date") or "", source=snap.get("source_label") or "saved posting",
+                text=snap["text"])
+            return True
+        return False
+
     def _tool_read_posting(self, posting_id: str) -> ToolResult:
+        self._known(posting_id)
         posting = self.postings.get(posting_id)
         if posting is None:
             return _error(f"no saved posting {posting_id!r}")
@@ -582,7 +599,7 @@ class ScoutWorld:
                 self.conflicting_memory |= {i["memory_id"], i["ref"]}
 
     def _tool_check_history(self, posting_id: str) -> ToolResult:
-        if posting_id not in self.postings:
+        if not self._known(posting_id):
             return _error(f"no saved posting {posting_id!r}")
         entries = self.prior_entries(posting_id)
         out: dict[str, Any] = {"posting_id": posting_id, "previously_reviewed": bool(entries), "entries": entries}
@@ -618,7 +635,7 @@ class ScoutWorld:
 
     def _check_terminal(self, posting_id: str, requirements: list[dict[str, Any]]) -> list[str]:
         problems: list[str] = []
-        if posting_id not in self.postings:
+        if not self._known(posting_id):
             return [f"no saved posting {posting_id!r}"]
         if posting_id not in self.read_postings:
             problems.append(f"posting {posting_id} has not been read with read_posting in this run")
@@ -648,6 +665,15 @@ class ScoutWorld:
                                     "question returned by check_history or get_candidate_evidence in this session")
                 continue
             for ref in refs:
+                if ref in self.conflicting_memory:
+                    problems.append(f"{label}: {ref!r} conflicts with another saved answer on the same topic; the "
+                                    "candidate must resolve that in Memory before it can be cited")
+                    continue
+                if ref in self.answered_memory:  # the candidate's own answer, supplied in this session
+                    if req.get("status") == "met":
+                        problems.append(f"{label}: a requirement the candidate's answer establishes is recorded as "
+                                        "candidate_confirmed, not met")
+                    continue
                 try:
                     self.profile.resolve(ref)
                 except (ValueError, LookupError, KeyError) as exc:

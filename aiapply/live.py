@@ -490,7 +490,8 @@ class Workspace:
                             hooks={**self._hooks(space, cand, "scout", run_id),
                                    **({"prior_snapshots": focus.get("prior_snapshots") or {},
                                        "prior_assessments": focus.get("prior_assessments") or {}}
-                                      if continuation else {})},
+                                      if continuation else
+                                      {"prior_snapshots": focus.get("prior_snapshots") or {}} if focus else {})},
                             scenario_extra=extra, run_id=run_id, pool=pool, board_status=board_status,
                             pool_decided=set(focus.get("decided", ())) if continuation else None,
                             context={"account_journey": jid, "provider_mode": provider.mode, "run_kind": kind,
@@ -955,7 +956,12 @@ class Workspace:
                 f"({last['clar_id']}) is now {status}; check_history shows the saved question and answer. Read the answer "
                 "exactly as written, together with the dated records of the candidate's evidence; it establishes what it "
                 "says and nothing more. Record one disposition for this posting, then finish_search.")
+        from aiapply import progress as prg
+        prog = prg.compute(space, profile_id, space.candidate(profile_id).profile.version, memory=mem,
+                           store=space.store(profile_id))
+        snap = prg.snapshot_for(space, prog, posting_id)  # None when the posting itself changed: read it again
         return self.find_jobs(profile_id, on_event, focus={
+            "prior_snapshots": {posting_id: snap} if snap else {},
             "memory_ids": [r["clar_id"] for r in recs if r["status"] == "answered"],
             "journey_id": journey["journey_id"], "employers": [row.get("employer")], "posting_id": posting_id,
             "note": note, "search_run_id": base["run_id"], "title": row.get("title"), "employer": row.get("employer")})

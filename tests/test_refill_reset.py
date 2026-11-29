@@ -269,3 +269,59 @@ class TestEarlyStopFixes(Base):
         self.assertLess(len(keywords(ds) & keywords(q)), 2)
         test_eng = "3+ years of experience building and testing hardware in a manufacturing environment"
         self.assertGreaterEqual(len(keywords(test_eng) & keywords(q)), 2)  # a genuinely related job still is
+
+
+class TestReassessmentDefectsFromTheLiveRun(Base):
+    """The 2026-11-29 live reassessments: the answered job was not available by ID (check_history: "no saved
+    posting"), and a saved answer could not be cited for a contradicted requirement."""
+
+    def world(self, prior=True):
+        from aiapply.candidates import get_candidate
+        from aiapply.scout.tools import ScoutWorld
+        prof = get_candidate("samwise-gamgee").profile
+        text = "FICTIONAL posting.\n\nRequirements:\n- 3+ years in a high-rate environment building complex assemblies\n"
+        w = ScoutWorld(profile=prof, postings={}, employers=["Fixture Co"], history={}, discovery=True,
+                       search_preferences={"us_wide": True})
+        if prior:
+            w.prior_snapshots = {"fx:9": {"posting_id": "fx:9", "title": "Process Engineer", "employer": "Fixture Co",
+                                          "location": "Austin, TX", "text": text}}
+        w.answered_memory = {"ae:mem-0000000001@v1", "mem-0000000001"}
+        w.conflicting_memory = {"ae:mem-0000000002@v1"}
+        return w, prof
+
+    def skip(self, w, refs, status="contradicted"):
+        return w.execute("skip_posting", json.dumps({"posting_id": "fx:9", "reason": "SCRIPTED: not met.",
+                                                     "requirements": [{"requirement": "3+ years in a high-rate "
+                                                                       "environment building complex assemblies",
+                                                                       "required": True, "status": status,
+                                                                       "evidence_refs": refs}]}))
+
+    def test_a_saved_posting_is_available_by_id_without_a_board_search(self):
+        w, _ = self.world()
+        self.assertTrue(w.execute("check_history", json.dumps({"posting_id": "fx:9"})).ok)
+        out = w.execute("read_posting", json.dumps({"posting_id": "fx:9"}))
+        self.assertTrue(out.ok)
+        self.assertIn("complex assemblies", out.output["text"])
+        w2, _ = self.world(prior=False)
+        self.assertFalse(w2.execute("check_history", json.dumps({"posting_id": "fx:9"})).ok)  # still unknown
+
+    def test_a_saved_answer_can_be_cited_for_a_contradicted_requirement(self):
+        w, prof = self.world()
+        w.execute("read_posting", json.dumps({"posting_id": "fx:9"}))
+        self.assertTrue(self.skip(w, ["ae:mem-0000000001@v1"]).ok)
+        w, _ = self.world(); w.execute("read_posting", json.dumps({"posting_id": "fx:9"}))
+        self.assertTrue(self.skip(w, ["mem-0000000001"]).ok)
+        w, _ = self.world(); w.execute("read_posting", json.dumps({"posting_id": "fx:9"}))
+        out = self.skip(w, ["ae:mem-0000000002@v1"])
+        self.assertFalse(out.ok)
+        self.assertIn("conflicts with another saved answer", json.dumps(out.output))
+        w, _ = self.world(); w.execute("read_posting", json.dumps({"posting_id": "fx:9"}))
+        out = self.skip(w, ["ae:mem-0000000003@v1"])  # never supplied in this session
+        self.assertFalse(out.ok)
+
+    def test_an_answer_that_establishes_a_requirement_is_candidate_confirmed_not_met(self):
+        w, _ = self.world()
+        w.execute("read_posting", json.dumps({"posting_id": "fx:9"}))
+        out = self.skip(w, ["ae:mem-0000000001@v1"], status="met")
+        self.assertFalse(out.ok)
+        self.assertIn("candidate_confirmed, not met", json.dumps(out.output))
