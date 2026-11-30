@@ -1424,6 +1424,18 @@ class ScoutWorld:
                                                       f"search has {rec}. {len(self._remaining())} candidate(s) have not "
                                                       "been offered yet (next_candidates)."])
         remaining = len(self._remaining()) if self.pool is not None else None
+        if (reason == "other" and remaining and rec < self.max_results and budget is not None
+                and (budget.get("about_requests_left") or 0) >= LOW_BUDGET_REQUESTS
+                and not getattr(self, "_early_finish_reminded", False)):
+            # one reminder per session (live 2026-11-30: a search ended because one job awaited the candidate's
+            # answer, with 1,140 filtered listings unread and $0.14 left). The Scout's own second choice is final.
+            self._early_finish_reminded = True
+            return _rejected_action("finish_search", [
+                f"{remaining} listing(s) that passed the filters have not been offered yet, {rec} of the "
+                f"{self.max_results} wanted matches are recorded, and an estimated {budget['about_requests_left']} or "
+                "more requests fit the budget. A question waiting for the candidate's answer pauses only that job; it "
+                "does not block other jobs. Continue (next_candidates), or call finish_search again if you still "
+                "judge that stopping is right (your reason is recorded)."])
         return ToolResult(True, {"accepted": True, "search": {"summary": summary, "counts": counts, "reason": reason,
                                                               "recommended": rec, "target": self.max_results,
                                                               "remaining_unoffered_candidates": remaining,

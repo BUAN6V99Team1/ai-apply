@@ -34,7 +34,7 @@ class TestRunViews(unittest.TestCase):
             self.assertNotIn(gone, src)
         self.assertIn('comparison_view(prep, "eval")', src)
         self.assertIn("No accuracy or superiority is", src)
-        self.assertNotIn("INC-", SRC[SRC.index("LIVE_COSTS = ["):SRC.index("def page_evaluation")])
+        self.assertNotIn("INC-", SRC[SRC.index("TEST_MATRIX = ["):SRC.index("def page_evaluation")])
 
     def test_one_comparison_component_on_every_page(self):
         self.assertEqual(SRC.count("comparison_view(prep, "), 3)  # Preparer, Judge, Evaluation
@@ -49,7 +49,7 @@ class TestRunViews(unittest.TestCase):
         self.assertIn("NOT_COMPARED", src)
         self.assertIn("not_run_not_requested", SRC)
         self.assertIn("A preference isn't a factual approval", src)
-        self.assertIn('if where == "pre":', src)  # the human feedback form appears once
+        self.assertNotIn("human_review", src)  # the in-app preference form was removed (2026-11-30)
 
     def test_known_claim_problem_is_a_short_notice_with_details_on_demand(self):
         src = fn("later_review_notice")

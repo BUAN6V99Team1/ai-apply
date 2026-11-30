@@ -75,7 +75,7 @@ class TestDecisionsAndTimeline(unittest.TestCase):
         seqs = [i["seq"] for i in items]
         self.assertEqual(seqs, sorted(seqs))
         self.assertEqual(sum(1 for i in items if i["kind"] == sy.CHOICE), len(ds))
-        self.assertTrue(any(i["kind"] == sy.RULE and "posting has to be read" in i["text"] for i in items))
+        self.assertTrue(any(i["kind"] == sy.RULE and "The posting must be read first" in i["text"] for i in items))
         self.assertTrue(any(i["kind"] == sy.INFO and i["text"].startswith("Judge: Needs revision") for i in items))
         self.assertEqual(sy.timeline(ev, "scout", []), [])  # no Preparer event is attributed to the Scout
 

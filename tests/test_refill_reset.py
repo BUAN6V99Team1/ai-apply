@@ -256,6 +256,27 @@ class TestEarlyStopFixes(Base):
         self.assertTrue(w._tool_finish_search("Too little left.", "budget_low").ok)
         self.assertTrue(w._tool_finish_search("Nothing relevant remains.", "other").ok)  # a real reason is accepted
 
+    def test_an_early_finish_with_budget_and_unread_listings_gets_one_reminder(self):
+        # live 2026-11-30: the Scout ended a search because one job awaited the candidate's answer, with 1,140
+        # filtered listings never offered and $0.14 left. One reminder; the Scout's second choice is final.
+        from aiapply.scout.tools import ScoutWorld
+        w = ScoutWorld.__new__(ScoutWorld)
+        w.dispositions, w.pool, w.max_results = {}, object(), 6
+        w.budget_view = lambda: {"left_usd": 0.14, "about_requests_left": 3}
+        w._recommended_count = lambda: 1
+        w._remaining = lambda: list(range(1140))
+        first = w._tool_finish_search("Blocked by a pending question.", "other")
+        self.assertFalse(first.ok)
+        self.assertIn("pauses only that job", json.dumps(first.output))
+        self.assertTrue(w._tool_finish_search("Still stopping: the rest is outside the profile.", "other").ok)
+        # no reminder when nothing is left to offer, or when the budget estimate is low
+        w2 = ScoutWorld.__new__(ScoutWorld)
+        w2.dispositions, w2.pool, w2.max_results, w2._recommended_count = {}, object(), 6, (lambda: 1)
+        w2._remaining, w2.budget_view = (lambda: []), (lambda: {"left_usd": 0.14, "about_requests_left": 3})
+        self.assertTrue(w2._tool_finish_search("Nothing left.", "other").ok)
+        w2._remaining, w2.budget_view = (lambda: [1, 2]), (lambda: {"left_usd": 0.01, "about_requests_left": 1})
+        self.assertTrue(w2._tool_finish_search("Too little left.", "other").ok)
+
     def test_the_discovery_instructions_point_to_the_reported_budget(self):
         from aiapply.scout.agent import POOL_DISCOVERY_INSTRUCTIONS
         self.assertIn("do not estimate it yourself", POOL_DISCOVERY_INSTRUCTIONS)

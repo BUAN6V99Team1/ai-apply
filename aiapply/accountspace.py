@@ -237,31 +237,6 @@ class AccountSpace:
                   (profile_id, version, content_sha(text), original, content_sha(original), filename,
                    json.dumps(ingest or {}, ensure_ascii=False), _now()))
 
-    def add_comparison_feedback(self, profile_id: str, run_id: str, *, verdict: str, preferred: str,
-                                explanation: str, saw_judge: bool, judge_preferred: str | None,
-                                comparison_status: str | None, username: str) -> int:
-        """A human view of one approach comparison. Stored beside the recorded comparison, never replacing it;
-        ``saw_judge`` records whether the reviewer had seen the Judge's preference (then it is not a blind label)."""
-        self._require_profile(profile_id)
-        if verdict not in ("agree", "disagree", "unsure"):
-            raise ValueError("verdict must be agree, disagree, or unsure")
-        if preferred not in ("agentic", "baseline", "tie", "neither"):
-            raise ValueError("preferred must be agentic, baseline, tie, or neither")
-        explanation = (explanation or "").strip()
-        if len(explanation) > 600:
-            raise ValueError("keep the explanation under 600 characters")
-        with self.conn() as c:
-            return c.execute("INSERT INTO comparison_feedback(profile_id, run_id, verdict, preferred, explanation, "
-                             "saw_judge, judge_preferred, comparison_status, username, created_at) VALUES "
-                             "(?,?,?,?,?,?,?,?,?,?)", (profile_id, run_id, verdict, preferred, explanation,
-                                                        int(bool(saw_judge)), judge_preferred, comparison_status,
-                                                        username, _now())).lastrowid
-
-    def comparison_feedback(self, run_id: str) -> list[dict[str, Any]]:
-        with self.conn() as c:
-            return [dict(r) for r in c.execute("SELECT * FROM comparison_feedback WHERE run_id=? ORDER BY id",
-                                               (run_id,))]
-
     def upload_source(self, profile_id: str, version: str) -> dict[str, Any] | None:
         with self.conn() as c:
             r = c.execute("SELECT * FROM upload_sources WHERE profile_id=? AND version=? ORDER BY created_at DESC",

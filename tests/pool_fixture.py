@@ -129,6 +129,8 @@ def pool_script(pool: Any, pv: str, decided: set[str], plan: dict[str, Any], tar
     if undecided is not None:
         steps.append(_s("read_posting", "SCRIPTED: read it, decide later.", posting_id=undecided.identity))
     steps.append(_s("finish_search", "SCRIPTED: stopping here.", summary="SCRIPTED.", reason=plan["finish"]))
+    if plan["finish"] == "other":  # an early "other" finish gets one reminder; the scripted Scout repeats its choice
+        steps.append(_s("finish_search", "SCRIPTED: still stopping here.", summary="SCRIPTED.", reason="other"))
     return [{"agent": "scout", **s} for s in steps]
 
 

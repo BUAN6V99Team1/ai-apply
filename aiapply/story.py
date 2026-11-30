@@ -8,6 +8,7 @@ Technical details.
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import datetime
 from typing import Any, Callable
@@ -177,6 +178,9 @@ _VER_RE = re.compile(r"\b(resume|cover_letter)-v(\d+)\b")
 _RUN_RE = re.compile(r"(?:run )?`?\b(?:LIVE-|SCRIPTED-)?(?:prep|search|wf)-\d{8}T\d{6}Z-[0-9a-f]{6}\b`?")
 _REF_RE = re.compile(r"\bpv-[0-9a-f]{16}:([a-z]+-\d+)\b")
 _MEM_RE = re.compile(r"\b(?:ae:)?(?:mem|clar)-[0-9a-f]{6,}(?:@v\d+)?\b,?\s*")
+_QUOTED_MEM_RE = re.compile(r"'(?:ae:)?(?:mem|clar)-[0-9a-f]{6,}(?:@v\d+)?'")
+_ANSWER_AS_RECORD_RE = re.compile(r"references \[(?:'ae:[^']*'(?:, )?)+\] belong to another profile version; the loaded "
+                                  r"version is pv-[0-9a-f]{16}\. Use bare IDs such as 'job-01' or refs of this version\.")
 _INDEX_RE = re.compile(r"\b([A-Za-z]+)\[(\d+)\]")
 _SNAKE_RE = re.compile(r"\b[a-z]+(?:_[a-z]+)+\b")
 
@@ -213,6 +217,11 @@ def pair(resume: str | None, letter: str | None) -> str:
 def humanize(text: Any) -> str:
     """Tool names and version IDs in recorded text, shown in ordinary words (the original stays in the trace)."""
     s = str(text or "")
+    # a saved answer asked for as if it were a profile record (2026-11-30 Samwise run): the recorded message said the
+    # reference "belongs to another profile version", which misread an answer reference; no other profile was involved
+    s = _ANSWER_AS_RECORD_RE.sub("a saved answer was requested as if it were a résumé record (saved answers are "
+                                 "supplied separately; no other profile's data was involved)", s)
+    s = _QUOTED_MEM_RE.sub("'a saved answer'", s)
     s = _RUN_RE.sub("an earlier run", s)
     s = _REF_RE.sub(lambda m: m.group(1), s)
     s = _VER_RE.sub(lambda m: ("résumé" if m.group(1) == "resume" else "cover letter") + f" v{m.group(2)}", s)
@@ -305,13 +314,48 @@ def refusal(result: dict[str, Any]) -> str:
     return head[:1].upper() + head[1:]
 
 
+# Short plain names for the software checks that refuse a step (the exact message stays in the technical details).
+_REFUSAL_KINDS = [
+    (r"support does not show these qualifiers|quoted lines don.t show|passage .* not found|not quoted|"
+     r"is not in the cited record|copy the passage|stitched", "Evidence quote needs correction"),
+    (r"already (?:assessed|decided|recorded)|recorded_in|was decided", "Job already assessed"),
+    (r"read the posting|posting has to be read|not been read", "The posting must be read first"),
+    (r"entry heading only repeats a section name", "Entries need their own titles"),
+    (r"needs at least one bullet", "An entry needs at least one line"),
+    (r"saved answers?, not profile records|saved answer was requested as if", "Asked for a saved answer as a résumé record"),
+    (r"empty evidence id", "An empty evidence reference"),
+    (r"unknown evidence ids?|unknown evidence", "Unknown evidence reference"),
+    (r"different profile version", "Reference to another profile version"),
+    (r"target_reached needs|target reached needs", "Target not reached yet"),
+    (r"budget_low is accepted only|budget low is accepted only", "The budget wasn't actually low"),
+    (r"pauses only that job", "A pending question blocks only its own job"),
+    (r"inconsistent with your own assessment", "Decision didn't match its own assessment"),
+    (r"evidence plan|not in the plan|plan does not", "Citations must match the evidence plan"),
+    (r"over the limit|page limit", "Page limit"),
+    (r"no clear review|needs a clear review|review is stale|review does not cover", "Needs a passed review of these exact versions"),
+    (r"held, not eligible|unresolved hard requirement", "Unresolved requirement"),
+    (r"repeated", "Repeated the same refused step"),
+]
+
+
+def refusal_kind(result: Any) -> str:
+    """A short plain name for why a software check refused a step (never replaces the recorded message)."""
+    import re as _re
+    raw = (str((result or {}).get("error") or "") + " " + " ".join(str(p) for p in (result or {}).get("problems") or [])
+           if isinstance(result, dict) else str(result or ""))
+    for pat, name in _REFUSAL_KINDS:
+        if _re.search(pat, raw, _re.I):
+            return name
+    return "A software check refused this step"
+
+
 def result_text(tool: str | None, r: Any, ok: bool = True, names: dict[str, str] | None = None) -> str:
     names = names or {}
     r = r if isinstance(r, dict) else {}
     if not ok and str(r.get("error") or "").startswith("review not completed"):
         return "The review didn't finish. " + plain_stop(r.get("error"))
     if not ok:
-        return "A software check refused it: " + refusal(r) + "."
+        return "A software check refused it: " + refusal_kind(r) + "."
     if tool == "render_draft":
         limit = str(r.get("page_limit") or "").replace("-", "–")
         return (f"{doc_version(r.get('version'))} measured {plural(r.get('measured_pages') or 0, 'page')} "
@@ -522,7 +566,19 @@ def decision_view(d: Any, events: list[dict[str, Any]]) -> dict[str, Any]:
     elif d.result is not None:
         nxt.append("This was its last decision in the run.")
     ok = (d.result or {}).get("ok", True) if d.result else None
-    return {"learned": learned,
+    recovered = None
+    if ok is False:
+        pid = (d.arguments or {}).get("posting_id")
+        later = [e for e in events if e.get("kind") == "observation" and e.get("seq", 0) > (d.result or {}).get("seq", d.seq)
+                 and e.get("agent") == d.agent and e.get("ok")
+                 and (e.get("tool") == d.tool or (pid and isinstance(e.get("result"), dict)
+                                                  and pid in json.dumps(e.get("result"))[:4000]
+                                                  and e.get("tool") in ("recommend_posting", "skip_posting",
+                                                                        "ask_candidate", "review_assessment")))]
+        recovered = bool(later)
+    return {"learned": learned, "recovered": recovered,
+            "refusal_kind": refusal_kind((d.result or {}).get("raw")) if ok is False else None,
+            "refusal_full": refusal((d.result or {}).get("raw") or {}) if ok is False else None,
             "options": [option(t) for t in d.offered] if d.offered else None,
             "chosen_option": option(d.tool),
             "chose": did(d.tool, ok) + choice_detail(d, names),
@@ -719,7 +775,7 @@ def preparer_story(events: list[dict[str, Any]], run_status: str | None, drafts:
                       and x.get("seq", 0) > e["seq"]), None)
         loops.append({"name": "Software check refused → model chose a fix",
                       "events": [e["seq"], (after or {}).get("seq")],
-                      "text": f"{refusal(e.get('result') or {})}. Its next choice: "
+                      "text": f"{refusal_kind(e.get('result') or {})}. Its next choice: "
                               + (action(after.get("tool")).lower() + "." if after else "none (the run ended).")})
     for e in over:
         loops.append({"name": "Page length → shorter version", "events": [e["seq"]],
@@ -775,6 +831,75 @@ def search_summary(outcome: dict[str, Any], target: int, events: list[dict[str, 
     return {"assessed": c.get("assessed", 0), "matches": c.get("recommended", 0), "questions": c.get("needs_answer", 0),
             "skipped": c.get("skipped", 0), "read": c.get("read_in_full", 0), "fetched": c.get("fetched_from_boards"),
             "remaining": outcome.get("remaining_candidates"), "stop": stop.format(target=target) if stop else NOT_RECORDED}
+
+
+def _hours_between(a: str | None, b: str | None) -> float | None:
+    from datetime import datetime
+    try:
+        x = datetime.fromisoformat(str(a).replace("Z", "+00:00"))
+        y = datetime.fromisoformat(str(b).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return (y - x).total_seconds() / 3600
+
+
+def collection_note(outcome: dict[str, Any], started_at: str | None) -> str | None:
+    """Where this search's listings came from: newly fetched, or a saved copy of the boards (and how old), read from
+    the recorded board status. None when the run did not record it."""
+    bs = [b for b in outcome.get("board_status") or [] if b.get("ok")]
+    if not bs:
+        return None
+    cached = [b for b in bs if b.get("from_cache")]
+    fresh = len(bs) - len(cached)
+    oldest = min((b.get("fetched_at") for b in cached if b.get("fetched_at")), default=None)
+    age = _hours_between(oldest, started_at) if oldest else None
+    age_txt = (f"{age:.0f} hours" if age is not None and age >= 1.5 else
+               "about an hour" if age is not None and age >= 0.75 else "less than an hour") if age is not None else None
+    if cached and not fresh:
+        return (f"All {len(bs)} boards came from a saved copy of their listings"
+                + (f" made up to {age_txt} before this search" if age_txt else "")
+                + "; nothing was newly downloaded. Saved copies are reused for up to 6 hours.")
+    if cached:
+        return (f"{fresh} boards were downloaded for this search and {len(cached)} came from a saved copy"
+                + (f" made up to {age_txt} earlier" if age_txt else "") + ".")
+    return f"All {len(bs)} boards were downloaded for this search."
+
+
+def search_stages(outcome: dict[str, Any], started_at: str | None = None) -> list[str] | None:
+    """The stages of one search as short plain lines (each a different number), or None for runs that did not record
+    them. "No model charge" means the step itself sends no model request; model requests are what cost money."""
+    sc = outcome.get("screening")
+    if not sc:
+        return None
+    c = outcome.get("counts") or {}
+    v = sc.get("model_verdicts") or {}
+    outside = c.get("excluded_outside_us")
+    lines = [f"**Collected (no model charge):** {sc['fetched']:,} listings from the employers' job boards. "
+             + (collection_note(outcome, started_at) or ""),
+             "**Filtered by rules (no model charge):** "
+             + (f"{outside:,} outside the U.S. were set aside; " if outside else "")
+             + f"location and job-title rules checked {sc['rule_screened']:,} and kept {sc['rule_passed']:,}."]
+    if sc.get("model_screened"):
+        lines.append(f"**Titles screened by the Scout (model requests):** {sc['model_screened']} titles: "
+                     f"{v.get('investigate_first', 0) + v.get('investigate', 0)} to look into first, "
+                     f"{v.get('potentially_relevant', 0) + v.get('possible', 0)} potentially relevant, "
+                     f"{v.get('clearly_outside_scope', 0) + v.get('set_aside', 0)} clearly outside the profile.")
+    else:
+        lines.append("**Titles screened by the Scout:** none in this run; the postings it read came from earlier "
+                     "shortlists or saved jobs.")
+    lines.append(f"**Read in full (model requests):** {sc['read_in_full']} postings.")
+    quick = (sc.get("screening_skips") or {}).get("clear_gap", 0)
+    lines.append(f"**Decided:** {sc['assessed']} jobs, {sc['full_assessments']} with a requirement-by-requirement check"
+                 + (f" and {quick} quick skips for a clear gap" if quick else "") + ".")
+    rem = outcome.get("remaining_candidates")
+    if rem is not None:
+        other = sc["rule_passed"] - rem
+        lines.append(f"**Not reached:** {rem:,} of the {sc['rule_passed']:,} listings kept by the rules were never "
+                     "shown to the Scout in this run"
+                     + (f" (the other {other:,} had been decided in this or earlier searches, or were shown to it "
+                        "here)" if other > 0 else "")
+                     + ". Not reached isn't rejected: they stay available to later searches.")
+    return lines
 
 
 def screening_line(outcome: dict[str, Any]) -> str | None:

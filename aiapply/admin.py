@@ -87,6 +87,9 @@ def main(argv: list[str] | None = None) -> int:
     pr.add_argument("--owner", required=True); pr.add_argument("--profile", required=True)
     pr.add_argument("--posting", required=True)
     pr.add_argument("--max-usd", type=float, default=None, help="optional cap on this attempt's own spend")
+    pr.add_argument("--regenerate", default=None, metavar="REASON",
+                    help="intentionally prepare a new version although the inputs are unchanged (for example after "
+                         "a defect fix); the current package is kept as an earlier version with this reason")
     cs = sub.add_parser("continue-search", help="PAID: continue the profile's latest search once (discovery only)")
     cs.add_argument("--owner", required=True); cs.add_argument("--profile", required=True)
     cs.add_argument("--max-usd", type=float, default=None,
@@ -204,7 +207,8 @@ def main(argv: list[str] | None = None) -> int:
             row = next((r for r in w.rows(args.profile)["rows"] if r["posting_id"] == args.posting), None)
             if row is None:
                 raise SystemExit("That posting is not in the profile's current search.")
-            r = w.prepare(args.profile, row["search_dir"], args.posting, max_additional_usd=args.max_usd)
+            r = w.prepare(args.profile, row["search_dir"], args.posting, max_additional_usd=args.max_usd,
+                          regenerate_reason=args.regenerate)
             o = r.get("outcome") or {}
             print(json.dumps({"status": r["status"], "detail": r.get("detail"), "run_id": r.get("run_id"),
                               "out_dir": r.get("out_dir"), "requests": r.get("requests"), "journey_kind": r.get("journey_kind"),

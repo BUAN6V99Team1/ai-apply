@@ -1,6 +1,7 @@
 # LIVE: one Samwise preparation (final MVP integration, 2026-11-30)
 
-Run once, under the user's $1.00 total authorization for this milestone. **Do not rerun.**
+Run once, under the user's $1.00 total authorization for this milestone, then **intentionally regenerated once** after
+the heading fix (see "Corrected version" below). **Do not rerun either.**
 
 - Candidate: Samwise Gamgee (built-in fictional demonstration profile, `pv-2ce2ebec0cdeb22f`).
 - Job: DoorDash, *Associate Manager, Marketplace - Restaurant Growth Strategy & Operations*
@@ -47,3 +48,40 @@ ec9ac8a23980fe943ceac347873a3fd57983c43f2e4c8de4d5f871d2b1580089  rule_based/res
 Ledger: $3.341851 at the start of the milestone, $3.463167 after; milestone spend **$0.121316**; remaining under the
 $1.00 authorization **$0.878684**. The account allowance was set once, $4.769394 -> $4.341851 (start + $1.00), so paid
 work is refused at that cap.
+
+## Corrected version (follow-up, 2026-11-30): the current download
+
+The user asked for the demonstrated package itself to be corrected. A small explicit option was added for this:
+`Workspace.prepare(..., regenerate_reason=...)` (`python -m aiapply.admin prepare --regenerate REASON`). Without a
+reason, identical inputs still reopen the saved package. With one, the current package is kept as an earlier version
+(`superseded_packages`, with that reason) and the job is prepared again through the normal path. If the new attempt
+does not queue a package, the earlier one becomes current again (`HistoryStore.restore_superseded`).
+
+| | |
+|---|---|
+| Run | `prep-20261130T121409Z-4a3492` (regenerates `prep-20261130T052711Z-dc3a4e`; same profile version, posting and saved answers) |
+| Status | **queued**: the current download in Jobs → Prepared |
+| Requests | 16: Preparer 14, Judge 1, blinded comparison 1 |
+| Cost | **$0.138915 known**, $0 uncertain (comparison $0.013949); cap for this attempt $0.25 |
+| Judge | CLEAR on the first review of the exact final pair (`resume-v2`, `cover_letter-v3`); the earlier verdict was not reused |
+| Pages | résumé 2, letter 1 |
+| Heading check, live | the Preparer again headed the three projects "Projects"; `save_resume_draft` was refused twice (events 62 and 64), naming each record's title; the model then saved the entries under their real titles |
+| Rule-based version | the same files as before (same inputs, `baseline-rules-2026-11-30b`; hashes identical to `rule_based/`) |
+| Blinded comparison | preferred the AI Apply version for both documents (one reviewer call; not an evaluation) |
+
+Corrected PDFs in `corrected/`, SHA-256:
+
+```
+c32ed193bba77d23488957dbd50d0f8bb57a55fa8b786f1238a343adb6703478  corrected/resume.pdf
+ae534f1aceb6f7066ff70985ea8093fcd89810f9b90cce855942788e1147ac4f  corrected/cover_letter.pdf
+```
+
+Inspection (Claude Code, every page): the three projects are titled *E-Commerce Checkout Funnel Analysis*, *Inventory
+Demand and Reorder Dashboard* and *Supplier Sourcing Scenario Model*, each marked "Project", and their generated-data
+wording is kept ("Created a six-month event dataset", "Generated 24 months of ... records"). Remaining observations,
+not defects in the facts: the projects and a one-line "Skills" entry are placed inside the Experience section, and
+this version has no education section (a selection choice; nothing is claimed about a degree). No further attempt.
+
+The original package (`package/`) and its CLEAR review are unchanged and still open from History (its Preparer page
+says it is an earlier version). Ledger after: $3.602082; milestone spend $0.260231; remaining under the $1.00
+authorization **$0.739769**. Paid execution was left as the user set it (on for the normal local app).

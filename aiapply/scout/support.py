@@ -96,6 +96,7 @@ _RANGE = re.compile(_POINT + r"\s*(?:-|–|—|to)\s*(?:(present|current|now)|" 
 
 _EXAMPLES_PAREN = re.compile(r"\((?:[^()]*?(?:\be\.?g\.?|\bi\.?e\.?|such as|including|etc\.?|or similar|or equivalent|"
                              r"preferred|a plus|nice to have)[^()]*)\)", re.I)
+_PAREN_LIST = re.compile(r"\(([^()]*,[^()]*)\)")
 _EXAMPLES_TAIL = re.compile(r"\b(?:such as|like|e\.g\.,?|i\.e\.,?|including|for example)\b[^;()]*", re.I)
 _OPTIONAL_CLAUSE = re.compile(r"[^;]*\b(?:a plus|preferred|nice to have|bonus|desired)\b[^;]*", re.I)
 
@@ -148,6 +149,10 @@ def qualifier_groups(requirement: str, posting_alternative: str | None = None) -
         if re.search(r"(?:\bor|and/or|,)\s*$", before) or re.match(r"\s*(?:or|and/or)\b", norm(posting_alternative)):
             text = norm(requirement)[i:]
     text = _EXAMPLES_PAREN.sub(" ", text)
+    # a bare parenthetical list names kinds or alternatives ("a problem-solving role (consulting, tech, banking)",
+    # live 2026-11-30): it is read as an "or" list, so one unverifiable item never becomes a mandatory qualifier
+    text = _PAREN_LIST.sub(lambda m: "(" + (m.group(1) if re.search(r"\b(?:or|and)\b", m.group(1))
+                                            else ", or ".join(m.group(1).rsplit(",", 1))) + ")", text)
     text = _OPTIONAL_CLAUSE.sub(" ", text) if ";" in text or re.search(r"a plus|nice to have", text, re.I) else text
     groups = []
     for part in re.split(r",?\s+and\s+|;\s*", text):  # "and/or" has no space after "and", so it never splits

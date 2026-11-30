@@ -131,6 +131,48 @@ class TestPreparation(Base):
         self.assertEqual(self.app.conn().__enter__().execute(
             "SELECT cap_usd FROM journeys WHERE journey_id=?", (r3["journey_id"],)).fetchone()[0], 0.25)
 
+    def test_intentional_regeneration_keeps_the_earlier_package_and_needs_a_reason(self):
+        self.search()
+        a = self.w.recommendations("dana-whitcombe")[0]
+        r1 = self.w.prepare("dana-whitcombe", a["search_dir"], a["posting_id"])
+        self.assertEqual(r1["status"], "queued")
+        # ordinary duplicate protection is unchanged (an empty reason is no reason)
+        self.assertEqual(self.w.prepare("dana-whitcombe", a["search_dir"], a["posting_id"],
+                                        regenerate_reason="  ")["status"], "existing_package")
+        r2 = self.w.prepare("dana-whitcombe", a["search_dir"], a["posting_id"],
+                            regenerate_reason="entry headings fixed in the preparation code")
+        self.assertEqual(r2["status"], "queued")
+        self.assertNotEqual(r2["run_id"], r1["run_id"])
+        self.assertEqual(r2["regenerated_from"]["run_id"], r1["run_id"])
+        cur = [p for p in self.w.prepared("dana-whitcombe") if p["identity"] == a["posting_id"]]
+        self.assertEqual([p["run_id"] for p in cur], [r2["run_id"]])  # the new package is the current download
+        old = self.w.earlier_versions("dana-whitcombe", a["posting_id"])
+        self.assertEqual([o["run_id"] for o in old], [r1["run_id"]])
+        self.assertIn("entry headings fixed", old[0]["reason"])
+        from aiapply.workspace import package_path
+        self.assertTrue((package_path(old[0]) / "manifest.json").exists())  # earlier files kept on disk
+
+    def test_regeneration_that_does_not_finish_restores_the_earlier_package(self):
+        self.search()
+        a = self.w.recommendations("dana-whitcombe")[0]
+        r1 = self.w.prepare("dana-whitcombe", a["search_dir"], a["posting_id"])
+        before = [p for p in self.w.prepared("dana-whitcombe") if p["identity"] == a["posting_id"]][0]
+        with mock.patch.dict(os.environ, {"AIAPPLY_FIXTURE_JUDGE": "blocked"}):
+            r2 = self.w.prepare("dana-whitcombe", a["search_dir"], a["posting_id"], regenerate_reason="defect fix")
+        self.assertNotEqual(r2["status"], "queued")
+        self.assertTrue(r2["earlier_package_restored"])
+        after = [p for p in self.w.prepared("dana-whitcombe") if p["identity"] == a["posting_id"]][0]
+        self.assertEqual((after["run_id"], after["manifest_sha256"]), (r1["run_id"], before["manifest_sha256"]))
+        self.assertEqual(self.w.earlier_versions("dana-whitcombe", a["posting_id"]), [])
+
+    def test_regeneration_refused_without_a_saved_package(self):
+        self.search()
+        a = self.w.recommendations("dana-whitcombe")[0]
+        n = self.provider_calls()
+        r = self.w.prepare("dana-whitcombe", a["search_dir"], a["posting_id"], regenerate_reason="defect fix")
+        self.assertEqual((r["status"], r["requests"]), ("refused", 0))
+        self.assertEqual(self.provider_calls(), n)
+
     def test_judge_limit_puts_the_job_in_needs_attention_with_the_exact_claims(self):
         self.search()
         a = self.w.recommendations("dana-whitcombe")[0]

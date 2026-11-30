@@ -57,9 +57,14 @@ _SOFT = re.compile(
 def bare_evidence_ids(ids: list[str], version: str) -> tuple[list[str], str]:
     """Accept bare IDs ('job-01') or full refs of the loaded profile version ('pv-…:job-01'); a ref for another
     profile version is refused (it may name a different record)."""
-    out, wrong = [], []
+    out, wrong, empty, answers = [], [], 0, []
     for i in ids or []:
-        if ":" in i:
+        i = str(i or "").strip()
+        if not i:
+            empty += 1
+        elif i.startswith("ae:"):
+            answers.append(i)  # a saved answer, not a profile record: it is never looked up here
+        elif ":" in i:
             ver, _, eid = i.partition(":")
             if ver != version:
                 wrong.append(i)
@@ -67,9 +72,16 @@ def bare_evidence_ids(ids: list[str], version: str) -> tuple[list[str], str]:
                 out.append(eid)
         else:
             out.append(i)
+    problems = []
+    if empty:
+        problems.append(f"{empty} empty evidence ID(s) were given")
+    if answers:
+        problems.append(f"{answers} are saved answers, not profile records; saved answers are supplied separately "
+                        "(as additional_evidence, with their question) and are cited by those refs directly")
     if wrong:
-        return out, (f"references {wrong} belong to another profile version; the loaded version is {version}. "
-                     "Use bare IDs such as 'job-01' or refs of this version.")
+        problems.append(f"references {wrong} name a different profile version than the loaded one ({version})")
+    if problems:
+        return out, "; ".join(problems) + ". Ask for profile records by bare IDs such as 'job-01' or refs of this version."
     return out, ""
 
 

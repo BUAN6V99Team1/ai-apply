@@ -209,7 +209,7 @@ class TestClarificationPolicy(unittest.TestCase):
         self.assertEqual([r["evidence_id"] for r in ok.output["records"]], ["job-01", "job-02"])
         wrong = w.execute("get_candidate_evidence", json.dumps({"evidence_ids": ["pv-0000000000000000:job-01"]}))
         self.assertFalse(wrong.ok)
-        self.assertIn("another profile version", json.dumps(wrong.output))
+        self.assertIn("a different profile version", json.dumps(wrong.output))
         self.assertFalse(w.execute("get_candidate_evidence", json.dumps({"evidence_ids": ["job-99"]})).ok)
 
     def test_bare_you_heading_is_a_requirements_section(self):

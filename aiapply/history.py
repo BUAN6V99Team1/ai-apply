@@ -177,6 +177,8 @@ class HistoryStore:
             for col in ("profile_version", "posting_text_sha256"):
                 if col not in cols:
                     c.execute(f"ALTER TABLE queue ADD COLUMN {col} TEXT")
+            if "availability" not in {r[1] for r in c.execute("PRAGMA table_info(superseded_packages)")}:
+                c.execute("ALTER TABLE superseded_packages ADD COLUMN availability TEXT")
 
     def for_candidate(self, candidate: str) -> "HistoryStore":
         """The same database scoped to another candidate (shares the connection for ':memory:')."""
@@ -505,10 +507,10 @@ class HistoryStore:
                 return False
             c.execute("""INSERT INTO superseded_packages(candidate, identity, run_id, package_dir, manifest_sha256,
                          resume_version, cover_letter_version, queued_at, profile_version, posting_text_sha256,
-                         superseded_at, reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+                         superseded_at, reason, availability) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                       (self.candidate, identity, row["run_id"], row["package_dir"], row["manifest_sha256"],
                        row["resume_version"], row["cover_letter_version"], row["queued_at"], row["profile_version"],
-                       row["posting_text_sha256"], now(), reason))
+                       row["posting_text_sha256"], now(), reason, row["availability"]))
             c.execute("DELETE FROM queue WHERE candidate=? AND identity=?", (self.candidate, identity))
             c.execute("UPDATE jobs SET state='superseded', state_reason=?, state_at=?, state_run_id=? "
                       "WHERE candidate=? AND identity=? AND state NOT IN ('approved', 'applied_confirmed')",
@@ -517,10 +519,41 @@ class HistoryStore:
             c.execute("COMMIT")
             return True
 
+    def restore_superseded(self, identity: str, run_id: str, reason: str) -> bool:
+        """Undo one ``supersede`` when its replacement did not produce a package: the earlier package becomes the
+        current one again (same files, same manifest hash). Refused when another package already holds the slot."""
+        with self._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            if c.execute("SELECT 1 FROM queue WHERE candidate=? AND identity=?", (self.candidate, identity)).fetchone():
+                c.execute("COMMIT")
+                return False
+            row = c.execute("SELECT * FROM superseded_packages WHERE candidate=? AND identity=? AND run_id=? "
+                            "ORDER BY id DESC LIMIT 1", (self.candidate, identity, run_id)).fetchone()
+            if row is None:
+                c.execute("COMMIT")
+                return False
+            c.execute("""INSERT INTO queue(candidate, identity, run_id, package_dir, manifest_sha256, resume_version,
+                         cover_letter_version, queued_at, availability, profile_version, posting_text_sha256)
+                         VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                      (self.candidate, identity, row["run_id"], row["package_dir"], row["manifest_sha256"],
+                       row["resume_version"], row["cover_letter_version"], row["queued_at"], row["availability"],
+                       row["profile_version"], row["posting_text_sha256"]))
+            c.execute("DELETE FROM superseded_packages WHERE id=?", (row["id"],))
+            c.execute("UPDATE jobs SET state='awaiting_review', state_reason=?, state_at=?, state_run_id=? "
+                      "WHERE candidate=? AND identity=? AND state NOT IN ('approved', 'applied_confirmed')",
+                      (reason, now(), run_id, self.candidate, identity))
+            self._event(c, identity, run_id, "package_restored", {"reason": reason})
+            c.execute("COMMIT")
+            return True
+
     def superseded(self, identity: str) -> list[dict[str, Any]]:
         with self._conn() as c:
-            return [dict(r) for r in c.execute("SELECT * FROM superseded_packages WHERE candidate=? AND identity=? "
+            rows = [dict(r) for r in c.execute("SELECT * FROM superseded_packages WHERE candidate=? AND identity=? "
                                                "ORDER BY id DESC", (self.candidate, identity))]
+        for r in rows:
+            pkg = Path(r["package_dir"])
+            r["package_path"] = str(pkg if pkg.is_absolute() else self.base_dir / pkg)
+        return rows
 
     def purge(self, identity: str, run_id: str, manifest_sha256: str) -> tuple[str, dict[str, Any] | None]:
         """Remove one run's active reuse entry so the job can be generated again.

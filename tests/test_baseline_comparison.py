@@ -173,23 +173,26 @@ class TestComparisonOutcomes(Prep):
         self.assertIn("agentic", c["detail"])
 
 
-class TestHumanFeedback(Prep):
-    def test_disagreement_is_kept_beside_the_unchanged_verdict(self):
+class TestNoInAppPreferenceForm(Prep):
+    """The in-app "Your own assessment" form was removed (2026-11-30): nothing collects or reads those records."""
+
+    def test_no_submission_path_and_nothing_reads_old_rows(self):
         r, _ = self.prepare("A")
-        before = self.w.comparison(DANA, r["run_id"])["comparison"]
-        self.w.record_comparison_feedback(DANA, r["run_id"], verdict="disagree", preferred="baseline",
-                                          explanation="The baseline letter is plainer but more accurate.", saw_judge=True)
-        after = self.w.comparison(DANA, r["run_id"])
-        self.assertEqual(after["comparison"], before)  # the recorded verdict is never rewritten
-        fb = after["feedback"][0]
-        self.assertEqual((fb["verdict"], fb["preferred"], fb["saw_judge"], fb["judge_preferred"]),
-                         ("disagree", "baseline", 1, json.dumps({"cover_letter": "agentic", "resume": "agentic"})))
-        with self.assertRaises(ValueError):
-            self.w.record_comparison_feedback(DANA, r["run_id"], verdict="maybe", preferred="tie", explanation="",
-                                              saw_judge=False)
-        bob = self.login("bob")
-        with self.assertRaises(PermissionError):
-            bob.comparison(DANA, r["run_id"])  # another account cannot read or answer it
+        self.assertFalse(hasattr(self.w, "record_comparison_feedback"))
+        from aiapply.accountspace import AccountSpace
+        self.assertFalse(hasattr(AccountSpace, "add_comparison_feedback"))
+        self.assertFalse(hasattr(AccountSpace, "comparison_feedback"))
+        space = self.w._space()
+        with space.conn() as c:  # an older row (if any existed) stays inert
+            c.execute("INSERT INTO comparison_feedback(profile_id, run_id, verdict, preferred, explanation, saw_judge, "
+                      "username, created_at) VALUES (?,?,?,?,?,?,?,?)",
+                      (DANA, r["run_id"], "disagree", "baseline", "old note", 1, "alice", "2026-11-29T00:00:00Z"))
+        out = self.w.comparison(DANA, r["run_id"])
+        self.assertNotIn("feedback", out)
+        self.assertNotIn("old note", json.dumps(out, default=str))
+        app_src = (Path(__file__).resolve().parents[1] / "streamlit_app.py").read_text(encoding="utf-8")
+        for gone in ("Your own assessment", "Save my assessment", "Compared with the reviewer's verdict"):
+            self.assertNotIn(gone, app_src)
 
 
 class TestEvidencePlan(Prep):

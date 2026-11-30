@@ -391,7 +391,8 @@ class PreparerWorld:
     def _tool_get_candidate_evidence(self, evidence_ids: list[str]) -> ToolResult:
         records = self.profile.evidence_with_items()  # each line of a multi-line record has its own ref
         from aiapply.scout.requirements import bare_evidence_ids
-        evidence_ids, bad = bare_evidence_ids(evidence_ids, self.profile.version)
+        answers = [i for i in evidence_ids or [] if str(i).startswith("ae:")]  # saved answers are listed below anyway
+        evidence_ids, bad = bare_evidence_ids([i for i in evidence_ids or [] if i not in answers], self.profile.version)
         if bad:
             return _error(bad)
         if evidence_ids:
@@ -404,6 +405,10 @@ class PreparerWorld:
                                "refs": "Cite and plan a whole record by its ref, or one line by that line's ref."}
         if self.additional_evidence is not None and self.additional_evidence.items:
             out["additional_evidence"] = self.additional_evidence.for_model()
+        if answers:
+            out["note"] = (f"{answers} are saved answers, not profile records; they are listed under additional_evidence "
+                           "with their question" if "additional_evidence" in out else
+                           f"{answers} are not available: this preparation has no saved answers")
         return ToolResult(True, out)
 
     def _tool_save_resume_draft(self, summary: dict, sections: list) -> ToolResult:

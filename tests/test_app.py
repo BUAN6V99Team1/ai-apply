@@ -168,7 +168,8 @@ class TestJourney(AppBase):
         text = self.md(at)
         self.assertIn("23 matches ready to prepare · 1 waiting for your answer · 0 prepared applications · 3 assessed "
                       "jobs were not a match", text)
-        self.assertIn("jobs checked across", text)
+        self.assertIn("decided so far (each job counted once)", text)
+        self.assertNotIn("jobs checked across", text)
         self.assertNotIn("candidates", self.main_text(at))
         labels = [t.label for t in at.tabs]
         for lab in ("Matches (23)", "Needs your answer (1)", "Ready to recheck (0)", "Needs attention (0)", "Prepared (0)",
@@ -210,7 +211,7 @@ class TestJourney(AppBase):
             at.button(key="prepare").click().run()
         self.assertEqual(self.errors(at), [])
         self.assertEqual(at.session_state["jobs_sub"], "Prepared")  # the finished application opens by itself
-        self.assertIn("Ready for your review. Nothing has been submitted.", self.md(at))
+        self.assertIn("Passed automated review; awaiting your approval. Nothing has been submitted.", self.md(at))
         self.assertEqual(sorted(d.label for d in at.get("download_button")),
                          ["Download cover letter (1 page)", "Download résumé (2 pages)"])
         self.assertIn("22 matches ready to prepare · 1 waiting for your answer · 1 prepared application", self.md(at))
@@ -243,7 +244,7 @@ class TestJourney(AppBase):
         for title in ("Included in your documents", "Compared with the rule-based version"):
             self.assertIn(f'<div class="sec">{title}</div>', text)
         self.assertTrue(any(e.label.startswith("Draft versions and page counts") for e in at.expander))
-        self.assertIn("Both documents passed the Judge's review and were saved.", text)
+        self.assertIn("Passed automated review; awaiting your approval.", text)
         self.assertEqual(at.button(key="prep-open-app").label, "Open application")
         self.assertEqual(len(at.get("download_button")) >= 2, True)
         # The loop, once: the exact saved sentences with the changed words highlighted, then the recheck.
@@ -288,7 +289,7 @@ class TestJourney(AppBase):
 
         self.nav(at, "Scout")
         text = self.md(at)
-        self.assertIn("You selected a preparation run", text)
+        self.assertIn("The Scout's part came earlier", text)
         self.assertIn("The Scout's original decision", text)
         self.assertIn("Whether you qualify now", text)
         self.assertIn("Posting availability check: open when checked", text)
@@ -311,9 +312,9 @@ class TestJourney(AppBase):
         search.click().run()
         self.assertEqual(at.session_state["page"], "Scout")
         self.assertIn("**Job search**", self.md(at))
-        self.assertNotIn("You selected a preparation run", self.md(at))
+        self.assertNotIn("The Scout's part came earlier", self.md(at))
         self.nav(at, "Preparer")
-        self.assertIn("Both documents passed the Judge's review", self.md(at))  # the preparation from that search
+        self.assertIn("Passed automated review; awaiting your approval", self.md(at))  # the preparation from that search
         self.nav(at, "History & Memory")
         app = next(b for b in at.button if b.key and b.key.startswith("h-app-"))
         app.click().run()

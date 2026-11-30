@@ -19,7 +19,7 @@
   - The LIVE Preparer saved `resume-v1`, which rendered to 2 pages, and `cover_letter-v1`, which rendered to 1. It tried to queue (event 25) and was refused by Python because the posting had not been read (event 26). It then chose `read_posting` (event 27) and queued the same versions (events 29–30).
   - **Do not rerun this scenario live.**
 - **Still SCRIPTED only (with real tool execution):** the 3 → 1 page revision, the Preparer → Scout return, refusal of an unsupported credential claim, and every non-success stop path.
-- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 626 tests, OK (1 skipped outside a Git checkout; `test_reservations` two-thread race can rarely report the equally valid "already queued" refusal under load).
+- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 632 tests, OK (1 skipped outside a Git checkout; `test_reservations` two-thread race can rarely report the equally valid "already queued" refusal under load).
 - **Traces:** `runs/` holds routine output and is gitignored. Curated traces are copied into `evidence/`, byte-identical, with provenance and redaction notes. Do not edit earlier traces. New traces record `requested_model`, `api_reported_model`, and `cached_input_tokens`, with `null` meaning unknown.
 - **M2, the independent judge and revision cycle, is complete and pushed.** It has three commits: the policy commit `5a821c0`, the judge commit `36d4982`, and an evidence/docs commit on top of them.
   - Judge entry point: `aiapply/judge.py::review_pair`, made by `make_reviewer`, reachable only through the Preparer tool `request_review`. It is a separate call with its own instructions, fresh input (posting, the 12 evidence records with refs, the exact pair as passages), and strict JSON output.
@@ -417,6 +417,23 @@
     - Account allowance set once $4.769394 -> $4.341851 (milestone start $3.341851 + $1.00): $0.878684 remains for
       Sathya's manual clicks in the normal local app (paid ON afterwards at Sathya's request); review workspace and
       hosted deployment start paid-off. Expired experiment authorization `jrn-ceabd6f57c80` formally revoked.
+  - **Follow-up (2026-11-30, $0.138915 of the remaining authorization; report `docs/review/followup_2026-11-30.md`):**
+    - Intentional regeneration: `Workspace.prepare(regenerate_reason=...)` / `admin prepare --regenerate REASON` keeps
+      the current package in `superseded_packages` and restores it if the new attempt doesn't queue
+      (`HistoryStore.restore_superseded`); identical inputs without a reason still reopen the package.
+      `Workspace.package_for_run` serves current and earlier packages.
+    - LIVE `prep-20261130T121409Z-4a3492` (Samwise, DoorDash Restaurant Growth): QUEUED, 16 requests, $0.138915,
+      Judge CLEAR; the heading check refused "Projects" twice live; real project titles now. The current download;
+      the original package is kept as an earlier version. **Do not rerun.** Ledger total $3.602082; $0.739769 of the
+      $1.00 milestone authorization remains for Sathya's manual clicks.
+    - Reservation test: the "already queued" failure was test ordering (fixed with a second barrier) plus
+      `TestSimultaneousClaims`; no reservation defect.
+    - In-app "Your own assessment" removed (no rows existed; the table is inert). Memory shows cited-in-decision /
+      cited-in-documents / supplied-as-context separately. Scout: stages with freshness and "not reached", counter
+      by run kind and budgets, short refusal names with Recovered/Not resolved, parenthetical lists read as
+      alternatives, one reminder before an early "other" finish. Evaluation rewritten (tested / real use / costs /
+      unproven).
+    - Existing Judge-revision example: Dana, Flexport Global Operations Associate, `prep-20261127T010203Z-d6de3b`.
   - Gaps: a real hosted URL and HTTPS (package ready, not deployed); hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.

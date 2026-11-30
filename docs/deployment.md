@@ -9,7 +9,7 @@
 
 Nothing has been purchased or published.
 
-Status (2026-11-30): the final MVP workflow (one search action, clearing controls, PDF upload) is in the image;
+Status (2026-11-30, follow-up): UI and service fixes only (no Dockerfile or dependency change); hosted checks are still pending. Status (2026-11-30): the final MVP workflow (one search action, clearing controls, PDF upload) is in the image;
 the Linux container checks from 2026-11-29 still apply (no Dockerfile or dependency change). Status (2026-11-29): **deployment package ready and verified locally in Linux containers; nothing purchased, nothing
 published.** Paid model execution is OFF by default in every new data root.
 

@@ -142,18 +142,28 @@ class TestStoreReservations(Base):
 
 
 class BarrierStore(HistoryStore):
-    """Test instrumentation: both runs must arrive at reserve() before either may proceed."""
+    """Test instrumentation. Both runs call reserve() together (first barrier), and neither may continue until both
+    reserve() calls have returned (second barrier). Without the second barrier a descheduled loser could reach
+    reserve() only after the winner had already prepared and queued, and would then see the (equally safe) "already
+    queued" refusal instead of "in progress": a test-ordering race, not a reservation defect."""
 
     barrier: threading.Barrier = None
+    done: threading.Barrier = None
+    outcomes: list = None
 
     def reserve(self, *a, **k):
         self.barrier.wait(timeout=30)
-        return super().reserve(*a, **k)
+        try:
+            status, info = super().reserve(*a, **k)
+            self.outcomes.append(status)
+            return status, info
+        finally:
+            self.done.wait(timeout=30)
 
 
 class TestTwoRunsContend(Base):
     def test_loser_makes_zero_preparer_and_judge_requests(self):
-        BarrierStore.barrier = threading.Barrier(2)
+        BarrierStore.barrier, BarrierStore.done, BarrierStore.outcomes = threading.Barrier(2), threading.Barrier(2), []
         providers, runs = {}, {}
 
         def go(name):
@@ -163,6 +173,7 @@ class TestTwoRunsContend(Base):
         threads = [threading.Thread(target=go, args=(n,)) for n in ("a", "b")]
         [t.start() for t in threads]
         [t.join() for t in threads]
+        self.assertEqual(sorted(BarrierStore.outcomes), ["acquired", "in_progress"])  # exactly one claim
         winner = next(n for n in runs if runs[n].status == "queued")
         loser = "b" if winner == "a" else "a"
         self.assertGreater(providers[winner].counts["preparer"], 0)
@@ -174,6 +185,25 @@ class TestTwoRunsContend(Base):
         with closing(sqlite3.connect(self.db)) as c:
             self.assertEqual(c.execute("SELECT COUNT(*) FROM queue").fetchone()[0], 1)
         self.assertEqual(len(list(Path(self.tmp.name).glob("*/preparer-1/package*"))), 1)
+
+
+class TestSimultaneousClaims(Base):
+    def test_only_one_of_many_simultaneous_reservations_succeeds(self):
+        gate, results = threading.Barrier(8), []
+
+        def claim(i):
+            st = self.store()
+            gate.wait(timeout=30)
+            results.append(st.reserve(NW, f"run-{i}", TTL))
+
+        ts = [threading.Thread(target=claim, args=(i,)) for i in range(8)]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+        winners = [r for s, r in results if s == "acquired"]
+        self.assertEqual(len(winners), 1)
+        self.assertEqual({s for s, _ in results}, {"acquired", "in_progress"})
+        self.assertTrue(all(r["run_id"] == winners[0].run_id for s, r in results if s == "in_progress"))
+        self.assertEqual(self.store().reservation(NW)["run_id"], winners[0].run_id)
 
 
 class TestRecoveryAndRelease(Base):

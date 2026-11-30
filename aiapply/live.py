@@ -80,6 +80,41 @@ def live_employers() -> list[str]:
     return [e["employer"] for e in load_employer_config() if e["mode"] == "live"]
 
 
+_CITED_CACHE: dict[str, tuple[float, list[tuple[str, str]]]] = {}
+
+
+def _cited_answers(trace: Path) -> list[tuple[str, str]]:
+    """(memory id, posting id) for every accepted Scout decision in one recorded run that cites a saved answer as
+    candidate_confirmed. Read from the saved trace (cached by modification time)."""
+    import re as _re
+    try:
+        mtime = trace.stat().st_mtime
+    except OSError:
+        return []
+    hit = _CITED_CACHE.get(str(trace))
+    if hit and hit[0] == mtime:
+        return hit[1]
+    found: list[tuple[str, str]] = []
+    try:
+        tl = json.loads(trace.read_text(encoding="utf-8")).get("timeline") or []
+    except (OSError, ValueError):
+        tl = []
+    for i, e in enumerate(tl):
+        if e.get("kind") != "tool_call" or not isinstance(e.get("arguments"), dict):
+            continue
+        cited = [q for q in e["arguments"].get("requirements") or []
+                 if isinstance(q, dict) and q.get("status") == "candidate_confirmed"]
+        if not cited:
+            continue
+        obs = next((x for x in tl[i + 1:] if x.get("kind") == "observation"), {})
+        if not obs.get("ok"):
+            continue
+        for mid in sorted(set(_re.findall(r"mem-[0-9a-f]+", json.dumps(cited)))):
+            found.append((mid, e["arguments"].get("posting_id") or ""))
+    _CITED_CACHE[str(trace)] = (mtime, found)
+    return found
+
+
 def _without_deleted_answers(space: Any, profile_id: str, reqs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """A requirement the Scout recorded as candidate_confirmed from a saved answer that no longer exists (deleted, or
     removed with all memory) is not treated as confirmed any more: it becomes not established, with the reason."""
@@ -688,7 +723,16 @@ class Workspace:
             next_action = "continue"
         else:
             next_action = "new_session"
-        progress = {"version": prg.PROGRESS_VERSION, "sessions": len(prg.discovery_runs(space, profile_id)),
+        druns = prg.discovery_runs(space, profile_id)
+        kinds = {k: sum(1 for r in druns if r["kind"] == k) for k in ("search", "continuation", "reassessment")}
+        budgets = sorted({r["journey_id"] for r in druns if r.get("journey_id")})
+        spent = 0.0
+        for j in budgets:
+            for ph in self.ledger.journey_summary(j)["phases"]:
+                if ph["phase"] == "discovery":
+                    spent += ph["charged_usd"] + ph["uncertain_usd"]
+        progress = {"version": prg.PROGRESS_VERSION, "sessions": len(druns), "run_kinds": kinds,
+                    "budgets": len(budgets), "discovery_spent_usd": round(spent, 6),
                     "assessed": len(prog.assessed), "reusable": len(prog.reusable), "stale": len(prog.stale),
                     "read_undecided": len(prog.read_undecided), "offered_not_assessed": len(prog.offered_before),
                     "waiting_on_answers": waiting, "held": held, "older_policy": len(prog.older_policy)}
@@ -1103,7 +1147,12 @@ class Workspace:
     # --- preparation ----------------------------------------------------------------------------------
 
     def prepare(self, profile_id: str, search_dir: str, posting_id: str, *, new_version: bool = False,
-                on_event: Callable | None = None, max_additional_usd: float | None = None) -> dict[str, Any]:
+                on_event: Callable | None = None, max_additional_usd: float | None = None,
+                regenerate_reason: str | None = None) -> dict[str, Any]:
+        """``regenerate_reason`` is an explicit, intentional regeneration of a saved package whose inputs did not
+        change (for example after a defect fix in the preparation code). The saved package is kept as an earlier
+        version with that reason; if the new attempt does not produce a package, the earlier one becomes current
+        again. Ordinary duplicate protection is unchanged: without a reason, identical inputs reopen the package."""
         from aiapply.workspace import load_search, prepare_selected, reuse_decision, text_sha, _posting_for
         space = self._space()
         sd = Path(search_dir)
@@ -1133,12 +1182,19 @@ class Workspace:
                                              MemoryStore(space).additional_evidence(profile_id, posting_id,
                                                                                     posting.text).sha256
                                              if posting else None)
-        if kind == "reuse" and not new_version:
+        regen = (regenerate_reason or "").strip()
+        if kind == "reuse" and not regen:
             return {"status": "existing_package", "detail": why, "requests": 0, "existing": existing,
                     "spent_usd": 0.0}
+        if regen and kind != "reuse":
+            return {"status": "refused", "requests": 0,
+                    "detail": "nothing to regenerate: there is no current package with unchanged inputs for this job"}
         problems = runtime_problems(self.app)
         if problems:
             raise ConfigProblem(" ".join(problems))
+        if regen:
+            return self._regenerate(space, store, existing, regen, profile_id, search_dir, posting_id,
+                                    on_event=on_event, max_additional_usd=max_additional_usd)
         root_search = search["results"].get("reassessment_of") or search["results"]["run_id"]
         journey, jkind = self._prep_journey(space, profile_id, root_search, open_new=True)
         run_id = new_run_id("prep")
@@ -1176,6 +1232,45 @@ class Workspace:
                 "outcome": res.trace["outcome"] if res.trace else None, "existing": res.existing,
                 "requests": budget.requests_sent, "journey_id": journey["journey_id"], "journey_kind": jkind,
                 "spent": self.ledger.journey_summary(journey["journey_id"]), "mode": provider.mode}
+
+    def _regenerate(self, space, store, existing, reason, profile_id, search_dir, posting_id, **kw) -> dict[str, Any]:
+        """Keep the current package as an earlier version, prepare once more, and make the earlier package current
+        again if the new attempt does not queue one (nothing is lost; the earlier review stays with its files)."""
+        from aiapply.workspace import package_path
+        old_run = existing["run_id"]
+        if not store.supersede(posting_id, old_run, f"replaced by an intentional regeneration: {reason}"):
+            return {"status": "refused", "requests": 0, "detail": "the saved package changed meanwhile; reload"}
+        back = "the regeneration did not produce a package, so the earlier package is current again"
+        try:
+            out = self.prepare(profile_id, search_dir, posting_id, **kw)
+        except BaseException:
+            store.restore_superseded(posting_id, old_run, back)
+            raise
+        out["regenerated_from"] = {"run_id": old_run, "reason": reason, "package_dir": str(package_path(existing))}
+        if out.get("status") != "queued":
+            out["earlier_package_restored"] = store.restore_superseded(posting_id, old_run, back)
+        return out
+
+    def package_for_run(self, profile_id: str, run_id: str) -> dict[str, Any] | None:
+        """The released package of one preparation run, current or replaced by a later version (``current``), when its
+        files are intact. Drafts are never a package."""
+        from aiapply.history import file_sha256
+        space = self._space()
+        store = space.store(profile_id)
+        for p in store.queued_packages():
+            if p["run_id"] == run_id:
+                return {**p, "current": True} if p.get("package_usable") else None
+        run = space.run(run_id) or {}
+        for o in store.superseded(run.get("posting_id") or "") if run.get("posting_id") else []:
+            if o["run_id"] == run_id:
+                m = Path(o["package_path"]) / "manifest.json"
+                if m.exists() and file_sha256(m) == o["manifest_sha256"]:
+                    return {**o, "current": False, "package_usable": True}
+        return None
+
+    def earlier_versions(self, profile_id: str, posting_id: str) -> list[dict[str, Any]]:
+        """Earlier packages for this job that a newer version replaced (kept on disk with their own review)."""
+        return self._space().store(profile_id).superseded(posting_id)
 
     def resume_job(self, profile_id: str, posting_id: str, on_event: Callable | None = None) -> dict[str, Any]:
         """After the candidate answered (or skipped) a question: the agent that asked decides again (paid, explicit)."""
@@ -1291,14 +1386,14 @@ class Workspace:
 
     def comparison(self, profile_id: str, run_id: str) -> dict[str, Any]:
         """What was recorded for one preparation run: the baseline manifest and selection, the comparison record, and
-        the human feedback. Reads files only (no model call, nothing regenerated)."""
+        the evidence plans. Reads files only (no model call, nothing regenerated). In-app preference forms were removed
+        (2026-11-30); any older ``comparison_feedback`` rows stay inert and are read by nothing."""
         space = self._space()
         run = space.run(run_id)
         if run is None or run["profile_id"] != profile_id:
             raise PermissionError("that run is not part of this profile")
         d = space.run_dir(run)
-        out: dict[str, Any] = {"run_id": run_id, "baseline": None, "selection": None, "comparison": None,
-                               "feedback": space.comparison_feedback(run_id)}
+        out: dict[str, Any] = {"run_id": run_id, "baseline": None, "selection": None, "comparison": None}
         if d is not None:
             b = d / "baseline" / "manifest.json"
             if b.exists():
@@ -1322,19 +1417,6 @@ class Workspace:
         f = d / "discovery_baseline.json" if d is not None else None
         return json.loads(f.read_text(encoding="utf-8")) if f is not None and f.exists() else None
 
-    def record_comparison_feedback(self, profile_id: str, run_id: str, *, verdict: str, preferred: str,
-                                   explanation: str, saw_judge: bool) -> int:
-        """The signed-in user's own view, stored beside (never replacing) the recorded comparison."""
-        c = self.comparison(profile_id, run_id)
-        rec = c.get("comparison") or {}
-        return self._space().add_comparison_feedback(profile_id, run_id, verdict=verdict, preferred=preferred,
-                                                     explanation=explanation, saw_judge=saw_judge,
-                                                     judge_preferred=rec.get("preferred") or (
-                                                         json.dumps(rec["preferences"], sort_keys=True)
-                                                         if rec.get("preferences") else None),
-                                                     comparison_status=rec.get("status"),
-                                                     username=self.account().username)
-
     # --- memory ------------------------------------------------------------------------------------
 
     def memory(self, profile_id: str) -> list[dict[str, Any]]:
@@ -1344,15 +1426,56 @@ class Workspace:
         mem = MemoryStore(space)
         from aiapply.additional_evidence import make_ref
         clash = {i["memory_id"]: i for i in mem.conflicts(profile_id)}
+        relied = self._answer_reliance(space, profile_id)
         out = []
         for r in mem.evidence_rows(profile_id):
             ev = None
             if r["status"] == "answered" and not r["needs_confirmation"]:
                 ev = ("replaced" if r["replaced_by"] else "conflicting" if r["clar_id"] in clash else "active")
-            out.append({**r, "uses": mem.uses(r["clar_id"]), "revisions": mem.revisions(r["clar_id"]),
+            uses = mem.uses(r["clar_id"])
+            out.append({**r, "uses": uses, "revisions": mem.revisions(r["clar_id"]),
+                        "supplied_runs": len({u["run_id"] for u in uses if u.get("run_id")}),
+                        "relied_on_in": relied["assessments"].get(r["clar_id"], []),
+                        "in_documents": relied["documents"].get(r["clar_id"], []),
                         "ref": make_ref(r["clar_id"], r["version"]) if r["status"] == "answered" else None,
                         "evidence_status": ev,
                         "conflicts_with": [x.split("@")[0][3:] for x in (clash.get(r["clar_id"]) or {}).get("conflicts_with", [])]})
+        return out
+
+    def _answer_reliance(self, space: AccountSpace, profile_id: str) -> dict[str, dict[str, list[str]]]:
+        """What the stored records show about each saved answer beyond being supplied to a model: the jobs whose
+        current assessment cites it for a requirement (candidate_confirmed), and the current packages whose documents
+        cite it (an ``ae:`` reference). Reads saved files only; nothing is inferred from a model having seen it."""
+        import re as _re
+        out: dict[str, dict[str, list[str]]] = {"assessments": {}, "documents": {}}
+        try:
+            rows = self.rows(profile_id)["rows"]
+        except (OSError, ValueError, KeyError):
+            rows = []
+        titles = {r["posting_id"]: " at ".join(x for x in (r.get("title"), r.get("employer")) if x) or r["posting_id"]
+                  for r in rows}
+        # accepted job decisions (recommend/skip/review) whose recorded requirements cite the answer as
+        # candidate_confirmed; refused attempts are not counted
+        for run in space.runs(profile_id):
+            if run["kind"] == "preparation":
+                continue
+            d = space.run_dir(run)
+            for mid, pid in _cited_answers(d / "trace.json") if d is not None else []:
+                lst = out["assessments"].setdefault(mid, [])
+                t = titles.get(pid, pid)
+                if t not in lst:
+                    lst.append(t)
+        for p in space.store(profile_id).queued_packages():
+            if not p.get("package_usable"):
+                continue
+            title = " at ".join(x for x in (p.get("title"), p.get("employer")) if x) or p["identity"]
+            for doc in ("resume.json", "cover_letter.json"):
+                f = Path(p["package_path"]) / doc
+                if f.exists():
+                    for mid in set(_re.findall(r"ae:(mem-[0-9a-f]+)", f.read_text(encoding="utf-8"))):
+                        lst = out["documents"].setdefault(mid, [])
+                        if title not in lst:
+                            lst.append(title)
         return out
 
     def answer(self, profile_id: str, clar_id: str, text: str, restriction: str | None = None):

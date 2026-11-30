@@ -128,6 +128,18 @@ class TestDistinctions(unittest.TestCase):
         self.assertEqual(support.signals("Willingness to learn Oracle", [WMS]), [])
         self.assertTrue(support.signals("2+ years of hands-on experience using Oracle", [JOB01]))  # prior use
 
+    def test_parenthetical_list_names_alternatives_not_a_mandatory_industry(self):
+        # live 2026-11-30 (DoorDash Restaurant Growth, event 20): "(consulting, tech, banking)" was read as requiring
+        # banking; a bare parenthetical list names kinds or alternatives
+        from aiapply.scout.support import signals
+        req = "You have 4-6+ years of experience in a problem-solving role (consulting, tech, banking)."
+        self.assertEqual(signals(req, ["Data Scientist, research analytics office, 2019-2026"]), [])
+        self.assertIn("4+ years", " ".join(signals(req, ["Analyst, 2024-2026"])))  # the years still count
+        self.assertEqual(signals("3+ years of experience in banking", ["Data Scientist 2020-2026"]),
+                         ["industry environment: banking"])  # a stated industry still needs support
+        self.assertEqual(signals("Experience with SQL, Python and Tableau", ["Used SQL and Python"]),
+                         ["named system: Tableau"])  # a list outside parentheses is unchanged
+
     def test_preferred_named_system_never_blocks(self):
         w = world("Proficiency in SQL.", preferred=("Oracle ERP experience.",))
         out = recommend(w, [item("Proficiency in SQL.", [("skill-03", "SQL, Excel (Power Query, pivot tables)")]),
