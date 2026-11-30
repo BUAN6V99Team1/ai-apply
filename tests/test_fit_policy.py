@@ -143,7 +143,10 @@ class TestTargetedReassessment(Recheck):
         self.assertEqual(res["results"][0]["reassessed_after_change"], ["fit policy fit-2026-11-30"])
         self.w.close_discovery_session("samwise-gamgee", request_id="c9",
                                        expected_journey_id=self.w.session_summary("samwise-gamgee")["journey_id"])
-        self.assertEqual(self.w.recheck_job("samwise-gamgee", _rfx.ident("3001"), "again")["status"], "refused")
+        closed = self.w.session_summary("samwise-gamgee")["journey_id"]
+        with mock.patch.dict(os.environ, {"AIAPPLY_RECHECK_PLAN": json.dumps({"3001": "shortest_skip"})}):
+            again = self.w.recheck_job("samwise-gamgee", _rfx.ident("3001"), "again")
+        self.assertNotEqual(again.get("journey_id"), closed)  # a new normal session, never the closed one
 
 
 class TestRecommendationProblemsAtOnce(unittest.TestCase):

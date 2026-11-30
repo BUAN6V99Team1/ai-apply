@@ -19,7 +19,7 @@
   - The LIVE Preparer saved `resume-v1`, which rendered to 2 pages, and `cover_letter-v1`, which rendered to 1. It tried to queue (event 25) and was refused by Python because the posting had not been read (event 26). It then chose `read_posting` (event 27) and queued the same versions (events 29–30).
   - **Do not rerun this scenario live.**
 - **Still SCRIPTED only (with real tool execution):** the 3 → 1 page revision, the Preparer → Scout return, refusal of an unsupported credential claim, and every non-success stop path.
-- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 613 tests, OK (1 skipped outside a Git checkout).
+- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 626 tests, OK (1 skipped outside a Git checkout; `test_reservations` two-thread race can rarely report the equally valid "already queued" refusal under load).
 - **Traces:** `runs/` holds routine output and is gitignored. Curated traces are copied into `evidence/`, byte-identical, with provenance and redaction notes. Do not edit earlier traces. New traces record `requested_model`, `api_reported_model`, and `cached_input_tokens`, with `null` meaning unknown.
 - **M2, the independent judge and revision cycle, is complete and pushed.** It has three commits: the policy commit `5a821c0`, the judge commit `36d4982`, and an evidence/docs commit on top of them.
   - Judge entry point: `aiapply/judge.py::review_pair`, made by `make_reviewer`, reachable only through the Preparer tool `request_review`. It is a separate call with its own instructions, fresh input (posting, the 12 evidence records with refs, the exact pair as passages), and strict JSON output.
@@ -392,6 +392,31 @@
       DoorDash strategy/ops roles). Unsupported 'met' claims are rejected as claims and shown as gaps (not holds);
       requirements_not_identified holds in Jobs and the preparation gate. $1.427543 unspent, not to be used. No
       preparation.
+  - **Final MVP integration (2026-11-30, $1.00 authorized; $0.121316 spent, $0 uncertain; pushed):**
+    - One search action: `Workspace.find_more` ("Find more jobs — up to $0.25", a confirmed click; closes the previous
+      session with its unused allowance recorded; seeks target minus active; refuses at 10+ with "Your list is full.
+      Prepare or dismiss a job to make room."). Session controls are admin CLI only. Dismissed/cleared postings are
+      excluded from the pool until restored or deleted. A recheck after a closed session opens a new $0.25 session.
+    - Clearing: `clear_all_jobs` (moves cards to Dismissed), `delete_history` (all, or one run with its nested
+      preparations and the jobs decided only there; preview `delete_history_preview`), `delete_all_memory`;
+      `AccountSpace.purge(scope)`; `reset_activity` = purge all. Each names the candidate, needs confirmation, is
+      refused while a run/lock is active, and is request-id idempotent. Answers deleted from Memory turn dependent
+      `candidate_confirmed` items into gaps (`_without_deleted_answers`). Tests: `tests/test_clearing.py`.
+    - PDF profile upload (`candidates.pdf_text`, pypdf; wrapped lines rejoined; scanned/protected PDFs refused).
+      Fictional sample `data/demo/jordan_ellery_fictional_resume.pdf`. Tests: `tests/test_pdf_upload.py`.
+    - Preparation messages "Needs revision" / "Preparation didn't finish" with the next action. Deployment page: two
+      loop diagrams (discovery; preparation). Profile selector synced in code (`pick_sync`).
+    - Browser checks on isolated data with SCRIPTED doubles: 37/37 (search 0→3→6→9→10, list full, dismiss/restore
+      to 11, every clearing control, fresh search after a full clear, other profile unchanged, PDF upload),
+      12/12 (reasonable match prepared, Judge revision, comparison hidden then per document, downloads, $0 browsing),
+      7/7 (stretch match, Judge keeps blocking: "Needs revision", unreleased drafts).
+    - LIVE `prep-20261130T052711Z-dc3a4e` (Samwise, DoorDash Restaurant Growth S&O, reasonable): QUEUED, 14 requests,
+      $0.121316; Judge CLEAR; comparison preferred AI Apply for both documents. Defect (entry headings "Projects" with
+      no names) fixed offline (`PreparerWorld._heading_problem`); the allowed extra attempt reused the package (same
+      inputs; $0). Evidence `evidence/workspace/LIVE-samwise-preparation-20261130/`. **Do not rerun.**
+    - Account allowance set once $4.769394 -> $4.341851 (milestone start $3.341851 + $1.00): $0.878684 remains for
+      Sathya's manual clicks in the normal local app (paid ON afterwards at Sathya's request); review workspace and
+      hosted deployment start paid-off. Expired experiment authorization `jrn-ceabd6f57c80` formally revoked.
   - Gaps: a real hosted URL and HTTPS (package ready, not deployed); hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.

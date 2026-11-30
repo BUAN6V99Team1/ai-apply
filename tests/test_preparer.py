@@ -217,3 +217,24 @@ class TestPreparerContracts(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestEntryHeadings(unittest.TestCase):
+    """Found live 2026-11-30: a résumé whose project entries were headed only 'Projects' (no project names)."""
+
+    def test_an_entry_heading_that_only_repeats_a_section_name_is_reported_with_the_record_title(self):
+        import copy
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            w = world(tmp)
+            content = copy.deepcopy(COMPACT_RESUME)
+            sec = next(s for s in content["sections"] if any(e["source_ref"].endswith("proj-01") for e in s["entries"]))
+            ent = next(e for e in sec["entries"] if e["source_ref"].endswith("proj-01"))
+            ent["heading"] = "Projects"
+            res = call(w, "save_resume_draft", **content)
+            self.assertFalse(res.ok)
+            text = res.as_text()
+            self.assertIn("only repeats a section name", text)
+            self.assertIn(w.profile.resolve(ent["source_ref"]).title, text)
+            ent["heading"] = w.profile.resolve(ent["source_ref"]).title  # the model's own fix is accepted
+            self.assertTrue(call(w, "save_resume_draft", **content).ok)

@@ -107,7 +107,10 @@ class AppBase(unittest.TestCase):
         return at.run()
 
     def find_jobs(self, at):
-        at.button(key="find-jobs").click().run()
+        # one confirmed action (2026-11-30): tick the spending confirmation, then "Find more jobs — up to $0.25"
+        pid = at.session_state["profile_id"]
+        at.checkbox(key=f"confirm-find-{pid}").check().run()
+        at.button(key="find-more").click().run()
         return at
 
     @staticmethod
@@ -149,7 +152,8 @@ class TestSignIn(AppBase):
                          ("View profile", "Upload profile"))  # visible on the Jobs page, not inside the account menu
         text = self.md(at)
         self.assertLess(text.index("**Find jobs**"), text.index('<div class="sec">Your jobs</div>'))
-        self.assertIn("Costs up to $0.25", text)  # beside the action
+        self.assertIn("It can spend up to $0.25: a maximum, not a flat charge", text)  # beside the action
+        self.assertTrue(at.button(key="find-more").disabled)  # until the spending confirmation is ticked
         at.button(key="btn-upload").click().run()
         self.assertTrue(any(f.label == "Profile file" for f in at.get("file_uploader")))
         at.button(key="signout").click().run()
@@ -348,7 +352,7 @@ class TestJourney(AppBase):
         self.assertIn("**Your answer:** Yes, certified in 2025.", self.md(at))
         recheck = next(b for b in at.button if b.key and b.key.startswith("resume-"))
         self.assertEqual(recheck.label, "Recheck this job")
-        self.assertIn("A paid step from this search's remaining budget", self.md(at))
+        self.assertIn("A paid step from the current search's remaining budget", self.md(at))
         self.assertFalse([t for t in at.text_input if t.key == f"ans-{cid}"])  # no answer box: nothing to answer again
         self.nav(at, "History & Memory")
         at.session_state["hist_sub"] = "Memory"
@@ -453,7 +457,7 @@ class TestWithoutLiveConfiguration(AppBase):
     def test_missing_key_is_shown_beside_the_disabled_action_and_nothing_is_substituted(self):
         at = self.sign_in()
         self.assertEqual(self.errors(at), [])
-        self.assertTrue(at.button(key="find-jobs").disabled)
+        self.assertFalse([b for b in at.button if b.key == "find-more"])  # no paid action offered
         shown = self.main_text(at)
         self.assertIn("Searching and preparing are switched off right now.", shown)
         self.assertNotIn("OPENAI_API_KEY", shown)  # ordinary users never see configuration names

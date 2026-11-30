@@ -9,7 +9,8 @@
 
 Nothing has been purchased or published.
 
-Status (2026-11-29): **deployment package ready and verified locally in Linux containers; nothing purchased, nothing
+Status (2026-11-30): the final MVP workflow (one search action, clearing controls, PDF upload) is in the image;
+the Linux container checks from 2026-11-29 still apply (no Dockerfile or dependency change). Status (2026-11-29): **deployment package ready and verified locally in Linux containers; nothing purchased, nothing
 published.** Paid model execution is OFF by default in every new data root.
 
 ## What is in the package
@@ -81,6 +82,29 @@ are not stored in cookies by design); a cold start after idle stop takes a few s
    `admin paid off` afterwards.
 8. Backups: `fly ssh console -C "python deploy/backup.py /data/backups"` then `fly sftp get` the archive.
 9. After presenting: `admin paid off`; `fly scale count 0` or `fly apps destroy`.
+
+## Hosted data: start fresh (recommended)
+- The hosted data root starts **empty**: no local account database, runs, saved answers or uploads are copied.
+  The built-in fictional profiles (Dana, Priya, Marcus, Renata, Samwise) ship in the image; each account starts with
+  no history. Uploading `runs/app` from this computer needs Sathya's explicit approval and is **not** part of the plan.
+- Optional demonstration dataset: the tracked, sanitized evidence (`evidence/`) and the fictional PDF
+  `data/demo/jordan_ellery_fictional_resume.pdf` can be shown without importing any account data. If a pre-populated
+  demonstration account is wanted later, build it on the host from the built-in profiles (a normal search) rather than
+  copying local databases.
+- Persistent data lives on the volume at `/data` (account databases, runs, documents, ledger). Secrets: only
+  `OPENAI_API_KEY`, as a host secret. Paid execution is OFF in every new data root.
+
+## Hosted smoke test (after `fly deploy`, paid OFF first)
+1. Open the URL over HTTPS; sign in with an assigned account; a wrong password is refused.
+2. Select Samwise; Jobs shows "Searching and preparing are switched off right now"; no paid button is enabled.
+3. Upload `data/demo/jordan_ellery_fictional_resume.pdf`; the profile is created as "Jordan Ellery"; View profile
+   shows the three roles, education and certifications; contact details are not evidence.
+4. Open every page (Scout, Preparer, Judge, History & Memory, Evaluation, Deployment): no errors, `admin spend`
+   unchanged.
+5. Bounded paid window: `admin global-allowance 1.00` (or lower), `admin paid on`; one "Find more jobs — up to $0.25"
+   for Samwise; prepare one match; check both downloads; then `admin paid off` and `admin spend`.
+6. Clearing: "Clear all jobs", "Delete all history", "Delete all memory" for that profile; the profile starts fresh.
+7. `python deploy/backup.py /data/backups`; confirm the archive downloads.
 
 ## Local container run
 ```

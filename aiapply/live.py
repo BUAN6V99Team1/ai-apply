@@ -80,6 +80,24 @@ def live_employers() -> list[str]:
     return [e["employer"] for e in load_employer_config() if e["mode"] == "live"]
 
 
+def _without_deleted_answers(space: Any, profile_id: str, reqs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A requirement the Scout recorded as candidate_confirmed from a saved answer that no longer exists (deleted, or
+    removed with all memory) is not treated as confirmed any more: it becomes not established, with the reason."""
+    import re as _re
+    if not any(r.get("status") == "candidate_confirmed" for r in reqs or []):
+        return reqs
+    live = {m["clar_id"] for m in MemoryStore(space).all(profile_id) if m.get("status") == "answered"}
+    out = []
+    for r in reqs:
+        if r.get("status") == "candidate_confirmed":
+            ids = {x for ref in r.get("evidence_refs") or [] for x in _re.findall(r"mem-[0-9a-f]+", str(ref))}
+            if ids and not ids & live:
+                r = {**r, "status": "not_established", "answer_deleted": True,
+                     "note": "the saved answer this relied on was deleted"}
+        out.append(r)
+    return out
+
+
 def test_double_active() -> bool:
     return bool(os.environ.get("AIAPPLY_PROVIDER_FACTORY") or os.environ.get("AIAPPLY_SOURCES_FACTORY"))
 
@@ -502,8 +520,12 @@ class Workspace:
                 focus["note"] = (focus.get("note") or "") + (
                     f"\n{len(reopened)} listing(s) set aside by earlier title screens that ran without the candidate "
                     "summary are shown again first and need a fresh verdict.")
+            # dismissed or cleared jobs stay out of discovery until restored, even when their record changed
+            hidden = {d["posting_id"] for d in space.dismissed(profile_id)}
+            look_first -= hidden
             pool = CandidatePool.build(sources, cand.profile, cand.role_focus,
-                                       exclude=(set(focus.get("decided", ())) if continuation else set()) | set_aside,
+                                       exclude=(set(focus.get("decided", ())) if continuation else set()) | set_aside
+                                       | hidden,
                                        priority=(set(focus.get("priority", ())) if continuation else set()) | look_first,
                                        offered_before=focus.get("offered_before") if continuation else None)
             if continuation and focus.get("catalog_change"):  # record the boards actually searched now
@@ -830,6 +852,7 @@ class Workspace:
             brief_flags = {"requirements_not_identified": brief.get("requirements_not_identified")}
             reqs, unassessed = brief.get("requirements") or [], brief.get("unassessed_requirements") or []
             text = (entry.get("posting_snapshot") or {}).get("text")  # re-read with the walk the display uses
+        reqs = _without_deleted_answers(space, profile_id, reqs)
         st = current_state(r["disposition"], reqs, unassessed, space.corrections(profile_id, r["posting_id"]), text)
         if brief_flags.get("requirements_not_identified") and st["current_disposition"] == "recommended":
             # the posting's requirements could not be identified, so a person reviews it before it is a match
@@ -912,6 +935,136 @@ class Workspace:
                    "an application for this profile is being prepared" if preparing else "")
         return {**plan, "profile_name": space.profile_row(profile_id)["name"], "blocked": blocked,
                 "open_session": cur["journey"] is not None and cur["closed"] is None}
+
+    # --- clearing controls (2026-11-30): one guard, one cleanup mechanism -----------------------------------------
+
+    def _destructive(self, profile_id: str, request_id: str, kind: str, fn: Callable[[Any], dict[str, Any]],
+                     close_session: bool = False) -> dict[str, Any]:
+        """Run a clearing action once: refused while a search, a preparation or an unsettled request is active, and a
+        repeated request ID does nothing. With ``close_session`` the open discovery session is closed first (its
+        unused allowance recorded as unused; nothing charged, refunded or moved)."""
+        from aiapply.accountspace import acquire_discovery_lock, claim_request, release_discovery_lock
+        space = self._space()
+        space._require_profile(profile_id)
+        if not claim_request(space, request_id, profile_id, kind):
+            return {"status": "already_done", "detail": "This was already done; nothing else was removed."}
+        token = acquire_discovery_lock(space, profile_id, kind)
+        if token is None:
+            return {"status": "refused", "detail": "A search for this profile is running; nothing was removed."}
+        try:
+            pre = self.reset_preview(profile_id)
+            if pre["blocked"] and "running" not in pre["blocked"]:
+                return {"status": "refused", "detail": pre["blocked"][:1].upper() + pre["blocked"][1:]
+                                                       + "; nothing was removed."}
+            closed = []
+            if close_session:
+                cur = self._current_session(space, profile_id)
+                if cur["journey"] is not None and cur["closed"] is None:
+                    c_, why = self._close_locked(space, profile_id, cur["journey"]["journey_id"],
+                                                 f"closed by {kind}", request_id)
+                    if c_ is None:
+                        return {"status": "refused", "detail": why + "; nothing was removed."}
+                    closed.append(cur["journey"]["journey_id"])
+            out = fn(space)
+            out.setdefault("status", "done")
+            out["closed_sessions"] = closed
+            return out
+        finally:
+            release_discovery_lock(space, profile_id, token)
+
+    def clear_all_jobs(self, profile_id: str, *, request_id: str) -> dict[str, Any]:
+        """Clear the current job workspace: every match, question, held and prepared job card moves to Dismissed
+        (restorable) and is not searched again until restored or its history is deleted. History, documents and
+        saved answers are kept."""
+        def run(space):
+            data = self.rows(profile_id)
+            seen = set()
+            for r in data["rows"]:
+                if not r.get("dismissed"):
+                    space.dismiss(profile_id, r["posting_id"], r.get("row_run_id") or (data["search"] or {}).get("run_id"),
+                                  r.get("title") or "", r.get("employer") or "")
+                    seen.add(r["posting_id"])
+            for p in self.prepared(profile_id):
+                if p["identity"] not in seen:
+                    space.dismiss(profile_id, p["identity"], p.get("run_id"), (p.get("run") or {}).get("title") or "",
+                                  (p.get("run") or {}).get("employer") or "")
+                    seen.add(p["identity"])
+            return {"cleared": len(seen)}
+        return self._destructive(profile_id, request_id, "clear_jobs", run)
+
+    def delete_history_preview(self, profile_id: str, run_id: str | None = None) -> dict[str, Any]:
+        """What deleting one run (or all history) removes, including linked applications and job assessments."""
+        space = self._space()
+        runs = space.runs(profile_id)
+        if run_id is None:
+            chosen = runs
+        else:
+            root = next((r for r in runs if r["run_id"] == run_id), None)
+            chosen = [root] if root else []
+            if root and root["kind"] != "preparation":  # preparations saved inside this search's folder go with it
+                chosen += [r for r in runs if r["kind"] == "preparation" and r.get("search_run_id") == run_id
+                           and r["run_id"] != run_id and (space.run_dir(r) and space.run_dir(root)
+                                                          and space.run_dir(root) in space.run_dir(r).parents)]
+        ids = {r["run_id"] for r in chosen}
+        decided_elsewhere: set[str] = set()
+        decided_here: set[str] = set()
+        for r in runs:
+            d = space.run_dir(r)
+            if d is None or not (d / "results.json").exists():
+                continue
+            pids = {x["posting_id"] for x in json.loads((d / "results.json").read_text(encoding="utf-8")).get("results", [])}
+            (decided_here if r["run_id"] in ids else decided_elsewhere).update(pids)
+        apps = [r for r in chosen if r["kind"] == "preparation" and r["status"] == "queued"]
+        return {"run_ids": sorted(ids), "postings": sorted(decided_here - decided_elsewhere),
+                "applications": [{"title": a.get("title"), "employer": a.get("employer"), "run_id": a["run_id"]}
+                                 for a in apps],
+                "profile_name": space.profile_row(profile_id)["name"], "blocked": self.reset_preview(profile_id)["blocked"]}
+
+    def delete_history(self, profile_id: str, *, request_id: str, run_id: str | None = None) -> dict[str, Any]:
+        """Delete one run (with preparations saved inside it) or all of this profile's history: files, assessments,
+        job states, dismissals, applications and reuse records. Saved answers stay in Memory. Spending records stay."""
+        if run_id is None:
+            return self._destructive(profile_id, request_id, "delete_history",
+                                     lambda space: {"removed": space.purge(profile_id, "history", request_id=request_id,
+                                                                           by=self.account().username,
+                                                                           closed_journeys=[])},
+                                     close_session=True)
+        plan = self.delete_history_preview(profile_id, run_id)
+        if not plan["run_ids"]:
+            return {"status": "refused", "detail": "That run is not in this profile's history."}
+        return self._destructive(profile_id, request_id, "delete_run",
+                                 lambda space: {"removed": space.delete_runs(profile_id, plan["run_ids"],
+                                                                             plan["postings"]), "plan": plan})
+
+    def delete_all_memory(self, profile_id: str, *, request_id: str) -> dict[str, Any]:
+        """Delete every question (pending or answered) and saved answer of this profile. Jobs that relied on a deleted
+        answer show that as a gap or need another look; past run snapshots keep what they were given until their
+        history is deleted."""
+        return self._destructive(profile_id, request_id, "delete_memory",
+                                 lambda space: {"removed": space.purge(profile_id, "memory", request_id=request_id,
+                                                                       by=self.account().username, closed_journeys=[])})
+
+    # --- one search action ----------------------------------------------------------------------------------
+
+    def find_more(self, profile_id: str, on_event: Callable | None = None, *, request_id: str) -> dict[str, Any]:
+        """"Find more jobs — up to $0.25": one confirmed click is one discovery session with its own $0.25 share
+        (within the account and application balances), seeking up to (target - active) more matches. The previous
+        session, if open, is closed first through the normal service (its unused allowance recorded, nothing charged,
+        refunded or moved); all progress is reused. Never starts a second session by itself."""
+        target, active = self.search_target(), self.active_match_count(profile_id)
+        if active >= target:
+            return {"status": "refused", "requests": 0, "list_full": True,
+                    "detail": "Your list is full. Prepare or dismiss a job to make room."}
+        space = self._space()
+        cur = self._current_session(space, profile_id)
+        if cur["journey"] is None:  # the profile's first search
+            return self.find_jobs(profile_id, on_event, request_id=request_id)
+        if cur["closed"] is None and not cur["journey"].get("search_run_id") and not \
+                self.ledger.journey_summary(cur["journey"]["journey_id"]).get("phases"):
+            return self.find_jobs(profile_id, on_event, request_id=request_id)  # an opened, unused session
+        return self.start_new_session(profile_id, on_event, request_id=request_id,
+                                      expected_journey_id=cur["journey"]["journey_id"] if cur["closed"] is None else None,
+                                      reason="closed when you clicked Find more jobs (its unused budget is not charged)")
 
     def reset_profile_activity(self, profile_id: str, *, request_id: str, confirm_name: str) -> dict[str, Any]:
         """Remove this profile's jobs, assessments, questions and answers, applications, documents and run history,
@@ -1043,9 +1196,9 @@ class Workspace:
         base = data["search"]
         cur = self._current_session(space, profile_id)
         journey = cur["journey"]
-        if journey is not None and cur["closed"] is not None:
-            return {"status": "refused", "detail": "this search session was ended; open a new session to recheck "
-                                                   "this job"}
+        if journey is not None and cur["closed"] is not None:  # a recheck click opens a normal session (up to $0.25)
+            journey = self.ledger.journey(self.ledger.open_journey(space.account.account_id, profile_id, "search",
+                                                                   note="opened for a recheck"))
         if journey is None:
             journey = self.ledger.journey(self.ledger.open_journey(space.account.account_id, profile_id, "search",
                                                                    search_run_id=base["run_id"]))
@@ -1086,8 +1239,9 @@ class Workspace:
         if row is None:
             return {"status": "refused", "detail": "this job has no saved assessment for this profile"}
         cur = self._current_session(space, profile_id)
-        if cur["journey"] is None or cur["closed"] is not None:
-            return {"status": "refused", "detail": "open a session first; nothing was charged"}
+        if cur["journey"] is None or cur["closed"] is not None:  # a reassessment opens a normal session (up to $0.25)
+            jid = self.ledger.open_journey(space.account.account_id, profile_id, "search", note="opened for a recheck")
+            cur = {"journey": self.ledger.journey(jid), "closed": None}
         from aiapply import progress as prg
         mem = MemoryStore(space)
         prog = prg.compute(space, profile_id, space.candidate(profile_id).profile.version, memory=mem,
@@ -1213,7 +1367,11 @@ class Workspace:
         return MemoryStore(self._space()).skip(clar_id, profile_id)
 
     def delete_memory(self, profile_id: str, clar_id: str):
-        return MemoryStore(self._space()).delete(clar_id, profile_id)
+        space = self._space()
+        res = MemoryStore(space).delete(clar_id, profile_id)
+        with space.conn() as c:  # jobs attached to this question no longer wait on it
+            c.execute("DELETE FROM question_links WHERE profile_id=? AND clar_id=?", (profile_id, clar_id))
+        return res
 
     def confirm_memory(self, profile_id: str, clar_id: str):
         space = self._space()
@@ -1224,7 +1382,10 @@ class Workspace:
     def prepared(self, profile_id: str) -> list[dict[str, Any]]:
         space = self._space()
         out = []
+        hidden = {d["posting_id"] for d in space.dismissed(profile_id)}  # cleared or dismissed cards
         for p in space.store(profile_id).queued_packages():
+            if p["identity"] in hidden:
+                continue
             run = space.run(p["run_id"]) or {}
             out.append({**p, "run": run})
         return out

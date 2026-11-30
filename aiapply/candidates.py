@@ -27,7 +27,48 @@ from aiapply.evidence import (CONTACT_SECTION, KNOWN_SECTIONS, REPO_ROOT, Candid
                               load_profile, parse_profile)
 
 CANDIDATES_PATH = REPO_ROOT / "data" / "candidate" / "candidates.json"
-UPLOAD_SUFFIXES = (".md", ".txt")
+UPLOAD_SUFFIXES = (".md", ".txt", ".pdf")
+MAX_PDF_BYTES = 3_000_000
+
+
+def pdf_text(data: bytes) -> tuple[str | None, str | None]:
+    """(text, problem): the text of a text-based PDF, page by page, with bullet characters normalised to "- " so the
+    ordinary importer reads it like a text profile. A scanned (image-only) or protected PDF gives a problem."""
+    import io
+    import re as _re
+    from pypdf import PdfReader
+    try:
+        reader = PdfReader(io.BytesIO(data))
+        if reader.is_encrypted:
+            return None, "This PDF is password-protected. Save an unprotected copy and upload that."
+        pages = [(pg.extract_text() or "") for pg in reader.pages]
+    except Exception as exc:  # a damaged or unsupported PDF
+        return None, f"This PDF could not be read ({type(exc).__name__}). Save it again as a PDF, or upload .md/.txt."
+    bullets = "".join(chr(c) for c in (0x2022, 0x25CF, 0x25AA, 0x25E6, 0x2023, 0x2219, 0x00B7, 0xF0B7, 0x7F))
+    bullet_re = _re.compile("^[ " + chr(9) + "]*[" + bullets + "][ " + chr(9) + "]*")
+    raw = [ln.replace(chr(0xA0), " ").rstrip() for page in pages for ln in page.split(chr(10))]
+    width = max((len(ln) for ln in raw), default=0)
+    out: list[str] = []
+    prev_raw = ""
+    for ln in raw:
+        is_bullet = bool(bullet_re.match(ln))
+        line = bullet_re.sub("- ", ln) if is_bullet else ln.strip()
+        heading = line.isupper() and len(line) < 40
+        role = line.count("|") >= 1 and not is_bullet
+        # a PDF wraps long lines: a line continues the previous one when that raw line was nearly full width and this
+        # line starts no new item (not a bullet, heading or "role | employer | dates" line)
+        if out and line and not (is_bullet or heading or role) and len(prev_raw) >= 0.8 * width and out[-1].strip():
+            out[-1] = out[-1].rstrip() + " " + line
+        else:
+            out.append(line)
+        prev_raw = ln
+    text = chr(10).join(out)
+    if len(_re.findall("[A-Za-z]{3,}", text)) < 30:
+        return None, ("This PDF has almost no text that can be read (it may be a scanned image). Upload a text-based "
+                      "PDF, or a .md or .txt file.")
+    return text.strip() + chr(10), None
+
+
 MAX_UPLOAD_BYTES = 64_000
 SECTION_ORDER = ["Contact", "Education", "Work experience", "Projects", "Certifications", "Other information", "Skills"]
 
@@ -172,8 +213,15 @@ def validate_upload(filename: str, data: bytes, candidate_id: str | None = None)
     """Parse an uploaded profile. Nothing is written anywhere; the caller keeps it in the visitor's session."""
     suffix = Path(filename or "").suffix.lower()
     if suffix not in UPLOAD_SUFFIXES:
-        return UploadResult(False, None, (f"'{filename}' is not a .md or .txt file. Save your profile as plain text "
-                                          "with one of those extensions and upload it again.",))
+        return UploadResult(False, None, (f"'{filename}' is not a .md, .txt or .pdf file. Save your profile in one of "
+                                          "those formats and upload it again.",))
+    if suffix == ".pdf":
+        if len(data) > MAX_PDF_BYTES:
+            return UploadResult(False, None, (f"The PDF is {len(data):,} bytes; the limit is {MAX_PDF_BYTES:,}.",))
+        text, problem = pdf_text(data)
+        if problem:
+            return UploadResult(False, None, (problem,))
+        data = text.encode("utf-8")
     if len(data) > MAX_UPLOAD_BYTES:
         return UploadResult(False, None, (f"The file is {len(data):,} bytes; the limit is {MAX_UPLOAD_BYTES:,}. "
                                           "Remove anything that is not experience, education, projects, "

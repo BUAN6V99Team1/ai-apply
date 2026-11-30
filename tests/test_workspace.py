@@ -289,7 +289,8 @@ class TestCandidates(unittest.TestCase):
         # Ordinary files are read without AI Apply's headings (aiapply/ingest.py); a file with nothing to search on
         # is refused with a plain next step, never a request to learn the internal schema.
         entry = "job, project, or education entry"
-        cases = {"x.pdf": (b"## Skills\n", "not a .md or .txt"),
+        cases = {"x.pdf": (b"## Skills\n", "This PDF could not be read"),  # PDFs are read since 2026-11-30
+                 "x.docx": (b"PK", "not a .md, .txt or .pdf"),
                  "a.md": (b"## Hobbies\n\n- chess\n", entry),
                  "b.md": (b"# My resume\n\n## Skills\n- **A:** b\n", entry),
                  "c.md": (b"## Contact\n\n- Name: A B\n\n## Skills\n\n- **A:** b\n", entry),

@@ -292,6 +292,28 @@ class PreparerWorld:
                 problems.append(f"{label}: reference {ref!r} does not resolve ({exc})")
         return problems
 
+    _SECTION_WORDS = {"experience", "work experience", "professional experience", "projects", "selected projects",
+                      "education", "skills", "certifications", "summary", "other information"}
+
+    def _heading_problem(self, sec: dict[str, Any], ent: dict[str, Any], lab: str) -> list[str]:
+        """A fact about presentation (found live 2026-11-30): an entry heading that only repeats a section name hides
+        the role, project or degree it describes (three 'Projects' lines and no project names). Report it with the
+        record's own title; the model decides the wording."""
+        norm = lambda t: " ".join(str(t or "").lower().split())  # noqa: E731
+        head = norm(ent.get("heading"))
+        if head not in self._SECTION_WORDS and head != norm(sec.get("heading")):
+            return []
+        try:
+            rec = self.profile.resolve(ent.get("source_ref", ""))
+        except Exception:  # an unresolved source_ref is reported separately
+            return []
+        title = rec.title
+        # skills and certifications may be grouped under a plain group line; roles, projects and degrees have names
+        if rec.section not in ("work", "project", "education") or not title or norm(title) == head:
+            return []
+        return [f"{lab}: the entry heading only repeats a section name, so the reader can't see which role, project "
+                f"or degree it is; use the entry's own line (the cited record is titled {title!r})"]
+
     def _validate(self, document: str, content: dict[str, Any]) -> list[str]:
         p: list[str] = []
         if document == "resume":
@@ -305,6 +327,7 @@ class PreparerWorld:
                 for j, ent in enumerate(sec.get("entries", [])):
                     lab = f"sections[{i}].entries[{j}] ({ent.get('heading', '?')!r})"
                     p += self._ref_problems([ent.get("source_ref", "")], f"{lab}.source_ref")
+                    p += self._heading_problem(sec, ent, lab)
                     if not ent.get("bullets"):
                         p.append(f"{lab}: needs at least one bullet")
                     for k, b in enumerate(ent.get("bullets", [])):

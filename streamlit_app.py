@@ -221,8 +221,12 @@ _hdr = st.container(key="hdr")
 h1, h2, h3 = _hdr.columns([1.3, 3, 1.4], vertical_alignment="center")
 h1.markdown("### AI Apply")
 names = [p["name"] for p in PROFILES]
+if ss.pop("pick_sync", False) or ss.get("profile_pick") not in names:
+    # the profile changed in code (created, updated, opened): set the selector before it is drawn, so the browser's
+    # old selection can't switch it back on the next click
+    ss.profile_pick = PROFILE["name"]
 with h2:
-    st.selectbox("Profile", names, index=names.index(PROFILE["name"]), key="profile_pick", on_change=on_profile_pick,
+    st.selectbox("Profile", names, key="profile_pick", on_change=on_profile_pick,
                  label_visibility="collapsed",
                  help=None if PROFILE["kind"] == "uploaded" else "A synthetic demonstration profile (fictional person).")
 with h3:
@@ -473,7 +477,7 @@ def reset_panel() -> None:
 
 def upload_panel() -> None:
     with st.container(border=True):
-        st.markdown("**Upload a profile** (.md or .txt). An ordinary résumé or career profile works: AI Apply reads "
+        st.markdown("**Upload a profile** (.pdf, .md or .txt). A text-based PDF résumé, or an ordinary résumé or career profile works: AI Apply reads "
                     "common headings (Experience, Education, Projects, Certifications, Skills) and keeps your own lines "
                     "exactly as written. The template is optional.")
         a, b = st.columns(2)
@@ -483,7 +487,7 @@ def upload_panel() -> None:
             st.code(EXAMPLE, language="markdown")
         st.warning("When you search or prepare, your experience (not your contact details) is sent to the model "
                    "provider (OpenAI).")
-        f = st.file_uploader("Profile file", type=["md", "txt"], key="up_file")
+        f = st.file_uploader("Profile file", type=["md", "txt", "pdf"], key="up_file")
         if f is None:
             return
         chk = W.check_upload(f.name, f.getvalue())
@@ -500,7 +504,7 @@ def upload_panel() -> None:
             st.success(f"This file has exactly the content of your profile “{other['name']}” (whatever its file name).")
             st.button(f"Open “{other['name']}”", key="open-identical",
                       on_click=lambda pid=chk.profile_id: (ss.update(profile_id=pid, show_upload=False),
-                                                           ss.pop("profile_pick", None)))
+                                                           ss.update(pick_sync=True)))
             return
         st.markdown(f"Found {sy.plural(len(chk.profile.records), 'entry', 'entries')}. Check them before saving:")
         with st.expander("Entries found"):
@@ -520,7 +524,7 @@ def upload_panel() -> None:
                 try:
                     pid = W.create_profile(name, chk.text, f.name, chk.original, chk.ingest)
                     ss.profile_id, ss.show_upload = pid, False
-                    ss.pop("profile_pick", None)
+                    ss.update(pick_sync=True)
                     st.rerun()
                 except ValueError as exc:
                     st.error(str(exc))
@@ -532,7 +536,7 @@ def upload_panel() -> None:
             if st.button("Update profile", key="up_update"):
                 res = W.update_profile(pid, chk.text, f.name, chk.original, chk.ingest)
                 ss.profile_id, ss.show_upload = pid, False
-                ss.pop("profile_pick", None)
+                ss.update(pick_sync=True)
                 ss.msg = ("info", "Profile updated. "
                                   + (f"{sy.plural(len(res['memory_needing_confirmation']), 'saved answer')} need your "
                                      "confirmation in History & Memory." if res["memory_needing_confirmation"] else ""))
@@ -550,65 +554,45 @@ def _request_id(kind: str) -> str:
 
 
 def find_section(data: dict) -> None:
+    """One confirmed action: "Find more jobs — up to $0.25". Each confirmed click is one discovery session with its own
+    budget (a maximum, not a flat charge), within the account and application balances; the previous session is
+    closed by the service with its unused budget recorded. Session management stays with administrators (CLI)."""
     ov = W.search_overview(ss.profile_id) if data["search"] else None
     prev = W.preview_search()
+    active, target = k_active(), W.search_target()
+    wanted = max(0, target - active)
+    pid = ss.profile_id
     with st.container(border=True):
-        progress = (ov or {}).get("progress") or {}
+        st.markdown("**Find more jobs**" if data["search"] else "**Find jobs**")
         if not data["search"]:
-            st.markdown("**Find jobs**")
-            muted(f"No search yet for {PROFILE['name']}."
-                  + ("" if PROBLEMS else f" A search reads employers' job boards for U.S. roles and looks for up to "
-                     f"{W.search_target()} matches for this profile."))
-            row = st.container(horizontal=True, vertical_alignment="center")
-            disabled = bool(PROBLEMS) or prev["available"] <= 0
-            row.button("Find jobs", key="find-jobs", type="primary", icon=":material/search:", disabled=disabled,
-                       on_click=lambda: ss.update(pending=("find", _request_id("find"))))
-            _cost_note(row, prev)
-            return
-        st.markdown("**Continue finding jobs**" if progress.get("assessed") else "**Find jobs**")
-        rem = ov.get("remaining_candidates")
+            muted(f"No search yet for {PROFILE['name']}.")
+        progress = (ov or {}).get("progress") or {}
         if progress.get("assessed"):
-            muted(f"{sy.plural(ov['matches'], 'active match', 'active matches')} · {sy.plural(progress['assessed'], 'job')} "
+            muted(f"{sy.plural(active, 'active match', 'active matches')} · {sy.plural(progress['assessed'], 'job')} "
                   f"checked across {sy.plural(progress['sessions'], 'search', 'searches')}"
                   + (f" · {progress['waiting_on_answers']} waiting on your answers" if progress["waiting_on_answers"]
                      else "")
                   + (f" · {progress['held']} held" if progress["held"] else "")
-                  + (f" · {rem} more listing{'s' if rem != 1 else ''} not reviewed yet" if rem else "")
-                  + ". Jobs already checked aren't checked again unless something they depended on changed.")
-        nxt = ov["next_action"]
-        sm = W.session_summary(ss.profile_id)
-        if nxt == "continue":
-            row = st.container(horizontal=True, vertical_alignment="center")
-            row.button(f"Find up to {ov['wanted']} more", key="continue-search", type="primary",
-                       icon=":material/playlist_add:",
-                       on_click=lambda: ss.update(pending=("continue", _request_id("continue"))))
-            row.markdown(f'<span class="muted">Your list holds up to {ov["target"]} matches; you have {ov["matches"]}. '
-                         f'Can use up to {money(min(ov["discovery_available_usd"], DISCOVERY_SHARE_USD))} of this '
-                         "search's remaining budget.</span>", unsafe_allow_html=True)
-            if sm.get("last_stop_category") == "budget_limit":
-                muted("This search last stopped because its next step would have gone over what was left. Continuing "
-                      "tries again, and may stop right away.")
-                if sy.spending_detail(sm.get("last_stop_detail")):
-                    with tech("Spending details"):
-                        st.markdown(E(sm.get("last_stop_detail") or ""))
-        elif nxt == "search_in_session":
-            row = st.container(horizontal=True, vertical_alignment="center")
-            row.button(f"Find up to {ov['wanted']} more", key="find-jobs", type="primary", icon=":material/search:",
-                       on_click=lambda: ss.update(pending=("find", _request_id("find"))))
-            row.markdown(f'<span class="muted">A new session is open. Searching can use up to '
-                         f'{money(min(ov["discovery_available_usd"], DISCOVERY_SHARE_USD))} of it.</span>',
-                         unsafe_allow_html=True)
-            return
-        elif nxt == "target_reached":
-            muted(f"You have {ov['matches']} active matches, so no search is needed. Preparing or dismissing jobs makes "
-                  f"room for more (the list holds up to {ov['target']}).")
-        elif nxt == "unavailable":
+                  + ". Jobs already checked, dismissed or cleared aren't checked again.")
+        if PROBLEMS:
             muted(f"{UNAVAILABLE} Saved jobs, documents, and history stay available.")
             return
-        box = st.expander("End this search and start a new one") if nxt in ("continue", "target_reached") \
-            else st.container()
-        with box:
-            new_session_block(sm)
+        if wanted <= 0:
+            st.button("Find more jobs", key="find-more", type="primary", icon=":material/search:", disabled=True)
+            muted("Your list is full. Prepare or dismiss a job to make room.")
+            return
+        maxc = min(prev["available"], DISCOVERY_SHARE_USD)
+        if maxc <= 0:
+            muted("No search balance is left on this account.")
+            return
+        muted(f"Looks for up to {wanted} more {'match' if wanted == 1 else 'matches'} (you have {active}; the list holds "
+              f"{target}). It can spend up to {money(maxc)}: a maximum, not a flat charge, and it stops sooner when "
+              "nothing more is worth checking. Ten is a target, not a promise.")
+        ok = st.checkbox(f"Spend up to {money(maxc)} to look for up to {wanted} more jobs for {PROFILE['name']}",
+                         key=f"confirm-find-{pid}")
+        st.button(f"Find more jobs — up to {money(maxc)}", key="find-more", type="primary", icon=":material/search:",
+                  disabled=not ok,
+                  on_click=lambda: ss.update(pending=("find_more", _request_id("find"), k_active())))
 
 
 def new_session_block(sm: dict) -> None:
@@ -738,6 +722,27 @@ def jobs_section(data: dict) -> None:
                 {"Matches": matches_tab, "Needs your answer": questions_tab, "Ready to recheck": recheck_tab,
                  "Needs attention": attention_tab,
                  "Prepared": prepared_tab, "Dismissed": dismissed_tab}[name](data, L)
+    clear_jobs_panel(L)
+
+
+def clear_jobs_panel(L: dict) -> None:
+    n = len(L["matches"]) + len(L["waiting"]) + len(L["prepared"])
+    if not n:
+        return
+    with st.expander("Clear all jobs"):
+        name = PROFILE["name"]
+        muted(f"Moves all {n} of {name}'s current job cards (matches, questions, held jobs and prepared applications) "
+              "to Dismissed. Nothing is deleted: history, documents and saved answers stay, and you can restore any job. "
+              "Cleared jobs aren't searched again until you restore them or delete their history, so clearing never "
+              "triggers a paid search of the same jobs.")
+        ok = st.checkbox(f"Clear all of {name}'s current jobs", key=f"confirm-clear-{ss.profile_id}")
+        if st.button("Clear all jobs", key="clear-jobs", disabled=not ok):
+            res = W.clear_all_jobs(ss.profile_id, request_id=_request_id("clear"))
+            ss.pop(f"req_clear_{ss.profile_id}", None)
+            ss.pop(f"confirm-clear-{ss.profile_id}", None)
+            ss.msg = (("success", f"Cleared {res.get('cleared', 0)} job cards; they're in Dismissed.")
+                      if res["status"] == "done" else ("warning", res.get("detail", "Nothing was cleared.")))
+            st.rerun()
 
 
 FIT = {"strong": ("Strong match", "ok"), "reasonable": ("Reasonable match", "info"), "stretch": ("Stretch opportunity", "warn"),
@@ -1001,14 +1006,13 @@ def recheck_panel(r: dict) -> None:
     sm = W.session_summary(ss.profile_id)
     closed = bool(sm.get("closed")) or not sm.get("journey_id")
     left = None if closed else sm.get("unused_allowance_usd")
-    if closed:
-        muted("The search session has ended. Open a new session (Find jobs card) to recheck this job.")
     row = st.container(horizontal=True, vertical_alignment="center")
-    row.button("Recheck this job", key=f"resume-{r['posting_id']}", type="primary", disabled=bool(PROBLEMS) or closed,
+    row.button("Recheck this job", key=f"resume-{r['posting_id']}", type="primary", disabled=bool(PROBLEMS),
                icon=":material/refresh:", on_click=lambda p=r["posting_id"]: ss.update(pending=("resume", p)))
     row.markdown('<span class="muted">' + (E(UNAVAILABLE) if PROBLEMS else
-                                          "A paid step from this search's remaining budget"
-                                          + (f" ({money(left)} left)" if left is not None else "")
+                                          (f"A paid step from the current search's remaining budget ({money(left)} left)"
+                                           if left is not None else
+                                           f"A paid step that opens a new search budget of up to {money(DISCOVERY_SHARE_USD)}")
                                           + ". It stops without charging more if the next request doesn't fit.")
                  + "</span>", unsafe_allow_html=True)
 
@@ -1211,7 +1215,32 @@ def handle_pending() -> None:
     p = ss.pop("pending", None)
     if not p:
         return
-    if p[0] == "find":
+    if p[0] == "find_more":
+        before = p[2] if len(p) > 2 else k_active()
+        r = run_with_progress(f"Finding jobs for {PROFILE['name']}",
+                              lambda cb: W.find_more(ss.profile_id, on_event=cb, request_id=p[1]))
+        ss.pop(f"req_find_{ss.profile_id}", None)  # the next click is a new action
+        ss.pop(f"confirm-find-{ss.profile_id}", None)
+        if r and r.get("status") == "refused":
+            ss.msg = ("info" if r.get("list_full") else "warning", sy.humanize(r["detail"]))
+        elif r:
+            ss.sel, ss.page_no, ss.view_run, ss.focus = None, 0, None, {}
+            after = k_active()
+            why = {"candidates_exhausted": "no more promising jobs were left to check.",
+                   "budget_limit": "this search's budget was used up.",
+                   "target_reached": "your list reached its target.",
+                   "model_finished": "the Scout decided the remaining jobs weren't worth checking now.",
+                   "model_judged_rest_irrelevant": "the Scout decided the remaining jobs weren't worth checking now.",
+                   "model_finished_low_budget": "the Scout judged the remaining budget too small for another step.",
+                   }.get(r.get("stop_category") or "") or sy.plain_stop(r.get("detail"), r.get("stop_reason"))
+            spent = ((r.get("spent") or {}).get("phases") or [{}])[0].get("charged_usd")
+            ss.msg = ("success" if after > before else "warning",
+                      f"{sy.plural(max(0, after - before), 'new match', 'new matches')} added (you now have {after}). "
+                      + (f"Why it stopped: {why} " if why else "")
+                      + (f"This search spent {money(spent)}. " if spent is not None else "")
+                      + "The Scout page shows how it decided.")
+            ss.jobs_sub, ss.jobs_force = "Matches", True
+    elif p[0] == "find":
         req = p[1] if len(p) > 1 else None
         r = run_with_progress(f"Finding jobs for {PROFILE['name']}",
                               lambda cb: W.find_jobs(ss.profile_id, on_event=cb, request_id=req))
@@ -1292,20 +1321,25 @@ def report_preparation(r: dict | None) -> None:
             ss.msg = ("warning", "Needs another look: the Preparer sent the job back without making an application. "
                                  + (f"Reason: {sy.humanize(back.get('reason'))}" if back.get("reason") else ""))
         elif st_ == "needs_attention":
-            ss.msg = ("warning", "Your application isn't ready yet: after the last allowed review some claims still "
-                                 "aren't supported by your experience, or the review couldn't be used. The drafts are kept.")
+            ss.msg = ("warning", "Needs revision: after the last allowed review, some claims in the drafts still "
+                                 "weren't supported by your experience (or the review couldn't be used). This is about the "
+                                 "wording, not about whether you should apply. The drafts are kept, unreleased. Next: open "
+                                 "the Judge page to see the exact claims, add anything true that's missing to your profile, "
+                                 "and prepare again.")
         elif st_ == "technical_failure":
-            ss.msg = ("error", "Stopped by a technical problem, not a problem with your experience. The drafts are kept "
-                               "and you can try again.")
+            ss.msg = ("error", "Preparation didn't finish: a technical problem stopped it, not your experience. The "
+                               "drafts are kept, unreleased, on the Preparer page. Next: prepare again.")
         elif st_ == "needs_answer":
             ss.msg = ("warning", "The Preparer asked you a question; answer it under Needs your answer.")
         elif st_ == "held":
             ss.msg = ("warning", f"Held when saving: {sy.humanize(o.get('held_reason'))}")
         elif st_ == "stopped_budget":
-            ss.msg = ("warning", "Your application isn't ready yet. " + sy.plain_stop(r.get("detail"), "budget_exhausted")
-                      + " The drafts are kept.")
+            ss.msg = ("warning", "Preparation didn't finish. " + sy.plain_stop(r.get("detail"), "budget_exhausted")
+                      + " The drafts are kept, unreleased, on the Preparer page. Next: prepare again (a new attempt has "
+                        "its own budget).")
         else:
-            ss.msg = ("warning", f"{sy.run_outcome({'status': st_})}: {sy.plain_stop(r.get('detail'))}")
+            ss.msg = ("warning", f"Preparation didn't finish: {sy.plain_stop(r.get('detail'))} The drafts are kept, "
+                                 "unreleased, on the Preparer page. Next: prepare again.")
     ss.jobs_force = True
 
 
@@ -2293,6 +2327,11 @@ ACTIVITY = {"dismissed": "Dismissed", "restored": "Restored", "awaiting_review":
 
 
 def history_tab() -> None:
+    slot = st.container()  # always present, so a one-time message never shifts (and collapses) the panels below
+    if ss.get("msg"):
+        getattr(slot, ss.msg[0])(ss.msg[1])
+        ss.msg = None
+    delete_all_panel("history")
     acts = W.job_activity(ss.profile_id)
     if acts:
         with st.expander(f"Your actions on jobs ({len(acts)})"):
@@ -2321,15 +2360,69 @@ def history_tab() -> None:
                 btns = st.container(horizontal=True)
                 btns.button("Open run", key=f"h-open-{r['run_id']}", disabled=r["status"] == "deleted" or not r.get("dir"),
                             on_click=open_run, args=(r,))
+                if scope == "This profile":
+                    btns.button("Delete", key=f"h-del-{r['run_id']}", type="tertiary", icon=":material/delete:",
+                                on_click=lambda x=r["run_id"]: ss.update(confirm_run_delete=x))
                 if r["run_id"] in prepared:
                     btns.button("Open application", key=f"h-app-{r['run_id']}", type="primary",
                                 on_click=lambda x=prepared[r["run_id"]]["identity"]: go_jobs("Prepared", open_docs=x))
+            if ss.get("confirm_run_delete") == r["run_id"]:
+                run_delete_confirm(r)
+
+
+def run_delete_confirm(r: dict) -> None:
+    plan = W.delete_history_preview(ss.profile_id, r["run_id"])
+    lines = [f"Deletes this run's files and records for {plan['profile_name']}."]
+    if len(plan["run_ids"]) > 1:
+        lines.append(f"It also deletes {len(plan['run_ids']) - 1} application run(s) saved inside this search.")
+    if plan["applications"]:
+        lines.append("Applications removed: " + "; ".join(f"{a['title']} at {a['employer']}" for a in plan["applications"]))
+    if plan["postings"]:
+        lines.append(f"{sy.plural(len(plan['postings']), 'job')} assessed only in this run will leave your Jobs list.")
+    lines.append("Saved answers stay in Memory. Spending records are kept.")
+    for ln in lines:
+        st.warning(ln) if "removed" in ln or "leave" in ln else muted(ln)
+    if plan["blocked"]:
+        muted(plan["blocked"].capitalize() + "; try again when it has finished.")
+    a, b = st.columns(2)
+    if a.button("Delete this run", key=f"h-del-yes-{r['run_id']}", type="primary", disabled=bool(plan["blocked"])):
+        res = W.delete_history(ss.profile_id, request_id=_request_id(f"delrun-{r['run_id']}"), run_id=r["run_id"])
+        ss.pop(f"req_delrun-{r['run_id']}_{ss.profile_id}", None)
+        ss.confirm_run_delete = None
+        ss.msg = ("success", "Deleted.") if res["status"] == "done" else ("warning", res.get("detail", "Not deleted."))
+        st.rerun()
+    b.button("Keep it", key=f"h-del-no-{r['run_id']}", on_click=lambda: ss.update(confirm_run_delete=None))
+
+
+def delete_all_panel(kind: str) -> None:
+    name = PROFILE["name"]
+    if kind == "history":
+        title = "Delete all history"
+        text = (f"Deletes all of {name}'s runs, their files, applications, assessments, dismissed and cleared jobs, and "
+                "reuse records. The current search budget is closed (its unused part isn't charged). Saved answers "
+                "stay in Memory; the profile and every spending record are kept.")
+    else:
+        title = "Delete all memory"
+        text = (f"Deletes all of {name}'s questions (pending or answered) and saved answers. Future runs won't use them; "
+                "jobs that relied on an answer show that as a gap or need another look. Past run snapshots keep the "
+                "answer text they were given until their history is deleted.")
+    with st.expander(title):
+        muted(text)
+        ok = st.checkbox(f"{title} for {name}", key=f"confirm-{kind}-{ss.profile_id}")
+        if st.button(title, key=f"delete-all-{kind}", disabled=not ok):
+            fn = W.delete_history if kind == "history" else W.delete_all_memory
+            res = fn(ss.profile_id, request_id=_request_id(f"delall-{kind}"))
+            ss.pop(f"req_delall-{kind}_{ss.profile_id}", None)
+            ss.pop(f"confirm-{kind}-{ss.profile_id}", None)
+            ss.msg = (("success", f"{title}: done.") if res["status"] == "done"
+                      else ("warning", res.get("detail", "Nothing was deleted.")))
+            st.rerun()
 
 
 def open_run(r: dict) -> None:
     if r["profile_id"] != ss.profile_id:
         ss.profile_id = r["profile_id"]
-        ss.pop("profile_pick", None)
+        ss.update(pick_sync=True)
         reset_selection()
     ss.view_run = r["run_id"]
     ss.page = "Preparer" if r["kind"] == "preparation" else "Scout"
@@ -2348,6 +2441,11 @@ def memory_tab() -> None:
                "profile only and are kept apart from the uploaded profile (View profile shows it unchanged). An answer "
                "in use can help with later jobs, but only within its question's meaning and any limit you gave. "
                "Changes apply to future runs; past runs and saved applications keep what they used.")
+    slot = st.container()  # always present, so a one-time message never shifts (and collapses) the panels below
+    if ss.get("msg"):
+        getattr(slot, ss.msg[0])(ss.msg[1])
+        ss.msg = None
+    delete_all_panel("memory")
     mem = W.memory(ss.profile_id)
     clash = [m for m in mem if m.get("evidence_status") == "conflicting"]
     if clash:
@@ -2543,27 +2641,56 @@ def page_evaluation() -> None:
     comparison_view(prep, "eval")
 
 
+_STYLE = ('rankdir=LR; bgcolor="transparent"; node [shape=box, style="rounded,filled", fillcolor="#eef1f5", '
+          'color="#9aa0a6", fontname="Helvetica", fontsize=12, margin="0.15,0.08"]; '
+          'edge [color="#5f6368", fontname="Helvetica", fontsize=10];')
+DISCOVERY_DOT = "digraph D {" + _STYLE + """
+  profile [label="Profile evidence\\n(uploaded records)", fillcolor="#f3eefa"];
+  answers [label="Saved answers\\n(Memory)", fillcolor="#f3eefa"];
+  scout [label="Scout\\n(chooses its next tool)", fillcolor="#e8eef7"];
+  tools [label="Job-board tools\\n(listings, postings;\\nread-only)"];
+  user [label="You\\n(answer a question)"];
+  ledger [label="Spending control\\n(reserve before each call)", fillcolor="#e3f4e8"];
+  model [label="Model provider"];
+  jobs [label="Jobs list\\n(strong / reasonable /\\nstretch, with gaps)"];
+  profile -> scout; answers -> scout [label="applicable answers"];
+  scout -> tools [label="request listings\\nor a posting"]; tools -> scout [label="results"];
+  scout -> user [label="focused question", style=dashed]; user -> answers [label="saved", style=dashed];
+  answers -> scout [label="recheck with\\nthe answer", style=dashed];
+  scout -> ledger -> model; scout -> jobs [label="decision"];
+}"""
+PREPARATION_DOT = "digraph P {" + _STYLE + """
+  snap [label="Evidence snapshot\n(profile records + saved\nanswers, fixed per run)", fillcolor="#f3eefa"];
+  brief [label="Selected job\n(posting + Scout brief)"];
+  prep [label="Preparer\n(chooses its next tool)", fillcolor="#e8eef7"];
+  render [label="Renderer\n(PDF, page count)"];
+  judge [label="Judge\n(factual review only)", fillcolor="#fff4dc"];
+  pkg [label="Application package\n(exact reviewed versions)"];
+  base [label="Rule-based version\n(no model)"];
+  cmp [label="Blinded comparison\nreviewer (separate)", fillcolor="#fff4dc"];
+  {rank=same; render; judge}
+  brief -> prep; snap -> prep;
+  snap -> judge [label="same snapshot", style=dotted];
+  prep -> render [label="draft"]; render -> prep [label="pages\n(shorten if over)"];
+  prep -> judge [label="drafts"]; judge -> prep [label="findings\n(revise, review again)"];
+  prep -> pkg [label="clear review +\nin-limit renders"];
+  snap -> base [style=dotted]; pkg -> cmp; base -> cmp;
+}"""
+
+
 def page_deployment() -> None:
     page_title("Deployment", "How the application is built, and what is still pending.")
     sec("Architecture")
-    st.graphviz_chart("""digraph G {
-        rankdir=LR; bgcolor="transparent"; node [shape=box, style="rounded,filled", fillcolor="#eef1f5", color="#9aa0a6",
-        fontname="Helvetica", fontsize=11]; edge [color="#5f6368", fontname="Helvetica", fontsize=9];
-        browser [label="Browser\\n(sign in)"]; app [label="Workspace app\\n(session checked\\non every action)"];
-        scout [label="Scout\\n(tool-selecting agent)", fillcolor="#e8eef7"];
-        prep [label="Preparer\\n(tool-selecting agent)", fillcolor="#e8eef7"];
-        judge [label="Judge\\n(independent reviewer)", fillcolor="#fff4dc"];
-        boards [label="Employer job boards\\n(Greenhouse, Lever;\\nread-only)"]; ledger [label="Spending protection\\n(reserve before\\nevery model call)", fillcolor="#e3f4e8"];
-        store [label="Your account's storage\\n(profiles, runs,\\ndocuments, answers)"]; model [label="Model provider\\n(OpenAI)"];
-        upload [label="Uploaded profile\\n(original document)", fillcolor="#f3eefa"];
-        extra [label="Additional evidence\\n(your saved answers,\\nwith their questions)", fillcolor="#f3eefa"];
-        snap [label="Evidence snapshot\\n(exact versions\\nused by the drafts)", fillcolor="#f3eefa"];
-        browser -> app [label="HTTPS (pending)"]; app -> scout; app -> prep; scout -> boards; prep -> judge [label="review request"];
-        store -> upload [style=dashed]; store -> extra [style=dashed];
-        upload -> scout; upload -> prep; extra -> scout [label="applicable"]; extra -> prep [label="applicable"];
-        prep -> snap [label="fixed per run"]; snap -> judge;
-        scout -> ledger; prep -> ledger; judge -> ledger; ledger -> model; app -> store;
-    }""", width="stretch")
+    muted("Two loops, as implemented. Dashed arrows happen only when needed (a question and its answer). The revision "
+          "loops run only when a render is too long or the Judge has findings. Every model call (Scout, Preparer, Judge, "
+          "comparison) first reserves its maximum cost with the spending control.")
+    st.markdown("**1. Finding jobs: the Scout's loop**")
+    st.graphviz_chart(DISCOVERY_DOT, width="stretch")
+    st.markdown("**2. Preparing an application: the Preparer, the renderer and the Judge**")
+    st.graphviz_chart(PREPARATION_DOT, width="stretch")
+    muted("The Judge reviews; it never edits documents. The Preparer decides what to change. The blinded comparison "
+          "reviewer is a separate request after preparation and never changes the application. Scripted demonstration "
+          "runs are labelled as scripted wherever they appear.")
     c1, c2 = st.columns(2)
     with c1:
         st.markdown("**Sign-in.** Accounts are assigned by the course operator; there is no public registration. "

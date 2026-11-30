@@ -64,14 +64,13 @@ class TestOpenSession(Sessions):
             n = c.execute("SELECT COUNT(*) FROM journeys WHERE profile_id=? AND kind='search'", (SAM,)).fetchone()[0]
         self.assertEqual(n, 2)  # the original session and one new one
 
-    def test_a_closed_session_refuses_a_recheck_until_a_new_one_is_open(self):
+    def test_a_recheck_after_a_closed_session_opens_a_new_normal_session(self):
+        # 2026-11-30: one confirmed recheck click opens a normal session (its own $0.25) instead of refusing
         self.w.close_discovery_session(SAM, request_id="c1", expected_journey_id=self.old)
-        self.assertEqual(self.w.resume_job(SAM, fx.ident("3001"))["status"], "refused")
-        new = self.w.open_session(SAM, request_id="o4", expected_journey_id=None)
         with mock.patch.dict(os.environ, {"AIAPPLY_RECHECK_PLAN": json.dumps({"3001": "shortest_skip"})}):
             r = self.w.resume_job(SAM, fx.ident("3001"))
         self.assertEqual(r["stop_category"], "reassessed")
-        self.assertEqual(r["journey_id"], new["journey_id"])  # charged to the new session
+        self.assertNotEqual(r["journey_id"], self.old)  # charged to a new session, never the closed one
         self.assertEqual(next(x for x in self.w.rows(SAM)["rows"] if x["posting_id"] == fx.ident("3001"))
                          ["current_disposition"], "skipped")
 

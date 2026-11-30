@@ -500,10 +500,23 @@ class AccountSpace:
         files = sum(1 for p in folder.rglob("*") if p.is_file()) if folder.exists() else 0
         return {"profile_id": profile_id, "rows": counts, "files": files}
 
+    # Scoped cleanup (2026-11-30). One mechanism for every clearing control: "history" removes runs, their files,
+    # assessments, job states, dismissals, applications and reuse records; "memory" removes questions, answers and
+    # their links; "all" is both (the full demonstration reset). The profile, other profiles, settings and every
+    # financial record are always kept.
+    HISTORY_TABLES = ("runs", "assessment_corrections", "review_flags", "dismissals", "comparison_feedback", "jobs",
+                      "job_events", "queue", "superseded_packages", "reservations")
+
     def reset_activity(self, profile_id: str, *, request_id: str, by: str,
                        closed_journeys: list[str]) -> dict[str, Any]:
-        """Remove one profile's activity in one database transaction; files are moved aside first and deleted only
-        after the transaction commits (moved back if it fails). A repeated request ID does nothing."""
+        """The full reset: history and memory (see purge)."""
+        return self.purge(profile_id, "all", request_id=request_id, by=by, closed_journeys=closed_journeys)
+
+    def purge(self, profile_id: str, scope: str, *, request_id: str, by: str,
+              closed_journeys: list[str]) -> dict[str, Any]:
+        """Remove one profile's history, memory, or both, in one database transaction; files are moved aside first
+        and deleted only after the transaction commits (moved back if it fails). A repeated request ID does nothing."""
+        assert scope in ("history", "memory", "all"), scope
         import shutil
         import time as _time
         self._require_profile(profile_id)
@@ -516,10 +529,10 @@ class AccountSpace:
         if trash_root.exists():  # left by an earlier interrupted reset: finish deleting it
             shutil.rmtree(trash_root, ignore_errors=True)
         moved: list[tuple[Path, Path]] = []
-        targets = [self.runs_root / profile_id]
+        targets = [self.runs_root / profile_id] if scope in ("history", "all") else []
         versions = {r["version"] for r in self.versions(profile_id)}
         base_cache = self.root / "baselines"
-        if base_cache.exists() and versions:
+        if scope in ("history", "all") and base_cache.exists() and versions:
             for d in base_cache.iterdir():
                 m = d / "manifest.json"
                 try:
@@ -540,15 +553,27 @@ class AccountSpace:
                 c.execute("BEGIN IMMEDIATE")
                 try:
                     ids = [r[0] for r in c.execute("SELECT clar_id FROM clarifications WHERE profile_id=?", (profile_id,))]
-                    for t in ("clarification_revisions", "memory_uses", "evidence_meta"):
+                    if scope in ("memory", "all"):
+                        for t in ("clarification_revisions", "memory_uses", "evidence_meta"):
+                            n = 0
+                            for cid in ids:
+                                n += c.execute(f"DELETE FROM {t} WHERE clar_id=?", (cid,)).rowcount
+                            removed[t] = n
+                        removed["clarifications"] = c.execute("DELETE FROM clarifications WHERE profile_id=?",
+                                                              (profile_id,)).rowcount
+                        removed["question_links"] = c.execute("DELETE FROM question_links WHERE profile_id=?",
+                                                              (profile_id,)).rowcount
+                    if scope in ("history", "all"):
                         n = 0
-                        for cid in ids:
-                            n += c.execute(f"DELETE FROM {t} WHERE clar_id=?", (cid,)).rowcount
-                        removed[t] = n
-                    removed["clarifications"] = c.execute("DELETE FROM clarifications WHERE profile_id=?",
-                                                          (profile_id,)).rowcount
-                    for t, col in self.RESET_TABLES:
-                        removed[t] = c.execute(f"DELETE FROM {t} WHERE {col}=?", (profile_id,)).rowcount
+                        for cid in ids:  # which runs used which answers: those runs are gone
+                            n += c.execute("DELETE FROM memory_uses WHERE clar_id=?", (cid,)).rowcount
+                        removed["memory_uses"] = removed.get("memory_uses", 0) + n
+                        for t in self.HISTORY_TABLES:
+                            col = dict(self.RESET_TABLES)[t]
+                            removed[t] = c.execute(f"DELETE FROM {t} WHERE {col}=?", (profile_id,)).rowcount
+                        removed["discovery_locks"] = c.execute("DELETE FROM discovery_locks WHERE profile_id=?",
+                                                               (profile_id,)).rowcount
+                    removed["scope"] = scope
                     removed["files_moved"] = len(moved)
                     c.execute("INSERT INTO profile_resets(profile_id, request_id, at, by, removed, closed_journeys) "
                               "VALUES (?,?,?,?,?,?)", (profile_id, request_id, _now(), by, json.dumps(removed),
@@ -564,6 +589,51 @@ class AccountSpace:
             raise
         shutil.rmtree(trash_root, ignore_errors=True)
         return {"status": "reset", "removed": removed, "closed_journeys": closed_journeys}
+
+    def delete_runs(self, profile_id: str, run_ids: list[str], postings: list[str]) -> dict[str, Any]:
+        """Delete these runs (files and rows) and the job records of ``postings`` (assessed only in these runs), in
+        one transaction; files are moved aside first and restored if it fails. Spending records are kept."""
+        import shutil
+        import time as _time
+        self.store(profile_id)
+        trash = self.root / ".delete-trash" / f"{profile_id}-{int(_time.time() * 1000)}"
+        moved: list[tuple[Path, Path]] = []
+        for i, rid in enumerate(run_ids):
+            run = self.run(rid)
+            d = self.run_dir(run) if run else None
+            if d is not None and d.exists() and not any(src in d.parents for src, _ in moved):
+                dst = trash / str(i)
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                d.rename(dst)
+                moved.append((d, dst))
+        removed: dict[str, int] = {}
+        try:
+            with self.conn() as c:
+                c.execute("BEGIN IMMEDIATE")
+                try:
+                    removed["runs"] = sum(c.execute("DELETE FROM runs WHERE run_id=? AND profile_id=?",
+                                                    (rid, profile_id)).rowcount for rid in run_ids)
+                    removed["queue"] = sum(c.execute("DELETE FROM queue WHERE candidate=? AND run_id=?",
+                                                     (profile_id, rid)).rowcount for rid in run_ids)
+                    for t, col, key in (("jobs", "candidate", "identity"), ("job_events", "candidate", "identity"),
+                                        ("assessment_corrections", "profile_id", "posting_id"),
+                                        ("review_flags", "profile_id", "posting_id"),
+                                        ("dismissals", "profile_id", "posting_id"),
+                                        ("superseded_packages", "candidate", "identity")):
+                        removed[t] = sum(c.execute(f"DELETE FROM {t} WHERE {col}=? AND {key}=?",
+                                                   (profile_id, pid)).rowcount for pid in postings)
+                    c.execute("COMMIT")
+                except Exception:
+                    c.execute("ROLLBACK")
+                    raise
+        except Exception:
+            for src, dst in reversed(moved):
+                if dst.exists() and not src.exists():
+                    dst.rename(src)
+            raise
+        shutil.rmtree(trash, ignore_errors=True)
+        removed["folders"] = len(moved)
+        return removed
 
     def resets(self, profile_id: str) -> list[dict[str, Any]]:
         with self.conn() as c:
