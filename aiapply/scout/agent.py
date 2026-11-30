@@ -44,6 +44,7 @@ DEFAULT_MAX_OUTPUT_TOKENS = 1500  # largest observed live Scout output: 898 incl
 # request (aiapply/scout/budget.py), and an incomplete response is still never acted on.
 DISCOVERY_MAX_OUTPUT_TOKENS = 4000
 MAX_CONSECUTIVE_INVALID = 3
+MAX_CONVERGING_INVALID = 6  # refused attempts in a row when each one has fewer problems (live 2026-11-30)
 SCENARIO_DIR = REPO_ROOT / "data" / "scout" / "scenarios"
 DECISION_POINT = "aiapply/scout/agent.py::run_scout"
 
@@ -357,6 +358,7 @@ def run_scout(
         return ScoutRun(world.run_id, provider.mode, status, stop_reason, detail, result, trace, trace["budget"], session)
 
     consecutive_invalid = 0
+    converging_invalid, last_problem_count = 0, None
     last_refusal = None  # (tool, arguments without "why", refusal): a repeat of it can only be refused again
     for _ in range(max_steps):
         if not steps.take():
@@ -430,7 +432,18 @@ def run_scout(
                 or result.output.get("rejection") or result.output.get("clarification")
             return finish(result.terminal, result.terminal, why or "", payload)
 
-        consecutive_invalid = 0 if result.ok else consecutive_invalid + 1
+        n_problems = len((result.output or {}).get("problems") or []) if not result.ok else 0
+        if result.ok:
+            consecutive_invalid, converging_invalid, last_problem_count = 0, 0, None
+        else:
+            # a refusal with fewer problems than the previous one is progress: it does not count toward the
+            # three-strike limit, but at most MAX_CONVERGING_INVALID refusals in a row are paid for
+            progressing = last_problem_count is not None and 0 < n_problems < last_problem_count
+            consecutive_invalid = consecutive_invalid if progressing else consecutive_invalid + 1
+            converging_invalid += 1
+            last_problem_count = n_problems
+            if converging_invalid >= MAX_CONVERGING_INVALID:
+                return finish("stopped", "invalid_action", f"{converging_invalid} refused actions in a row")
         if not result.ok:
             try:
                 args_sig = json.dumps({k: v for k, v in (json.loads(call.arguments) or {}).items() if k != "why"},

@@ -270,7 +270,8 @@ def check(requirements: list[dict[str, Any]], posting_text: str, resolve, today:
                                 "requirement." + hint)
             elif not quoted_in(passage, getattr(rec, "text", "") or ""):
                 why = ("an ellipsis is not part of the record; quote one continuous excerpt" if ("..." in passage or "…" in passage)
-                       else "copy it character for character from the record's text (a heading line begins with '### ')")
+                       else "copy it character for character from the record's text (a heading line begins with '### '); lines "
+                       "that are not next to each other go in separate support entries with the same ref")
                 problems.append(f"{label}: the passage is not an exact excerpt of {ref}; {why}")
             else:
                 passages.append(passage)

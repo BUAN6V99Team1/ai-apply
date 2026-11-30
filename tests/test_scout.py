@@ -265,3 +265,27 @@ class TestLiveSafeguards(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestConvergingRefusals(unittest.TestCase):
+    """Live 2026-11-30 (search-20261130T025517Z-f0761f): refusals with 3, 2, then 1 problems were stopped by the
+    three-strike rule while the model was converging. A refusal with fewer problems than the previous one is progress;
+    at most six refusals in a row are paid for."""
+
+    def handoff(self, bad):
+        reqs = [{"requirement": f"Skill {i}", "required": True, "status": "met", "evidence_refs": []} for i in range(bad)]
+        reqs.append({"requirement": "SQL", "required": True, "status": "met", "evidence_refs": [f"{PV}:skill-01"]})
+        return {"call": "handoff_to_preparer", "arguments": {"posting_id": "jp-2026-0388", "unresolved_gaps": [],
+                                                             "recommendation_reason": "s", "why": "s", "requirements": reqs}}
+
+    def test_fewer_problems_each_time_is_not_stopped(self):
+        steps = [{"call": "read_posting", "arguments": {"posting_id": "jp-2026-0388", "why": "s"}},
+                 self.handoff(3), self.handoff(2), self.handoff(1), self.handoff(0)]
+        result, _ = run("strong-fit-0388", steps, max_steps=6)
+        self.assertEqual(result.status, "handoff", result.stop_reason)
+
+    def test_six_refusals_in_a_row_still_stop(self):
+        steps = [{"call": "read_posting", "arguments": {"posting_id": "jp-2026-0388", "why": "s"}}] + \
+            [self.handoff(n) for n in (6, 5, 4, 3, 2, 1, 0)]
+        result, _ = run("strong-fit-0388", steps, max_steps=9)
+        self.assertEqual(result.stop_reason, "invalid_action")
