@@ -48,7 +48,11 @@ _SYSTEMS = {
     "Qlik": [r"\bqlik\w*"], "Snowflake": [r"\bsnowflake\b"], "SQL": [r"\bsql\b"], "Python": [r"\bpython\b"],
     "Excel": [r"(?-i:\bExcel\b)(?!\s+at\b)", r"\bspreadsheets?\b"], "Blue Yonder": [r"\bblue yonder\b"],
     "JIRA": [r"\bjira\b"], "Odoo": [r"\bodoo\b"], "Kinaxis": [r"\bkinaxis\b"], "AutoCAD": [r"\bautocad\b"],
-    "SolidWorks": [r"\bsolidworks\b"]}
+    "SolidWorks": [r"\bsolidworks\b"],
+    # named methods and standards (2026-11-30: "Proficient in GD&T" was marked met with passages that never name it)
+    "GD&T": [r"\bgd&t\b", r"geometric dimensioning", r"\basme y14\.5\b"], "FMEA": [r"\bp?fmea\b", r"failure mode"],
+    "SPC": [r"\bspc\b", r"statistical process control"], "PPAP": [r"\bppap\b"], "ISO 9001": [r"\biso ?9001\b"],
+    "CATIA": [r"\bcatia\b"], "Creo": [r"\bcreo\b"], "Siemens NX": [r"\bsiemens nx\b"]}
 _INDUSTRY = {
     "manufacturing": [r"\bmanufactur\w*"], "assemblies": [r"\bassembl\w*"], "production": [r"\bproduction\b"],
     "hardware": [r"\bhardware\b"], "aerospace": [r"\baerospace\b"], "defense": [r"\bdefen[cs]e\b", r"\bdod\b"],
@@ -252,9 +256,14 @@ def check(requirements: list[dict[str, Any]], posting_text: str, resolve, today:
             if not passage.strip():
                 problems.append(f"{label}: the support passage from {ref} is empty; quote a short exact excerpt")
             elif len(passage) > MAX_PASSAGE:
+                hint = ""
+                if quoted_in(passage, getattr(rec, "text", "") or ""):  # live 2026-11-30: the same long quote was resent
+                    cut = passage[:MAX_PASSAGE]
+                    cut = cut[:max(cut.rfind(", "), cut.rfind("; "), 40)].rstrip(" ,;")
+                    hint = f' For example, this exact excerpt fits: "{cut}"'
                 problems.append(f"{label}: the support passage from {ref} is {len(passage)} characters; quote a shorter "
                                 f"exact excerpt of that record (at most {MAX_PASSAGE} characters) that still shows the "
-                                "requirement")
+                                "requirement." + hint)
             elif not quoted_in(passage, getattr(rec, "text", "") or ""):
                 problems.append(f"{label}: the passage is not an exact excerpt of {ref}")
             else:

@@ -262,3 +262,35 @@ class TestSavedProspectsThroughTheService(Screening):
         nxt = next(e for e in tl if e.get("kind") == "observation" and e.get("tool") == "next_candidates")
         self.assertFalse(nxt["ok"])
         self.assertIn("still unread", json.dumps(nxt["result"]))
+
+
+class TestThirdSessionDefects(unittest.TestCase):
+    """Live 2026-11-30 (search-20261130T013321Z-219c66): a 374-character quote of a one-line skills record was resent
+    unchanged after the same refusal; and 'Proficient in GD&T' was marked met with passages that never name GD&T."""
+
+    def test_the_length_refusal_offers_an_exact_excerpt_that_fits(self):
+        from aiapply.scout import support as sup
+        rec = SAM.profile.resolve(f"{SAM.profile.version}:skill-02")
+        long = rec.text.split("\n")[0].lstrip("- ").strip()
+        self.assertGreater(len(long), 300)
+        req = [{"requirement": "Proficient in CAD", "required": True, "status": "met",
+                "evidence_refs": [f"{SAM.profile.version}:skill-02"],
+                "support": [{"ref": f"{SAM.profile.version}:skill-02", "passage": long}], "explanation": "x",
+                "posting_alternative": None}]
+        problems, _ = sup.check(req, "Requirements:\n- Proficient in CAD\n", SAM.profile.resolve)
+        hint = problems[0].split('this exact excerpt fits: "')[1].rstrip('"')
+        self.assertLessEqual(len(hint), 300)
+        self.assertIn(hint, rec.text)
+
+    def test_gdt_is_a_named_qualifier_the_support_must_show(self):
+        from aiapply.scout import support as sup
+        self.assertTrue(sup.qualifier_groups("Proficient in GD&T, CAD, and basic design or test analysis"))
+        pv = SAM.profile.version
+        req = [{"requirement": "Proficient in GD&T, CAD, and basic design or test analysis", "required": True,
+                "status": "met", "evidence_refs": [f"{pv}:edu-03"],
+                "support": [{"ref": f"{pv}:edu-03", "passage": "Introduction to Engineering Design and Solid Modeling"}],
+                "explanation": "CAD coursework.", "posting_alternative": None}]
+        problems, flagged = sup.check(req, "Requirements:\n- Proficient in GD&T, CAD, and basic design or test "
+                                           "analysis\n", SAM.profile.resolve)
+        self.assertEqual(problems, [])
+        self.assertTrue(any("GD&T" in "; ".join(f["not_shown"]) for f in flagged))
