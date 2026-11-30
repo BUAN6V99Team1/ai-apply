@@ -1251,7 +1251,7 @@ class ScoutWorld:
             "to_confirm": to_confirm(requirements),
             "for": "Application Preparer (only if the candidate selects this posting)",
         }
-        source = self.source_of(posting_id)
+        source = self.source_of(posting_id) or (self.posting_snapshots.get(posting_id) or {}).get("source")
         if source:
             brief["source"] = source
         if self.us_only:

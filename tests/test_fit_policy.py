@@ -161,3 +161,17 @@ class TestRecommendationProblemsAtOnce(unittest.TestCase):
         self.assertIn("an ellipsis is not part of the record", out)
         self.assertIn("support does not show these qualifiers", out)  # in the same refusal
         self.assertIn("p1", w.support_warned)
+
+
+class TestRecheckBriefSource(unittest.TestCase):
+    """Live 2026-11-30: a recommendation recorded in a targeted recheck had no brief source, so preparation looked for a
+    fixture posting file. The saved snapshot's own source identifies the job-board posting."""
+
+    def test_snapshot_source_is_enough(self):
+        from aiapply.workspace import _posting_for
+        snap = {"posting_id": "greenhouse:x:1", "title": "Analyst", "employer": "X", "location": "Dallas, TX",
+                "text": "Requirements:\n- SQL\n", "source": {"identity": "greenhouse:x:1", "provider": "greenhouse"},
+                "source_label": "greenhouse job board (LIVE)"}
+        posting, problem = _posting_for({"brief": {"posting_id": "greenhouse:x:1"}, "posting_snapshot": snap})
+        self.assertIsNone(problem)
+        self.assertEqual((posting.posting_id, posting.text), ("greenhouse:x:1", snap["text"]))

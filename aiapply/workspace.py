@@ -513,7 +513,8 @@ def load_search(search_dir: Path) -> dict[str, Any]:
 def _posting_for(entry: dict[str, Any]) -> tuple[Posting | None, str | None]:
     """The posting the brief was written for, or the reason it cannot be used any more."""
     brief, snap = entry["brief"], entry.get("posting_snapshot") or {}
-    if brief.get("source"):
+    # a job-board posting: the brief's source, or (targeted rechecks, 2026-11-30) the saved snapshot's own source
+    if brief.get("source") or (snap.get("source") and snap.get("text")):
         if not snap:
             return None, "the posting text read during the search was not saved; search again"
         return Posting(snap["posting_id"], snap["title"], snap["employer"], snap.get("location") or "",
@@ -599,6 +600,10 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
         return PreparationResult("refused", f"the Scout did not recommend this posting ({row.get('reason', '')})")
     entry = json.loads((Path(search_dir) / row["brief_file"]).read_text(encoding="utf-8"))
     brief = entry["brief"]
+    if not brief.get("source") and (entry.get("posting_snapshot") or {}).get("source"):
+        # a brief recorded in a targeted recheck (2026-11-30): the saved snapshot's source identifies the job-board
+        # posting, so the release-time availability check still applies (the saved file is not changed)
+        brief = entry["brief"] = {**brief, "source": entry["posting_snapshot"]["source"]}
     from aiapply.scout.requirements import unresolved_mandatory
     reqs_now = effective_requirements if effective_requirements is not None else brief.get("requirements") or []
     unresolved = unresolved_mandatory(reqs_now, None if effective_requirements is not None
