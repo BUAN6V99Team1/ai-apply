@@ -294,3 +294,22 @@ class TestThirdSessionDefects(unittest.TestCase):
                                            "analysis\n", SAM.profile.resolve)
         self.assertEqual(problems, [])
         self.assertTrue(any("GD&T" in "; ".join(f["not_shown"]) for f in flagged))
+
+
+class TestCredentialHeading(unittest.TestCase):
+    """Live 2026-11-30 (search-20261130T014242Z-6340fc): "You have a completed Bachelor's Degree." was held because the
+    quoted line ("University of New Hampshire; completed 2015.") sits under the record heading that names the degree."""
+
+    def test_the_cited_records_heading_shows_a_credential_but_not_other_qualifiers(self):
+        from aiapply.scout import support as sup
+        pv = SAM.profile.version
+        req = [{"requirement": "You have a completed Bachelor’s Degree.", "required": True, "status": "met",
+                "evidence_refs": [f"{pv}:edu-03"],
+                "support": [{"ref": f"{pv}:edu-03", "passage": "University of New Hampshire; completed 2015."}],
+                "explanation": "Completed B.S.", "posting_alternative": None}]
+        problems, flagged = sup.check(req, "Requirements:\n- You have a completed Bachelor’s Degree.\n",
+                                      SAM.profile.resolve)
+        self.assertEqual((problems, flagged), ([], []))
+        req[0]["requirement"] = "Proficient in GD&T and CAD"  # a heading never shows a method or system
+        _, flagged = sup.check(req, "Requirements:\n- Proficient in GD&T and CAD\n", SAM.profile.resolve)
+        self.assertTrue(flagged)

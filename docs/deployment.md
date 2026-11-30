@@ -1,5 +1,14 @@
 # Deployment
 
+## Next action (Sathya)
+1. Create a Fly.io account at https://fly.io/app/sign-up, add a payment card (required for organizations), and
+   install `flyctl` (on Windows: `iwr https://fly.io/install.ps1 -useb | iex` in PowerShell).
+2. Run `fly auth login`. Then, from the repository root, follow "Shortest path to a hosted URL" below. Steps 1–5
+   create the app, the 1 GB volume and the `OPENAI_API_KEY` secret, and deploy. Steps 6–7 create the accounts and run
+   the hosted smoke test with paid execution off.
+
+Nothing has been purchased or published.
+
 Status (2026-11-29): **deployment package ready and verified locally in Linux containers; nothing purchased, nothing
 published.** Paid model execution is OFF by default in every new data root.
 

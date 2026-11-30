@@ -163,3 +163,52 @@ Screening titles cost $0.085 (7 requests), 46% of the session.
 - Proposed next step (not implemented): rank investigation by whether the record plausibly meets the stated level
   (years per occupation from the summary against the title's level), and treat application instructions such as
   portfolios and cover letters as never qualifications.
+
+## Sessions J and K (2026-11-30): investigating saved prospects, with no new title screening
+
+Before these sessions two fixes went in (`0204b37`):
+- **Application instructions** ("include a portfolio") are never qualifications, and the earlier Formlabs skip that
+  rested on one was reopened.
+- **SAVED PROSPECTS:** up to 40 already-screened, unread, in-field prospects without a seniority penalty, ranked by
+  years in that field and then by rule score, appear in the opening message. New title batches wait until they are
+  read.
+
+| Session | Spend | Requests | Read | Decided | Stop |
+|---|---|---|---|---|---|
+| J `search-20261130T013321Z-219c66` | $0.064813 | 9 | 4 | 2 skips | software safeguard: a 374-character quote was resent 3× after the same refusal |
+| K `search-20261130T014242Z-6340fc` (the one further session, after fix `c5c551b`) | $0.196982 | 27 | 24 (14 employers) | 10 | the model ended it with about $0.05 left (no ledger refusal) |
+
+- No title batch was shown or judged in either session; the gate refused `next_candidates` four times.
+- Milestone total: **$0.759637**, with $0 uncertain. $0.240363 is unspent, and no further session is authorized.
+
+**Results:** 0 supported eligible matches, 1 held, 1 question, 10 skips. Fourteen postings were read in K but not
+decided: Zipline IT Engineer, Scale AI IT Systems Engineer, Stripe IT Support Engineer, Stripe Analytics Engineer,
+four quality-engineering roles, Formlabs Supply Chain Engineer and R&D Reliability/Test Engineer, two HelloFresh
+operations roles, Redwood Reliability Engineer, and Palantir Forward Deployed Reliability Engineer.
+
+**Claude's inspection (separate from the Scout's record):**
+
+| Job | Scout's decision | The posting's requirement | Classification |
+|---|---|---|---|
+| Lucid Production Engineer, AD/ADAS | skip | 5+ years in automotive manufacturing, integration, diagnostics or quality | catalog mismatch |
+| Anduril Senior Electro-Mechanical Mfg Engineer | skip | 8+ years in a relevant field (the record shows about 7) | catalog mismatch |
+| Formlabs Materials Manufacturing Innovation Engineer | skip | 4+ years building manufacturing technology in chemicals, coatings, materials… | catalog mismatch |
+| Anduril Materials and Process Engineer | skip | 2+ years in aerospace, defense or a related industry | catalog mismatch (borderline) |
+| HelloFresh IT Manufacturing Operations Engineer | skip | Go back-end microservices experience | catalog mismatch |
+| Reddit Analytics Engineer | skip | Airflow-type data workflows or front/back-end engineering; MPP database design | catalog mismatch |
+| Fictiv Customer Quality Engineer | skip | fully conversant in GD&T | catalog mismatch |
+| Anduril Mechanical Engineer and Senior Mechanical Engineer, Production | skip | U.S. Person status | **assessment error**: unknown legal status should attach to the pending U.S.-person question, not be a skip |
+| Anduril Senior Supply Chain Mfg Engineer | skip | travel 50% | **assessment error**: travel is unknown, not absent (a question, not a skip) |
+| Anduril Mfg Engineer, Dive-XL | question (clearance) | GD&T (ASME Y14.5) and 3D CAD were also unmet | **assessment error**: should have been a skip |
+| DoorDash Associate Manager, Retail Strategy & Ops | held | degree support quoted "completed 2015" without the line naming the B.S. | **software error** (fixed offline after K, not re-run) |
+| Relativity Mfg Engineer (J) | none recorded | GD&T not shown; the long quote was refused | software stop (fixed); it would not have been supported |
+
+DoorDash is the one plausible match the records appear to support:
+- a completed B.S. (edu-03);
+- 4–6+ years of experience (job-02, 2017–2024);
+- operating experience in a small manufacturer and e-commerce business;
+- SQL, Excel and AI tools (job-01, job-02, projects).
+
+It is held, not shown as a match. Its degree support fails only because the software reads the quoted line and not
+the record heading. That check now accepts a cited record's heading for credentials, but no session has re-run it.
+A targeted recheck would record a fresh decision.

@@ -204,14 +204,18 @@ def duration_years(passages: list[str], today: date | None = None) -> float | No
 
 
 def signals(requirement: str, passages: list[str], posting_alternative: str | None = None,
-            today: date | None = None) -> list[str]:
-    """Short descriptions of qualifiers the quoted passages do not show (empty: nothing to remind about)."""
+            today: date | None = None, headings: list[str] | None = None) -> list[str]:
+    """Short descriptions of qualifiers the quoted passages do not show (empty: nothing to remind about). A credential
+    may also be shown by the heading of a cited record ("B.S. in Mechanical Engineering" above "University of New
+    Hampshire; completed 2015"; live 2026-11-30); every other qualifier must be in the quoted passages."""
     joined = " \n ".join(passages)
+    with_heads = joined + " \n " + " \n ".join(headings or [])
     out = []
     for g in qualifier_groups(requirement, posting_alternative):
         for cat, names in g["categories"].items():
             terms = CATEGORIES[cat]
-            shown = [_shown(terms[n] + _MEMBERS.get(n, []) + _EVIDENCE_EXTRA.get(n, []), joined) for n in names]
+            hay = with_heads if cat == "credential" else joined
+            shown = [_shown(terms[n] + _MEMBERS.get(n, []) + _EVIDENCE_EXTRA.get(n, []), hay) for n in names]
             # several named terms are alternatives only when the wording offers one ("Oracle ERP" needs Oracle)
             either = re.search(r"\bor\b|and/or|similar|equivalent|comparable", g["text"], re.I)
             if not (any(shown) if either else all(shown)):
@@ -242,7 +246,7 @@ def check(requirements: list[dict[str, Any]], posting_text: str, resolve, today:
         if not support:
             problems.append(f"{label}: a required item marked met needs support (ref and an exact passage from it)")
             continue
-        passages = []
+        passages, heads = [], []
         for s in support:
             ref, passage = (s or {}).get("ref") or "", (s or {}).get("passage") or ""
             if ref not in (req.get("evidence_refs") or []):
@@ -268,6 +272,7 @@ def check(requirements: list[dict[str, Any]], posting_text: str, resolve, today:
                 problems.append(f"{label}: the passage is not an exact excerpt of {ref}")
             else:
                 passages.append(passage)
+                heads.append((getattr(rec, "title", "") or "").lstrip("#").strip())
         if passages and all(structurally_empty(x) for x in passages):
             problems.append(f"{label}: the quoted passages give only dates, an evidence ID or a generic heading, which "
                             "names no qualification. Quote the text that shows it (a role title, credential, system, or "
@@ -282,7 +287,7 @@ def check(requirements: list[dict[str, Any]], posting_text: str, resolve, today:
             problems.append(f"{label}: posting_alternative must be copied from this requirement's wording")
             alt = None
         if passages and len(problems) == start:
-            sig = signals(req["requirement"], passages, alt, today)
+            sig = signals(req["requirement"], passages, alt, today, headings=heads)
             if sig:
                 flagged.append({"index": i, "requirement": req["requirement"], "not_shown": sig})
     return problems, flagged
