@@ -469,7 +469,9 @@ class ScoutWorld:
         self.pool.batches.append({"batch": n, "postings": [c.identity for c in batch],
                                   "employers": sorted({c.employer for c in batch})})
         rec = self._recommended_count()
-        out = {"batch": n, "candidates": rows, "remaining_after_this_batch": len(self._remaining()),
+        from aiapply.sources.pool import candidate_roles
+        out = {"batch": n, "screen_against_candidate_roles": candidate_roles(self.profile),
+               "candidates": rows, "remaining_after_this_batch": len(self._remaining()),
                "eligible_recommendations_so_far": rec, "target": self.max_results,
                "screened_so_far": len(self.listing_verdicts),
                "note": "Titles and locations only (not an assessment). Record verdicts with screen_listings; read "
@@ -1101,6 +1103,13 @@ class ScoutWorld:
         problems = self._check_terminal(posting_id, requirements) + self._already_decided(posting_id)
         if not requirements:
             problems.append("a recommendation must list the requirements you assessed")
+        elif not any(r.get("required") for r in requirements if isinstance(r, dict)):
+            # live 2026-11-29 (search-20261129T234902Z-8f3b99): a recommendation recorded only preferred items while
+            # the posting's hard requirements sat under "What You'll Bring". Consistency, not a qualification judgment.
+            problems.append("your assessment records no hard requirement (every item has required=false). A posting's "
+                            "qualifications are hard requirements unless the posting marks them preferred or nice to "
+                            "have; assess each of them (for example, the items under 'What You'll Bring' or 'What "
+                            "we're looking for') before recommending")
         if not fit_reason.strip():
             problems.append("fit_reason must not be blank")
         if fit_strength not in FIT_STRENGTHS:
@@ -1328,14 +1337,26 @@ def budget_facts(budget: Any) -> dict[str, Any]:
     known = [x["usd"] for x in recent if x.get("status") == "known" and x.get("usd") is not None]
     ups = [x["upper_bound_usd"] for x in recent if x.get("upper_bound_usd")]
     res = max(ups) if ups else None
+    cost = (sum(known) / len(known)) if known else None
+    # Each request is sent only while its reservation (a conservative upper bound) fits what is left; afterwards only
+    # its actual cost is charged and the rest is released (live 2026-11-29: "about 5 requests left" was shown with
+    # $0.25 left, then 14 requests cost $0.109). So: none if the reservation does not fit, else one plus what the
+    # remainder above one reservation covers at the recent actual cost.
+    if res is None:
+        about = None
+    elif left < res:
+        about = 0
+    else:
+        about = 1 + int((left - res) // max(max(known) if known else res, 1e-6))  # largest recent actual cost
     return {"left_usd": round(left, 4),
-            "recent_request_cost_usd": round(sum(known) / len(known), 4) if known else None,
+            "recent_request_cost_usd": round(cost, 4) if cost is not None else None,
             "recent_reservation_usd": round(res, 4) if res else None,
-            "about_requests_left": int(left // res) if res else None,
-            "note": "left_usd is from the spending ledger. about_requests_left is an ESTIMATE (what is left divided by "
-                    "the largest recent reservation): reservations are made one at a time and the unused part is "
-                    "released, so more requests may fit. Only the ledger's decision on the next request is "
-                    "authoritative; it stops the search itself when a request does not fit."}
+            "about_requests_left": about,
+            "note": "left_usd is from the spending ledger. Each request needs its reservation (recent_reservation_usd, "
+                    "a conservative upper bound) to fit what is left; only its actual cost (about "
+                    "recent_request_cost_usd) is then charged. about_requests_left is an ESTIMATE at the recent actual "
+                    "cost; larger requests (long decisions, many postings) cost more. Only the ledger's decision on the "
+                    "next request is authoritative; it stops the search itself when a request does not fit."}
 
 
 def _error(message: str) -> ToolResult:

@@ -515,6 +515,26 @@ def score_listing(title: str, eligibility: str, sig: ProfileSignals, location: s
     return (score if score > 0 else 0.0), comp
 
 
+def candidate_roles(profile: Any) -> list[str]:
+    """The candidate's role history and degrees as short facts for listing screening (live 2026-11-29: titles were
+    screened before any evidence was loaded and every data and IT title was set aside as 'a different occupation').
+    Role titles, their dates and occupation groups, and degree headings; never an assessment."""
+    out = []
+    for r in profile.records:
+        if r.section == "work":
+            role = role_title(r) or (r.title or "").strip()
+            dates = re.search(r"(?:19|20)\d\d\s*(?:[–-]\s*(?:[A-Za-z]+\.?\s+)?(?:(?:19|20)\d\d|present|current))?",
+                              r.text or "", re.IGNORECASE)
+            groups = occupation_groups(role)
+            out.append(f"{role}" + (f" ({dates.group(0)})" if dates else "") + (f": {', '.join(groups)}" if groups else ""))
+        elif r.section == "education":
+            head = (r.title or "").strip().lstrip("#").strip()
+            when = re.search(r"(expected|completed)\s+(?:[A-Za-z]+\.?\s+)?(?:19|20)\d\d", r.text or "", re.IGNORECASE)
+            if head:
+                out.append(head + (f" ({when.group(0)})" if when else ""))
+    return out[:10]
+
+
 # compatibility names (the Scout's search_postings ordering and older callers)
 def profile_terms(profile: Any, role_focus: str = "") -> ProfileSignals:
     return ProfileSignals.build(profile, role_focus)

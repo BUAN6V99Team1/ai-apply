@@ -23,7 +23,9 @@ UNRESOLVED = ("not_established", "contradicted")
 STATUS_PREFERENCE = "accepted_by_preference"  # a location condition covered by the user's U.S.-wide search scope
 _REQ_HEAD = re.compile(r"(qualification|requirement|you should have|you will need|you'll need|you’ll need|what you need|"
                        r"must[- ]have|what we're looking for|what we’re looking for|who you are|about you|you have|"
-                       r"^you\s*:$|what you bring|what we require|we require)",
+                       r"^you\s*:$|what you bring|what we require|we require|"
+                       r"you(?:'|’)ll bring|you will bring|bring to the (?:role|team|table)|what we look for|"
+                       r"we(?:'|’)re looking for|we are looking for)",
                        re.IGNORECASE)
 LOCATION = re.compile(r"relocat|commut|\blocal to\b|on-?site|onsite|in-office|in office|in the office|in an office|"
                       r"in-?person|hybrid|based in|work location|located in|live in|reside|anywhere in the (?:country|"
@@ -115,7 +117,7 @@ def _kw(text: str) -> set[str]:
 _DUTY_HEAD = ("you will", "you'll", "what you will do", "what you'll do", "responsibilities", "in this role",
               "the role", "day to day", "day-to-day", "your impact", "duties", "what you'll be doing",
               "what you will be doing", "core responsibilities", "key responsibilities", "job responsibilities",
-              "primary responsibilities")
+              "primary responsibilities", "the impact you will have", "the impact you'll have", "your impact will")
 _BULLET = re.compile(r"^(?:[-*•·]|\d+[.)])\s+(.*)$")
 CATEGORIES = ("required", "preferred", "duty")
 # A neutral sub-heading names a topic, not a requirement type ("Hard Skills", "Technical skills", "Education",
@@ -177,11 +179,21 @@ def posting_items(text: str) -> list[tuple[str | None, str, str]]:
     The reported heading is the parent's followed by the sub-heading ("Requirements > Hard Skills")."""
     out: list[tuple[str | None, str, str]] = []
     section, parent, kind, heading = None, "", None, ""
+    pending_bullet = False
     for raw in (text or "").splitlines():
         line = raw.strip()
         if not line:
             continue
+        if re.fullmatch(r"[-*•·]", line):
+            # 2026-11-29 (Figure AI posting): a bullet mark alone on its line; the item text is on the next line
+            pending_bullet = True
+            continue
         bullet = _BULLET.match(line)
+        if pending_bullet and not bullet:
+            pending_bullet = False
+            out.append((kind, heading, line))
+            continue
+        pending_bullet = False
         if not bullet:
             if len(line) <= 70:
                 hk, name = heading_kind(line), _clean_heading(line)

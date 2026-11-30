@@ -402,7 +402,10 @@ def run_discovery(candidate: Any, provider: ModelProvider, *, store: Any = None,
                                  f"posting(s) not yet assessed, from {sum(1 for b in board_status or [] if b.ok)} "
                                  f"job board(s) read successfully"
                                  + (f"; {len(failed)} board(s) unavailable: {', '.join(sorted(failed))}" if failed else "")
-                                 + ". Use next_candidates for ranked batches.")
+                                 + ". Use next_candidates for ranked batches. The candidate's roles (facts from the "
+                                 "profile; screen titles against all of them): "
+                                 + "; ".join(__import__("aiapply.sources.pool", fromlist=["candidate_roles"])
+                                             .candidate_roles(candidate.profile)) + ".")
     events = EventLog(on_event=on_event)
     tool_sets: dict[str, Any] = {}
     budget = budget if budget is not None else allowance.budget_for(DISCOVERY_SHARE_USD)

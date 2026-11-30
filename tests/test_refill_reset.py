@@ -243,7 +243,8 @@ class TestEarlyStopFixes(Base):
         b = Budget(limit_usd=0.12)
         b.log = [{"status": "known", "usd": 0.004, "upper_bound_usd": 0.03}] * 3
         facts = budget_facts(b)
-        self.assertEqual((facts["left_usd"], facts["about_requests_left"]), (0.12, 4))
+        # one request needs a whole reservation ($0.03); after it, each costs about its actual cost ($0.004)
+        self.assertEqual((facts["left_usd"], facts["about_requests_left"]), (0.12, 1 + int((0.12 - 0.03) // 0.004)))
         w = ScoutWorld.__new__(ScoutWorld)
         w.dispositions, w.pool, w.max_results, w.budget_view = {}, None, 10, (lambda: facts)
         w._recommended_count = lambda: 0

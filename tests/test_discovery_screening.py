@@ -234,3 +234,70 @@ class TestFirstLiveVerificationDefects(unittest.TestCase):
         travel = w._check_terminal("p1", [{"requirement": "Up to 25% travel", "required": True,
                                            "status": "accepted_by_preference", "evidence_refs": []}])
         self.assertTrue(travel)  # travel is still never covered by the location preference
+
+
+class TestSecondLiveVerificationDefects(unittest.TestCase):
+    """2026-11-29 live Samwise session (search-20261129T234902Z-8f3b99): a recommendation recorded only preferred
+    items because the posting's hard requirements sat under "What You'll Bring" (an unrecognised heading); and the
+    Scout was told "about 5 requests left" with $0.2457 left, then 14 requests cost $0.109."""
+
+    POSTING = ("What You’ll Do\n- Lead mechanical equipment design reviews\n\nWhat You’ll Bring\n"
+               "- Demonstrated mastery of GD&T, tolerance analysis, mechanism design, material selection, and "
+               "failure-mode thinking for assembly tooling.\n- Proficiency in 3D CAD; Siemens NX preferred.\n\n"
+               "Nice to Have\n- 5–7 years of relevant experience preferred.\n")
+
+    def test_what_youll_bring_items_are_stated_hard_requirements(self):
+        from aiapply.scout.requirements import stated_hard_requirements
+        hard = stated_hard_requirements(self.POSTING)
+        self.assertTrue(hard and hard[0].startswith("Demonstrated mastery of GD&T"))
+        # Known limitation (existing whole-item rule, unchanged here): "Proficiency in 3D CAD; Siemens NX preferred."
+        # carries a preferred marker in its first sentence, so the whole item is treated as preferred.
+
+    def test_a_recommendation_with_no_hard_requirement_is_refused(self):
+        w = world_with({"p1": self.POSTING})
+        pv = SAM.profile.version
+        only_preferred = [{"requirement": "5–7 years of relevant experience preferred.", "required": False,
+                           "status": "met", "evidence_refs": [f"{pv}:job-02"], "support": None, "explanation": None,
+                           "posting_alternative": None}]
+        out = w.execute("recommend_posting", json.dumps({"posting_id": "p1", "requirements": only_preferred,
+                                                         "unresolved_gaps": [], "fit_reason": "SCRIPTED.",
+                                                         "material_gap": "", "fit_strength": "strong"}))
+        self.assertFalse(out.ok)
+        self.assertIn("no hard requirement", json.dumps(out.output))
+        self.assertNotIn("p1", w.dispositions)
+
+    def test_the_budget_estimate_counts_released_reservations(self):
+        from types import SimpleNamespace as N
+        from aiapply.scout.tools import budget_facts
+        log = [{"status": "known", "usd": u, "upper_bound_usd": b} for u, b in ((0.0027, 0.0416), (0.0016, 0.0242),
+                                                                               (0.0119, 0.0350))]
+        f = budget_facts(N(remaining_usd=0.2457, log=log))
+        self.assertEqual(f["about_requests_left"], 1 + int((0.2457 - 0.0416) // 0.0119))  # 18, not 5
+        self.assertEqual(budget_facts(N(remaining_usd=0.03, log=log))["about_requests_left"], 0)  # reservation won't fit
+
+    def test_detached_bullet_marks_and_what_we_look_for(self):
+        from aiapply.scout.requirements import posting_items, stated_hard_requirements
+        figure = ("Responsibilities: \n\n- \nReview first article inspection reports.\n\nRequirements: \n\n- \n"
+                  "Expert at GD&T.\n\n- \nAbility to travel up to 20% of the time.\n\nBonus Qualifications:\n\n- \n"
+                  "CATIA V6 experience.\n")
+        self.assertEqual(stated_hard_requirements(figure), ["Expert at GD&T.", "Ability to travel up to 20% of the time."])
+        self.assertEqual([i for k, _, i in posting_items(figure) if k == "preferred"], ["CATIA V6 experience."])
+        self.assertEqual([i for k, _, i in posting_items(figure) if k == "duty"], ["Review first article inspection reports."])
+        databricks = "The impact you will have:\n- Build GenAI apps\n\nWhat we look for:\n- Graduate degree in a quantitative discipline\n"
+        self.assertEqual(stated_hard_requirements(databricks), ["Graduate degree in a quantitative discipline"])
+        self.assertEqual([k for k, _, _ in posting_items(databricks)], ["duty", "required"])
+
+
+class TestThirdLiveFinding(unittest.TestCase):
+    """2026-11-29 live (search-20261129T234902Z-8f3b99): both batches were screened before any evidence was loaded,
+    and every data-science, analytics and IT title was set aside as 'a different occupation' although the candidate
+    is a data scientist and was an IT administrator for seven years. Each batch now states the candidate's roles."""
+
+    def test_each_batch_states_every_role_and_degree(self):
+        w = TestFirstLiveVerificationDefects().pool_world()
+        out = w.execute("next_candidates", "{}").output
+        roles = out["screen_against_candidate_roles"]
+        self.assertTrue(any(r.startswith("Data Scientist (2026") for r in roles), roles)
+        self.assertTrue(any("IT Administrator" in r and "it / business systems" in r for r in roles), roles)
+        self.assertTrue(any(r.startswith("B.S. in Mechanical Engineering") for r in roles), roles)
+        self.assertLess(len(json.dumps(roles)), 900)  # a short fact line, not the evidence
