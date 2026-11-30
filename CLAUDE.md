@@ -350,6 +350,19 @@
     - Deployment package: `Dockerfile`, `.dockerignore`, `deploy/` (start, backup/restore, `fly.toml.example`),
       `docs/deployment.md`. Verified in Linux containers (557 tests, health, paid OFF, PDF, backup/restore).
       Recommended host: Fly.io (~$6.85/month at most). Nothing purchased or published.
+  - **Discovery coverage milestone (2026-11-29, $1.00 authorized; $0.313247 spent, $0 uncertain; pushed):**
+    evidence `evidence/workspace/LIVE-samwise-discovery-coverage-20261129/`; frozen checks `evals/discovery_coverage/`.
+    Account allowance lowered once, $3.21279 -> $2.686361 (milestone cap). Ledger total $1.999608.
+    - Ranking `ranking-2026-11-29` (occupation groups and adjacency, seniority by occupation, employer/occupation
+      caps per batch); 15 verified boards added (39 live). Staged Scout tools: `screen_listings`, `read_postings`,
+      `screen_postings`; finalists still go through `recommend_posting`. Listing verdicts persist
+      (`listing_screening.json`).
+    - Live G: 25 of 176 shown titles judged (fixed: every row needs a verdict). Live H (the one additional session):
+      85/85 judged, 26 employers, 8 read, 1 recommendation (unsupported; held by corrections 34-35), 0 eligible.
+    - Fixed after H, **not yet verified live**: requirement headings ("What You'll Bring", detached bullets, "What we
+      look for"), empty-requirement recommendations refused, budget estimate, candidate role facts in every batch.
+    - Acceptance: throughput, false exclusions, skip correctness and recommendation support **not met**. A third
+      session needs Sathya's approval ($0.686753 of the milestone left). **Do not rerun without approval.**
   - Gaps: a real hosted URL and HTTPS (package ready, not deployed); hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.
