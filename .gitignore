@@ -45,3 +45,5 @@ Thumbs.db
 *.sqlite3-journal
 *.sqlite3-wal
 *.sqlite3-shm
+# fictional demonstration PDF (tracked; tests/test_pdf_upload.py reads it)
+!data/demo/*.pdf
