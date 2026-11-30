@@ -167,8 +167,9 @@ class TestDisplayAgreesWithPreparationGating(unittest.TestCase):
         reqs = [{"requirement": COMMS, "required": True, "status": "not_established", "evidence_refs": []}]
         groups, notes = self.html(reqs, {}, POSTING)
         self.assertEqual((len(groups["required"]), len(groups["duty"])), (1, 0))
-        self.assertTrue(notes and "counts toward eligibility" in notes[0], notes)
-        self.assertEqual(current_state("recommended", reqs, [], [])["current_disposition"], "held")
+        self.assertTrue(notes and "counts toward the fit assessment" in notes[0], notes)
+        st = current_state("recommended", reqs, [], [])  # fit-2026-11-30: a stated requirement, disclosed as a gap
+        self.assertEqual((st["current_disposition"], st["gaps"]), ("recommended", [COMMS]))
 
     def test_a_duty_correction_moves_the_row_and_the_gate_together(self):
         reqs = [{"requirement": COMMS, "required": True, "status": "met", "evidence_refs": ["pv-x:skill-05"]},

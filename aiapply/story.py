@@ -931,7 +931,7 @@ def requirement_review(req: dict[str, Any], source: dict[str, Any]) -> str | Non
         return "The posting's wording says preferred; the assessment records it as required."
     if cat == "required" and source.get("kind") == "duty" and heading:
         return (f"Listed under “{heading}” (what the job involves); the assessment treats it as a required "
-                "qualification, so it counts toward eligibility.")
+                "qualification, so it counts toward the fit assessment.")
     listed_required = source.get("kind") == "required" and heading and not _PREF_WORDS.search(source.get("line") or "")
     if cat != "required" and listed_required:
         return f"Listed under “{heading}”; the assessment records it as {SECTION_LABEL[cat].lower()}."

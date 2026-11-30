@@ -61,14 +61,14 @@ ISSUE_TYPES = ("unsupported_claim", "inflated_responsibility", "contradiction", 
 # inconsistent with itself and is rejected by validation (never rewritten), so the bounded correction path applies.
 ALWAYS_BLOCKING = ("unsupported_claim", "inflated_responsibility", "contradiction", "unsupported_employer_claim")
 ADVISORY_ONLY = ("requirement_not_evidenced", "wording_suggestion", "omitted_relevant_evidence")
-JUDGE_POLICY_VERSION = "material-2026-11-28b"
+JUDGE_POLICY_VERSION = "material-2026-11-30"
 # Earlier policies, for reading recorded reviews (each review is bound to its instructions hash):
 #   "severity-2026-11-28"  always-blocking types enforced (commit 422ce84);
 #   "coverage-2026-11-27"  per-passage coverage, severity left to the model (used by the 2026-11-28 Judge-only
 #                          development comparison, instructions hash 762edeffc3eeab20);
 #   the original document-level review (M2-M4 traces).
 #   "material-2026-11-28"  before material qualifications and posting metadata were added (2026-11-28b).
-POLICY_HISTORY = ("material-2026-11-28b", "material-2026-11-28", "severity-2026-11-28", "coverage-2026-11-27", "document-level-original")
+POLICY_HISTORY = ("material-2026-11-30", "material-2026-11-28b", "material-2026-11-28", "severity-2026-11-28", "coverage-2026-11-27", "document-level-original")
 DOCUMENT_LEVEL = ("omitted_relevant_evidence", "requirement_not_evidenced")  # findings with no excerpt
 SEVERITIES = ("blocking", "advisory")
 
@@ -107,10 +107,11 @@ Advisory (does not block):
 - requirement_not_evidenced: the posting asks for something no evidence establishes. Always advisory; empty excerpt, location, evidence_ref, and source_quote. It is not an eligibility judgement.
 Give each finding a "dimension": responsibility, audience, scope, credential, date, quantity, achievement, or other.
 
-Severity (policy material-2026-11-28b):
+Severity (policy material-2026-11-30):
 - unsupported_claim, inflated_responsibility, contradiction, and unsupported_employer_claim are ALWAYS blocking. Never mark them advisory, however plausible or minor the claim seems; if a difference is not material, it is not one of these types (use wording_suggestion or no finding).
 - Whether the posting treats a qualification as required, preferred, or optional never makes an unsupported claim about the candidate acceptable. Optionality concerns eligibility, not whether a document may state something the evidence does not show.
 - "Needs revision" concerns the documents only. It does not mean the candidate or the job should be rejected.
+- A truthful statement of a gap or of transferable experience ("My experience is with X rather than Y; in that work I did Z") is acceptable when the cited evidence supports the X and Z parts. The candidate being a stretch for the job is never itself a finding beyond advisory requirement_not_evidenced.
 
 For each finding: copy the shortest exact span into "excerpt" and give its "location"; give "evidence_ref" and an exact "source_quote" from that evidence's text when evidence supports or conflicts with the claim, else leave both empty and say so. Never invent or paraphrase a quotation. One or two sentences of explanation. Keep supported passages brief: refs only, no quotes or explanations.
 

@@ -1,0 +1,145 @@
+"""Job fit separated from document truthfulness (fit-2026-11-30), offline through the account path where possible.
+SCRIPTED outputs only (tests/live_fixture.py); these are software checks, not model decisions.
+
+* strong, reasonable and stretch matches can be shown and prepared; ordinary gaps are disclosed, never marked met;
+* "strong" with a recorded gap is refused; an unsupported "met" claim still blocks;
+* legal or licensing prerequisites stay separate (unknown -> ask, contradicted -> no recommendation);
+* unknown travel or legal status is pending, not a skip reason;
+* the Judge validator accepts a truthful gap statement; the degree heading and its date are read together;
+* current fit and preparation state agree; historical records are unchanged."""
+
+import json
+import os
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from aiapply.candidates import get_candidate
+from aiapply.scout.requirements import current_state, fit_gaps, is_legal_prerequisite, to_confirm, unresolved_mandatory
+from tests.test_discovery_screening import world_with
+from tests.test_live_service import Base
+
+SAM = get_candidate("samwise-gamgee")
+PV = SAM.profile.version
+POSTING = ("Requirements:\n- Bachelor’s degree in engineering\n- 3+ years administering SAP S/4HANA\n"
+           "- Must be a U.S. Person due to export-controlled information\n- Ability to travel up to 25%\n")
+DEGREE = {"requirement": "Bachelor’s degree in engineering", "required": True, "status": "met",
+          "evidence_refs": [f"{PV}:edu-03"],
+          "support": [{"ref": f"{PV}:edu-03", "passage": "University of New Hampshire; completed 2015."}],
+          "explanation": "B.S. in Mechanical Engineering, completed 2015.", "posting_alternative": None}
+
+
+def item(text, status="not_established", refs=()):
+    return {"requirement": text, "required": True, "status": status, "evidence_refs": list(refs), "support": None,
+            "explanation": None, "posting_alternative": None}
+
+
+SAP = item("3+ years administering SAP S/4HANA")
+PERSON = item("Must be a U.S. Person due to export-controlled information")
+TRAVEL = item("Ability to travel up to 25%")
+
+
+def rec(w, reqs, strength):
+    return w.execute("recommend_posting", json.dumps({"posting_id": "p1", "requirements": reqs, "unresolved_gaps": [],
+                                                      "fit_reason": "SCRIPTED.", "material_gap": "",
+                                                      "fit_strength": strength}))
+
+
+class TestScoutGates(unittest.TestCase):
+    def test_a_stretch_with_a_disclosed_gap_is_recorded_and_never_marked_met(self):
+        text = "Requirements:\n- Bachelor’s degree in engineering\n- 3+ years administering SAP S/4HANA\n"
+        w = world_with({"p1": text})
+        self.assertFalse(rec(w, [DEGREE, SAP], "strong").ok)  # strong with a gap: refused
+        out = rec(w, [DEGREE, SAP], "stretch")
+        self.assertTrue(out.ok, out.output)
+        d = w.dispositions["p1"]
+        self.assertFalse(d["held"])
+        self.assertEqual(d["brief"]["gaps"], [SAP["requirement"]])
+        self.assertEqual([r["status"] for r in d["brief"]["requirements"]], ["met", "not_established"])
+        self.assertIn(SAP["requirement"], d["brief"]["unresolved_gaps"])
+
+    def test_legal_prerequisites_stay_separate(self):
+        self.assertTrue(is_legal_prerequisite(PERSON["requirement"]))
+        self.assertFalse(is_legal_prerequisite("Six Sigma Green Belt certification"))
+        out = rec(world_with({"p1": POSTING}), [DEGREE, PERSON], "stretch")
+        self.assertFalse(out.ok)
+        self.assertIn("ask_candidate", json.dumps(out.output))
+        contradicted = item(PERSON["requirement"], "contradicted", [f"{PV}:job-01"])
+        out = rec(world_with({"p1": POSTING}), [DEGREE, contradicted], "stretch")
+        self.assertIn("contradicted", json.dumps(out.output))
+        self.assertFalse(out.ok)
+
+    def test_unknown_legal_status_or_travel_is_not_a_skip_reason(self):
+        w = world_with({"p1": POSTING})
+        for it in (PERSON, TRAVEL):
+            req = {k: it[k] for k in ("requirement", "required", "status", "evidence_refs")}
+            out = w.execute("skip_posting", json.dumps({"posting_id": "p1", "reason": "SCRIPTED", "requirements": [req]}))
+            self.assertFalse(out.ok)
+            self.assertIn("pending, not absent", json.dumps(out.output))
+        self.assertEqual(to_confirm([TRAVEL]), [TRAVEL["requirement"]])
+        self.assertEqual(fit_gaps([TRAVEL]), [])
+
+    def test_an_unsupported_met_claim_still_blocks_and_a_gap_does_not(self):
+        claimed = dict(SAP, status="met", support_shown=False)
+        self.assertTrue(unresolved_mandatory([claimed]))
+        self.assertEqual(current_state("recommended", [claimed], [], [])["current_disposition"], "held")
+        st = current_state("recommended", [SAP], [], [])
+        self.assertEqual((st["current_disposition"], st["gaps"]), ("recommended", [SAP["requirement"]]))
+
+    def test_degree_heading_and_date_are_read_together(self):
+        from aiapply.scout import support as sup
+        problems, flagged = sup.check([DEGREE], "Requirements:\n- Bachelor’s degree in engineering\n",
+                                      SAM.profile.resolve)
+        self.assertEqual((problems, flagged), ([], []))
+
+
+class TestJudgeAcceptsTruthfulGapFraming(unittest.TestCase):
+    def test_gap_statement_supported_by_its_record_is_clear(self):
+        from aiapply.judge import JUDGE_INSTRUCTIONS
+        from tests.test_material_policy import PV as JPV, docs, out, status
+        self.assertIn("My experience is with X rather than Y", JUDGE_INSTRUCTIONS)
+        text = ("My experience is with warehouse reporting rather than transportation planning; in that work I built "
+                "SQL reports.")
+        s, problems = status(docs(text, [f"{JPV}:job-01"]), out("supported", [f"{JPV}:job-01"]))
+        self.assertEqual((s, problems), ("clear", []))
+
+
+class TestStretchThroughTheAccount(Base):
+    def test_stretch_matches_are_listed_with_gaps_and_can_be_prepared(self):
+        with mock.patch.dict(os.environ, {"AIAPPLY_FIXTURE_STRETCH": "1"}):
+            self.search()
+        rows = self.w.rows("dana-whitcombe")["rows"]
+        stretch = [r for r in rows if r.get("fit_strength") == "stretch"]
+        self.assertTrue(stretch)
+        r = stretch[0]
+        self.assertEqual(r["current_disposition"], "recommended")
+        self.assertIn("Experience with Kinaxis (required)", r["fit_gaps"])
+        from aiapply.live import is_active_match
+        self.assertTrue(is_active_match(r))
+        brief_path = Path(r["search_dir"]) / r["brief_file"]
+        before = brief_path.read_text(encoding="utf-8")
+        res = self.w.prepare("dana-whitcombe", r["search_dir"], r["posting_id"])
+        self.assertEqual(res["status"], "queued", res)  # current fit and preparation state agree
+        self.assertEqual(brief_path.read_text(encoding="utf-8"), before)  # the historical record is unchanged
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+
+from tests.test_recheck_answered import Recheck, fx as _rfx  # noqa: E402
+
+
+class TestTargetedReassessment(Recheck):
+    def test_reasons_and_sessions_are_required_and_the_reason_is_recorded(self):
+        self.assertEqual(self.w.recheck_job("samwise-gamgee", _rfx.ident("3001"), "")["status"], "refused")
+        with mock.patch.dict(os.environ, {"AIAPPLY_RECHECK_PLAN": json.dumps({"3001": "shortest_skip"})}):
+            r = self.w.recheck_job("samwise-gamgee", _rfx.ident("3001"), "fit policy fit-2026-11-30")
+        self.assertEqual(r["stop_category"], "reassessed")
+        res = json.loads((Path(self.w.run(r["run_id"])[1]) / "results.json").read_text(encoding="utf-8"))
+        self.assertEqual([x["posting_id"] for x in res["results"]], [_rfx.ident("3001")])
+        self.assertEqual(res["results"][0]["reassessed_after_change"], ["fit policy fit-2026-11-30"])
+        self.w.close_discovery_session("samwise-gamgee", request_id="c9",
+                                       expected_journey_id=self.w.session_summary("samwise-gamgee")["journey_id"])
+        self.assertEqual(self.w.recheck_job("samwise-gamgee", _rfx.ident("3001"), "again")["status"], "refused")

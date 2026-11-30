@@ -835,6 +835,8 @@ class Workspace:
         r["effective_requirements"] = st["requirements"]
         r["corrections"] = st["corrections"]
         r["review_lines"] = st["review"]
+        r["fit_gaps"] = st["gaps"]
+        r["to_confirm"] = st["to_confirm"]
 
     def posting(self, profile_id: str, search_run_id: str, posting_id: str) -> dict[str, Any] | None:
         """The full normalized posting text the Scout read (saved snapshot). No network, no model."""
@@ -1064,6 +1066,46 @@ class Workspace:
             "memory_ids": [r["clar_id"] for r in recs if r["status"] == "answered"],
             "journey_id": journey["journey_id"], "employers": [row.get("employer")], "posting_id": posting_id,
             "note": note, "search_run_id": base["run_id"], "title": row.get("title"), "employer": row.get("employer")})
+
+    def recheck_job(self, profile_id: str, posting_id: str, reason: str,
+                    on_event: Callable | None = None) -> dict[str, Any]:
+        """A targeted reassessment of one already-assessed job for a recorded reason (a fixed software check or a
+        policy change), in the current open session. The earlier assessment is kept as history; the new decision is
+        recorded for this posting only, with the reason. Saved questions and answers for the job are supplied with
+        their full wording; pending ones are not facts."""
+        if not (reason or "").strip():
+            return {"status": "refused", "detail": "a reassessment needs a recorded reason"}
+        space = self._space()
+        data = self.rows(profile_id)
+        row = next((r for r in data["rows"] if r["posting_id"] == posting_id), None)
+        if row is None:
+            return {"status": "refused", "detail": "this job has no saved assessment for this profile"}
+        cur = self._current_session(space, profile_id)
+        if cur["journey"] is None or cur["closed"] is not None:
+            return {"status": "refused", "detail": "open a session first; nothing was charged"}
+        from aiapply import progress as prg
+        mem = MemoryStore(space)
+        prog = prg.compute(space, profile_id, space.candidate(profile_id).profile.version, memory=mem,
+                           store=space.store(profile_id))
+        snap = prg.snapshot_for(space, prog, posting_id)
+        recs = mem.for_job(profile_id, posting_id)
+        qa = "\n".join(f"- Question: {r['question']}\n  Answer ({r['status']}): {r.get('answer') or '(none; not a fact)'}"
+                       + (f"\n  Limit stated by the candidate: {r['restriction']}" if r.get("restriction") else "")
+                       for r in recs)
+        note = (f"TARGETED REASSESSMENT. This is a workflow event; you did not choose it. Reason: {reason}. Reassess "
+                f"only posting {posting_id} ({row.get('title')} at {row.get('employer')}) under the current fit policy; "
+                "a decision can be recorded for this posting only, and recording it ends the reassessment. The earlier "
+                "assessment is kept as history."
+                + (f"\nSaved question(s) for this job (the candidate's own words):\n{qa}" if qa else "")
+                + (f"\nSAVED POSTING TEXT (supplied by the workflow; it counts as read):\n"
+                   f"{json.dumps({k: snap.get(k) for k in ('posting_id', 'title', 'employer', 'location', 'text') if snap.get(k)}, ensure_ascii=False)}"
+                   if snap else "\nThe posting changed since it was saved; read it again with read_posting."))
+        return self.find_jobs(profile_id, on_event, focus={
+            "prior_snapshots": {posting_id: snap} if snap else {},
+            "memory_ids": [r["clar_id"] for r in recs if r["status"] == "answered"],
+            "journey_id": cur["journey"]["journey_id"], "employers": [row.get("employer")], "posting_id": posting_id,
+            "note": note, "search_run_id": (data["search"] or {}).get("run_id"), "title": row.get("title"),
+            "employer": row.get("employer"), "stale": {posting_id: [reason]}})
 
     NO_PROGRESS_STOPS = ("invalid_actions", "technical_failure", "step_limit", "output_limit")
 

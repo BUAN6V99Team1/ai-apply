@@ -740,11 +740,15 @@ def jobs_section(data: dict) -> None:
                  "Prepared": prepared_tab, "Dismissed": dismissed_tab}[name](data, L)
 
 
-FIT = {"strong": ("Strong fit", "ok"), "moderate": ("Moderate fit", "info"), "partial": ("Partial fit", "warn")}
+FIT = {"strong": ("Strong match", "ok"), "reasonable": ("Reasonable match", "info"), "stretch": ("Stretch opportunity", "warn"),
+       "moderate": ("Reasonable match", "info"), "partial": ("Stretch opportunity", "warn")}  # older labels map across
 
 
 def fit_chip(r: dict) -> str:
-    label, kind = FIT.get(r.get("fit_strength") or "", ("Fit not rated", ""))
+    key = r.get("fit_strength") or ""
+    if key == "strong" and r.get("fit_gaps"):  # a current gap (e.g. a later correction) means not a strong match
+        key = "reasonable"
+    label, kind = FIT.get(key, ("Fit not rated", ""))
     return chip(label, kind)
 
 
@@ -876,6 +880,12 @@ def match_detail(data: dict, row: dict) -> None:
                                               if blocked else f"May cost up to {money(prev['available'])}. Nothing is "
                                               "ever submitted.") + "</span>", unsafe_allow_html=True)
         st.markdown(f"**Why it fits:** {E(row.get('fit_reason', ''))}", unsafe_allow_html=True)
+        if row.get("fit_gaps"):
+            st.markdown("**Gaps to know about** (the posting lists these as required; your profile doesn't show "
+                        "them): " + "; ".join(E(g) for g in row["fit_gaps"]), unsafe_allow_html=True)
+        if row.get("to_confirm"):
+            st.markdown("**To confirm before applying:** " + "; ".join(E(g) for g in row["to_confirm"]),
+                        unsafe_allow_html=True)
         for fl in row.get("review_flags") or []:
             st.warning(f"Check before preparing: **{fl['requirement']}**. {fl['note']}")
         snap = W.posting(ss.profile_id, data["search"]["run_id"], row["posting_id"])
@@ -1068,7 +1078,8 @@ def another_look_panel(r: dict, a: dict | None) -> None:
         st.markdown(f"**Needs another look.** The Preparer sent the job back without making an application: "
                     f"{sy.humanize(ret.get('reason'))}")
     elif r.get("unresolved_mandatory"):
-        st.markdown("**On hold:** a required qualification is not established yet: " + "; ".join(r["unresolved_mandatory"]))
+        st.markdown("**On hold:** this needs your answer or another check before preparing: "
+                    + "; ".join(r["unresolved_mandatory"]))
     kept = o.get("drafts_kept") or []
     if kept:
         st.caption("Drafts kept (not an application): " + ", ".join(sy.doc_version(k) for k in sorted(kept))

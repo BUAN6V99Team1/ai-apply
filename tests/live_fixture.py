@@ -138,8 +138,13 @@ def discovery_script(profile_version: str, focus: dict | None = None) -> list[di
             steps.append(_s("read_posting", "SCRIPTED: read it.", posting_id=ident_))
             if pid in RECOMMEND_NORTH + RECOMMEND_SOUTH:
                 strength = ("strong", "moderate", "partial")[i % 3]
+                import os
+                reqs = met
+                if os.environ.get("AIAPPLY_FIXTURE_STRETCH") and strength == "partial":  # fit-2026-11-30 checks
+                    strength = "stretch"
+                    reqs = met + [_req(pv, "Experience with Kinaxis (required)", True, "not_established", [])]
                 steps.append(_s("recommend_posting", "SCRIPTED: cited evidence covers the hard requirements.",
-                                posting_id=ident_, requirements=met, unresolved_gaps=["Lean Six Sigma Green Belt"],
+                                posting_id=ident_, requirements=reqs, unresolved_gaps=["Lean Six Sigma Green Belt"],
                                 fit_reason=f"Owns weekly SQL labor-planning and throughput reporting (job-01), the core of "
                                            f"the {title} role.",
                                 material_gap="The preferred Green Belt is not in the profile." if i % 2 else "",

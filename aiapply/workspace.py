@@ -168,7 +168,7 @@ def _searched(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
 # Reuse across sessions: the deterministic checks are re-applied to every saved assessment for free (current_state).
 # A change to model-judgment policy is not re-run automatically for older assessments; an operator correction or an
 # explicit reassessment is needed (documented fallback in docs/review/discovery_yield_audit_2026-11-28.md).
-SCOUT_POLICY_VERSION = "scout-policy-2026-11-28-support"
+SCOUT_POLICY_VERSION = "scout-policy-2026-11-30-fit"
 
 
 def _results(world: Any, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -221,7 +221,7 @@ def _results(world: Any, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
                        decided_at_event=seq_of.get((pid, "ask_candidate")))
         rows.append(row)
     order = {"recommended": 0, "needs_answer": 1, "skipped": 2}
-    strength = {"strong": 0, "moderate": 1, "partial": 2}
+    strength = {"strong": 0, "reasonable": 1, "moderate": 1, "stretch": 2, "partial": 2}
     # Recommended first, ordered by the Scout's own fit assessment (strength, then hard requirements met with cited
     # evidence, then unmet ones); no invented percentages.
     return sorted(rows, key=lambda r: (order[r["disposition"]], strength.get(r.get("fit_strength"), 1),

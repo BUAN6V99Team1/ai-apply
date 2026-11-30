@@ -286,9 +286,45 @@ def is_application_instruction(text: str) -> bool:
     return bool(_APPLICATION.search(text or ""))
 
 
+FIT_POLICY = "fit-2026-11-30"
+FIT_CATEGORIES = ("strong", "reasonable", "stretch")
+LEGACY_FIT = {"moderate": "reasonable", "partial": "stretch"}
+_LEGAL_PREREQ = re.compile(
+    r"citizen\w*|\bu\.?s\.? persons?\b|\bsecurity clearance\b|\bclearance\b|\bwork authori[sz]\w*|"
+    r"\bauthori[sz]ed to work\b|\bitar\b|\bexport[- ]control\w*|\bvisa sponsorship\b|"
+    r"\bvalid\b[^.;]{0,40}\blicen[cs]e\b|\blicensed (?:as|to practice)\b", re.IGNORECASE)
+_TRAVEL_ITEM = re.compile(r"\btravel\w*", re.IGNORECASE)
+
+
+def is_legal_prerequisite(text: str) -> bool:
+    """A legal or licensing prerequisite (citizenship, U.S.-person status, clearance, work authorization, export
+    control, a legally required licence). Never inferred; unknown stays pending. Ordinary certifications and employer
+    preferences are not legal prerequisites."""
+    return bool(_LEGAL_PREREQ.search(text or ""))
+
+
+def _open(r: dict[str, Any]) -> bool:
+    return bool(r.get("required")) and r.get("status") in UNRESOLVED and not is_application_instruction(r.get("requirement", ""))
+
+
+def fit_gaps(requirements: list[dict[str, Any]]) -> list[str]:
+    """Hard requirements the assessment records as not established or contradicted that are ordinary experience,
+    skill, tool or credential gaps (fit-2026-11-30): disclosed with the match, never a bar to showing or preparing it."""
+    return [r["requirement"] for r in requirements or [] if _open(r) and not is_legal_prerequisite(r.get("requirement", ""))
+            and not (r.get("status") == "not_established" and _TRAVEL_ITEM.search(r.get("requirement", "")))]
+
+
+def to_confirm(requirements: list[dict[str, Any]]) -> list[str]:
+    """Unknown conditions only the candidate can confirm that do not bar preparation (travel): pending, not absent."""
+    return [r["requirement"] for r in requirements or [] if _open(r) and r.get("status") == "not_established"
+            and _TRAVEL_ITEM.search(r.get("requirement", "")) and not is_legal_prerequisite(r.get("requirement", ""))]
+
+
 def unresolved_mandatory(requirements: list[dict[str, Any]], unassessed: list[str] | None = None) -> list[str]:
-    out = [r["requirement"] for r in requirements or [] if r.get("required") and r.get("status") in UNRESOLVED
-           and not is_application_instruction(r.get("requirement", ""))]
+    """What blocks a match and preparation (fit-2026-11-30): an unknown or contradicted legal/licensing prerequisite,
+    a "met" claim whose support was not shown, and stated hard requirements not yet assessed. Ordinary gaps
+    (fit_gaps) and unknown travel (to_confirm) are disclosed instead."""
+    out = [r["requirement"] for r in requirements or [] if _open(r) and is_legal_prerequisite(r.get("requirement", ""))]
     # recorded "met" whose specific qualifier the quoted support did not show, after the one reminder (support.py)
     out += [f"{r['requirement']} (support not shown)" for r in requirements or []
             if r.get("required") and r.get("status") == "met" and r.get("support_shown") is False]
@@ -344,4 +380,4 @@ def current_state(disposition: str, requirements: list[dict[str, Any]], unassess
     if current == "recommended" and unresolved:
         current = "held"  # Python keeps the state consistent with the assessment
     return {"requirements": reqs, "unresolved": unresolved, "current_disposition": current,
-            "corrections": corrections, "review": review}
+            "corrections": corrections, "review": review, "gaps": fit_gaps(reqs), "to_confirm": to_confirm(reqs)}

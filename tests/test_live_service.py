@@ -73,7 +73,7 @@ class TestDiscovery(Base):
         recs = self.w.recommendations("dana-whitcombe")
         pages = [recs[i:i + PAGE_SIZE] for i in range(0, len(recs), PAGE_SIZE)]
         self.assertEqual([len(p) for p in pages], [10, 10, 3])
-        order = {"strong": 0, "moderate": 1, "partial": 2}
+        order = {"strong": 0, "reasonable": 1, "moderate": 1, "stretch": 2, "partial": 2}
         self.assertEleven = None
         self.assertEqual([order[r["fit_strength"]] for r in recs], sorted(order[r["fit_strength"]] for r in recs))
         self.assertTrue(all(r["us_location_eligibility"] in ("us", "us_remote", "unknown") for r in recs))

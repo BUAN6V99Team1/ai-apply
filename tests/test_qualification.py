@@ -57,11 +57,11 @@ def world(text=STRATEGY, prefs=None):
     return w
 
 
-def recommend(w, requirements):
+def recommend(w, requirements, fit_strength="moderate"):
     from aiapply.scout.support import scripted_support  # SCRIPTED support from the cited records (support-2026-11-28)
     return w.execute("recommend_posting", json.dumps({
         "posting_id": "job-x", "requirements": scripted_support(w.profile, requirements), "unresolved_gaps": [], "fit_reason": "SQL reporting (job-01).",
-        "material_gap": "", "fit_strength": "moderate"}))
+        "material_gap": "", "fit_strength": fit_strength}))
 
 
 # The posting's own wording (a recommendation must copy it, keeping alternatives and qualifiers).
@@ -75,13 +75,18 @@ COVERED = [req("3–6 years of experience in supply chain analytics, transportat
 
 
 class TestQualificationConsistency(unittest.TestCase):
-    def test_unresolved_mandatory_requirement_cannot_be_recommended(self):
-        w = world()
+    def test_an_unestablished_hard_requirement_is_a_disclosed_gap_never_strong(self):
+        # fit-2026-11-30: a job need not have every requirement established to be shown; the gap stays visible
         reqs = COVERED[:3] + [req(COVERED[3]["requirement"], status="not_established")]
-        out = recommend(w, reqs)
+        w = world()
+        out = recommend(w, reqs, fit_strength="strong")
         self.assertFalse(out.ok)
-        self.assertIn("requires every hard requirement to be met", json.dumps(out.output))  # the fact, not a suggested action
+        self.assertIn("strong means every hard requirement is met", json.dumps(out.output))
         self.assertNotIn("job-x", w.dispositions)
+        w = world()
+        self.assertTrue(recommend(w, reqs, fit_strength="reasonable").ok)
+        self.assertEqual(w.dispositions["job-x"]["brief"]["gaps"], [COVERED[3]["requirement"]])
+        self.assertEqual(w.dispositions["job-x"]["brief"]["requirements"][3]["status"], "not_established")
 
     def test_missing_preferred_skill_does_not_block(self):
         w = world()
@@ -106,7 +111,7 @@ class TestQualificationConsistency(unittest.TestCase):
     def test_corrections_are_applied_beside_the_original(self):
         reqs = [req("Fluent in English", status="not_established"), req("SQL")]
         held = current_state("recommended", reqs, [], [])
-        self.assertEqual(held["current_disposition"], "held")
+        self.assertEqual((held["current_disposition"], held["gaps"]), ("recommended", ["Fluent in English"]))
         fixed = current_state("recommended", reqs, [], [{"kind": "requirement", "requirement": "Fluent in English",
                                                          "required": 1, "status": "met", "evidence_refs": [f"{PV}:skill-05"],
                                                          "note": "written summaries", "disposition": None}])
@@ -191,9 +196,10 @@ class TestClarificationPolicy(unittest.TestCase):
 
     def test_refusal_states_the_inconsistency_only(self):
         w = world()
-        out = recommend(w, COVERED[:3] + [req(COVERED[3]["requirement"], status="not_established")])
+        out = recommend(w, COVERED[:3] + [req(COVERED[3]["requirement"], status="not_established")],
+                        fit_strength="strong")
         msg = json.dumps(out.output)
-        self.assertIn("inconsistent with your own assessment", msg)
+        self.assertIn("strong means every hard requirement is met", msg)
         self.assertNotIn("ask_candidate", msg)
 
     def test_evidence_tool_accepts_this_versions_full_refs_and_rejects_others(self):

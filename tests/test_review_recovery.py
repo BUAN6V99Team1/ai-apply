@@ -171,7 +171,8 @@ class TestRenderedLetter(Base):
 class TestEligibilityStaysWithEvidence(Base):
     def test_preparer_instructions_separate_wording_from_evidence(self):
         for text in ("What the documents say is different from what the evidence shows",
-                     "An invalid review", "required or only preferred", "look at the relevant evidence records"):
+                     "An invalid review", "An ordinary skill or experience gap is not a reason to return",
+                     "never claim the missing qualification"):
             self.assertIn(text, PREPARER_INSTRUCTIONS)
 
     def test_a_truly_undocumented_mandatory_qualification_can_be_returned(self):

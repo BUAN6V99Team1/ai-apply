@@ -43,7 +43,7 @@ STATUSES = ("met", "not_established", "contradicted", "candidate_confirmed", "ac
 TERMINAL_TOOLS = ("handoff_to_preparer", "record_rejection", "request_clarification")
 DISCOVERY_TERMINAL_TOOLS = ("finish_search",)
 DEFAULT_MAX_RESULTS = 10
-FIT_STRENGTHS = ("strong", "moderate", "partial")
+FIT_STRENGTHS = ("strong", "reasonable", "stretch")  # fit-2026-11-30 (legacy moderate/partial are mapped)
 
 _WHY = {"type": "string", "description": "One short sentence: why you are taking this action now."}
 _REQUIREMENTS = {
@@ -184,7 +184,7 @@ DISCOVERY_TOOL_DEFINITIONS: list[dict[str, Any]] = _OBSERVATION_DEFINITIONS + [
             "unresolved_gaps": {"type": "array", "items": {"type": "string"}, "description": "Requirements the evidence does not establish."},
             "fit_reason": {"type": "string", "description": "One concrete reason this posting fits, grounded in a cited evidence record."},
             "fit_strength": {"type": "string", "enum": list(FIT_STRENGTHS),
-                             "description": "strong: every hard requirement is met by cited evidence; moderate: hard requirements met or plausibly met with notable gaps; partial: a credible match with a material gap. Used only to order the candidate's list."},
+                             "description": "strong: substantial direct support, every hard requirement met; reasonable: relevant background with some gaps; stretch: a credible transferable background with meaningful gaps. Explanatory categories, not probabilities."},
             "material_gap": {"type": "string", "description": "The most important gap the candidate should know about, or an empty string if none."},
         },
     ),
@@ -672,7 +672,10 @@ class ScoutWorld:
             return ["requirement_quote must copy the requirement from the posting"]
         if q not in self._norm_quote(text):
             return [f"requirement_quote is not in the text of {pid}; copy it exactly from this posting's own items"]
-        from aiapply.scout.requirements import is_application_instruction
+        from aiapply.scout.requirements import is_application_instruction, is_legal_prerequisite
+        if status == "not_established" and (is_legal_prerequisite(quote) or re.search(r"\btravel", quote, re.I)):
+            return ["unknown legal eligibility or travel is pending, not a clear gap; use ask_candidate (it attaches to "
+                    "an existing question if one is waiting)"]
         if is_application_instruction(quote):
             return ["the quoted item is an application instruction (what to send with an application), not a "
                     "qualification; it is never a clear gap"]
@@ -1154,7 +1157,9 @@ class ScoutWorld:
         return sum(d["disposition"] == "recommended" and not d.get("held") for d in self.dispositions.values())
 
     def _tool_recommend_posting(self, posting_id: str, requirements: list, unresolved_gaps: list, fit_reason: str,
-                                material_gap: str, fit_strength: str = "moderate") -> ToolResult:
+                                material_gap: str, fit_strength: str = "reasonable") -> ToolResult:
+        from aiapply.scout.requirements import LEGACY_FIT
+        fit_strength = LEGACY_FIT.get(fit_strength, fit_strength)
         problems = self._check_terminal(posting_id, requirements) + self._already_decided(posting_id)
         if not requirements:
             problems.append("a recommendation must list the requirements you assessed")
@@ -1176,11 +1181,23 @@ class ScoutWorld:
         if fit_strength not in FIT_STRENGTHS:
             problems.append(f"fit_strength must be one of {list(FIT_STRENGTHS)}")
         from aiapply.scout.requirements import unassessed_hard_requirements, unresolved_mandatory
-        unresolved = unresolved_mandatory(requirements)
-        if unresolved:
-            problems.append("inconsistent with your own assessment: it marks hard requirement(s) not established or "
-                            "contradicted (" + "; ".join(unresolved) + "), and a recommendation requires every hard "
-                            "requirement to be met. Preferred items (required=false) do not count.")
+        from aiapply.scout.requirements import FIT_POLICY, fit_gaps, is_legal_prerequisite, to_confirm
+        legal = [r for r in requirements if isinstance(r, dict) and r.get("required")
+                 and r.get("status") in ("not_established", "contradicted")
+                 and is_legal_prerequisite(r.get("requirement", ""))]
+        if any(r.get("status") == "contradicted" for r in legal):
+            problems.append("a legal or licensing prerequisite is contradicted by the evidence ("
+                            + "; ".join(r["requirement"] for r in legal if r.get("status") == "contradicted")
+                            + "); this job cannot be recommended")
+        elif legal:
+            problems.append("a legal or licensing prerequisite is unknown (" + "; ".join(r["requirement"] for r in legal)
+                            + "). It is never inferred and is not an ordinary gap: use ask_candidate (it attaches to an "
+                              "existing question if one is waiting)")
+        gaps = fit_gaps(requirements)
+        unresolved = [r["requirement"] for r in legal]  # what still blocks (ordinary gaps are disclosed instead)
+        if gaps and fit_strength == "strong":
+            problems.append("strong means every hard requirement is met; this assessment records gaps ("
+                            + "; ".join(g[:100] for g in gaps) + "). Use reasonable or stretch and disclose them")
         unassessed: list[str] = []
         snap = self.posting_snapshots.get(posting_id) or {}
         if not unresolved and snap.get("text"):
@@ -1222,11 +1239,14 @@ class ScoutWorld:
             "location": posting.location,
             "profile_version": self.profile.version,
             "requirements": requirements,
-            "unresolved_gaps": unresolved_gaps,
+            "unresolved_gaps": list(dict.fromkeys(list(unresolved_gaps or []) + gaps)),
             "recommendation_reason": fit_reason,
             "fit_reason": fit_reason,
             "fit_strength": fit_strength,
-            "material_gap": material_gap,
+            "material_gap": material_gap or (gaps[0] if gaps else ""),
+            "fit_policy": FIT_POLICY,
+            "gaps": gaps,
+            "to_confirm": to_confirm(requirements),
             "for": "Application Preparer (only if the candidate selects this posting)",
         }
         source = self.source_of(posting_id)
@@ -1283,6 +1303,14 @@ class ScoutWorld:
         from aiapply.scout.requirements import UNRESOLVED, is_application_instruction
         open_items = [r.get("requirement", "") for r in requirements or [] if isinstance(r, dict)
                       and r.get("required") and r.get("status") in UNRESOLVED]
+        from aiapply.scout.requirements import is_legal_prerequisite
+        unknown_only = [r.get("requirement", "") for r in requirements or [] if isinstance(r, dict) and r.get("required")
+                        and r.get("status") == "not_established"]
+        if open_items and len(unknown_only) == len(open_items) and all(
+                is_legal_prerequisite(x) or re.search(r"\btravel", x, re.IGNORECASE) for x in open_items):
+            problems.append("the only open items are unknown legal eligibility or travel (" + " | ".join(
+                x[:90] for x in open_items) + "); unknown is pending, not absent. Use ask_candidate (it attaches to an "
+                "existing question if one is waiting), or recommend with travel left to confirm")
         if open_items and all(is_application_instruction(x) for x in open_items):
             problems.append("the only unmet items are application instructions (" + " | ".join(x[:90] for x in open_items)
                             + "): what to send with an application, not a qualification. Record them with "
