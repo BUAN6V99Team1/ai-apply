@@ -823,13 +823,18 @@ class Workspace:
         """The historical disposition stays in r["disposition"]; r["current_disposition"] applies later corrections and
         the consistency rule (an unresolved hard requirement is never a normal eligible recommendation)."""
         from aiapply.scout.requirements import current_state
-        reqs, unassessed, text = [], [], None
+        reqs, unassessed, text, brief_flags = [], [], None, {}
         if r.get("brief_file") and (Path(search_dir) / r["brief_file"]).exists():
             entry = json.loads((Path(search_dir) / r["brief_file"]).read_text(encoding="utf-8"))
             brief = entry.get("brief") or {}
+            brief_flags = {"requirements_not_identified": brief.get("requirements_not_identified")}
             reqs, unassessed = brief.get("requirements") or [], brief.get("unassessed_requirements") or []
             text = (entry.get("posting_snapshot") or {}).get("text")  # re-read with the walk the display uses
         st = current_state(r["disposition"], reqs, unassessed, space.corrections(profile_id, r["posting_id"]), text)
+        if brief_flags.get("requirements_not_identified") and st["current_disposition"] == "recommended":
+            # the posting's requirements could not be identified, so a person reviews it before it is a match
+            st["current_disposition"] = "held"
+            st["unresolved"] = st["unresolved"] + ["the posting's requirements could not be identified; needs your review"]
         r["current_disposition"] = st["current_disposition"]
         r["unresolved_mandatory"] = st["unresolved"]
         r["effective_requirements"] = st["requirements"]

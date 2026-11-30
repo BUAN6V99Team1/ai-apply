@@ -325,10 +325,24 @@ def unresolved_mandatory(requirements: list[dict[str, Any]], unassessed: list[st
     a "met" claim whose support was not shown, and stated hard requirements not yet assessed. Ordinary gaps
     (fit_gaps) and unknown travel (to_confirm) are disclosed instead."""
     out = [r["requirement"] for r in requirements or [] if _open(r) and is_legal_prerequisite(r.get("requirement", ""))]
-    # recorded "met" whose specific qualifier the quoted support did not show, after the one reminder (support.py)
+    # a "met" claim whose quoted support did not show its qualifier is no longer a blocker: current_state records it
+    # as not established ("support not shown") and it is disclosed as a gap (fit-2026-11-30)
     out += [f"{r['requirement']} (support not shown)" for r in requirements or []
-            if r.get("required") and r.get("status") == "met" and r.get("support_shown") is False]
+            if r.get("required") and r.get("status") == "met" and r.get("support_shown") is False
+            and is_legal_prerequisite(r.get("requirement", ""))]
     return out + [f"not yet assessed: {u}" for u in unassessed or []]
+
+
+def reject_unsupported_claims(requirements: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A required item the Scout recorded as met but whose quoted support did not show it (after the one reminder) is
+    not treated as met anywhere: it becomes not_established with a note, so it is a disclosed gap, never a claim."""
+    out = []
+    for r in requirements or []:
+        if r.get("required") and r.get("status") == "met" and r.get("support_shown") is False:
+            r = {**r, "status": "not_established", "support_not_shown": True,
+                 "note": "claimed as met, but the quoted evidence did not show it"}
+        out.append(r)
+    return out
 
 
 def _norm(text: str) -> str:
@@ -370,6 +384,7 @@ def current_state(disposition: str, requirements: list[dict[str, Any]], unassess
                                  or len(_kw(u) & _kw(c["requirement"])) >= 3)
             pending_unassessed = [u for u in pending_unassessed if not covered(u)]
             review = [u for u in review if not covered(u)]
+    reqs = reject_unsupported_claims(reqs)
     unresolved = unresolved_mandatory(reqs, pending_unassessed)
     current = disposition
     disp = [c for c in corrections if c["kind"] == "disposition"]

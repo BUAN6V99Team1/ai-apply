@@ -79,10 +79,11 @@ class TestScoutGates(unittest.TestCase):
         self.assertEqual(to_confirm([TRAVEL]), [TRAVEL["requirement"]])
         self.assertEqual(fit_gaps([TRAVEL]), [])
 
-    def test_an_unsupported_met_claim_still_blocks_and_a_gap_does_not(self):
+    def test_an_unsupported_met_claim_is_rejected_as_a_claim_and_shown_as_a_gap(self):
         claimed = dict(SAP, status="met", support_shown=False)
-        self.assertTrue(unresolved_mandatory([claimed]))
-        self.assertEqual(current_state("recommended", [claimed], [], [])["current_disposition"], "held")
+        st = current_state("recommended", [claimed], [], [])
+        self.assertEqual(st["requirements"][0]["status"], "not_established")  # never treated as met
+        self.assertEqual((st["current_disposition"], st["gaps"]), ("recommended", [SAP["requirement"]]))
         st = current_state("recommended", [SAP], [], [])
         self.assertEqual((st["current_disposition"], st["gaps"]), ("recommended", [SAP["requirement"]]))
 
@@ -267,3 +268,17 @@ class TestUsefulListWorkflow(Base):
         self.assertTrue(any("restore" in json.dumps(h).lower() for h in hist))
         stretch = next(r for r in self.w.rows(P)["rows"] if is_active_match(r) and r["fit_strength"] == "stretch")
         self.assertEqual(self.w.prepare(P, stretch["search_dir"], stretch["posting_id"])["status"], "queued")
+
+
+class TestRequirementsNotIdentifiedStaysHeld(Base):
+    def test_a_review_flag_holds_the_job_in_jobs_and_in_the_preparation_gate(self):
+        self.search()
+        r = next(x for x in self.w.rows("dana-whitcombe")["rows"] if x["current_disposition"] == "recommended")
+        path = Path(r["search_dir"]) / r["brief_file"]
+        entry = json.loads(path.read_text(encoding="utf-8"))
+        entry["brief"]["requirements_not_identified"] = True  # as recorded by the Scout for such a posting
+        path.write_text(json.dumps(entry), encoding="utf-8")
+        row = next(x for x in self.w.rows("dana-whitcombe")["rows"] if x["posting_id"] == r["posting_id"])
+        self.assertEqual(row["current_disposition"], "held")
+        self.assertIn("needs your review", "; ".join(row["unresolved_mandatory"]))
+        self.assertNotEqual(self.w.prepare("dana-whitcombe", r["search_dir"], r["posting_id"])["status"], "queued")

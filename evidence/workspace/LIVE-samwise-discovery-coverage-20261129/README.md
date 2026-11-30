@@ -259,3 +259,60 @@ total plus $0.25):
 - Drafts kept, unreleased: `resume-v1`, `resume-v2`, `cover_letter-v1`.
 - The free baseline (`baseline-rules-2026-11-30b`) was generated. The comparison was not run (no finished pair).
 - Preparation authorization: $0.131780 of $0.25 spent, $0.118220 unspent.
+
+## Discovery list (2026-11-30): $2.00 authorization, 4 normal sessions
+
+**Authorization:** $2.00 from a ledger total of $2.769394. It replaced the $0.048747 remainder. The account allowance
+was raised once, from $2.887614 to $4.769394, and is recorded. Each session had the standard $0.25 discovery share.
+No title screening was done (saved prospects and earlier near-miss skips first), and no preparation.
+
+| Session | Run | Spend | Requests | Decided | Active after |
+|---|---|---|---|---|---|
+| 1 | `search-20261130T034744Z-ffef8f` | $0.202846 | 25 | 3 recommended, 2 held, 1 skipped | 4 |
+| 2 | `search-20261130T035003Z-ff52aa` | $0.108381 | 15 | 1 held, 1 question, 2 skipped | 4 |
+| 3 | `search-20261130T035119Z-b36d33` | $0.211653 | 29 | 4 recommended, 2 held, 4 skipped | 9 |
+| 4 | `search-20261130T035323Z-d175ad` | $0.049577 | 6 | 1 recommended, 1 question | 10 |
+| **Total** | 4 sessions | **$0.572457** | 75 | | |
+
+- Uncertain spend: $0. $1.427543 of the $2.00 is unspent and won't be used.
+- The last session stopped on reaching the target.
+
+**Current-state fixes made after inspection, with no new model calls:**
+- A "met" claim whose quoted support did not show it is rejected as a claim. It becomes not established, marked
+  "support not shown", and is disclosed as a gap, never treated as met. The job stays worth considering. This
+  returned four held jobs to the list.
+- A recommendation whose posting requirements could not be identified (Fictiv IT Operations Engineer) is held for
+  review in Jobs and in the preparation gate.
+
+**Samwise's active opportunities (13):**
+
+| Fit shown | Job | Employer | Important gaps (posting's required wording, not shown by the records) |
+|---|---|---|---|
+| Strong | Associate Manager, New Verticals – Retail Strategy & Ops | DoorDash | none recorded |
+| Strong | Associate Manager, New Verticals – Grocery Merchant Strategy & Ops | DoorDash | none recorded |
+| Strong | Associate Manager, New Verticals – Convenience Strategy & Ops | DoorDash | none recorded |
+| Strong | Associate, DashMart – Supply Chain Profitability Strategy & Ops | DoorDash | none recorded |
+| Strong | Procedures & Quality Associate – Pilot Support Team | Figure AI | none recorded |
+| Strong | Quality Associate | HelloFresh | none recorded |
+| Reasonable | Associate Manager, Digital Ordering – Strategy & Operations | DoorDash | none recorded |
+| Reasonable | Associate Manager, Marketplace – Restaurant Growth Strategy & Ops | DoorDash | 4–6+ years in a problem-solving role (consulting, tech, banking), support not shown |
+| Reasonable | IT Support Engineer | Stripe | hands-on SaaS administration at scale; automation scripting |
+| Reasonable | Industrial Engineer | Zipline | time studies; several items claimed without quoted support |
+| Reasonable | Hardware Reliability Engineer | Zipline | safety-critical electromechanical validation; DFMEA/accelerated-life methods |
+| Reasonable | Manufacturing Engineer | Figure AI | MES experience; equipment specification (support not shown) |
+| Reasonable | Production Associate, Energy | Redwood Materials | on-site abilities (forklift certification through training, lifting) |
+
+**Held:** Fictiv IT Operations Engineer (requirements not identified) and Zipline Lead Mechanical Engineer (earlier
+correction).
+
+**Questions:** two new eligibility questions were asked during these sessions. Pending eligibility questions total 13.
+
+**Claude's inspection (separate from the Scout):**
+- The DoorDash strategy and operations "strong" labels are generous. The records support analytics, SQL, Excel and
+  7 years of operations work. "Startup, tech company or retailer" experience is indirect, so I'd call most of them
+  reasonable.
+- Six of the 13 are similar DoorDash roles, which are distinct postings.
+- The Industrial Engineer entry lists "spreadsheet and data-analysis skills" as a gap although the records show both,
+  an understatement in the Scout's assessment.
+- No recommendation claims a qualification the records lack; unsupported claims are shown as gaps.
+- No stretch category was assigned in these sessions.

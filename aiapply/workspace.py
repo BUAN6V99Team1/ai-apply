@@ -608,6 +608,8 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
     reqs_now = effective_requirements if effective_requirements is not None else brief.get("requirements") or []
     unresolved = unresolved_mandatory(reqs_now, None if effective_requirements is not None
                                       else brief.get("unassessed_requirements"))
+    if brief.get("requirements_not_identified"):
+        unresolved = unresolved + ["the posting's requirements could not be identified; needs review"]
     if unresolved:  # consistency with the Scout's own assessment (and any recorded corrections)
         return PreparationResult("held", "unresolved hard requirement(s): " + "; ".join(unresolved))
     if brief["profile_version"] != candidate.profile.version:

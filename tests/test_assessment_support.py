@@ -104,10 +104,13 @@ class TestDistinctions(unittest.TestCase):
         self.assertEqual(w._recommended_count(), 0)
         brief = d["brief"]
         self.assertEqual(brief["support_not_shown"][0]["not_shown"], ["named system: ERP", "named system: CRM"])
+        # fit-2026-11-30: the unsupported claim is rejected (recorded as not established, never met) and disclosed
+        # as a gap; the job itself stays worth considering
         st = current_state("recommended", brief["requirements"], brief.get("unassessed_requirements"), [])
-        self.assertEqual(st["current_disposition"], "held")
-        self.assertIn("(support not shown)", st["unresolved"][0])
-        self.assertTrue(unresolved_mandatory(brief["requirements"]))  # preparation refuses it (same rule)
+        self.assertEqual((st["current_disposition"], st["unresolved"]), ("recommended", []))
+        self.assertEqual(st["requirements"][0]["status"], "not_established")
+        self.assertTrue(st["requirements"][0]["support_not_shown"])
+        self.assertEqual(st["gaps"], [req])
         # a reviewed correction replaces the unsupported claim
         fixed = current_state("recommended", brief["requirements"], None, [{
             "kind": "requirement", "requirement": req, "required": 1, "status": "met", "evidence_refs": [],
