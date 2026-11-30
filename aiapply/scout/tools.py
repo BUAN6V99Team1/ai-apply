@@ -216,17 +216,21 @@ DISCOVERY_TOOL_DEFINITIONS: list[dict[str, Any]] = _OBSERVATION_DEFINITIONS + [
     ),
     _fn(
         "screen_listings",
-        "Record your listing-level screening of rows from next_candidates (titles and locations only). investigate: "
-        "worth reading the full posting soon; possible: plausible but less promising, kept for later; set_aside: not "
-        "worth reading for this candidate (give the reason, e.g. a different occupation or a level far above any "
-        "held). A listing summary rarely shows qualifications, so missing details are not a reason to set aside. Not "
-        "a job decision: nothing is recorded as skipped. With next_batch true the result also contains the next "
-        "batch of rows (saves a separate next_candidates request).",
+        "Record your title-level screening of every row from next_candidates (titles and locations only). This "
+        "prioritises investigation; it never establishes qualification or disqualification. investigate_first: read "
+        "soon; potentially_relevant: plausible, kept for later; clearly_outside_scope: not worth reading for this "
+        "candidate, with a basis (different_occupation only for a field the candidate's record does not include; "
+        "level_far_above_record; specialty_not_in_record; other) and a reason. A qualification missing from a title "
+        "is unknown, not absent. Not a job decision: nothing is recorded as skipped. With next_batch true the result "
+        "also contains the next batch of rows (saves a separate next_candidates request).",
         {"verdicts": {"type": "array", "items": {"type": "object", "properties": {
             "posting_id": {"type": "string", "description": "A posting ID shown in a next_candidates row."},
-            "verdict": {"type": "string", "enum": ["investigate", "possible", "set_aside"]},
-            "reason": {"type": "string", "description": "Short; required for set_aside, may be empty otherwise."}},
-            "required": ["posting_id", "verdict", "reason"], "additionalProperties": False}},
+            "verdict": {"type": "string", "enum": ["investigate_first", "potentially_relevant", "clearly_outside_scope"]},
+            "basis": {"type": ["string", "null"], "enum": ["different_occupation", "level_far_above_record",
+                                                          "specialty_not_in_record", "other", None],
+                      "description": "clearly_outside_scope only: why. Otherwise null."},
+            "reason": {"type": "string", "description": "Short; required for clearly_outside_scope."}},
+            "required": ["posting_id", "verdict", "basis", "reason"], "additionalProperties": False}},
          "next_batch": {"type": "boolean"}},
     ),
     _fn(
@@ -279,7 +283,9 @@ DISCOVERY_TOOL_NAMES = tuple(t["name"] for t in DISCOVERY_TOOL_DEFINITIONS)
 # minus next_candidates, so their recorded tool sets are unchanged in meaning.
 POOLLESS_DISCOVERY_TOOL_DEFINITIONS = [t for t in DISCOVERY_TOOL_DEFINITIONS
                                        if t["name"] not in ("next_candidates", "screen_listings")]
-SCREEN_VERDICTS = ("investigate", "possible", "set_aside")
+SCREEN_VERDICTS = ("investigate_first", "potentially_relevant", "clearly_outside_scope")
+_LEGACY_VERDICT = {"investigate": "investigate_first", "possible": "potentially_relevant", "set_aside": "clearly_outside_scope"}
+SCOPE_FAILURE_ROWS = 3  # rows refused for 'different occupation' in a field the record includes, per call
 READ_BATCH_MAX = 4
 
 
@@ -342,6 +348,7 @@ class ScoutWorld:
     shown_rows: dict[str, list[str]] = field(default_factory=dict)  # a row's first posting ID -> every ID in that row
     current_rows: list[str] = field(default_factory=list)  # first posting IDs of the latest batch's rows
     finalists: set[str] = field(default_factory=set)  # screened as worth the full assessment (not yet decided)
+    scope_failures: int = 0  # screen_listings calls that excluded several in-field titles as 'different occupation'
     screening_skips: dict[str, str] = field(default_factory=dict)  # posting -> clear_gap / not_relevant
 
     def _emit(self, event: dict[str, Any]) -> None:
@@ -484,31 +491,62 @@ class ScoutWorld:
             out["budget"] = self.budget_view()
         return ToolResult(True, out)
 
+    def _in_field(self, title: str) -> dict[str, list[str]]:
+        """Occupation groups of a title that the candidate's record includes (with the records behind them)."""
+        from aiapply.sources.pool import candidate_groups, occupation_groups
+        if not hasattr(self, "_groups_cache"):
+            self._groups_cache = candidate_groups(self.profile)
+        return {g: self._groups_cache[g] for g in occupation_groups(title) if g in self._groups_cache}
+
     def _tool_screen_listings(self, verdicts: list, next_batch: bool = False) -> ToolResult:
         if self.pool is None:
             return _error("screen_listings is available only with next_candidates batches")
         shown = {pid for ids in self.shown_rows.values() for pid in ids}
-        recorded, refused = {"investigate": 0, "possible": 0, "set_aside": 0}, []
+        recorded, refused = {k: 0 for k in SCREEN_VERDICTS}, []
+        scope_refused = 0
         for i, v in enumerate(verdicts or []):
-            pid, verdict, reason = (v or {}).get("posting_id"), (v or {}).get("verdict"), ((v or {}).get("reason") or "").strip()
+            v = v or {}
+            pid, reason = v.get("posting_id"), (v.get("reason") or "").strip()
+            verdict = _LEGACY_VERDICT.get(v.get("verdict"), v.get("verdict"))
+            basis = v.get("basis") or ("different_occupation" if v.get("verdict") == "set_aside" else None)
             if pid not in shown:
                 refused.append(f"verdicts[{i}]: {pid!r} was not shown in a next_candidates row in this session")
                 continue
             if verdict not in SCREEN_VERDICTS:
                 refused.append(f"verdicts[{i}]: verdict must be one of {list(SCREEN_VERDICTS)}")
                 continue
-            if verdict == "set_aside" and not reason:
-                refused.append(f"verdicts[{i}] ({pid}): set_aside needs a short reason")
+            if verdict == "clearly_outside_scope" and (not reason or not basis):
+                refused.append(f"verdicts[{i}] ({pid}): clearly_outside_scope needs a basis and a short reason")
                 continue
             if pid in self.dispositions:
                 refused.append(f"verdicts[{i}] ({pid}): already has a recorded disposition")
                 continue
+            title = self.sources.postings[pid].title if self.sources is not None and pid in self.sources.postings else ""
+            fields = self._in_field(title) if verdict == "clearly_outside_scope" and basis == "different_occupation" else {}
+            if fields:  # consistency with the candidate's own record, not a qualification decision
+                scope_refused += 1
+                refused.append(f"verdicts[{i}] ({pid}, {title!r}): the candidate's record includes "
+                               + "; ".join(f"{g} ({', '.join(ids)})" for g, ids in fields.items())
+                               + ", so this is not a different occupation. Use potentially_relevant, or "
+                                 "clearly_outside_scope with basis level_far_above_record or specialty_not_in_record "
+                                 "and say what in the title puts it there")
+                continue
             for member in self.shown_rows.get(pid, [pid]):  # a row's same-title openings share its verdict
                 if member not in self.dispositions:
-                    self.listing_verdicts[member] = {"verdict": verdict, "reason": reason[:200],
+                    self.listing_verdicts[member] = {"verdict": verdict, "basis": basis, "reason": reason[:200],
                                                      "batch": len(self.pool.batches), "row": pid}
             recorded[verdict] += 1
-        unread = [p for p, x in self.listing_verdicts.items() if x["verdict"] == "investigate"
+        if scope_refused >= SCOPE_FAILURE_ROWS:
+            self.scope_failures += 1
+            if self.scope_failures >= 2:  # the same broad exclusion again: stop rather than scale the mistake
+                return ToolResult(True, {"stopped": "screening_scope_failure", "refused": refused[:10],
+                                         "search": {"summary": "Stopped: title screening again excluded several "
+                                                               "titles in fields the candidate's record includes.",
+                                                    "counts": {}, "reason": "screening_scope_failure",
+                                                    "recommended": self._recommended_count(),
+                                                    "target": self.max_results}},
+                                  terminal="screening_scope_failure")
+        unread = [p for p, x in self.listing_verdicts.items() if x["verdict"] == "investigate_first"
                   and p not in self.read_postings and p not in self.dispositions]
         out: dict[str, Any] = {"recorded_rows": recorded, "model_screened_total": len(self.listing_verdicts),
                                "investigate_not_yet_read": unread[:20]}
@@ -674,6 +712,13 @@ class ScoutWorld:
                 problems.append("verdict must be clear_gap, not_relevant, finalist, or undecided")
             elif verdict in ("clear_gap", "not_relevant") and not reason:
                 problems.append("a reason is required")
+            elif verdict == "not_relevant" and self._in_field((self.posting_snapshots.get(pid) or {}).get("title")
+                                                              or (self.postings[pid].title if pid in self.postings else "")):
+                fields = self._in_field((self.posting_snapshots.get(pid) or {}).get("title")
+                                        or self.postings[pid].title)
+                problems.append("the candidate's record includes " + ", ".join(fields) + ", so this posting is not "
+                                "outside the candidate's occupations; record clear_gap with the decisive required "
+                                "item, or finalist")
             elif verdict == "clear_gap":
                 problems = self._gap_problems(pid, d.get("requirement_quote") or "", d.get("evidence_status"),
                                               d.get("evidence_refs") or [])
@@ -1103,13 +1148,19 @@ class ScoutWorld:
         problems = self._check_terminal(posting_id, requirements) + self._already_decided(posting_id)
         if not requirements:
             problems.append("a recommendation must list the requirements you assessed")
-        elif not any(r.get("required") for r in requirements if isinstance(r, dict)):
+        no_required = bool(requirements) and not any(r.get("required") for r in requirements if isinstance(r, dict))
+        if no_required:
             # live 2026-11-29 (search-20261129T234902Z-8f3b99): a recommendation recorded only preferred items while
-            # the posting's hard requirements sat under "What You'll Bring". Consistency, not a qualification judgment.
-            problems.append("your assessment records no hard requirement (every item has required=false). A posting's "
-                            "qualifications are hard requirements unless the posting marks them preferred or nice to "
-                            "have; assess each of them (for example, the items under 'What You'll Bring' or 'What "
-                            "we're looking for') before recommending")
+            # the posting's hard requirements sat under "What You'll Bring". When the software finds stated
+            # requirements, the recommendation is refused; when it finds none, it is held for review (a posting may
+            # genuinely state none, and requirements are never invented).
+            from aiapply.scout.requirements import review_lines, stated_hard_requirements
+            text = (self.posting_snapshots.get(posting_id) or {}).get("text") or ""
+            if stated_hard_requirements(text) or review_lines(text):
+                problems.append("your assessment records no hard requirement, but the posting states requirements "
+                                "(for example: " + " | ".join(x[:120] for x in (stated_hard_requirements(text)
+                                                                                 or review_lines(text))[:3])
+                                + "). Assess each one before recommending")
         if not fit_reason.strip():
             problems.append("fit_reason must not be blank")
         if fit_strength not in FIT_STRENGTHS:
@@ -1181,7 +1232,9 @@ class ScoutWorld:
             for f in flagged:
                 brief["requirements"][f["index"]]["support_shown"] = False
             brief["support_not_shown"] = [{"requirement": f["requirement"], "not_shown": f["not_shown"]} for f in flagged]
-        held = bool(unassessed or flagged)
+        if no_required:  # no requirement section the software could identify: a person reviews it
+            brief["requirements_not_identified"] = True
+        held = bool(unassessed or flagged or no_required)
         self.dispositions[posting_id] = {"disposition": "recommended", "brief": brief, "held": held}
         job = self.store.job(posting_id) if self.store is not None else None
         self._record(posting_id, "recommended", fit_reason)

@@ -116,6 +116,9 @@ STOP = {
     "candidates_exhausted": "No promising candidates remained on the configured job boards.",
     "model_judged_rest_irrelevant": "The Scout judged the remaining candidates not worth reading.",
     "model_finished": "The Scout ended the search before reaching the target.",
+    "screening_failure": "The search was stopped by a software safeguard: title screening again set aside several "
+                         "jobs in fields your experience includes, so it stopped rather than repeat the mistake. No "
+                         "spending limit was reached.",
     "model_finished_low_budget": "The Scout chose to end the search because its remaining budget looked small (an "
                                  "estimate). No request was refused.",
     "reassessed": "The Scout rechecked the job with your answer and recorded its decision.",
@@ -782,8 +785,11 @@ def screening_line(outcome: dict[str, Any]) -> str | None:
     v = sc.get("model_verdicts") or {}
     return (f"{sc['fetched']} listings collected from the job boards (free). Location and job-title rules checked "
             f"{sc['rule_screened']} U.S. listings and kept {sc['rule_passed']}. The Scout looked at "
-            f"{sc['model_screened']} titles in batches ({v.get('investigate', 0)} to look into, {v.get('possible', 0)} "
-            f"possible, {v.get('set_aside', 0)} set aside), read {sc['read_in_full']} full postings, and decided "
+            f"{sc['model_screened']} titles in batches "
+            f"({v.get('investigate_first', 0) + v.get('investigate', 0)} to look into first, "
+            f"{v.get('potentially_relevant', 0) + v.get('possible', 0)} potentially relevant, "
+            f"{v.get('clearly_outside_scope', 0) + v.get('set_aside', 0)} clearly outside the candidate's scope), "
+            f"read {sc['read_in_full']} full postings, and decided "
             f"{sc['assessed']} jobs, {sc['full_assessments']} of them with a full requirement-by-requirement check.")
 
 

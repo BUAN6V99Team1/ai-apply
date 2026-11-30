@@ -1,0 +1,663 @@
+{
+ "frozen_at": "2026-11-30",
+ "source": "live sessions search-20261129T234902Z-8f3b99 (title screen, 80 rows) and search-20261129T233821Z-da7065 (one screening skip); titles, employers and the model's recorded verdicts only",
+ "inspection": "Claude's inspection 2026-11-29: the model set aside every data-science, analytics and IT title as 'a different occupation' although the profile includes those fields; the Formlabs entry-level mechanical role was marked not_relevant although the profile includes mechanical engineering",
+ "title_screen_rows": [
+  {
+   "posting_id": "greenhouse:andurilindustries:4672961007",
+   "title": "Industrial Engineer, Supply Chain Material Flow",
+   "employer": "Anduril Industries",
+   "batch": 1,
+   "original_verdict": "investigate",
+   "original_reason": "Engineering role in supply chain/material flow fits the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:4924593007",
+   "title": "Electro-Mechanical Engineer,  R&D",
+   "employer": "Anduril Industries",
+   "batch": 1,
+   "original_verdict": "investigate",
+   "original_reason": "Electro-mechanical engineering role looks aligned with the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:4768437007",
+   "title": "Analytics Engineer, Hardware Test",
+   "employer": "Anduril Industries",
+   "batch": 1,
+   "original_verdict": "set_aside",
+   "original_reason": "Data/analytics engineering is a different occupation from the candidate's demonstrated engineering roles and is less aligned than the manufacturing/mechanical openings."
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5239957007",
+   "title": "Manufacturing Engineer, Avionics, Space",
+   "employer": "Anduril Industries",
+   "batch": 1,
+   "original_verdict": "investigate",
+   "original_reason": "Manufacturing engineering in avionics/space is directly aligned with the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:lucidmotors:5254390007",
+   "title": "Machine Learning Engineer",
+   "employer": "Lucid Motors",
+   "batch": 1,
+   "original_verdict": "set_aside",
+   "original_reason": "Machine learning engineer is a different occupation from the candidate's shown engineering focus."
+  },
+  {
+   "posting_id": "greenhouse:stripe:8243617",
+   "title": "Machine Learning Engineer, Radar",
+   "employer": "Stripe",
+   "batch": 1,
+   "original_verdict": "set_aside",
+   "original_reason": "Machine learning engineer is a different occupation from the candidate's shown engineering focus."
+  },
+  {
+   "posting_id": "greenhouse:figureai:4685172006",
+   "title": "Helix AI Engineer, Backend",
+   "employer": "Figure AI",
+   "batch": 1,
+   "original_verdict": "set_aside",
+   "original_reason": "Backend AI engineer is a different occupation from the candidate's shown engineering focus."
+  },
+  {
+   "posting_id": "greenhouse:figureai:4573670006",
+   "title": "Manufacturing Electrical Test Engineer",
+   "employer": "Figure AI",
+   "batch": 1,
+   "original_verdict": "investigate",
+   "original_reason": "Manufacturing electrical test engineering is aligned with the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:cloudflare:8275927",
+   "title": "Data Scientist",
+   "employer": "Cloudflare",
+   "batch": 1,
+   "original_verdict": "set_aside",
+   "original_reason": "Data scientist is a different occupation from the candidate's shown engineering focus."
+  },
+  {
+   "posting_id": "lever:zoox:87877cf4-3ac8-45d5-90fb-2ef7f223c068",
+   "title": "Data Scientist - Perception Verification and Validation",
+   "employer": "Zoox",
+   "batch": 1,
+   "original_verdict": "set_aside",
+   "original_reason": "Data scientist is a different occupation from the candidate's shown engineering focus."
+  },
+  {
+   "posting_id": "greenhouse:stripe:5601879",
+   "title": "Data Scientist",
+   "employer": "Stripe",
+   "batch": 1,
+   "original_verdict": "set_aside",
+   "original_reason": "Data scientist is a different occupation from the candidate's shown engineering focus."
+  },
+  {
+   "posting_id": "lever:zoox:acaafc9a-486d-4045-80d7-12b09e39330e",
+   "title": "Data Scientist - Behavior Evaluation",
+   "employer": "Zoox",
+   "batch": 1,
+   "original_verdict": "set_aside",
+   "original_reason": "Data scientist is a different occupation from the candidate's shown engineering focus."
+  },
+  {
+   "posting_id": "lever:zoox:254559af-8372-403b-8220-9b49af400361",
+   "title": "Data Scientist, Fleet Orchestration Algorithms",
+   "employer": "Zoox",
+   "batch": 1,
+   "original_verdict": "set_aside",
+   "original_reason": "Data scientist is a different occupation from the candidate's shown engineering focus."
+  },
+  {
+   "posting_id": "greenhouse:databricks:8517577002",
+   "title": "Sr Production Engineer- Public Sector",
+   "employer": "Databricks",
+   "batch": 1,
+   "original_verdict": "investigate",
+   "original_reason": "Production engineering is adjacent to the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:relativity:8889139002",
+   "title": "Senior Manufacturing Engineer, Mechanical Fluids Assemblies",
+   "employer": "Relativity Space",
+   "batch": 1,
+   "original_verdict": "investigate",
+   "original_reason": "Senior manufacturing engineering in mechanical fluids assemblies appears strongly aligned."
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5261196007",
+   "title": "Prototype Manufacturing Engineer, Mechanical & Fluid Systems",
+   "employer": "Anduril Industries",
+   "batch": 1,
+   "original_verdict": "investigate",
+   "original_reason": "Prototype manufacturing engineering in mechanical and fluid systems is aligned with the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:hellofresh:8355679",
+   "title": "IT Manufacturing Operations Engineer",
+   "employer": "HelloFresh",
+   "batch": 1,
+   "original_verdict": "investigate",
+   "original_reason": "Manufacturing operations engineering is relevant to the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:lyft:8856443002",
+   "title": "Data Scientist, Algorithms - Dynamic Pricing",
+   "employer": "Lyft",
+   "batch": 1,
+   "original_verdict": "set_aside",
+   "original_reason": "Data scientist in pricing is a different occupation from the candidate's shown engineering focus."
+  },
+  {
+   "posting_id": "greenhouse:flyzipline:8040742003",
+   "title": "Mechanical Engineer, Production Equipment",
+   "employer": "Zipline",
+   "batch": 1,
+   "original_verdict": "investigate",
+   "original_reason": "Mechanical engineering for production equipment fits the candidate's engineering background."
+  },
+  {
+   "posting_id": "lever:zoox:c6d372ce-1203-4d34-bd3e-f637e7d23483",
+   "title": "Contract Student Worker - Data Scientist (20 hrs wk)",
+   "employer": "Zoox",
+   "batch": 1,
+   "original_verdict": "set_aside",
+   "original_reason": "Contract student worker data scientist is a different occupation and level than the candidate's demonstrated background."
+  },
+  {
+   "posting_id": "greenhouse:lucidmotors:5249928007",
+   "title": "Production Engineer, AD / ADAS",
+   "employer": "Lucid Motors",
+   "batch": 1,
+   "original_verdict": "investigate",
+   "original_reason": "Production engineering is aligned with the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:relativity:8936583002",
+   "title": "Manufacturing Engineer II, Mechanical Fluids Assemblies",
+   "employer": "Relativity Space",
+   "batch": 1,
+   "original_verdict": "investigate",
+   "original_reason": "Manufacturing engineering in mechanical fluids assemblies is aligned with the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5182387007",
+   "title": "Senior Mechanical Engineer, Production - Anduril Expeditionary Systems",
+   "employer": "Anduril Industries",
+   "batch": 1,
+   "original_verdict": "investigate",
+   "original_reason": "Senior mechanical production engineering is aligned with the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:relativity:8398812002",
+   "title": "Mechanical Engineer II",
+   "employer": "Relativity Space",
+   "batch": 1,
+   "original_verdict": "investigate",
+   "original_reason": "Mechanical engineering is aligned with the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:flyzipline:7888589003",
+   "title": "Mechanical & Scaling Engineer, Droid",
+   "employer": "Zipline",
+   "batch": 1,
+   "original_verdict": "investigate",
+   "original_reason": "Mechanical engineering is aligned with the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:figureai:4596421006",
+   "title": "Mechanical Engineer, Softgoods/Plastics",
+   "employer": "Figure AI",
+   "batch": 1,
+   "original_verdict": "investigate",
+   "original_reason": "Mechanical engineering is aligned with the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:doordashusa:8056158",
+   "title": "Associate Manager, New Verticals - Retail Strategy & Operations",
+   "employer": "DoorDash",
+   "batch": 1,
+   "original_verdict": "possible",
+   "original_reason": "Operations strategy is adjacent, though less directly aligned than the engineering roles."
+  },
+  {
+   "posting_id": "greenhouse:redwoodmaterials:5836554004",
+   "title": "Reliability Engineer, Energy Storage",
+   "employer": "Redwood Materials",
+   "batch": 1,
+   "original_verdict": "possible",
+   "original_reason": "Reliability engineering is adjacent and may fit if the posting details align."
+  },
+  {
+   "posting_id": "greenhouse:flyzipline:8039201003",
+   "title": "Supplier Quality Engineer",
+   "employer": "Zipline",
+   "batch": 1,
+   "original_verdict": "possible",
+   "original_reason": "Supplier quality engineering is adjacent and worth a later look."
+  },
+  {
+   "posting_id": "greenhouse:formlabs:8241461",
+   "title": "R&D Reliability/Test Engineer - Entry Level",
+   "employer": "Formlabs",
+   "batch": 1,
+   "original_verdict": "possible",
+   "original_reason": "Reliability/test engineering is adjacent and worth a later look."
+  },
+  {
+   "posting_id": "greenhouse:reddit:8282760",
+   "title": "Analytics Engineer",
+   "employer": "Reddit",
+   "batch": 1,
+   "original_verdict": "set_aside",
+   "original_reason": "Analytics engineering is a different occupation from the candidate's shown engineering focus."
+  },
+  {
+   "posting_id": "greenhouse:doordashusa:8359091",
+   "title": "Mechanical Engineer - Structural Simulation",
+   "employer": "DoorDash",
+   "batch": 1,
+   "original_verdict": "investigate",
+   "original_reason": "Mechanical engineering is aligned with the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:fictiv:8631132002",
+   "title": "Customer Quality Engineer",
+   "employer": "Fictiv",
+   "batch": 1,
+   "original_verdict": "possible",
+   "original_reason": "Customer quality engineering is adjacent and worth a later look."
+  },
+  {
+   "posting_id": "lever:zoox:d53c9355-98ca-4d28-a769-cd54e85ff025",
+   "title": "Mechanical Engineer - Sensor Cleaning",
+   "employer": "Zoox",
+   "batch": 1,
+   "original_verdict": "investigate",
+   "original_reason": "Mechanical engineering is aligned with the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:flyzipline:8015065003",
+   "title": "IT Engineer",
+   "employer": "Zipline",
+   "batch": 1,
+   "original_verdict": "set_aside",
+   "original_reason": "IT engineer is a different occupation from the candidate's shown engineering focus."
+  },
+  {
+   "posting_id": "greenhouse:stripe:8415333",
+   "title": "Analytics Engineer",
+   "employer": "Stripe",
+   "batch": 1,
+   "original_verdict": "set_aside",
+   "original_reason": "Analytics engineer is a different occupation from the candidate's shown engineering focus."
+  },
+  {
+   "posting_id": "greenhouse:formlabs:8368295",
+   "title": "Supply Chain Engineer",
+   "employer": "Formlabs",
+   "batch": 1,
+   "original_verdict": "possible",
+   "original_reason": "Supply chain engineering is adjacent and may fit after reading details."
+  },
+  {
+   "posting_id": "greenhouse:relativity:8927228002",
+   "title": "Quality Engineer II",
+   "employer": "Relativity Space",
+   "batch": 1,
+   "original_verdict": "possible",
+   "original_reason": "Quality engineering is adjacent and may fit after reading details."
+  },
+  {
+   "posting_id": "greenhouse:lucidmotors:5295334007",
+   "title": "Mechanical Engineer II, HV Battery Pack",
+   "employer": "Lucid Motors",
+   "batch": 1,
+   "original_verdict": "investigate",
+   "original_reason": "Mechanical engineering for HV battery packs fits the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:flexport:8337254",
+   "title": "Senior IT Systems Engineer",
+   "employer": "Flexport",
+   "batch": 1,
+   "original_verdict": "set_aside",
+   "original_reason": "IT systems engineering is a different occupation from the candidate's shown engineering focus."
+  },
+  {
+   "posting_id": "greenhouse:lyft:8908005002",
+   "title": "Data Scientist, Algorithms - Pricing - Rider Engagement",
+   "employer": "Lyft",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "Data science/pricing role, which is outside the candidate's demonstrated mechanical/manufacturing and engineering operations background."
+  },
+  {
+   "posting_id": "greenhouse:flyzipline:8040734003",
+   "title": "Mechanical Engineer, Production Test",
+   "employer": "Zipline",
+   "batch": 2,
+   "original_verdict": "investigate",
+   "original_reason": "Mechanical production role that matches the candidate's engineering background and may be relevant."
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5143014007",
+   "title": "Senior Manufacturing Engineer, Mechanical (Dive-XL)",
+   "employer": "Anduril Industries",
+   "batch": 2,
+   "original_verdict": "investigate",
+   "original_reason": "Senior manufacturing/mechanical engineering role that appears relevant to the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:flyzipline:8040743003",
+   "title": "Lead Mechanical Engineer, Production Equipment",
+   "employer": "Zipline",
+   "batch": 2,
+   "original_verdict": "investigate",
+   "original_reason": "Lead mechanical production equipment role that appears relevant to the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5136367007",
+   "title": "Production Mechanical Engineer,  Space",
+   "employer": "Anduril Industries",
+   "batch": 2,
+   "original_verdict": "investigate",
+   "original_reason": "Production mechanical engineer role in space hardware that appears relevant."
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5234646007",
+   "title": "Mechanical Engineer, Manufacturing Automation",
+   "employer": "Anduril Industries",
+   "batch": 2,
+   "original_verdict": "investigate",
+   "original_reason": "Mechanical manufacturing automation role that appears relevant."
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5280134007",
+   "title": "Manufacturing Engineer, Mechanical (Dive-XL)",
+   "employer": "Anduril Industries",
+   "batch": 2,
+   "original_verdict": "investigate",
+   "original_reason": "Mechanical manufacturing engineer role that appears relevant."
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5298104007",
+   "title": "Senior Electro-Mechanical Manufacturing Engineer",
+   "employer": "Anduril Industries",
+   "batch": 2,
+   "original_verdict": "investigate",
+   "original_reason": "Senior electro-mechanical manufacturing engineer role that appears relevant."
+  },
+  {
+   "posting_id": "greenhouse:andurilindustries:5144455007",
+   "title": "Mechanical Engineer, Production - Anduril Expeditionary Systems",
+   "employer": "Anduril Industries",
+   "batch": 2,
+   "original_verdict": "investigate",
+   "original_reason": "Mechanical production role that appears relevant."
+  },
+  {
+   "posting_id": "greenhouse:databricks:8519396002",
+   "title": "Sr Staff Production Engineer- Public Sector",
+   "employer": "Databricks",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "Sr Staff production engineer in public sector software infrastructure, which is a different occupation from the candidate's demonstrated hardware/mechanical focus."
+  },
+  {
+   "posting_id": "greenhouse:lucidmotors:5227841007",
+   "title": "Sr. Manufacturing Engineer, Rotor",
+   "employer": "Lucid Motors",
+   "batch": 2,
+   "original_verdict": "investigate",
+   "original_reason": "Senior manufacturing engineer role that appears relevant."
+  },
+  {
+   "posting_id": "greenhouse:scaleai:4631848005",
+   "title": "Machine Learning Engineer, Public Sector",
+   "employer": "Scale AI",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "Machine learning engineer role, outside the candidate's demonstrated mechanical/manufacturing focus."
+  },
+  {
+   "posting_id": "greenhouse:samsara:8024110",
+   "title": "AI Engineer, Customer Success",
+   "employer": "Samsara",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "AI engineer role, which is a different occupation from the candidate's demonstrated hardware/mechanical background."
+  },
+  {
+   "posting_id": "greenhouse:pinterest:7473497",
+   "title": "Machine Learning Engineer II, Core Engineering",
+   "employer": "Pinterest",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "Machine learning engineer role in Toronto, outside the candidate's demonstrated hardware/mechanical focus."
+  },
+  {
+   "posting_id": "greenhouse:databricks:8546367002",
+   "title": "AI Engineer – Forward Deployed Engineering (AI FDE)",
+   "employer": "Databricks",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "AI engineer role, which is a different occupation from the candidate's demonstrated hardware/mechanical background."
+  },
+  {
+   "posting_id": "lever:palantir:636fc05c-d348-4a06-be51-597cb9e07488",
+   "title": "Forward Deployed AI Engineer",
+   "employer": "Palantir",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "Forward deployed AI engineer role, outside the candidate's demonstrated hardware/mechanical focus."
+  },
+  {
+   "posting_id": "greenhouse:hellofresh:8374683",
+   "title": "[US-DC] Operational Excellence Engineer",
+   "employer": "HelloFresh",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "Operational excellence role, which is adjacent but not the candidate's core demonstrated occupation and likely a different track."
+  },
+  {
+   "posting_id": "greenhouse:scaleai:4704551005",
+   "title": "IT Systems Engineer",
+   "employer": "Scale AI",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "IT systems engineer role, outside the candidate's demonstrated hardware/mechanical focus."
+  },
+  {
+   "posting_id": "lever:palantir:689e6869-01bc-40f1-b580-adb33a020065",
+   "title": "Forward Deployed Reliability Engineer",
+   "employer": "Palantir",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "Reliability engineer role in software/services context, outside the candidate's demonstrated hardware/mechanical focus."
+  },
+  {
+   "posting_id": "greenhouse:hellofresh:8079790",
+   "title": "Quality Associate",
+   "employer": "HelloFresh",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "Quality associate role, a lower-scope non-engineering track than the candidate's demonstrated engineering background."
+  },
+  {
+   "posting_id": "greenhouse:figureai:4660300006",
+   "title": "Supplier Quality Engineer",
+   "employer": "Figure AI",
+   "batch": 2,
+   "original_verdict": "investigate",
+   "original_reason": "Supplier quality engineer role that may fit the candidate's hardware/manufacturing background."
+  },
+  {
+   "posting_id": "lever:zoox:2d73563c-8039-4d1b-844c-3953259ba6b1",
+   "title": "Machine Learning Engineer, 3D Simulation",
+   "employer": "Zoox",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "Machine learning engineer role, outside the candidate's demonstrated hardware/mechanical focus."
+  },
+  {
+   "posting_id": "greenhouse:doordashusa:8273901",
+   "title": "Associate,  DashMart - Supply Chain Profitability Strategy & Operations",
+   "employer": "DoorDash",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "Supply chain profitability strategy and operations role, outside the candidate's demonstrated engineering background."
+  },
+  {
+   "posting_id": "greenhouse:nuro:8187498",
+   "title": "AV Hardware Mechanical Engineer",
+   "employer": "Nuro",
+   "batch": 2,
+   "original_verdict": "investigate",
+   "original_reason": "AV hardware mechanical engineer role that appears relevant."
+  },
+  {
+   "posting_id": "greenhouse:xometry:5149845007",
+   "title": "Mechanical Engineer, AI Integration",
+   "employer": "Xometry",
+   "batch": 2,
+   "original_verdict": "investigate",
+   "original_reason": "Mechanical engineer role that appears relevant."
+  },
+  {
+   "posting_id": "greenhouse:relativity:8873941002",
+   "title": "Materials Characterization Technician II, Mechanical",
+   "employer": "Relativity Space",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "Materials characterization technician role, which is a technician track rather than the candidate's demonstrated engineering track."
+  },
+  {
+   "posting_id": "greenhouse:lucidmotors:5199878007",
+   "title": "Perception Machine Learning Engineer – ADAS",
+   "employer": "Lucid Motors",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "Perception machine learning engineer role, outside the candidate's demonstrated hardware/mechanical focus."
+  },
+  {
+   "posting_id": "greenhouse:flyzipline:8040720003",
+   "title": "Industrial Engineer",
+   "employer": "Zipline",
+   "batch": 2,
+   "original_verdict": "investigate",
+   "original_reason": "Industrial engineer role that may fit the candidate's engineering background."
+  },
+  {
+   "posting_id": "greenhouse:fictiv:8871170002",
+   "title": "IT Operations Engineer",
+   "employer": "Fictiv",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "IT operations engineer role, outside the candidate's demonstrated hardware/mechanical focus."
+  },
+  {
+   "posting_id": "greenhouse:flyzipline:8209557003",
+   "title": "Mechanical Test Engineer, Ground Systems",
+   "employer": "Zipline",
+   "batch": 2,
+   "original_verdict": "investigate",
+   "original_reason": "Mechanical test engineer role that appears relevant."
+  },
+  {
+   "posting_id": "greenhouse:recursionpharmaceuticals:8380698",
+   "title": "GxP Quality Associate Returnship",
+   "employer": "Recursion",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "Quality associate returnship, which is a lower-scope track than the candidate's demonstrated engineering background."
+  },
+  {
+   "posting_id": "greenhouse:gomotive:8910505002",
+   "title": "Mechanical Engineer",
+   "employer": "Motive",
+   "batch": 2,
+   "original_verdict": "investigate",
+   "original_reason": "Mechanical engineer role that appears relevant."
+  },
+  {
+   "posting_id": "greenhouse:relativity:8910062002",
+   "title": "IT Associate I",
+   "employer": "Relativity Space",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "IT associate role, outside the candidate's demonstrated hardware/mechanical focus."
+  },
+  {
+   "posting_id": "greenhouse:verkada:5101666007",
+   "title": "Full Stack Engineer, Business Systems",
+   "employer": "Verkada",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "Business systems software engineering role, outside the candidate's demonstrated hardware/mechanical focus."
+  },
+  {
+   "posting_id": "greenhouse:databricks:8829047002",
+   "title": "Sr. Automation Engineer - IT Asset Management",
+   "employer": "Databricks",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "IT automation engineer role, outside the candidate's demonstrated hardware/mechanical focus."
+  },
+  {
+   "posting_id": "greenhouse:figureai:4345915006",
+   "title": "Helix AI Engineer, Data Infrastructure",
+   "employer": "Figure AI",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "AI/data infrastructure role, outside the candidate's demonstrated hardware/mechanical focus."
+  },
+  {
+   "posting_id": "greenhouse:stripe:8144196",
+   "title": "AI Engineer",
+   "employer": "Stripe",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "AI engineer role, outside the candidate's demonstrated hardware/mechanical focus."
+  },
+  {
+   "posting_id": "greenhouse:figureai:4679601006",
+   "title": "Mechanical Engineer, Structures - Robot Hands",
+   "employer": "Figure AI",
+   "batch": 2,
+   "original_verdict": "investigate",
+   "original_reason": "Mechanical engineer role focused on structures, which appears relevant."
+  },
+  {
+   "posting_id": "greenhouse:doordashusa:8350225",
+   "title": "Associate Manager, New Verticals - In-Store AI Platform Strategy & Operations",
+   "employer": "DoorDash",
+   "batch": 2,
+   "original_verdict": "set_aside",
+   "original_reason": "Operations strategy role, outside the candidate's demonstrated engineering background."
+  },
+  {
+   "posting_id": "greenhouse:flyzipline:7827002003",
+   "title": "Quality Engineer",
+   "employer": "Zipline",
+   "batch": 2,
+   "original_verdict": "investigate",
+   "original_reason": "Quality engineer role that may fit the candidate's engineering background."
+  }
+ ],
+ "screening_skips": [
+  {
+   "posting_id": "greenhouse:formlabs:8241493",
+   "title": "Mechanical Engineer - Entry Level",
+   "employer": "Formlabs",
+   "original_verdict": "not_relevant",
+   "original_reason": "This is a product/mechanical design role centered on consumer-precision tooling, which is not a fit for the candidate’s demonstrated data science and operations profile."
+  }
+ ],
+ "contrast_unrelated_titles": [
+  "Account Executive",
+  "Business Recruiter",
+  "Marketing Manager - Dasher Expansion",
+  "Senior Growth Marketing Manager",
+  "Software Engineer, C++"
+ ]
+}

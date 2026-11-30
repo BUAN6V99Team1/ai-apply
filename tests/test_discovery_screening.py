@@ -136,8 +136,8 @@ class TestStagedFlowThroughTheService(Screening):
         self.assertLess(sc["rule_passed"], sc["rule_screened"])  # plainly unrelated titles never reach the model
         self.assertEqual(sc["model_screened"], sc["shown_to_model"])  # every shown row got an explicit verdict
         self.assertEqual(sc["read_in_full"], 8)
-        self.assertGreaterEqual(sc["model_verdicts"]["investigate"], 8)  # 8 rows; a row's same-title openings share it
-        self.assertGreater(sc["model_verdicts"]["set_aside"], 0)
+        self.assertGreaterEqual(sc["model_verdicts"]["investigate_first"], 8)  # 8 rows; a row's same-title openings share it
+        self.assertGreater(sc["model_verdicts"]["clearly_outside_scope"], 0)
         self.assertEqual(sc["assessed"], 8)
         self.assertGreater(sc["screening_skips"]["clear_gap"], 0)
         self.assertEqual(sc["full_assessments"], 8 - sc["screening_skips"]["clear_gap"])
@@ -157,7 +157,7 @@ class TestStagedFlowThroughTheService(Screening):
         fx.PLAN.update(investigate_max=12, recommend=False, finish="other")
         r1 = self.w.find_jobs("samwise-gamgee")
         data = json.loads((self.run_dir(r1["run_id"]) / "listing_screening.json").read_text(encoding="utf-8"))
-        set_aside = {p for p, v in data["verdicts"].items() if v["verdict"] == "set_aside"}
+        set_aside = {p for p, v in data["verdicts"].items() if v["verdict"] == "clearly_outside_scope"}
         self.assertTrue(set_aside)
         self.assertEqual(data["profile_version"], SAM.profile.version)
         self.w.start_new_session("samwise-gamgee", request_id="n1", expected_journey_id=r1["journey_id"])

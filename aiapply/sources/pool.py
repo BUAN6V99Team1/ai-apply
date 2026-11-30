@@ -535,6 +535,61 @@ def candidate_roles(profile: Any) -> list[str]:
     return out[:10]
 
 
+SCREENING_VERSION = "screening-2026-11-30"
+
+
+def candidate_groups(profile: Any) -> dict[str, list[str]]:
+    """Occupation groups the profile includes (held as a role, or adjacent to one) -> the record IDs behind them.
+    Used only for the screening consistency rule (a title in one of these fields is not 'a different occupation')."""
+    out: dict[str, list[str]] = {}
+    for r in profile.records:
+        if r.section != "work":
+            continue
+        role = role_title(r) or (r.title or "")
+        for g in occupation_groups(role):
+            out.setdefault(g, []).append(r.evidence_id)
+            for a in ADJACENT_GROUPS.get(g, ()):
+                out.setdefault(a, []).append(r.evidence_id)
+    return {g: sorted(set(ids)) for g, ids in out.items()}
+
+
+def candidate_context(profile: Any, max_chars: int = 6200) -> str:
+    """A compact, source-linked summary of the profile for listing screening (facts copied from the records, with
+    their IDs; never an assessment): roles with dates and their first lines, degrees, skill lines, project titles, and
+    years per occupation (so specialist experience is not inferred from total career length)."""
+    def bullets(text: str) -> list[str]:
+        out = []
+        for ln in (text or "").splitlines():
+            ln = ln.strip()
+            if ln.startswith("- ") and not re.match(r"-\s*(location|dates)\s*:", ln, re.IGNORECASE):
+                out.append(re.sub(r"\*\*", "", ln[2:]).strip())
+        return out
+    work, edu, skills, projects = [], [], [], []
+    for r in profile.records:
+        head = (r.title or "").strip().lstrip("#").strip()
+        if r.section == "work":
+            dates = re.search(r"(?:19|20)\d\d\s*(?:[–-]\s*(?:[A-Za-z]+\.?\s+)?(?:(?:19|20)\d\d|present|current))?",
+                              r.text or "", re.IGNORECASE)
+            lines = bullets(r.text)[:10]  # every line of a role (a combined role covers both of its fields)
+            work.append(f"[{r.evidence_id}] {head}" + (f" ({dates.group(0)})" if dates else "") + ": "
+                        + " / ".join(x[:95] for x in lines))
+        elif r.section == "education":
+            when = re.search(r"(expected|completed)\s+(?:[A-Za-z]+\.?\s+)?(?:19|20)\d\d", r.text or "", re.IGNORECASE)
+            edu.append(f"[{r.evidence_id}] {head}" + (f" ({when.group(0)})" if when else ""))
+        elif r.section == "skill":
+            line = (bullets(r.text) or [head])[0]
+            skills.append(f"[{r.evidence_id}] {line[:200]}")
+        elif r.section in ("project", "certification"):
+            projects.append(f"[{r.evidence_id}] {head[:70]}")
+    sig = ProfileSignals.build(profile)
+    years = "; ".join(f"{g} about {y} year(s)" for g, y in sorted(sig.group_years.items(), key=lambda x: -x[1]))
+    parts = ["Years in roles by occupation (role dates only; projects and coursework are not years of experience): "
+             + years, "Roles: " + " | ".join(work), "Education: " + " | ".join(edu), "Skills: " + " | ".join(skills),
+             "Projects and certifications: " + " | ".join(projects)]
+    text = "\n".join(parts)
+    return text if len(text) <= max_chars else text[:max_chars - 1] + "…"
+
+
 # compatibility names (the Scout's search_postings ordering and older callers)
 def profile_terms(profile: Any, role_focus: str = "") -> ProfileSignals:
     return ProfileSignals.build(profile, role_focus)

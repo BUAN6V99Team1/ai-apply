@@ -263,6 +263,8 @@ def _stop_category(scout: Any, outcome: dict[str, Any], target: int) -> str:
         return {"no_relevant_candidates_remain": "model_judged_rest_irrelevant",
                 "budget_low": "model_finished_low_budget",
                 "reassessment_complete": "reassessed"}.get(reason, "model_finished")
+    if scout.status == "screening_scope_failure":
+        return "screening_failure"
     return {"budget_exhausted": "budget_limit", "paid_disabled": "paid_execution_off", "max_steps": "step_limit",
             "max_total_steps": "step_limit", "provider_error": "technical_failure", "usage_unknown": "technical_failure",
             "repeated_invalid_action": "invalid_actions",
@@ -402,10 +404,11 @@ def run_discovery(candidate: Any, provider: ModelProvider, *, store: Any = None,
                                  f"posting(s) not yet assessed, from {sum(1 for b in board_status or [] if b.ok)} "
                                  f"job board(s) read successfully"
                                  + (f"; {len(failed)} board(s) unavailable: {', '.join(sorted(failed))}" if failed else "")
-                                 + ". Use next_candidates for ranked batches. The candidate's roles (facts from the "
-                                 "profile; screen titles against all of them): "
-                                 + "; ".join(__import__("aiapply.sources.pool", fromlist=["candidate_roles"])
-                                             .candidate_roles(candidate.profile)) + ".")
+                                 + ". Use next_candidates for ranked batches.\n\nCANDIDATE SUMMARY (facts copied from "
+                                 "the profile with record IDs; get_candidate_evidence returns the full records and the "
+                                 "versioned refs to cite):\n"
+                                 + __import__("aiapply.sources.pool", fromlist=["candidate_context"])
+                                 .candidate_context(candidate.profile))
     events = EventLog(on_event=on_event)
     tool_sets: dict[str, Any] = {}
     budget = budget if budget is not None else allowance.budget_for(DISCOVERY_SHARE_USD)
@@ -463,9 +466,11 @@ def run_discovery(candidate: Any, provider: ModelProvider, *, store: Any = None,
         outcome["board_status"] = [vars(b) for b in board_status or []]
     outcome["stop_category"] = _stop_category(scout, outcome, max_results)
     if getattr(world, "listing_verdicts", None):  # listing-level screening (not job decisions), reused later
+        from aiapply.sources.pool import SCREENING_VERSION
         _write_json(out_dir / "listing_screening.json", {
-            "profile_version": candidate.profile.version, "note": "model verdicts on listing rows (titles and "
-            "locations only); not job decisions", "verdicts": world.listing_verdicts})
+            "profile_version": candidate.profile.version, "screening_version": SCREENING_VERSION,
+            "note": "model verdicts on listing rows (titles and locations only); not job decisions",
+            "verdicts": world.listing_verdicts})
     _write_json(out_dir / "tool_sets.json", tool_sets)
     _write_json(out_dir / "results.json", {"run_id": run_id, "candidate_id": candidate.candidate_id,
                                            "profile_version": candidate.profile.version, "outcome": outcome,

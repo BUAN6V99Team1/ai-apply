@@ -1,0 +1,185 @@
+"""Screening with candidate context (screening-2026-11-30), offline. SCRIPTED outputs only: these are software tests
+of the screening path, never a model decision.
+
+* The opening message carries a source-linked CANDIDATE SUMMARY before any title verdict.
+* Replay of the real session-2 title screen (evals/discovery_coverage/session2_screen_replay.json): its "different
+  occupation" exclusions of titles in fields the profile includes are refused, while unrelated contrast titles can
+  still be set aside, and in-field titles can be set aside on a stated level or specialty basis.
+* The Formlabs-type screening skip ('not relevant' for an in-field title) is refused now and flagged for a full
+  assessment when it was recorded earlier.
+* Earlier title exclusions made without context are screened again; current ones are reused.
+* Mixed required/preferred clauses, alternatives, unfamiliar headings, and review routing for postings whose
+  requirements the software cannot identify."""
+
+from __future__ import annotations
+
+import json
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+from aiapply.candidates import get_candidate
+from aiapply.progress import screening_skip_needs_review, split_title_exclusions
+from aiapply.scout.requirements import item_preferred, posting_items, stated_hard_requirements
+from aiapply.scout.tools import ScoutWorld
+from aiapply.sources.pool import SCREENING_VERSION, candidate_context, candidate_groups
+from tests.test_discovery_screening import Screening, world_with
+
+REPO = Path(__file__).resolve().parents[1]
+REPLAY = json.loads((REPO / "evals/discovery_coverage/session2_screen_replay.json").read_text(encoding="utf-8"))
+SAM = get_candidate("samwise-gamgee")
+
+
+def replay_world(rows: list[dict]) -> ScoutWorld:
+    """A discovery world whose current batch is exactly these rows (titles from the frozen session)."""
+    w = ScoutWorld(profile=SAM.profile, postings={}, employers=[], history={}, discovery=True)
+    w.sources = SimpleNamespace(postings={r["posting_id"]: SimpleNamespace(title=r["title"], employer=r["employer"])
+                                          for r in rows})
+    w.pool = SimpleNamespace(batches=[{"postings": [r["posting_id"] for r in rows]}])
+    w.shown_rows = {r["posting_id"]: [r["posting_id"]] for r in rows}
+    w.current_rows = [r["posting_id"] for r in rows]
+    return w
+
+
+def screen(w, verdicts):
+    return w.execute("screen_listings", json.dumps({"verdicts": verdicts, "next_batch": False}))
+
+
+class TestCandidateContextComesFirst(Screening):
+    def test_the_opening_message_carries_a_source_linked_summary(self):
+        r = self.w.find_jobs("samwise-gamgee")
+        tl = self.timeline(r["run_id"])
+        opening = next(e for e in tl if e.get("kind") == "model_input")["content"]
+        first_verdict = next(e["seq"] for e in tl if e.get("kind") == "tool_call" and e["tool"] == "screen_listings")
+        self.assertLess(next(e["seq"] for e in tl if e.get("kind") == "model_input"), first_verdict)
+        self.assertIn("CANDIDATE SUMMARY", opening)
+        for needle in ("[job-01]", "Data Scientist", "[job-02]", "IT Administrator", "bottling", "[skill-01]", "Python",
+                       "[edu-03] B.S. in Mechanical Engineering", "about 7 year(s)"):
+            self.assertIn(needle, opening)
+
+    def test_summary_states_years_by_occupation_not_total_career(self):
+        c = candidate_context(SAM.profile)
+        self.assertIn("data science / machine learning about 0 year(s)", c)
+        self.assertIn("projects and coursework are not years of experience", c)
+
+
+class TestReplayOfTheSession2Screen(unittest.TestCase):
+    def test_original_in_field_exclusions_are_refused_and_unrelated_ones_still_allowed(self):
+        rows = REPLAY["title_screen_rows"]
+        set_aside = [r for r in rows if r["original_verdict"] == "set_aside"]
+        w = replay_world(rows)
+        out = screen(w, [{"posting_id": r["posting_id"], "verdict": "clearly_outside_scope",
+                          "basis": "different_occupation", "reason": r["original_reason"]} for r in set_aside]).output
+        refused = {p for p in [r["posting_id"] for r in set_aside] if p not in w.listing_verdicts}
+        fields = candidate_groups(SAM.profile)
+        from aiapply.sources.pool import occupation_groups
+        in_field = {r["posting_id"] for r in set_aside if set(occupation_groups(r["title"])) & set(fields)}
+        self.assertEqual(refused, in_field)  # exactly the titles in fields the record includes
+        titles = {r["posting_id"]: r["title"] for r in rows}
+        for kw in ("Data Scientist", "Analytics Engineer", "IT Engineer", "Machine Learning Engineer"):
+            self.assertTrue(any(kw in titles[p] for p in refused), kw)
+        self.assertGreaterEqual(len(refused), 20)
+        self.assertIn("not a different occupation", json.dumps(out))
+
+    def test_contrast_titles_outside_the_record_can_still_be_set_aside(self):
+        rows = [{"posting_id": f"x:{i}", "title": t, "employer": "Contrast Co"}
+                for i, t in enumerate(REPLAY["contrast_unrelated_titles"])]
+        w = replay_world(rows)
+        screen(w, [{"posting_id": r["posting_id"], "verdict": "clearly_outside_scope", "basis": "different_occupation",
+                    "reason": "sales, recruiting, marketing or software work"} for r in rows])
+        self.assertEqual(len(w.listing_verdicts), len(rows))  # not everything is retained
+
+    def test_in_field_titles_may_be_set_aside_on_a_stated_level_or_specialty(self):
+        rows = [r for r in REPLAY["title_screen_rows"] if "Staff" in r["title"] or "Principal" in r["title"]][:2] or \
+            [{"posting_id": "x:1", "title": "Principal Data Scientist", "employer": "C"}]
+        w = replay_world(rows)
+        screen(w, [{"posting_id": r["posting_id"], "verdict": "clearly_outside_scope", "basis": "level_far_above_record",
+                    "reason": "staff/principal level; data science held under a year"} for r in rows])
+        self.assertEqual(len(w.listing_verdicts), len(rows))
+
+    def test_a_repeated_broad_exclusion_stops_the_session(self):
+        rows = [r for r in REPLAY["title_screen_rows"] if r["original_verdict"] == "set_aside"]
+        w = replay_world(rows)
+        bad = [{"posting_id": r["posting_id"], "verdict": "clearly_outside_scope", "basis": "different_occupation",
+                "reason": r["original_reason"]} for r in rows]
+        self.assertIsNone(screen(w, bad).terminal)  # first time: refused rows, the session continues
+        out = screen(w, bad)
+        self.assertEqual(out.terminal, "screening_scope_failure")
+
+    def test_the_formlabs_type_screening_skip_is_refused_and_earlier_ones_are_reopened(self):
+        skip = REPLAY["screening_skips"][0]
+        w = world_with({"p1": "Requirements:\n- Bachelor's degree in mechanical engineering\n"})
+        w.posting_snapshots["p1"]["title"] = skip["title"]
+        out = w.execute("screen_postings", json.dumps({"decisions": [{
+            "posting_id": "p1", "verdict": "not_relevant", "requirement_quote": None, "evidence_status": None,
+            "evidence_refs": [], "reason": skip["original_reason"]}]})).output
+        self.assertFalse(out["results"][0]["accepted"])
+        self.assertIn("mechanical engineering", json.dumps(out))
+        why = screening_skip_needs_review(skip["title"], {"skip": {"screening": "not_relevant"}},
+                                          set(candidate_groups(SAM.profile)))
+        self.assertIn("full assessment is needed", why)
+        self.assertIsNone(screening_skip_needs_review("Account Executive", {"skip": {"screening": "not_relevant"}},
+                                                      set(candidate_groups(SAM.profile))))
+        self.assertIsNone(screening_skip_needs_review(skip["title"], {"skip": {"screening": "clear_gap"}},
+                                                      set(candidate_groups(SAM.profile))))
+
+
+class TestTitleExclusionReuse(unittest.TestCase):
+    def test_only_exclusions_made_with_context_are_reused(self):
+        screened = {"a": {"verdict": "set_aside", "run_id": "r1"},
+                    "b": {"verdict": "clearly_outside_scope", "run_id": "r2", "screening_version": SCREENING_VERSION},
+                    "c": {"verdict": "potentially_relevant", "run_id": "r2", "screening_version": SCREENING_VERSION}}
+        keep, reopened = split_title_exclusions(screened, SCREENING_VERSION)
+        self.assertEqual(keep, {"b"})
+        self.assertEqual(set(reopened), {"a"})
+        self.assertIn("before the candidate summary", reopened["a"])
+
+
+class TestMixedClausesAndReview(unittest.TestCase):
+    POSTING = ("About the team\nWe build tools.\n\nWhat You’ll Do\n- Own fixture design\n\nWhat You’ll Bring\n"
+               "- Proficiency in 3D CAD; Siemens NX preferred (SolidWorks/Creo experience acceptable).\n"
+               "- Bachelor’s degree in Mechanical Engineering or equivalent practical experience.\n"
+               "- Python experience (pandas preferred).\n- Six Sigma Green Belt preferred.\n\n"
+               "Things that help\n- Experience with MES rollouts\n\nBenefits\n- Health insurance\n")
+
+    def test_the_complete_posting_is_interpreted_item_by_item(self):
+        got = [(k, i) for k, _, i in posting_items(self.POSTING)]
+        self.assertEqual(got, [
+            ("duty", "Own fixture design"),
+            ("required", "Proficiency in 3D CAD; Siemens NX preferred (SolidWorks/Creo experience acceptable)."),
+            ("required", "Bachelor’s degree in Mechanical Engineering or equivalent practical experience."),
+            ("required", "Python experience (pandas preferred)."),
+            ("required", "Six Sigma Green Belt preferred."),
+            ("review", "Experience with MES rollouts"),  # unfamiliar heading after requirements: review, not invented
+            (None, "Health insurance")])
+        hard = stated_hard_requirements(self.POSTING)
+        self.assertIn("Proficiency in 3D CAD; Siemens NX preferred (SolidWorks/Creo experience acceptable).", hard)
+        self.assertNotIn("Six Sigma Green Belt preferred.", hard)  # a wholly preferred item
+        self.assertFalse(item_preferred("Proficiency in 3D CAD; Siemens NX preferred"))
+        self.assertTrue(item_preferred("Siemens NX preferred; SolidWorks acceptable"))
+
+    def _recommend(self, text):
+        w = world_with({"p1": text})
+        pv = SAM.profile.version
+        reqs = [{"requirement": "Interest in tools", "required": False, "status": "met", "evidence_refs": [f"{pv}:job-02"],
+                 "support": None, "explanation": None, "posting_alternative": None}]
+        out = w.execute("recommend_posting", json.dumps({"posting_id": "p1", "requirements": reqs, "unresolved_gaps": [],
+                                                         "fit_reason": "SCRIPTED.", "material_gap": "",
+                                                         "fit_strength": "moderate"}))
+        return out, w
+
+    def test_no_required_items_refused_when_the_posting_states_some(self):
+        out, w = self._recommend(self.POSTING)
+        self.assertFalse(out.ok)
+        self.assertIn("posting states requirements", json.dumps(out.output))
+
+    def test_no_identifiable_requirements_routes_the_recommendation_to_review(self):
+        out, w = self._recommend("We are hiring a fixture engineer to build tools in our plant. Join us.")
+        self.assertTrue(out.ok)
+        d = w.dispositions["p1"]
+        self.assertTrue(d["held"])  # recorded, not eligible: a person reviews it; no requirement is invented
+        self.assertTrue(d["brief"]["requirements_not_identified"])
+
+
+if __name__ == "__main__":
+    unittest.main()

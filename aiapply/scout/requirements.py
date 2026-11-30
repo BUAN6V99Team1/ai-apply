@@ -79,6 +79,7 @@ def item_preferred(line: str) -> bool:
     parenthesis ("(Snowflake preferred)") qualifies only part of the item, which stays as listed. Used by both the
     gate and the display."""
     first = re.split(r"(?<=[.!?])\s+", (line or "").strip(), maxsplit=1)[0]
+    first = re.split(r";", first, maxsplit=1)[0]  # "3D CAD; Siemens NX preferred": only the later clause is preferred
     first = re.sub(r"\([^)]*\s[^)]*\)", "", first)
     return bool(_PREF.search(first))
 

@@ -84,8 +84,39 @@ def listing_screening(space: Any, profile_id: str, profile_version: str) -> dict
         if not data or data.get("profile_version") != profile_version:
             continue
         for pid, v in (data.get("verdicts") or {}).items():
-            out[pid] = {**v, "run_id": run["run_id"]}
+            out[pid] = {**v, "run_id": run["run_id"], "screening_version": data.get("screening_version")}
     return out
+
+
+TITLE_EXCLUDED = ("set_aside", "clearly_outside_scope")
+
+
+def screening_skip_needs_review(title: str, disposition: dict[str, Any], candidate_fields: set[str]) -> str | None:
+    """2026-11-30: a screening skip recorded as 'not relevant' for a title in a field the profile includes is not a
+    completed assessment; it is offered again for a full one (the original record is kept)."""
+    skip = disposition.get("skip") or {}
+    if skip.get("screening") != "not_relevant" or not candidate_fields:
+        return None
+    from aiapply.sources.pool import occupation_groups
+    hit = sorted(set(occupation_groups(title)) & candidate_fields)
+    return ("it was skipped at screening as 'not relevant', but the profile includes " + ", ".join(hit)
+            + "; a full assessment is needed (screening-2026-11-30)") if hit else None
+
+
+def split_title_exclusions(screened: dict[str, dict[str, Any]], current_version: str) -> tuple[set[str], dict[str, str]]:
+    """(still excluded, reopened -> reason). A title-level exclusion is reused only when it was made under the current
+    screening version; earlier ones (made before the candidate summary was given at the start of screening,
+    2026-11-30) are screened again. A title screen is never a completed assessment."""
+    keep, reopened = set(), {}
+    for pid, v in screened.items():
+        if v.get("verdict") not in TITLE_EXCLUDED:
+            continue
+        if v.get("screening_version") == current_version:
+            keep.add(pid)
+        else:
+            reopened[pid] = (f"set aside at title level in {v.get('run_id')} before the candidate summary was given "
+                             f"to the screen ({current_version}); screened again")
+    return keep, reopened
 
 
 def _record_of(space: Any, run: dict[str, Any], pid: str, cache: dict[str, Any]) -> dict[str, Any]:
@@ -138,7 +169,7 @@ class Progress:
 
 
 def compute(space: Any, profile_id: str, current_version: str, *, memory: Any = None, store: Any = None,
-            listing_updates: dict[str, str] | None = None) -> Progress:
+            listing_updates: dict[str, str] | None = None, candidate_fields: set[str] | None = None) -> Progress:
     from aiapply.memory import keywords
     prog = Progress()
     sessions: dict[str, Any] = {}
@@ -202,6 +233,9 @@ def compute(space: Any, profile_id: str, current_version: str, *, memory: Any = 
                                                          for req in _unresolved(disp)):
                     why.append(f"a saved answer about {rv['requirement'][:80]!r} changed after the assessment")
                     break
+        reason = screening_skip_needs_review(row.get("title") or "", disp or {}, candidate_fields or set())
+        if reason:
+            why.append(reason)
         if row.get("scout_policy") is None or row.get("scout_policy") != _current_policy():
             prog.older_policy.add(pid)
         if why:

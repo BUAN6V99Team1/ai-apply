@@ -485,15 +485,23 @@ class Workspace:
             from aiapply import progress as prg
             updates = {sp.identity: sp.extra.get("updated_at") for f in sources.fetches.values() for sp in f.postings
                        if (sp.extra or {}).get("updated_at")}
+            from aiapply.sources.pool import SCREENING_VERSION, candidate_groups
             prog = prg.compute(space, profile_id, cand.profile.version, memory=MemoryStore(space),
-                               store=space.store(profile_id), listing_updates=updates)
+                               store=space.store(profile_id), listing_updates=updates,
+                               candidate_fields=set(candidate_groups(cand.profile)))
             if prog.assessed or prog.read_undecided or prog.offered_before:
                 focus = self._progress_focus(space, profile_id, prog, focus)
                 continuation = True
                 target = focus["target"]
             screened = prg.listing_screening(space, profile_id, cand.profile.version)
-            set_aside = {p for p, v in screened.items() if v["verdict"] == "set_aside"}
-            look_first = {p for p, v in screened.items() if v["verdict"] == "investigate"} - set(prog.assessed)
+            set_aside, reopened = prg.split_title_exclusions(screened, SCREENING_VERSION)
+            reopened = {p: why for p, why in reopened.items() if p not in prog.assessed}
+            look_first = ({p for p, v in screened.items() if v["verdict"] in ("investigate", "investigate_first")}
+                          | set(reopened)) - set(prog.assessed)
+            if reopened and focus is not None:
+                focus["note"] = (focus.get("note") or "") + (
+                    f"\n{len(reopened)} listing(s) set aside by earlier title screens that ran without the candidate "
+                    "summary are shown again first and need a fresh verdict.")
             pool = CandidatePool.build(sources, cand.profile, cand.role_focus,
                                        exclude=(set(focus.get("decided", ())) if continuation else set()) | set_aside,
                                        priority=(set(focus.get("priority", ())) if continuation else set()) | look_first,
@@ -570,6 +578,10 @@ class Workspace:
                 {"listings": listings, "note": "initial eligible (U.S. or unknown location) listings available to this "
                                                "search, as fetched; titles and locations only"}, ensure_ascii=False),
                 encoding="utf-8", newline="\n")
+        if listings is not None and locals().get("reopened"):
+            (Path(res.out_dir) / "reopened_title_exclusions.json").write_text(json.dumps(
+                {"note": "title-level exclusions screened again (not job decisions)", "reopened": reopened},
+                indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
         write_discovery_comparison(cand.profile, Path(res.out_dir), listings)  # zero model calls; once per search
         o = res.trace["outcome"]
         return {"run_id": run_id, "status": res.status, "stop_reason": res.stop_reason, "detail": res.detail,

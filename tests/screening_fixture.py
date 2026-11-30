@@ -121,12 +121,13 @@ def plan_for(pool: Any, pv: str, plan: dict[str, Any]) -> list[dict[str, Any]]:
         verdicts = []
         for c in rows:
             if any(u.lower() in c.title.lower() for u in ("software", "account", "recruiter")):
-                verdicts.append({"posting_id": c.identity, "verdict": "set_aside", "reason": "different occupation"})
+                verdicts.append({"posting_id": c.identity, "verdict": "clearly_outside_scope", "basis": "specialty_not_in_record",
+                                 "reason": "software engineering specialty not in the record"})
             elif len(investigate) < plan["investigate_max"]:
                 investigate.append(c.identity)
-                verdicts.append({"posting_id": c.identity, "verdict": "investigate", "reason": ""})
+                verdicts.append({"posting_id": c.identity, "verdict": "investigate_first", "basis": None, "reason": ""})
             else:
-                verdicts.append({"posting_id": c.identity, "verdict": "possible", "reason": ""})
+                verdicts.append({"posting_id": c.identity, "verdict": "potentially_relevant", "basis": None, "reason": ""})
         steps.append(_s("screen_listings", "SCRIPTED: screen this batch.", verdicts=verdicts,
                         next_batch=n + 1 < len(batches)))
     finalists = []
