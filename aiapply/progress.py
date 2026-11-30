@@ -91,6 +91,31 @@ def listing_screening(space: Any, profile_id: str, profile_version: str) -> dict
 TITLE_EXCLUDED = ("set_aside", "clearly_outside_scope")
 
 
+FIT_POLICY_SCOUT = "scout-policy-2026-11-30-fit"
+
+
+def policy_reconsideration(row: dict[str, Any], disposition: dict[str, Any], fields: set[str]) -> str | None:
+    """fit-2026-11-30: a skip recorded under an earlier policy (which required every hard requirement) is offered
+    again when the posting is in a field the profile includes and no legal prerequisite was among its unmet items.
+    The number of unmet items is not a gate: the Scout weighs overall occupational relevance and transferable
+    experience, and may skip again without reading. The original decision is kept as history."""
+    from aiapply.scout.requirements import UNRESOLVED, is_legal_prerequisite
+    from aiapply.sources.pool import occupation_groups
+    if row.get("disposition") != "skipped" or row.get("scout_policy") == FIT_POLICY_SCOUT or not fields:
+        return None
+    skip = disposition.get("skip") or {}
+    if skip.get("screening") == "not_relevant":
+        return None
+    items = [r.get("requirement", "") for r in skip.get("requirements") or [] if r.get("required")
+             and r.get("status") in UNRESOLVED]
+    if not items or any(is_legal_prerequisite(x) for x in items):
+        return None
+    if not set(occupation_groups(row.get("title") or "")) & fields:
+        return None
+    return ("skipped under the earlier policy that required every hard requirement; the recorded gap(s) ("
+            + "; ".join(x[:80] for x in items) + ") may now make it a reasonable or stretch match (fit-2026-11-30)")
+
+
 def application_instruction_skip(disposition: dict[str, Any]) -> str | None:
     """2026-11-30: a skip whose only unmet required items are application instructions (e.g. "include a portfolio")
     was not decided on a qualification; it is offered again for a full assessment (the original record is kept)."""
@@ -287,6 +312,9 @@ def compute(space: Any, profile_id: str, current_version: str, *, memory: Any = 
             why.append(reason)
         reason = application_instruction_skip(disp or {})
         if reason:
+            why.append(reason)
+        reason = policy_reconsideration(row, disp or {}, candidate_fields or set())
+        if reason and not why:
             why.append(reason)
         if row.get("scout_policy") is None or row.get("scout_policy") != _current_policy():
             prog.older_policy.add(pid)

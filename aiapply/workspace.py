@@ -168,7 +168,7 @@ def _searched(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
 # Reuse across sessions: the deterministic checks are re-applied to every saved assessment for free (current_state).
 # A change to model-judgment policy is not re-run automatically for older assessments; an operator correction or an
 # explicit reassessment is needed (documented fallback in docs/review/discovery_yield_audit_2026-11-28.md).
-SCOUT_POLICY_VERSION = "scout-policy-2026-11-30-fit"
+SCOUT_POLICY_VERSION = "scout-policy-2026-11-30-fit"  # progress.FIT_POLICY_SCOUT
 
 
 def _results(world: Any, events: list[dict[str, Any]]) -> list[dict[str, Any]]:

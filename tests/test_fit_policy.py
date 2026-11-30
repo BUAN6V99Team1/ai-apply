@@ -200,3 +200,70 @@ class TestPlanRevisionsBuildOnTheLatestPlan(unittest.TestCase):
         self.assertEqual(latest[f"{SPV}:job-02.9"], "include")
         self.assertEqual(latest[f"{SPV}:job-02.3"], "omit")
         self.assertEqual(len(latest), len(lines))
+
+
+class TestUsefulListGates(unittest.TestCase):
+    def test_a_near_miss_on_years_can_be_a_stretch(self):
+        text = "Requirements:\n- 8+ years of experience in a relevant field\n- Bachelor’s degree in engineering\n"
+        w = world_with({"p1": text})
+        years = item("8+ years of experience in a relevant field")
+        out = rec(w, [DEGREE, years], "stretch")
+        self.assertTrue(out.ok, out.output)
+        self.assertEqual(w.dispositions["p1"]["brief"]["gaps"], [years["requirement"]])
+
+    def test_a_clearly_unrelated_specialist_role_can_still_be_skipped(self):
+        w = world_with({"p1": "Requirements:\n- 5+ years writing production Go microservices on Kubernetes\n"})
+        req = {"requirement": "5+ years writing production Go microservices on Kubernetes", "required": True,
+               "status": "not_established", "evidence_refs": []}
+        out = w.execute("skip_posting", json.dumps({"posting_id": "p1", "reason": "a different specialist field",
+                                                    "requirements": [req]}))
+        self.assertTrue(out.ok, out.output)
+
+    def test_older_near_miss_skips_are_offered_for_reconsideration_only_when_relevant(self):
+        from aiapply.progress import policy_reconsideration
+        fields = {"manufacturing / production", "it / business systems"}
+        skip = lambda *items: {"skip": {"requirements": [  # noqa: E731
+            {"requirement": x, "required": True, "status": "not_established"} for x in items]}}
+        row = {"disposition": "skipped", "title": "Manufacturing Engineer II", "scout_policy": "scout-policy-2026-11-28-support"}
+        self.assertIn("earlier policy", policy_reconsideration(row, skip("2+ years of machining"), fields))
+        self.assertIsNotNone(policy_reconsideration(row, skip("a", "b", "c"), fields))  # a count is not a gate
+        self.assertIsNone(policy_reconsideration(row, skip("Must be a U.S. Person"), fields))  # legal: a question
+        self.assertIsNone(policy_reconsideration({**row, "title": "Account Executive"}, skip("x"), fields))
+        self.assertIsNone(policy_reconsideration({**row, "scout_policy": "scout-policy-2026-11-30-fit"},
+                                                 skip("2+ years of machining"), fields))  # decided under this policy
+
+
+class TestUsefulListWorkflow(Base):
+    """Offline (SCRIPTED fixture with stretch recommendations): the list, dismissal, refill target, no rediscovery,
+    restore above ten, and preparation availability for stretch matches."""
+
+    def test_dismiss_refill_restore_and_prepare_a_stretch(self):
+        from aiapply import progress as prg
+        from aiapply.live import is_active_match
+        from aiapply.memory import MemoryStore
+        self.app.set_setting("search_target", 30)
+        with mock.patch.dict(os.environ, {"AIAPPLY_FIXTURE_STRETCH": "1"}):
+            self.search()
+        self.app.set_setting("search_target", 10)
+        P = "dana-whitcombe"
+        active = [r for r in self.w.rows(P)["rows"] if is_active_match(r)]
+        self.assertGreater(len(active), 10)
+        self.assertEqual({r["fit_strength"] for r in active} >= {"strong", "stretch"}, True)
+        active.sort(key=lambda r: r["fit_strength"] != "stretch")  # keep one stretch among the five
+        for r in active[5:]:
+            self.w.dismiss(P, r)
+        dismissed = {r["posting_id"] for r in active[5:]}
+        self.assertEqual(self.w.active_match_count(P), 5)
+        sp = self.w._space()
+        prog = prg.compute(sp, P, sp.candidate(P).profile.version, memory=MemoryStore(sp), store=sp.store(P))
+        focus = self.w._progress_focus(sp, P, prog, None)
+        self.assertEqual(focus["target"], 5)  # another search looks for five more
+        self.assertTrue(dismissed <= set(focus["decided"]))  # dismissed and assessed jobs are not rediscovered
+        back = active[6]
+        self.w.restore(P, back["posting_id"])
+        self.assertEqual(self.w.active_match_count(P), 6)
+        hist = [h for h in self.w.job_activity(P) if back["posting_id"] in json.dumps(h)]
+        self.assertTrue(any("dismiss" in json.dumps(h).lower() for h in hist))  # restored with its history
+        self.assertTrue(any("restore" in json.dumps(h).lower() for h in hist))
+        stretch = next(r for r in self.w.rows(P)["rows"] if is_active_match(r) and r["fit_strength"] == "stretch")
+        self.assertEqual(self.w.prepare(P, stretch["search_dir"], stretch["posting_id"])["status"], "queued")
