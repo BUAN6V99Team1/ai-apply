@@ -348,6 +348,7 @@ class ScoutWorld:
     shown_rows: dict[str, list[str]] = field(default_factory=dict)  # a row's first posting ID -> every ID in that row
     current_rows: list[str] = field(default_factory=list)  # first posting IDs of the latest batch's rows
     finalists: set[str] = field(default_factory=set)  # screened as worth the full assessment (not yet decided)
+    saved_prospects: list[str] = field(default_factory=list)  # title-screened earlier, retained, unread (ranked)
     scope_failures: int = 0  # screen_listings calls that excluded several in-field titles as 'different occupation'
     screening_skips: dict[str, str] = field(default_factory=dict)  # posting -> clear_gap / not_relevant
 
@@ -443,6 +444,11 @@ class ScoutWorld:
     def _tool_next_candidates(self) -> ToolResult:
         if self.pool is None:
             return _error("next_candidates is not available in this session; use search_postings")
+        unread_saved = [p for p in self.saved_prospects if p not in self.read_postings and p not in self.dispositions]
+        if unread_saved:  # 2026-11-30: no new title screening while already-screened prospects wait to be read
+            return _error(f"{len(unread_saved)} prospects from earlier title screens are still unread (the SAVED "
+                          f"PROSPECTS list, e.g. {unread_saved[:4]}). Read them with read_postings before asking for "
+                          "new titles.")
         waiting = self._unscreened_rows()
         if waiting:  # live 2026-11-29: rows were shown and never judged, so the next batch waits for this one
             return _error(f"{len(waiting)} of the {len(self.current_rows)} rows in the current batch have no verdict yet "
@@ -666,6 +672,10 @@ class ScoutWorld:
             return ["requirement_quote must copy the requirement from the posting"]
         if q not in self._norm_quote(text):
             return [f"requirement_quote is not in the text of {pid}; copy it exactly from this posting's own items"]
+        from aiapply.scout.requirements import is_application_instruction
+        if is_application_instruction(quote):
+            return ["the quoted item is an application instruction (what to send with an application), not a "
+                    "qualification; it is never a clear gap"]
         if status not in ("not_established", "contradicted"):
             return ["evidence_status must be not_established or contradicted for clear_gap"]
         if status == "contradicted":
@@ -1234,6 +1244,11 @@ class ScoutWorld:
             brief["support_not_shown"] = [{"requirement": f["requirement"], "not_shown": f["not_shown"]} for f in flagged]
         if no_required:  # no requirement section the software could identify: a person reviews it
             brief["requirements_not_identified"] = True
+        from aiapply.scout.requirements import is_application_instruction
+        apply_items = [r["requirement"] for r in requirements if isinstance(r, dict)
+                       and is_application_instruction(r.get("requirement", ""))]
+        if apply_items:  # addressed when applying (e.g. a portfolio); never an eligibility gap
+            brief["application_requirements"] = apply_items
         held = bool(unassessed or flagged or no_required)
         self.dispositions[posting_id] = {"disposition": "recommended", "brief": brief, "held": held}
         job = self.store.job(posting_id) if self.store is not None else None
@@ -1265,6 +1280,13 @@ class ScoutWorld:
         problems = self._check_terminal(posting_id, requirements) + self._already_decided(posting_id)
         if not reason.strip():
             problems.append("reason must not be blank")
+        from aiapply.scout.requirements import UNRESOLVED, is_application_instruction
+        open_items = [r.get("requirement", "") for r in requirements or [] if isinstance(r, dict)
+                      and r.get("required") and r.get("status") in UNRESOLVED]
+        if open_items and all(is_application_instruction(x) for x in open_items):
+            problems.append("the only unmet items are application instructions (" + " | ".join(x[:90] for x in open_items)
+                            + "): what to send with an application, not a qualification. Record them with "
+                              "required=false and decide on the posting's qualifications")
         if problems:
             return _rejected_action("skip_posting", problems)
         record = {"posting_id": posting_id, "profile_version": self.profile.version, "requirements": requirements,

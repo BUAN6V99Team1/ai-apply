@@ -510,6 +510,26 @@ class Workspace:
                 orig = focus["catalog_change"]["original_employers"]
                 focus["catalog_change"].update(current_employers=employers, added=[e for e in employers if e not in orig],
                                                removed=[e for e in orig if e not in employers])
+            # the ranked shortlist of already-screened, unread prospects (built from the pool just made)
+            prospects = []
+            if focus is not None:
+                from aiapply.sources.pool import ProfileSignals
+                sig = ProfileSignals.build(cand.profile, cand.role_focus)
+                fy = prg.field_years(sig)
+                prospects = prg.saved_prospects(screened, pool, set(prog.assessed) | set(prog.read_undecided)
+                                                | set(set_aside), set(candidate_groups(cand.profile)), years=fy)
+            if prospects:
+                lines = []
+                for i, c in enumerate(prospects, 1):
+                    comp = c.components or {}
+                    g = ((comp.get("occupation") or comp.get("adjacent") or ["?"])[0])
+                    lines.append(f"{i}. {c.identity} | {c.title[:70]} | {c.employer} | {g}; about {fy.get(g, 0)} "
+                                 "year(s) in roles of this or a neighbouring field")
+                focus["note"] = (focus.get("note") or "") + (
+                    "\n\nSAVED PROSPECTS (workflow facts: retained by earlier title screens, not yet read; ranked by the "
+                    "rules by field and level; a title says nothing about the posting's requirements). New title "
+                    "batches wait until these are read:\n" + "\n".join(lines))
+                focus["saved_prospects"] = [c.identity for c in prospects]
             if continuation and not pool.candidates:
                 return {"status": "refused", "detail": "no unassessed candidates remain in the configured boards; nothing "
                                                        "was charged", "remaining_candidates": 0}
@@ -546,7 +566,8 @@ class Workspace:
                             on_event=on_event, budget=budget, us_only=True,
                             hooks={**self._hooks(space, cand, "scout", run_id),
                                    **({"prior_snapshots": focus.get("prior_snapshots") or {},
-                                       "prior_assessments": focus.get("prior_assessments") or {}}
+                                       "prior_assessments": focus.get("prior_assessments") or {},
+                                       "saved_prospects": list(focus.get("saved_prospects") or [])}
                                       if continuation else
                                       {"prior_snapshots": focus.get("prior_snapshots") or {}, "targeted": True,
                                        "supplied_read": set((focus.get("prior_snapshots") or {}))} if focus else {})},

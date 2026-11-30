@@ -218,7 +218,8 @@ def posting_items(text: str) -> list[tuple[str | None, str, str]]:
 def stated_hard_requirements(text: str) -> list[str]:
     """Bullet lines stated as required in the posting text."""
     return [item for kind, _, item in posting_items(text)
-            if "(required)" in item.lower() or (kind == "required" and not item_preferred(item))]
+            if ("(required)" in item.lower() or (kind == "required" and not item_preferred(item)))
+            and not is_application_instruction(item)]
 
 
 def review_lines(text: str) -> list[str]:
@@ -273,8 +274,21 @@ def _uncovered(bullets: list[str], requirements: list[dict[str, Any]]) -> list[s
     return [bt for b, bt in enumerate(bullets) if b not in used_b]
 
 
+_APPLICATION = re.compile(
+    r"(\b(include|submit|attach|send|upload|provide|share|link)\b[^.;]{0,60}\b(portfolio|cover letter|r[eé]sum[eé]|"
+    r"\bcv\b|writing samples?|work samples?|code samples?|transcripts?|references|links? to your work|github)\b"
+    r"|\bwith your application\b|\bin your application\b|\bwhen you apply\b)", re.IGNORECASE)
+
+
+def is_application_instruction(text: str) -> bool:
+    """What to send with an application (a portfolio, cover letter, work samples), not a qualification. Kept as an
+    application requirement to address later; never evidence that the candidate lacks something (2026-11-30)."""
+    return bool(_APPLICATION.search(text or ""))
+
+
 def unresolved_mandatory(requirements: list[dict[str, Any]], unassessed: list[str] | None = None) -> list[str]:
-    out = [r["requirement"] for r in requirements or [] if r.get("required") and r.get("status") in UNRESOLVED]
+    out = [r["requirement"] for r in requirements or [] if r.get("required") and r.get("status") in UNRESOLVED
+           and not is_application_instruction(r.get("requirement", ""))]
     # recorded "met" whose specific qualifier the quoted support did not show, after the one reminder (support.py)
     out += [f"{r['requirement']} (support not shown)" for r in requirements or []
             if r.get("required") and r.get("status") == "met" and r.get("support_shown") is False]

@@ -91,6 +91,19 @@ def listing_screening(space: Any, profile_id: str, profile_version: str) -> dict
 TITLE_EXCLUDED = ("set_aside", "clearly_outside_scope")
 
 
+def application_instruction_skip(disposition: dict[str, Any]) -> str | None:
+    """2026-11-30: a skip whose only unmet required items are application instructions (e.g. "include a portfolio")
+    was not decided on a qualification; it is offered again for a full assessment (the original record is kept)."""
+    from aiapply.scout.requirements import UNRESOLVED, is_application_instruction
+    skip = disposition.get("skip") or {}
+    items = [r.get("requirement", "") for r in skip.get("requirements") or [] if r.get("required")
+             and r.get("status") in UNRESOLVED]
+    if items and all(is_application_instruction(x) for x in items):
+        return ("it was skipped only on an application instruction (" + "; ".join(x[:80] for x in items)
+                + "), which is not a qualification; a full assessment is needed")
+    return None
+
+
 def screening_skip_needs_review(title: str, disposition: dict[str, Any], candidate_fields: set[str]) -> str | None:
     """2026-11-30: a screening skip recorded as 'not relevant' for a title in a field the profile includes is not a
     completed assessment; it is offered again for a full one (the original record is kept)."""
@@ -101,6 +114,42 @@ def screening_skip_needs_review(title: str, disposition: dict[str, Any], candida
     hit = sorted(set(occupation_groups(title)) & candidate_fields)
     return ("it was skipped at screening as 'not relevant', but the profile includes " + ", ".join(hit)
             + "; a full assessment is needed (screening-2026-11-30)") if hit else None
+
+
+def field_years(sig: Any) -> dict[str, int]:
+    """Years in roles per occupation group; an adjacent group takes the years of the held group it is next to."""
+    from aiapply.sources.pool import ADJACENT_GROUPS
+    out = dict(sig.group_years)
+    for g, y in sig.group_years.items():
+        for a in ADJACENT_GROUPS.get(g, ()):
+            out[a] = max(out.get(a, 0), y)
+    return out
+
+
+def saved_prospects(screened: dict[str, dict[str, Any]], pool: Any, skip: set[str], fields: set[str],
+                    cap: int = 40, years: dict[str, int] | None = None) -> list[Any]:
+    """Listings an earlier title screen retained (investigate / potentially relevant), not yet read or decided, in a
+    field the record includes and with no seniority penalty in the rule ranking (a senior title only where the record
+    shows enough years in that occupation), best rule score first. A ranked shortlist of what to read; never an
+    assessment, and the Scout chooses."""
+    keep = {"investigate", "investigate_first", "possible", "potentially_relevant"}
+    out = []
+    for c in pool.candidates:
+        v = screened.get(c.identity)
+        comp = c.components or {}
+        groups = set(comp.get("occupation") or []) | set(comp.get("adjacent") or [])
+        if not v or v.get("verdict") not in keep or c.identity in skip or not (groups & fields):
+            continue
+        if comp.get("seniority") or comp.get("schedule") or comp.get("domain"):
+            continue
+        out.append(c)
+    years = years or {}
+
+    def priority(c: Any) -> float:  # relevant years in that field first (capped), then the rule score
+        comp = c.components or {}
+        y = max([years.get(g, 0) for g in (comp.get("occupation") or []) + (comp.get("adjacent") or [])] or [0])
+        return min(y, 7) + 0.3 * c.score
+    return sorted(out, key=lambda c: -priority(c))[:cap]
 
 
 def split_title_exclusions(screened: dict[str, dict[str, Any]], current_version: str) -> tuple[set[str], dict[str, str]]:
@@ -234,6 +283,9 @@ def compute(space: Any, profile_id: str, current_version: str, *, memory: Any = 
                     why.append(f"a saved answer about {rv['requirement'][:80]!r} changed after the assessment")
                     break
         reason = screening_skip_needs_review(row.get("title") or "", disp or {}, candidate_fields or set())
+        if reason:
+            why.append(reason)
+        reason = application_instruction_skip(disp or {})
         if reason:
             why.append(reason)
         if row.get("scout_policy") is None or row.get("scout_policy") != _current_policy():

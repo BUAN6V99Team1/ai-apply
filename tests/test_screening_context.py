@@ -183,3 +183,82 @@ class TestMixedClausesAndReview(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestApplicationInstructions(unittest.TestCase):
+    """Live 2026-11-30 (search-20261130T004042Z-408ca1): an entry-level mechanical role was skipped because the
+    posting says "Include a portfolio with your application". That is what to send, not a qualification."""
+    PORTFOLIO = "Include a portfolio with your application to show us what you can do."
+
+    def test_recognised_and_kept_out_of_hard_requirements(self):
+        from aiapply.scout.requirements import is_application_instruction, unresolved_mandatory
+        self.assertTrue(is_application_instruction(self.PORTFOLIO))
+        self.assertTrue(is_application_instruction("Please submit a cover letter and work samples."))
+        self.assertFalse(is_application_instruction("Experience with SolidWorks or Onshape"))
+        self.assertFalse(is_application_instruction("Portfolio management experience in fixed income"))
+        text = f"Requirements:\n- 3D CAD (SolidWorks/Onshape)\n- {self.PORTFOLIO}\n"
+        self.assertEqual(stated_hard_requirements(text), ["3D CAD (SolidWorks/Onshape)"])
+        reqs = [{"requirement": self.PORTFOLIO, "required": True, "status": "not_established"}]
+        self.assertEqual(unresolved_mandatory(reqs), [])
+
+    def test_a_skip_or_clear_gap_resting_only_on_it_is_refused(self):
+        w = world_with({"p1": f"Requirements:\n- 3D CAD (SolidWorks/Onshape)\n- {self.PORTFOLIO}\n"})
+        out = w.execute("skip_posting", json.dumps({"posting_id": "p1", "reason": "no portfolio", "requirements": [
+            {"requirement": self.PORTFOLIO, "required": True, "status": "not_established", "evidence_refs": []}]}))
+        self.assertFalse(out.ok)
+        self.assertIn("application instructions", json.dumps(out.output))
+        out = w.execute("screen_postings", json.dumps({"decisions": [{
+            "posting_id": "p1", "verdict": "clear_gap", "requirement_quote": self.PORTFOLIO,
+            "evidence_status": "not_established", "evidence_refs": [], "reason": "no portfolio"}]})).output
+        self.assertFalse(out["results"][0]["accepted"])
+        self.assertNotIn("p1", w.dispositions)
+
+    def test_an_earlier_skip_on_it_is_reopened(self):
+        from aiapply.progress import application_instruction_skip
+        disp = {"skip": {"requirements": [{"requirement": self.PORTFOLIO, "required": True, "status": "not_established"}]}}
+        self.assertIn("application instruction", application_instruction_skip(disp))
+        disp["skip"]["requirements"].append({"requirement": "2+ years of machining", "required": True,
+                                             "status": "not_established"})
+        self.assertIsNone(application_instruction_skip(disp))  # a real unmet qualification stays decisive
+
+
+class TestSavedProspects(unittest.TestCase):
+    def cand(self, pid, title, score, comp):
+        return SimpleNamespace(identity=pid, title=title, employer="E", score=score, components=comp)
+
+    def test_ranked_by_relevant_years_then_score_and_never_new_batches_first(self):
+        from aiapply.progress import saved_prospects
+        pool = SimpleNamespace(candidates=[
+            self.cand("ds", "Data Scientist", 11.0, {"occupation": ["data science / machine learning"]}),
+            self.cand("it", "IT Engineer", 6.0, {"occupation": ["it / business systems"]}),
+            self.cand("qe", "Quality Engineer", 6.0, {"adjacent": ["quality / reliability"]}),
+            self.cand("sr", "Senior Data Scientist", 7.0, {"occupation": ["data science / machine learning"],
+                                                           "seniority": "senior title in an occupation held about 0"}),
+            self.cand("ae", "Account Executive", 3.0, {}),
+            self.cand("done", "IT Associate", 6.0, {"occupation": ["it / business systems"]})])
+        screened = {p: {"verdict": "potentially_relevant"} for p in ("ds", "it", "qe", "sr", "ae", "done")}
+        years = {"data science / machine learning": 0, "it / business systems": 7, "quality / reliability": 7}
+        out = saved_prospects(screened, pool, {"done"}, set(years), years=years)
+        self.assertEqual([c.identity for c in out], ["it", "qe", "ds"])  # field years first; penalties/out-of-field/decided out
+
+    def test_new_title_batches_wait_for_saved_prospects(self):
+        w = ScoutWorld(profile=SAM.profile, postings={}, employers=[], history={}, discovery=True)
+        w.pool = SimpleNamespace(batches=[])
+        w.saved_prospects = ["a", "b"]
+        out = w.execute("next_candidates", "{}")
+        self.assertFalse(out.ok)
+        self.assertIn("still unread", json.dumps(out.output))
+
+
+class TestSavedProspectsThroughTheService(Screening):
+    def test_the_next_session_opens_with_the_shortlist_and_waits_on_new_batches(self):
+        from tests import screening_fixture as fx
+        fx.PLAN.update(investigate_max=2, recommend=False, finish="other")  # most rows stay potentially relevant
+        r1 = self.w.find_jobs("samwise-gamgee")
+        r2 = self.w.start_new_session("samwise-gamgee", request_id="sp1", expected_journey_id=r1["journey_id"])
+        tl = self.timeline(r2["run_id"])
+        opening = next(e for e in tl if e.get("kind") == "model_input")["content"]
+        self.assertIn("SAVED PROSPECTS", opening)
+        nxt = next(e for e in tl if e.get("kind") == "observation" and e.get("tool") == "next_candidates")
+        self.assertFalse(nxt["ok"])
+        self.assertIn("still unread", json.dumps(nxt["result"]))
