@@ -15,6 +15,7 @@ def backup(dest: Path) -> Path:
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp) / "data"
+        stage.mkdir()  # an empty data root still gives a valid (empty) archive
         for src in ROOT.rglob("*"):
             if not src.is_file() or "backups" in src.relative_to(ROOT).parts or src.name.endswith(("-wal", "-shm")):
                 continue
@@ -39,7 +40,7 @@ def restore(archive: Path) -> None:
             if m.name.startswith("/") or ".." in Path(m.name).parts:
                 raise SystemExit(f"unsafe path in archive: {m.name}")
         with tempfile.TemporaryDirectory() as tmp:
-            tar.extractall(tmp)
+            tar.extractall(tmp, filter="data")  # the safe extraction filter (no links outside, no special files)
             for p in (Path(tmp) / "data").iterdir():
                 shutil.move(str(p), ROOT / p.name)
 

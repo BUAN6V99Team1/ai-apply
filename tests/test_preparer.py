@@ -219,6 +219,53 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class TestGroupMarkerEntry(unittest.TestCase):
+    def test_a_project_inside_experience_is_moved_to_projects_under_its_own_title(self):
+        # live 2026-11-30 (prep-20261130T134038Z-d89414): the same draft was resent three times
+        import copy
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            w = world(tmp)
+            content = copy.deepcopy(COMPACT_RESUME)
+            proj = next(s for s in content["sections"] if s["heading"] == "Projects")
+            ent = copy.deepcopy(proj["entries"][0])
+            ent["heading"] = "Projects"
+            content["sections"][0]["entries"].append(ent)
+            res = call(w, "save_resume_draft", **content)
+            # closeout 2026-11-30: structure is organized by record kind (reported), never a dead-end refusal
+            self.assertTrue(res.ok, res.as_text())
+            self.assertTrue(res.output["organized_by_record_kind"])
+            saved = w.drafts["resume-v1"].content
+            heads = [x["heading"] for x in saved["sections"]]
+            self.assertEqual(heads.count("Projects"), 1)
+            exp = saved["sections"][0]
+            self.assertTrue(all(w.profile.resolve(e["source_ref"]).section == "work" for e in exp["entries"]))
+            projects = next(x for x in saved["sections"] if x["heading"] == "Projects")
+            title = w.profile.resolve(ent["source_ref"]).title
+            self.assertEqual(projects["entries"][-1]["heading"], title)  # the bare "Projects" heading took the title
+            self.assertEqual(len(projects["entries"][-1]["bullets"]), len(ent["bullets"]))  # wording untouched
+
+
+class TestResumeOutline(unittest.TestCase):
+    """Samwise 2026-11-30: projects and a skills line inside "Experience", no education. The save result reports the
+    draft's organization as facts (never a refusal); the model decides."""
+
+    def test_saved_resume_reports_sections_and_uncited_education(self):
+        import copy
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            w = world(tmp)
+            content = copy.deepcopy(COMPACT_RESUME)
+            res = call(w, "save_resume_draft", **content)
+            self.assertTrue(res.ok)
+            outline = res.output["outline"]
+            self.assertEqual([s["section"] for s in outline["sections"]], [s["heading"] for s in content["sections"]])
+            self.assertTrue(all(e["from_profile_sections"] for s in outline["sections"] for e in s["entries"]))
+            edu_ids = {r.evidence_id for r in w.profile.records if r.section.lower().startswith("education")}
+            cited = {e["source_ref"].split(":")[-1] for s in content["sections"] for e in s["entries"]}
+            self.assertEqual({x["ref"].split(":")[-1] for x in outline["education_records_not_cited"]}, edu_ids - cited)
+
+
 class TestEntryHeadings(unittest.TestCase):
     """Found live 2026-11-30: a résumé whose project entries were headed only 'Projects' (no project names)."""
 
@@ -236,5 +283,7 @@ class TestEntryHeadings(unittest.TestCase):
             text = res.as_text()
             self.assertIn("only repeats a section name", text)
             self.assertIn(w.profile.resolve(ent["source_ref"]).title, text)
+            if sec["heading"].lower() != "projects":  # used as a group marker inside another section
+                self.assertIn("add a separate section with that heading", text)
             ent["heading"] = w.profile.resolve(ent["source_ref"]).title  # the model's own fix is accepted
             self.assertTrue(call(w, "save_resume_draft", **content).ok)

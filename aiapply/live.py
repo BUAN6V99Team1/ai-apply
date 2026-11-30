@@ -80,6 +80,7 @@ def live_employers() -> list[str]:
     return [e["employer"] for e in load_employer_config() if e["mode"] == "live"]
 
 
+RECHECK_MIN_USD = 0.10  # below this, a recheck opens a new session instead of starting in a nearly used one
 _CITED_CACHE: dict[str, tuple[float, list[tuple[str, str]]]] = {}
 
 
@@ -1291,6 +1292,22 @@ class Workspace:
         base = data["search"]
         cur = self._current_session(space, profile_id)
         journey = cur["journey"]
+        if journey is not None and cur["closed"] is None:
+            # closeout 2026-11-30 (live): a recheck started in a session with $0.03 of its share left spent that and
+            # stopped on the limit without a decision. Too little left for a recheck: close it (unused part recorded)
+            # and open a new normal session for the recheck, as Find more jobs does.
+            left = self.ledger.available(space.account.account_id, journey["journey_id"], "discovery",
+                                         DISCOVERY_SHARE_USD)["available"]
+            if left < RECHECK_MIN_USD:
+                import uuid as _uuid
+                o = self.open_session(profile_id, request_id="recheck-" + _uuid.uuid4().hex,
+                                      expected_journey_id=journey["journey_id"],
+                                      reason=f"only ${left:.4f} of this session's search budget was left, too little "
+                                             "for a recheck; a new session was opened for it")
+                if o.get("status") != "opened":
+                    return {"status": "refused", "detail": o.get("detail") or "a new session could not be opened"}
+                cur = self._current_session(space, profile_id)
+                journey = cur["journey"]
         if journey is not None and cur["closed"] is not None:  # a recheck click opens a normal session (up to $0.25)
             journey = self.ledger.journey(self.ledger.open_journey(space.account.account_id, profile_id, "search",
                                                                    note="opened for a recheck"))

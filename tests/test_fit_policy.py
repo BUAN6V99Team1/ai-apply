@@ -195,7 +195,8 @@ class TestPlanRevisionsBuildOnTheLatestPlan(unittest.TestCase):
                                     "reason": "SCRIPTED."}
         lines = [n for n in range(3, 11)]
         first = w.execute("record_evidence_plan", json.dumps({"items": [line(n) for n in lines[:4]]}))
-        self.assertFalse(first.ok)  # incomplete on its own
+        self.assertTrue(first.ok)  # closeout 2026-11-30: undecided lines are recorded as left out, with that reason
+        self.assertEqual(len(first.output["recorded_as_left_out"]["refs"]), len(lines) - 4)
         ok = w.execute("record_evidence_plan", json.dumps({"items": [line(n) for n in lines]}))
         self.assertTrue(ok.ok, ok.output)
         more = w.execute("record_evidence_plan", json.dumps({"items": [line(9, "include")], "change_note": "SCRIPTED"}))

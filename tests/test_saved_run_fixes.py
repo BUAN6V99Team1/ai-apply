@@ -112,21 +112,23 @@ class TestChecksBeforeAPaidReview(unittest.TestCase):
         w, calls = world(self.tmp)
         self.assertTrue(self.call(w, "save_resume_draft", **RESUME).ok)
         self.assertTrue(self.call(w, "save_cover_letter_draft", **LETTER).ok)
-        whole = [{"evidence_ref": f"{PV}:job-02", "decision": "include", "priority": 1, "reason": "Line work."}]
+        whole = [{"evidence_ref": f"{PV}:job-02", "decision": "omit", "priority": 5, "reason": "Not for this job."}]
         self.assertTrue(self.call(w, "record_evidence_plan", items=whole).ok)
         out = self.call(w, "request_review", resume_version="resume-v1", cover_letter_version="cover_letter-v1")
         self.assertFalse(out.ok)
         self.assertIn("no review was purchased", json.dumps(out.output))
-        self.assertIn("does not decide", json.dumps(out.output))
+        self.assertIn("marks omit", json.dumps(out.output))
         self.assertEqual((calls, w.review_calls), ([], 0))
+        whole = [{"evidence_ref": f"{PV}:job-02", "decision": "include", "priority": 1, "reason": "Line work."}]
         partial = whole + [{"evidence_ref": f"{PV}:job-02.9", "decision": "include", "priority": 1,
                             "reason": "Line layout is the core duty."}]
-        refused = self.call(w, "record_evidence_plan", items=partial)
-        self.assertFalse(refused.ok)
-        self.assertIn("also decide lines [3, 4, 5, 6, 7, 8, 10]", json.dumps(refused.output))
-        complete = partial + [{"evidence_ref": f"{PV}:job-02.{n}", "decision": "omit", "priority": 5,
-                               "reason": "Not needed for this job."} for n in (3, 4, 5, 6, 7, 8, 10)]
-        self.assertTrue(self.call(w, "record_evidence_plan", items=complete).ok)
+        # closeout 2026-11-30: undecided lines of a line-planned record are recorded as left out (never refused)
+        saved = self.call(w, "record_evidence_plan", items=partial)
+        self.assertTrue(saved.ok)
+        self.assertEqual(saved.output["recorded_as_left_out"]["refs"], [f"{PV}:job-02.{n}" for n in (3, 4, 5, 6, 7, 8, 10)])
+        from aiapply.preparer.tools import UNDECIDED_LINE_REASON
+        plan = {x["evidence_ref"]: x for x in w.evidence_plans[-1]["items"]}
+        self.assertEqual((plan[f"{PV}:job-02.3"]["decision"], plan[f"{PV}:job-02.3"]["reason"]), ("omit", UNDECIDED_LINE_REASON))
         self.call(w, "request_review", resume_version="resume-v1", cover_letter_version="cover_letter-v1")
         self.assertEqual(calls, [1])  # now the review is requested
 
@@ -235,8 +237,8 @@ class TestReplayOfSavedRuns(unittest.TestCase):
         self.assertTrue(any("does not list" in x for x in first["now_refused_before_review"]))
         prod = p["review_requests"][0]  # the $0.022031 review; the résumé cites skill-08, absent from the plan
         self.assertTrue(any("skill-08" in x for x in prod["now_refused_before_review"]))
-        for r in a["review_requests"] + p["review_requests"]:
-            self.assertTrue(any("does not decide" in x for x in r["now_refused_before_review"]), r["seq"])
+        # closeout 2026-11-30: the granularity-only refusals ("does not decide") were removed; the substantive ones
+        # above (unplanned lines, skill-08 absent from the plan) still stop these historical pairs before a review
 
 
 if __name__ == "__main__":
@@ -255,19 +257,16 @@ class TestMixedCitationsFromTheDanaRun(unittest.TestCase):
     def call(self, w, tool, **args):
         return w.execute(tool, json.dumps(args))
 
-    def test_mixed_whole_and_line_citations_get_one_instruction_and_an_early_report(self):
+    def test_a_whole_record_and_its_lines_may_both_be_cited(self):
+        # closeout 2026-11-30: granularity alone is not refused; planned-and-not-omitted is what release requires
         w, calls = world(self.tmp)
         whole = [{"evidence_ref": f"{PV}:job-02", "decision": "include", "priority": 1, "reason": "Line work."}]
         self.assertTrue(self.call(w, "record_evidence_plan", items=whole).ok)
         mixed = json.loads(json.dumps(RESUME))
         mixed["sections"][0]["entries"][0]["bullets"].append({"text": "Ran the line.", "evidence_refs": [f"{PV}:job-02"]})
         saved = self.call(w, "save_resume_draft", **mixed)
-        self.assertTrue(saved.ok)  # saved either way
-        early = json.dumps(saved.output["plan_and_citation_check"])
-        self.assertIn("both as whole records and by individual lines", early)
-        self.call(w, "save_cover_letter_draft", **LETTER)
-        out = self.call(w, "request_review", resume_version="resume-v1", cover_letter_version="cover_letter-v1")
-        self.assertIn("both as whole records and by individual lines", json.dumps(out.output))
-        self.assertEqual(calls, [])  # still no review bought
-        clean = self.call(w, "save_resume_draft", **RESUME)
-        self.assertNotIn("both as whole records", json.dumps(clean.output.get("plan_and_citation_check")))
+        self.assertEqual(saved.output["plan_and_citation_check"], "consistent with your latest plan")
+        omit = [{"evidence_ref": f"{PV}:job-02", "decision": "omit", "priority": 5, "reason": "Not for this job."}]
+        self.assertTrue(self.call(w, "record_evidence_plan", items=omit).ok)
+        again = self.call(w, "save_resume_draft", **mixed)
+        self.assertNotEqual(again.output["plan_and_citation_check"], "consistent with your latest plan")

@@ -2596,7 +2596,10 @@ TEST_MATRIX = [
      "\"Your list is full\"; dismissed jobs aren't found again until restored.",
      "Offline tests (tests/test_clearing.py, test_sessions_open.py, test_discovery_pool.py) and a browser check on "
      "isolated data with scripted responses (searches adding 3 at a time: 0 → 3 → 6 → 9 → 10, then full).",
-     "Passed (browser 37/37).", "Scripted Scout choices: shows the controls work, not how well a real search finds jobs."),
+     "Passed (browser 37/37). Real postings (Jordan, fictional profile): ordinary searches went 0 → 3, a recheck added "
+     "a fourth, the next search reached 10; after dismissing 2 (7 left) one search refilled to 10 with no duplicates "
+     "and the dismissed jobs excluded; restoring one made 11, and searching was then offered nowhere.",
+     "One live sequence; the scripted check covers the combinations."),
     ("Ordinary gaps and eligibility questions",
      "An ordinary missing skill or year count is shown as a gap and doesn't block preparing; an unknown legal or "
      "licensing prerequisite (citizenship, clearance) becomes a question.",
@@ -2609,8 +2612,11 @@ TEST_MATRIX = [
      "An answer is saved with its question, used only within its scope, cited when relied on, and never invented.",
      "Offline end-to-end tests (test_recheck_answered.py, test_renata_selection.py, test_evidence_review.py); one "
      "real recheck (Samwise, Oscar Health).",
-     "The recheck cited the answer and recorded a supported skip; Memory shows where an answer was cited.",
-     "One live recheck; answers are the candidate's statements, not verified facts."),
+     "Oscar: the recheck cited the answer and recorded a supported skip. Jordan (a fictional answer labelled test "
+     "input): the recheck cited the answer for the driver's-license requirement and recommended the job; Memory shows "
+     "it as cited in that decision. Neither answer was relevant to a document, so none appears in one.",
+     "Two live rechecks; the Jordan recheck also leaned on the answer for \"travel between sites\", a mild stretch. "
+     "Answers are the candidate's statements, not verified facts."),
     ("Dismiss, restore, delete and reset",
      "Each control names the profile, needs confirmation, is refused while a run is active, and runs once per click; "
      "other profiles are untouched; spending records are kept.",
@@ -2620,15 +2626,18 @@ TEST_MATRIX = [
      "A text PDF or Markdown résumé becomes a profile with roles, dates, education and certifications; contact "
      "details are never evidence; scanned or protected PDFs are refused with a reason.",
      "Offline tests (test_pdf_upload.py, test_ingest.py) with the fictional Jordan Ellery PDF; browser upload.",
-     "Passed; re-uploading the same file is recognised.", "Text PDFs only (no scanning/OCR)."),
+     "Passed, also live in the browser for the demo account and inside the Linux container; re-uploading the same "
+     "file, or a file identical to a built-in profile, is recognised.", "Text PDFs only (no scanning/OCR)."),
     ("Document length, entry titles and qualifications",
      "Résumé 1–2 pages and letter 1 page, measured on the real PDF; every entry carries its own title; "
      "qualifiers such as \"expected\" or \"generated data\" are kept.",
      "Release checks in code (tests/test_preparer.py incl. entry headings) and page-by-page inspection of real "
      "packages.",
-     "All released packages met the limits. A real package had projects headed only \"Projects\"; after the fix "
-     "the check refused that twice in the next real run and the model used the real titles.",
-     "Wording quality is judged by people; the checks cover structure only."),
+     "All released packages met the limits. Samwise's package went through two corrections: project titles, then "
+     "section organization with the degrees included. The second took four failed attempts first (the same draft "
+     "resent, then rules about how finely evidence is cited); each led to a small fix before one more attempt. "
+     "Entries are now grouped by the kind of record they come from, and the result reports any move.",
+     "Wording quality is judged by people; the checks cover structure only. Minor layout points remain."),
     ("Judge feedback and revision",
      "The Judge flags an unsupported claim; the Preparer rewrites it; the exact new versions are reviewed again "
      "before release.",
@@ -2646,7 +2655,10 @@ TEST_MATRIX = [
      "The main flows work at desktop and phone widths; the container starts with paid execution off.",
      "Browser checks (desktop and Chrome phone emulation); Linux container build with the full test suite, health "
      "check, PDF rendering, and backup/restore.",
-     "Passed locally.", "Phone checks were emulated, not a physical phone; no hosted address yet."),
+     "Passed locally: browser 26/26 desktop and 17/17 phone on a copy of the real data (Nov 30); the image builds, "
+     "is healthy, starts paid off, keeps accounts apart, imports the PDF and renders documents; backup and restore "
+     "into an empty volume keep the accounts.",
+     "Phone checks were emulated, not a physical phone; no hosted address yet."),
 ]
 REAL_USE = [
     ("Dana (fictional profile), Nov 26–29", "Searches on real boards found Flexport roles; the first search stopped "
@@ -2655,8 +2667,13 @@ REAL_USE = [
     ("Renata (fictional profile), Nov 28", "Two searches; one DoorDash application prepared and passed on its first "
      "review. The second search's one recommendation credited requirements the profile didn't show, so it was held."),
     ("Samwise (fictional profile), Nov 29–30", "12 searches, 1 continuation and 9 rechecks; for a long time no "
-     "eligible match, then 13 active opportunities under the gap policy. One DoorDash application prepared; its "
-     "project headings were wrong, so it was regenerated once after the fix and passed review again."),
+     "eligible match, then 13 active opportunities under the gap policy. One DoorDash application prepared and "
+     "corrected twice (project titles, then sections and degrees); each version passed the Judge's review, and the "
+     "earlier versions are kept."),
+    ("Jordan (fictional PDF upload), Nov 30", "Uploaded as a PDF in a separate demo account. Three searches and one "
+     "recheck filled the list to 10 with reasonable and stretch opportunities; one saved answer was used in a "
+     "decision; a Fictiv Inventory Planning Manager application passed review. The blinded comparison preferred the "
+     "rule-based résumé and the AI Apply letter."),
 ]
 COSTS = [
     ("A fresh search", "up to $0.25", "$0.05–$0.22 per search (Samwise: $1.91 over 12 search budgets, which also "
@@ -2670,9 +2687,53 @@ COSTS = [
 ]
 
 
+# Recorded runs worth opening during a demonstration. A button appears only when the run exists in the signed-in
+# account (accounts never see each other's runs). Labels say what the recorded events show; nothing is re-run.
+EXAMPLES = [
+    ("Judge feedback and a real revision", "prep-20261127T010203Z-d6de3b", "Judge",
+     "Dana, Flexport Global Operations Associate (real posting, live model). The Judge flagged \"shipment "
+     "execution\" as unsupported; the Preparer rewrote the résumé (v2); the Judge cleared the new pair. A later review "
+     "found a claim this Judge had missed; that notice is shown with the application (Jobs → Prepared and the "
+     "Preparer page). A real revision loop doesn't make the Judge infallible."),
+    ("The Preparer reacting to a tool result", "prep-20261127T010203Z-d6de3b", "Preparer",
+     "Same run: saving the application was refused because the posting hadn't been read; the Preparer read it and "
+     "saved the same reviewed pair (Explore the decisions)."),
+    ("The Preparer choosing evidence", "prep-20261130T140021Z-349c2d", "Preparer",
+     "Samwise, DoorDash Restaurant Growth (real posting): the evidence it chose, with its reasons, and the Judge's "
+     "review of the exact pair."),
+    ("The Scout investigating, asking and recommending", "search-20261130T134137Z-68a313", "Scout",
+     "Jordan (fictional), first search: it screened titles, read postings, asked about U.S. Person status instead of "
+     "guessing, recovered from a refused recommendation by quoting its support, and asked about a driver's license."),
+    ("A saved answer used in a decision", "search-20261130T140407Z-e63fc8", "Scout",
+     "Jordan (fictional; the answer is labelled test input): after the answer about a driver's license, the Scout "
+     "rechecked the Zipline job and cited the answer for that requirement."),
+]
+
+
+def examples_section() -> None:
+    shown = [(label, rid, page, note) for label, rid, page, note in EXAMPLES if W.run(rid)[0] is not None]
+    if not shown:
+        return
+    sec("Examples you can open")
+    for label, rid, page, note in shown:
+        with st.container(border=True):
+            st.markdown(f"**{E(label)}**  \n{E(note)}")
+            st.button(f"Open on the {page} page", key=f"ex-{page}-{rid}", icon=":material/open_in_new:",
+                      on_click=lambda r=rid, pg=page: open_example(r, pg))
+
+
+def open_example(run_id: str, page: str) -> None:
+    r = W.run(run_id)[0]
+    if r is None:
+        return
+    open_run(r)
+    ss.page = page
+
+
 def page_evaluation() -> None:
     page_title("Evaluation", "How we tested the app, what happened in real use, what it costs, and what remains "
                "unproven. Only the last section changes with the run you select.")
+    examples_section()
     sec("How we tested the app")
     muted("Three kinds of evidence, labelled throughout: scripted responses (a written script plays the model, "
           "the tools and checks are real), a live model on fictional or seeded postings, and real journeys on "
@@ -2695,7 +2756,8 @@ def page_evaluation() -> None:
           "measurement, the rule-based version) send no model request. The $0.50 limit applies to one search plus one "
           "application: every new search, and every further application, has its own allowance, so a profile that "
           "searches many times spends more in total. All live use of this app so far: $3.60 over 626 model requests, "
-          "with $0 of uncertain cost (Nov 30, 2026).")
+          "with $0 of uncertain cost (Nov 30, 2026, before the closeout); the closeout added $0.96 over 133 requests, again "
+          "with $0 uncertain, including $0.27 of attempts that stopped before a result.")
     sec("What remains unproven")
     st.markdown("- **Not measured yet:** Scout accuracy on held-out cases with answers written in advance, the "
                 "Judge's agreement with five independently hand-labelled cases, and any advantage of AI Apply over the "

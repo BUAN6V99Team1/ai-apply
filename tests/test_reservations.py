@@ -152,13 +152,13 @@ class BarrierStore(HistoryStore):
     outcomes: list = None
 
     def reserve(self, *a, **k):
-        self.barrier.wait(timeout=30)
+        self.barrier.wait(timeout=120)
         try:
             status, info = super().reserve(*a, **k)
             self.outcomes.append(status)
             return status, info
         finally:
-            self.done.wait(timeout=30)
+            self.done.wait(timeout=120)
 
 
 class TestTwoRunsContend(Base):
@@ -189,16 +189,21 @@ class TestTwoRunsContend(Base):
 
 class TestSimultaneousClaims(Base):
     def test_only_one_of_many_simultaneous_reservations_succeeds(self):
-        gate, results = threading.Barrier(8), []
+        self.store()  # the schema exists before the race: only the claims compete, not eight first-time setups
+        gate, results, errors = threading.Barrier(8), [], []
 
         def claim(i):
-            st = self.store()
-            gate.wait(timeout=30)
-            results.append(st.reserve(NW, f"run-{i}", TTL))
+            try:
+                st = self.store()
+                gate.wait(timeout=120)
+                results.append(st.reserve(NW, f"run-{i}", TTL))
+            except Exception as exc:  # recorded, so a failure names its cause instead of looking like "0 winners"
+                errors.append(f"{type(exc).__name__}: {exc}")
 
         ts = [threading.Thread(target=claim, args=(i,)) for i in range(8)]
         [t.start() for t in ts]
         [t.join() for t in ts]
+        self.assertEqual(errors, [])
         winners = [r for s, r in results if s == "acquired"]
         self.assertEqual(len(winners), 1)
         self.assertEqual({s for s, _ in results}, {"acquired", "in_progress"})

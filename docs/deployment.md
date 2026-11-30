@@ -9,7 +9,7 @@
 
 Nothing has been purchased or published.
 
-Status (2026-11-30, follow-up): UI and service fixes only (no Dockerfile or dependency change); hosted checks are still pending. Status (2026-11-30): the final MVP workflow (one search action, clearing controls, PDF upload) is in the image;
+Status (2026-11-30, closeout): the final code was checked in a Linux container built from this Dockerfile: full offline suite inside the image, health check, uid 10001, paid OFF in a fresh data root, two accounts kept apart (the second cannot read the first's profile), the fictional PDF imported, documents rendered with é/– glyphs, and a backup restored into an empty volume with accounts and profiles intact (`deploy/backup.py` now also handles an empty data root and uses the safe extraction filter). Nothing is hosted yet. Status (2026-11-30): the final MVP workflow (one search action, clearing controls, PDF upload) is in the image;
 the Linux container checks from 2026-11-29 still apply (no Dockerfile or dependency change). Status (2026-11-29): **deployment package ready and verified locally in Linux containers; nothing purchased, nothing
 published.** Paid model execution is OFF by default in every new data root.
 
@@ -93,6 +93,13 @@ are not stored in cookies by design); a cold start after idle stop takes a few s
   copying local databases.
 - Persistent data lives on the volume at `/data` (account databases, runs, documents, ledger). Secrets: only
   `OPENAI_API_KEY`, as a host secret. Paid execution is OFF in every new data root.
+
+## What the image contains (and what it never contains)
+- Contains: the code, the built-in fictional profiles, the tracked fictional evidence (`evidence/`) and the fictional
+  demo PDF (`data/demo/`).
+- Never contains (`.dockerignore`): `.env` and any key, `runs/` (local account databases, documents, saved answers,
+  uploads, backups, the `demo-test` account), private profiles, tests, docs, Git history. A hosted installation starts
+  with an empty `/data` volume and paid execution OFF.
 
 ## Hosted smoke test (after `fly deploy`, paid OFF first)
 1. Open the URL over HTTPS; sign in with an assigned account; a wrong password is refused.

@@ -106,8 +106,9 @@ class TestLineRefs(unittest.TestCase):
                                  profile=self.prof, drafts={"r": SimpleNamespace(document="resume", content=content)})
             return PreparerWorld._plan_problems(ns, "r", "missing")
         rec = [{"evidence_ref": f"{pv}:job-02", "decision": "condense"}]
-        # citing a line while the plan decides the record only as a whole: the line decisions must be recorded
-        self.assertIn("does not decide", problems(rec, [f"{pv}:job-02", f"{pv}:job-02.9"])[0])
+        # citing a line while the plan decides the record only as a whole: the record's decision covers the line
+        # (closeout 2026-11-30: granularity alone is not refused)
+        self.assertEqual(problems(rec, [f"{pv}:job-02", f"{pv}:job-02.9"]), [])
         lines = rec + [{"evidence_ref": f"{pv}:job-02.{n}", "decision": "include" if n == 9 else "omit"}
                        for n in range(3, 11)]
         self.assertEqual(problems(lines, [f"{pv}:job-02", f"{pv}:job-02.9"]), [])  # its own line entry covers it

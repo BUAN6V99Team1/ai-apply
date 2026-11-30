@@ -74,6 +74,22 @@ class TestOpenSession(Sessions):
         self.assertEqual(next(x for x in self.w.rows(SAM)["rows"] if x["posting_id"] == fx.ident("3001"))
                          ["current_disposition"], "skipped")
 
+    def test_a_recheck_in_a_nearly_used_session_opens_a_new_one(self):
+        # closeout 2026-11-30 (live): a recheck started with $0.03 of the session's share left spent it without a
+        # decision. Below RECHECK_MIN_USD the session is closed (unused part recorded) and a new one is opened.
+        real = Ledger.available
+
+        def low(ledger, account_id, journey_id, phase="preparation", phase_cap=None):
+            out = real(ledger, account_id, journey_id, phase, phase_cap)
+            return {**out, "available": 0.02} if journey_id == self.old and phase == "discovery" else out
+        with mock.patch.object(Ledger, "available", low),                 mock.patch.dict(os.environ, {"AIAPPLY_RECHECK_PLAN": json.dumps({"3001": "shortest_skip"})}):
+            r = self.w.resume_job(SAM, fx.ident("3001"))
+        self.assertEqual(r["stop_category"], "reassessed")
+        self.assertNotEqual(r["journey_id"], self.old)
+        closure = self.ledger.discovery_closure(self.old)
+        self.assertIsNotNone(closure)
+        self.assertIn("too little for a recheck", json.dumps(closure))
+
     def test_a_recheck_in_the_new_session_uses_the_exact_saved_posting(self):
         new = self.w.open_session(SAM, request_id="o5", expected_journey_id=self.old)
         with mock.patch.dict(os.environ, {"AIAPPLY_RECHECK_PLAN": json.dumps({"3001": "wrong_posting_then_right"})}):

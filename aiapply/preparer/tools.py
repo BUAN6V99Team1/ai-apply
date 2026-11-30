@@ -55,7 +55,8 @@ _RESUME_SECTIONS = {
     "items": {
         "type": "object",
         "properties": {
-            "heading": {"type": "string", "description": "e.g. Experience, Projects, Education, Skills"},
+            "heading": {"type": "string", "description": "e.g. Experience, Projects, Education, Skills. One section "
+                        "per kind of entry; a group such as Projects is its own section, never an entry."},
             "entries": {
                 "type": "array",
                 "items": {
@@ -311,8 +312,13 @@ class PreparerWorld:
         # skills and certifications may be grouped under a plain group line; roles, projects and degrees have names
         if rec.section not in ("work", "project", "education") or not title or norm(title) == head:
             return []
-        return [f"{lab}: the entry heading only repeats a section name, so the reader can't see which role, project "
-                f"or degree it is; use the entry's own line (the cited record is titled {title!r})"]
+        msg = (f"{lab}: the entry heading only repeats a section name, so the reader can't see which role, project "
+               f"or degree it is; use the entry's own line (the cited record is titled {title!r})")
+        if head in self._SECTION_WORDS and head != norm(sec.get("heading")):
+            # live 2026-11-30: an entry headed "Projects" was used to start a group inside another section
+            msg += (f". To start a {ent.get('heading')} group, add a separate section with that heading and put its "
+                    "entries there, each under its own title")
+        return [msg]
 
     def _validate(self, document: str, content: dict[str, Any]) -> list[str]:
         p: list[str] = []
@@ -348,7 +354,53 @@ class PreparerWorld:
                 p += self._ref_problems(para.get("evidence_refs", []), f"paragraphs[{i}]")
         return p
 
-    def save(self, document: str, content: dict[str, Any], saved_by: str = "model") -> ToolResult:
+    _KIND_SECTION = {"work": "Experience", "project": "Projects", "education": "Education", "skill": "Skills",
+                     "certification": "Certifications"}
+    _HEADING_KIND = (("project", "project"), ("educat", "education"), ("skill", "skill"), ("certif", "certification"),
+                     ("experience", "work"), ("employment", "work"), ("work", "work"))
+
+    def _organize(self, content: dict[str, Any]) -> list[str]:
+        """Document structure, not content (closeout 2026-11-30: three live attempts in a row put projects and a skills
+        line inside "Experience", headed only "Projects", and resent it after being told how to fix it). An entry
+        whose cited record is a different kind than its section's heading is moved, in order, to a section of its own
+        kind; an entry headed only with a section word takes its record's own title. Wording and selection stay the
+        model's. Returns what was moved, for the tool result."""
+        def kind_of(heading: str) -> str | None:
+            h = str(heading or "").lower()
+            return next((k for w, k in self._HEADING_KIND if w in h), None)
+        norm = lambda t: " ".join(str(t or "").lower().split())  # noqa: E731
+        moves: list[str] = []
+        sections = content.get("sections") or []
+        for sec in list(sections):
+            skind = kind_of(sec.get("heading"))
+            if skind is None:
+                continue
+            keep = []
+            for ent in sec.get("entries") or []:
+                try:
+                    rec = self.profile.resolve(ent.get("source_ref", ""))
+                except Exception:
+                    keep.append(ent)
+                    continue
+                if rec.section == skind or rec.section not in self._KIND_SECTION:
+                    keep.append(ent)
+                    continue
+                if norm(ent.get("heading")) in self._SECTION_WORDS and rec.section in ("work", "project", "education"):
+                    ent = {**ent, "heading": rec.title}
+                target = next((x for x in sections if kind_of(x.get("heading")) == rec.section), None)
+                if target is None:
+                    target = {"heading": self._KIND_SECTION[rec.section], "entries": []}
+                    sections.insert(sections.index(sec) + 1 + sum(1 for x in sections[sections.index(sec) + 1:]
+                                                                  if x.get("_moved")), target)
+                    target["_moved"] = True
+                target["entries"].append(ent)
+                moves.append(f"{ent.get('heading')!r} moved from {sec.get('heading')!r} to {target['heading']!r}")
+            sec["entries"] = keep
+        content["sections"] = [{k: v for k, v in x.items() if k != "_moved"} for x in sections if x.get("entries")]
+        return moves
+
+    def save(self, document: str, content: dict[str, Any], saved_by: str = "model",
+             moves: list[str] | None = None) -> ToolResult:
         problems = self._validate(document, content)
         if problems:
             return _error(f"{document} draft not saved", problems)
@@ -365,6 +417,10 @@ class PreparerWorld:
         out = {"saved": version, "content_hash": draft.content_hash, "rendered": False, "reviewed": False}
         if changes:
             out["changes_from_previous"] = changes
+        if document == "resume":
+            out["outline"] = self._outline(content)
+            if moves:
+                out["organized_by_record_kind"] = moves
         if self.evidence_plans:  # the release's plan/citation check, now (information; the draft is saved either way)
             other = next((v for v in sorted(self.drafts, key=lambda x: int(x.rsplit("-v", 1)[1]), reverse=True)
                           if self.drafts[v].document != document), None)
@@ -372,6 +428,28 @@ class PreparerWorld:
             known = self._plan_problems(*pair)
             out["plan_and_citation_check"] = known or "consistent with your latest plan"
         return ToolResult(True, out, artifacts=[self.rel(f"drafts/{version}.json")])
+
+    def _outline(self, content: dict[str, Any]) -> dict[str, Any]:
+        """Facts about a saved résumé's organization (never a refusal): each section with its entries and the profile
+        section their cited records come from, and the profile's education records the draft does not cite."""
+        by_id = {r.evidence_id: r for r in self.profile.records}
+        cited: set[str] = set()
+        sections = []
+        for sec in content.get("sections") or []:
+            entries = []
+            for ent in sec.get("entries") or []:
+                refs = [ent["source_ref"]] if ent.get("source_ref") else []
+                refs += list(ent.get("evidence_refs") or []) + [x for b in ent.get("bullets") or []
+                                                               for x in b.get("evidence_refs") or []]
+                ids = {str(x).split(":")[-1].split(".")[0] for x in refs}
+                cited |= ids
+                kinds = sorted({by_id[i].section for i in ids if i in by_id})
+                entries.append({"heading": ent.get("heading"), "from_profile_sections": kinds})
+            sections.append({"section": sec.get("heading"), "entries": entries})
+        edu = [r for r in self.profile.records if r.section.lower().startswith("education")]
+        return {"sections": sections,
+                "education_records_not_cited": [{"ref": f"{self.profile.version}:{r.evidence_id}", "title": r.title}
+                                                for r in edu if r.evidence_id not in cited]}
 
     # --- observation tools ------------------------------------------------------
 
@@ -412,7 +490,9 @@ class PreparerWorld:
         return ToolResult(True, out)
 
     def _tool_save_resume_draft(self, summary: dict, sections: list) -> ToolResult:
-        return self.save("resume", {"summary": summary, "sections": sections})
+        content = {"summary": summary, "sections": sections}
+        moves = self._organize(content)
+        return self.save("resume", content, moves=moves)
 
     def _tool_save_cover_letter_draft(self, paragraphs: list) -> ToolResult:
         return self.save("cover_letter", {"paragraphs": paragraphs})
@@ -454,9 +534,13 @@ class PreparerWorld:
             # builds on the latest plan; listed refs replace their earlier decision.
             listed = {x["evidence_ref"] for x in clean}
             clean = [x for x in prev["items"] if x["evidence_ref"] not in listed] + clean
-        problems += line_decision_problems(self.profile, clean)
         if problems:
             return _error("evidence plan not saved: " + "; ".join(problems))
+        # live 2026-11-30 (prep-20261130T134550Z-8fb2d1): three attempts each decided a different subset of an
+        # education record's lines and every attempt was refused. Undecided lines of a record planned line by line
+        # are now recorded as left out, with that stated as the reason; leaving a line out never adds a claim, and the
+        # release check still refuses documents that cite a left-out line.
+        auto = _complete_line_decisions(self.profile, clean)
         version = f"plan-v{len(self.evidence_plans) + 1}"
         changes = plan_changes(prev["items"] if prev else None, clean)
         plan = {"version": version, "items": sorted(clean, key=lambda x: (x["priority"], x["evidence_ref"])),
@@ -468,9 +552,13 @@ class PreparerWorld:
         (self.out_dir / "evidence_plans.json").write_text(json.dumps(self.evidence_plans, indent=2, ensure_ascii=False)
                                                           + "\n", encoding="utf-8", newline="\n")
         counts = {d: sum(1 for x in clean if x["decision"] == d) for d in ("include", "condense", "omit")}
-        return ToolResult(True, {"saved": version, "counts": counts, "changes": changes,
-                                 "rule": "queued documents may cite only refs marked include or condense"},
-                          artifacts=[self.rel("evidence_plans.json")])
+        out = {"saved": version, "counts": counts, "changes": changes,
+               "rule": "queued documents may cite only refs marked include or condense"}
+        if auto:
+            out["recorded_as_left_out"] = {"refs": auto, "why": "these lines of records you planned line by line had "
+                                           "no decision; they are recorded as omitted. Revise the plan to include any "
+                                           "you need."}
+        return ToolResult(True, out, artifacts=[self.rel("evidence_plans.json")])
 
     def _plan_problems(self, resume_version: str, letter_version: str) -> list[str]:
         """The latest plan must exist (when required) and agree with the exact documents' citations."""
@@ -499,7 +587,7 @@ class PreparerWorld:
         # stays allowed as an entry's heading source), and the documents may not repeat a line the plan omits.
         line_ref = re.compile(r"(.+:(?:edu|job|proj|cert|other)-\d+)\.(\d+)")
         split = {line_ref.fullmatch(r).group(1) for r in plan if line_ref.fullmatch(r)}
-        content_refs, texts = set(), []
+        content_refs, texts, bullet_refs = set(), [], set()
         for v in (resume_version, letter_version):
             d = self.drafts.get(v)
             if d is None:
@@ -511,25 +599,21 @@ class PreparerWorld:
                     for ent in sec["entries"]:
                         for b in ent["bullets"]:
                             content_refs |= set(b.get("evidence_refs") or [])
+                            bullet_refs |= set(b.get("evidence_refs") or [])
                             texts.append(b.get("text") or "")
             else:
                 for para in d.content["paragraphs"]:
                     content_refs |= set(para.get("evidence_refs") or [])
                     texts.append(para.get("text") or "")
         cited_by_line = {line_ref.fullmatch(r).group(1) for r in cited if line_ref.fullmatch(r)}
-        mixed = sorted(cited_by_line & content_refs)
-        if mixed:  # one instruction for both rules, so a fix of one does not trip the other
-            problems.append(f"the documents cite {mixed} both as whole records and by individual lines; for each record "
-                            "choose one: cite only its lines (e.g. job-01.3) and decide every line in the plan, or cite "
-                            "only the whole record with a single plan entry")
-        undecided = sorted(cited_by_line - split)
-        if undecided:  # accomplishment-level use must be recorded as accomplishment-level decisions
-            problems.append(f"the documents cite individual lines of {undecided}, but your latest plan does not decide "
-                            "those records line by line; record a decision for each of their lines")
-        by_record = sorted(r for r in content_refs if r in split)
-        if by_record:
-            problems.append(f"the documents cite {by_record} as a whole record, but your latest plan decides that "
-                            "record's lines individually; cite the specific lines")
+        by_record = sorted(r for r in bullet_refs if r in split)
+        if by_record:  # a résumé bullet stands for specific lines; citing the record could reuse a line left out
+            problems.append(f"résumé bullets cite {by_record} as a whole record, but your latest plan decides that "
+                            "record's lines individually; cite the specific lines in those bullets")
+        # closeout 2026-11-30: citation granularity is otherwise not refused. A summary may cite a whole record while
+        # bullets cite its lines (live prep-20261130T135210Z-768b28 ran out of steps on these rules alone). A whole-
+        # record citation counts as planned when the record or one of its lines is included or condensed (decision()
+        # above); a line counts under its own decision or its record's. Omitted and unplanned citations still fail.
         profile = getattr(self, "profile", None)
         if profile is not None:
             def norm(t):
@@ -804,6 +888,33 @@ def _error(message: str, problems: list[str] | None = None) -> ToolResult:
     if problems:
         out["problems"] = problems
     return ToolResult(False, out)
+
+
+UNDECIDED_LINE_REASON = "No decision was given for this line; recorded as left out."
+
+
+def _complete_line_decisions(profile: Any, items: list[dict[str, Any]]) -> list[str]:
+    """Add an "omit" decision (priority 5, stated reason) for each selectable line of a record planned line by line
+    that the plan does not decide. Mutates ``items``; returns the refs added."""
+    from aiapply.evidence import selectable_lines
+    line_ref = re.compile(r"(.+):((?:edu|job|proj|cert|other)-\d+)\.(\d+)")
+    decided: dict[str, tuple[str, set[int]]] = {}
+    for x in items:
+        m = line_ref.fullmatch(str(x.get("evidence_ref", "")))
+        if m:
+            decided.setdefault(m.group(2), (m.group(1), set()))[1].add(int(m.group(3)))
+    added = []
+    for rid, (ver, nums) in sorted(decided.items()):
+        try:
+            selectable = selectable_lines(profile, rid)
+        except KeyError:
+            continue
+        for n in selectable:
+            if n not in nums:
+                ref = f"{ver}:{rid}.{n}"
+                items.append({"evidence_ref": ref, "decision": "omit", "priority": 5, "reason": UNDECIDED_LINE_REASON})
+                added.append(ref)
+    return added
 
 
 def line_decision_problems(profile: Any, items: list[dict[str, Any]]) -> list[str]:
