@@ -101,3 +101,65 @@ rule pass 0.27 → 1.0, and plausible listings now rank above implausible ones (
 
 The brief allows one additional verification session after a fix, and H was that session. The H fixes have **not**
 been run live; a third session needs Sathya's approval (the milestone has $0.686753 left).
+
+## Session I (2026-11-30): authorized after the screening-context fix (`screening-2026-11-30`, commit `f06f325`)
+
+`search-20261130T004042Z-408ca1`: one normal session with the $0.25 cap; $0.184595, 27 requests, $0 uncertain.
+Stop: the model ended the search itself ("remaining budget too limited"), with about $0.065 of the session share
+left. No ledger refusal occurred. The milestone total is $0.497842 and $0.502158 is unspent.
+
+Offline checks run before it (SCRIPTED, software only): the real session-2 title screen
+(`evals/discovery_coverage/session2_screen_replay.json`) was replayed. Its "different occupation" exclusions of
+data, analytics, IT and ML titles are refused, unrelated contrast titles can still be set aside, and the
+Formlabs-type "not relevant" skip is refused.
+
+| Funnel stage | Count |
+|---|---|
+| Listings fetched | 10,550 |
+| Screened by rules (U.S./unknown location) | 8,594 |
+| Passed the rules | 1,173 |
+| Shown to the model | 222 |
+| **Titles judged by the model** | **170** (25 employers; the largest is 15%) |
+| Investigate first / potentially relevant / clearly outside scope | 5 / 164 / 1 (the one exclusion is a non-U.S. location) |
+| Earlier context-free exclusions screened again | 40 of 43, all potentially relevant; 2 read |
+| Full postings investigated | 17 (9 employers) |
+| Completed decisions | 11: 6 screening skips with a quoted required item, 5 full assessments |
+| Supported eligible matches | **0** |
+| Pending questions | 2 (Flexport Senior IT Systems Engineer: 3+ years of Mac/Windows endpoint management; Anduril Supplier Quality Data Analytics Engineer: travel 10%) |
+| Held | 0 new (Zipline remains held) |
+
+Screening titles cost $0.085 (7 requests), 46% of the session.
+
+**Claude's inspection (separate from the Scout's record):**
+- **10 of the 11 decisions rest on real posting requirements the records do not show:**
+  - 8+ years as a data scientist;
+  - active TS/SCI clearance plus 5+ years of SRE work;
+  - GD&T, non-conformance work and test procedures;
+  - 2+ years of machining;
+  - 3+ years of C++/Python software development and a senior perception role;
+  - interdisciplinary build-and-test process ownership;
+  - ML-conference publications;
+  - 5+ years of non-conformance dispositioning.
+- **One mistake:** the Formlabs entry-level Mechanical Engineer, reopened because of the earlier "not relevant" skip,
+  was skipped for "Include a portfolio with your application". That is an application instruction, not a
+  qualification. The real open item is 3D CAD in SolidWorks/Onshape (Samwise's records show AutoCAD and 3D CAD in a
+  student project).
+- **Questions:** the Flexport endpoint question is a legitimate single ambiguity. The Anduril travel question is
+  premature, because a named visualization platform (Tableau/Looker/Power BI) is also not shown.
+- **Exclusions:** the title screen no longer excludes in-field roles. Only 1 of 170 was set aside, and correctly
+  (non-U.S. location).
+
+**Remaining failure: choosing what to read.**
+- Title screening stopped separating prospects: 164 of 170 titles were "potentially relevant" and only 5 were
+  "investigate first". Four of those five were ML or specialist hardware roles needing years or credentials the
+  records don't show.
+- 27 realistic, non-senior roles in Samwise's fields were marked potentially relevant but never read, for example:
+  - IT: IT Engineer, IT Associate I/II, IT Support Engineer, IT Operations Engineer;
+  - quality: Quality Engineer, Quality Engineer II, Supplier Quality Engineer, Manufacturing Quality Engineer;
+  - Industrial Engineer;
+  - analytics and systems: Analytics Engineer, Operations Systems Analyst;
+  - Data Scientist at Stripe and Cloudflare.
+- Because those jobs weren't investigated, zero matches cannot be attributed to the profile.
+- Proposed next step (not implemented): rank investigation by whether the record plausibly meets the stated level
+  (years per occupation from the summary against the title's level), and treat application instructions such as
+  portfolios and cover letters as never qualifications.

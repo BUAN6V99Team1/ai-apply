@@ -363,6 +363,15 @@
       look for"), empty-requirement recommendations refused, budget estimate, candidate role facts in every batch.
     - Acceptance: throughput, false exclusions, skip correctness and recommendation support **not met**. A third
       session needs Sathya's approval ($0.686753 of the milestone left). **Do not rerun without approval.**
+    - Screening with candidate context `screening-2026-11-30` (`f06f325`): CANDIDATE SUMMARY in the opening; verdicts
+      investigate_first / potentially_relevant / clearly_outside_scope + basis; in-field 'different occupation'
+      refused; older title exclusions reopened; mixed 'X; Y preferred' clauses; held-for-review when no requirement
+      is identifiable.
+    - Live I `search-20261130T004042Z-408ca1` (authorized, $0.184595): 170 titles judged, 1 excluded, 17 read,
+      11 decided, **0 eligible**, 2 questions. Remaining failure: prioritisation (164/170 'potentially relevant';
+      reads went to senior/specialist roles; 27 realistic in-field roles never read) and one decision error
+      (portfolio instruction treated as a requirement). Milestone total $0.497842; $0.502158 unspent and not to be
+      spent. **Stopped; no further session without approval.**
   - Gaps: a real hosted URL and HTTPS (package ready, not deployed); hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.
