@@ -143,3 +143,21 @@ class TestTargetedReassessment(Recheck):
         self.w.close_discovery_session("samwise-gamgee", request_id="c9",
                                        expected_journey_id=self.w.session_summary("samwise-gamgee")["journey_id"])
         self.assertEqual(self.w.recheck_job("samwise-gamgee", _rfx.ident("3001"), "again")["status"], "refused")
+
+
+class TestRecommendationProblemsAtOnce(unittest.TestCase):
+    """Live 2026-11-30 (search-20261130T024651Z-27628e): three refusals, one problem class each, ended the recheck."""
+
+    def test_the_support_reminder_comes_with_other_problems_and_ellipses_are_named(self):
+        text = ("Requirements:\n- You have 2+ years experience solving problems in an operational environment.\n"
+                "- Bachelor’s degree in engineering\n")
+        w = world_with({"p1": text})
+        years = {"requirement": "You have 2+ years experience solving problems in an operational environment.",
+                 "required": True, "status": "met", "evidence_refs": [f"{PV}:job-02"],
+                 "support": [{"ref": f"{PV}:job-02", "passage": "Designed the production facility layout"}],
+                 "explanation": "Production work.", "posting_alternative": None}
+        bad = dict(DEGREE, support=[{"ref": f"{PV}:edu-03", "passage": "University of New Hampshire... 2015."}])
+        out = json.dumps(rec(w, [years, bad], "reasonable").output)
+        self.assertIn("an ellipsis is not part of the record", out)
+        self.assertIn("support does not show these qualifiers", out)  # in the same refusal
+        self.assertIn("p1", w.support_warned)

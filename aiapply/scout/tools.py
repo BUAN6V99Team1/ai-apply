@@ -1214,7 +1214,9 @@ class ScoutWorld:
         from aiapply.scout import support as sup
         contract, flagged = sup.check(requirements, snap.get("text") or "", self.profile.resolve)
         problems += contract
-        if flagged and not problems and posting_id not in self.support_warned:
+        # live 2026-11-30 (search-20261130T024651Z-27628e): one problem class per refusal used up the three-attempt
+        # limit while the model was converging, so the one-time reminder now comes with any other problems at once
+        if flagged and posting_id not in self.support_warned:
             self.support_warned.add(posting_id)
             problems.append("support does not show these qualifiers: " + " | ".join(
                 f"{f['requirement'][:90]!r}: {'; '.join(f['not_shown'])}" for f in flagged)

@@ -269,7 +269,9 @@ def check(requirements: list[dict[str, Any]], posting_text: str, resolve, today:
                                 f"exact excerpt of that record (at most {MAX_PASSAGE} characters) that still shows the "
                                 "requirement." + hint)
             elif not quoted_in(passage, getattr(rec, "text", "") or ""):
-                problems.append(f"{label}: the passage is not an exact excerpt of {ref}")
+                why = ("an ellipsis is not part of the record; quote one continuous excerpt" if ("..." in passage or "…" in passage)
+                       else "copy it character for character from the record's text (a heading line begins with '### ')")
+                problems.append(f"{label}: the passage is not an exact excerpt of {ref}; {why}")
             else:
                 passages.append(passage)
                 heads.append((getattr(rec, "title", "") or "").lstrip("#").strip())
