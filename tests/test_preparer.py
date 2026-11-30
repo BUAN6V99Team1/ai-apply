@@ -246,6 +246,49 @@ class TestGroupMarkerEntry(unittest.TestCase):
             self.assertEqual(len(projects["entries"][-1]["bullets"]), len(ent["bullets"]))  # wording untouched
 
 
+class TestLayoutFromTheCloseoutDocuments(unittest.TestCase):
+    """Final closeout 2026-11-30, diagnosed from the saved documents (never edited): Samwise v3 printed a "Skills"
+    entry heading under SKILLS and its first degree bullet repeated the degree title; Jordan's résumé had a second page
+    holding only its Skills section. General corrections apply to future preparations only."""
+
+    def test_a_degree_bullet_that_repeats_its_heading_keeps_institution_and_expected_date(self):
+        import copy
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            w = world(tmp)
+            content = copy.deepcopy(COMPACT_RESUME)
+            edu = next(e for s in content["sections"] for e in s["entries"]
+                       if w.profile.resolve(e["source_ref"]).section == "education")
+            head = edu["heading"]
+            edu["bullets"][0]["text"] = f"{head}, Example State University; expected 2026; GPA 4.0"
+            res = call(w, "save_resume_draft", **content)
+            self.assertTrue(res.ok, res.as_text())
+            saved = next(e for s in w.drafts["resume-v1"].content["sections"] for e in s["entries"]
+                         if e["source_ref"] == edu["source_ref"])
+            self.assertEqual(saved["heading"], head)
+            self.assertEqual(saved["bullets"][0]["text"], "Example State University; expected 2026; GPA 4.0")
+            self.assertEqual(saved["bullets"][0]["evidence_refs"], edu["bullets"][0]["evidence_refs"])
+            self.assertTrue(any("repeat was removed" in m for m in res.output["organized_by_record_kind"]))
+
+    def test_an_entry_headed_with_its_section_name_prints_once(self):
+        import copy
+        content = copy.deepcopy(COMPACT_RESUME)
+        content["sections"].append({"heading": "Skills", "entries": [{"heading": "Skills", "subheading": "",
+                                    "source_ref": "", "bullets": [{"text": "Excel, SQL", "evidence_refs": []}]}]})
+        out = ReportLabRenderer().render("resume", content, {"contact": {"Name": "Test"}, "as_of": "2026-11-30"})
+        lines = [x.strip() for t in out.page_texts for x in t.splitlines()]
+        self.assertEqual(lines.count("SKILLS"), sum(1 for x in content["sections"] if x["heading"].upper() == "SKILLS"))
+        self.assertNotIn("Skills", lines)  # the entry heading equal to its section is not printed again
+        self.assertIn("Excel, SQL", " ".join(lines))
+
+    def test_a_sparse_last_page_is_reported_as_a_fact(self):
+        fill = PreparerWorld._page_fill(["x" * 3000, "SKILLS" + chr(10) + "Excel, SQL, Python"])
+        self.assertIn("page 2 holds 2 line(s)", fill["last_page_fill"])
+        self.assertIn("SKILLS", fill["last_page_fill"])
+        self.assertEqual(PreparerWorld._page_fill(["x" * 3000, "y" * 2000]), {})
+        self.assertEqual(PreparerWorld._page_fill(["x" * 3000]), {})
+
+
 class TestResumeOutline(unittest.TestCase):
     """Samwise 2026-11-30: projects and a skills line inside "Experience", no education. The save result reports the
     draft's organization as facts (never a refusal); the model decides."""
@@ -287,3 +330,22 @@ class TestEntryHeadings(unittest.TestCase):
                 self.assertIn("add a separate section with that heading", text)
             ent["heading"] = w.profile.resolve(ent["source_ref"]).title  # the model's own fix is accepted
             self.assertTrue(call(w, "save_resume_draft", **content).ok)
+
+
+class TestSoftwareDefaultIsLabelled(unittest.TestCase):
+    """Undecided plan lines are recorded as left out by the software; the app must recognise that default and never
+    present it as the Preparer's own reason (final closeout 2026-11-30)."""
+
+    def test_the_app_knows_the_default_reason_and_the_plan_marks_it(self):
+        from aiapply.preparer.tools import UNDECIDED_LINE_REASON, _complete_line_decisions
+        app = (Path(__file__).resolve().parents[1] / "streamlit_app.py").read_text(encoding="utf-8")
+        self.assertIn(f'UNDECIDED_LINE_REASON = "{UNDECIDED_LINE_REASON}"', app)
+        prof = load_profile()
+        rec = next(r for r in prof.records if len(dict(prof.items(r.evidence_id))) > 1)
+        first = sorted(dict(prof.items(rec.evidence_id)))[0]
+        items = [{"evidence_ref": f"{prof.version}:{first}", "decision": "include", "priority": 1, "reason": "SCRIPTED"}]
+        added = _complete_line_decisions(prof, items)
+        self.assertTrue(added)
+        auto = [x for x in items if x["evidence_ref"] in added]
+        self.assertTrue(all(x["decided_by"] == "software" and x["decision"] == "omit" for x in auto))
+        self.assertNotIn("decided_by", items[0])

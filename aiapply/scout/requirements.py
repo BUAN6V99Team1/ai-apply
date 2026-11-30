@@ -353,6 +353,10 @@ def reject_unsupported_claims(requirements: list[dict[str, Any]]) -> list[dict[s
         if r.get("required") and r.get("status") == "met" and r.get("support_shown") is False:
             r = {**r, "status": "not_established", "support_not_shown": True,
                  "note": "claimed as met, but the quoted evidence did not show it"}
+        elif r.get("required") and r.get("status") == "candidate_confirmed" and r.get("support_shown") is False:
+            # memory scope (2026-11-30): the cited answer does not state this; unknown, never a "no"
+            r = {**r, "status": "not_established", "support_not_shown": True,
+                 "note": "cited a saved answer that does not state this"}
         out.append(r)
     return out
 

@@ -73,7 +73,7 @@ are not stored in cookies by design); a cold start after idle stop takes a few s
 ## Shortest path to a hosted URL (needs Sathya's approval: account, card, publishing)
 1. `fly auth signup` / `fly auth login` (card on file).
 2. `cp deploy/fly.toml.example fly.toml`; set a unique `app` name.
-3. `fly launch --no-deploy --copy-config`, then `fly volumes create aiapply_data --size 1`.
+3. `fly launch --no-deploy --copy-config`, then `fly volumes create aiapply_data --size 1 --region ord` (the same region as `primary_region`).
 4. `fly secrets set OPENAI_API_KEY=...` (typed by Sathya; never committed).
 5. `fly deploy`.
 6. Create accounts: `fly ssh console -C "python -m aiapply.admin add-user USER --name 'Name' --password-stdin"`

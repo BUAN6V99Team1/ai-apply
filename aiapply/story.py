@@ -417,7 +417,10 @@ def result_text(tool: str | None, r: Any, ok: bool = True, names: dict[str, str]
             return f"Asked you a question about {_job(names, r.get('posting_id'))}."
         return f"Asked: “{q.get('question')}”"
     if tool == "record_evidence_plan":
-        return "Recorded which parts of your experience to include."
+        auto = len((r.get("recorded_as_left_out") or {}).get("refs") or [])
+        return "Recorded which parts of your experience to include." + (
+            f" It gave no decision for {auto} line(s) of entries it planned line by line; the software recorded "
+            "those as left out (a default, not the Preparer's choice)." if auto else "")
     if tool == "review_assessment":
         return f"Rechecked its assessment of {_job(names, r.get('posting_id'))}."
     if tool == "finish_search":

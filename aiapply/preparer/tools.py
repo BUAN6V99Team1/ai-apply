@@ -397,6 +397,20 @@ class PreparerWorld:
                 moves.append(f"{ent.get('heading')!r} moved from {sec.get('heading')!r} to {target['heading']!r}")
             sec["entries"] = keep
         content["sections"] = [{k: v for k, v in x.items() if k != "_moved"} for x in sections if x.get("entries")]
+        # a bullet that begins by repeating its entry's heading ("M.S. in X" under the heading "M.S. in X") keeps the
+        # rest of its wording (institution, "expected" date, ...) and drops only the repeated heading
+        for sec in content["sections"]:
+            for ent in sec.get("entries") or []:
+                head = str(ent.get("heading") or "").strip()
+                if len(head) < 4:
+                    continue
+                for b in ent.get("bullets") or []:
+                    m = re.match(re.escape(head) + r"\s*[,;:–—-]\s*(.+)", str(b.get("text") or ""), re.I | re.S)
+                    if m and len(m.group(1).strip()) >= 3:
+                        rest = m.group(1).strip()
+                        b["text"] = rest[0].upper() + rest[1:]
+                        moves.append(f"a bullet under {head!r} began by repeating that heading; the repeat was removed "
+                                     "and the rest of the bullet kept")
         return moves
 
     def save(self, document: str, content: dict[str, Any], saved_by: str = "model",
@@ -551,11 +565,13 @@ class PreparerWorld:
         self.out_dir.mkdir(parents=True, exist_ok=True)
         (self.out_dir / "evidence_plans.json").write_text(json.dumps(self.evidence_plans, indent=2, ensure_ascii=False)
                                                           + "\n", encoding="utf-8", newline="\n")
-        counts = {d: sum(1 for x in clean if x["decision"] == d) for d in ("include", "condense", "omit")}
+        counts = {d: sum(1 for x in clean if x["decision"] == d and x.get("decided_by") != "software")
+                  for d in ("include", "condense", "omit")}  # the Preparer's own decisions
         out = {"saved": version, "counts": counts, "changes": changes,
                "rule": "queued documents may cite only refs marked include or condense"}
         if auto:
-            out["recorded_as_left_out"] = {"refs": auto, "why": "these lines of records you planned line by line had "
+            out["recorded_as_left_out"] = {"refs": auto, "by": "software default (not your decision)",
+                                           "why": "these lines of records you planned line by line had "
                                            "no decision; they are recorded as omitted. Revise the plan to include any "
                                            "you need."}
         return ToolResult(True, out, artifacts=[self.rel("evidence_plans.json")])
@@ -662,7 +678,21 @@ class PreparerWorld:
             "measured_pages": out.pages, "page_limit": f"{lo}-{hi}" if lo != hi else str(hi), "within_limit": within,
             "pages": [{"page": i + 1, "characters": len(t), "last_line": (t.strip().splitlines() or [""])[-1][:120]}
                       for i, t in enumerate(texts)],
+            **self._page_fill(texts),
         }, artifacts=[self.rel(f"renders/{version}.pdf")])
+
+    @staticmethod
+    def _page_fill(texts: list[str]) -> dict[str, Any]:
+        """A fact about the last page of a multi-page document (never a refusal): how full it is compared with the
+        first page, and how it begins. Closeout 2026-11-30: a résumé's second page held only its Skills section."""
+        if len(texts) < 2 or not texts[0].strip():
+            return {}
+        share = len(texts[-1].strip()) / len(texts[0].strip())
+        if share >= 0.25:
+            return {}
+        lines = [x for x in texts[-1].strip().splitlines() if x.strip()]
+        return {"last_page_fill": f"page {len(texts)} holds {len(lines)} line(s), about {round(share * 100)}% as much "
+                                  f"text as page 1, beginning with {lines[0][:60]!r}" if lines else "empty"}
 
     def _tool_inspect_render(self, version: str, page: int) -> ToolResult:
         r = self.renders.get(version)
@@ -912,7 +942,8 @@ def _complete_line_decisions(profile: Any, items: list[dict[str, Any]]) -> list[
         for n in selectable:
             if n not in nums:
                 ref = f"{ver}:{rid}.{n}"
-                items.append({"evidence_ref": ref, "decision": "omit", "priority": 5, "reason": UNDECIDED_LINE_REASON})
+                items.append({"evidence_ref": ref, "decision": "omit", "priority": 5, "reason": UNDECIDED_LINE_REASON,
+                              "decided_by": "software"})  # a software default, never shown as the Preparer's choice
                 added.append(ref)
     return added
 

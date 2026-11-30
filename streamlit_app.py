@@ -293,6 +293,7 @@ SHORT_STATUS = {"met": "Met", "not_established": "Not established", "contradicte
 
 
 from aiapply.scout.requirements import requirement_category  # noqa: E402
+UNDECIDED_LINE_REASON = "No decision was given for this line; recorded as left out."  # = preparer.tools (tested)
 
 
 def requirements_html(reqs: list[dict], titles: dict[str, str], posting_text: str | None,
@@ -311,13 +312,20 @@ def requirements_html(reqs: list[dict], titles: dict[str, str], posting_text: st
             ev_html = E(ev) if ev else '<span class="muted">nothing named</span>'
             if q.get("support") and not q.get("corrected"):  # support-2026-11-28: what the Scout quoted and why
                 quotes = "; ".join(f"“{E(s['passage'])}”" for s in q["support"])
-                ev_html += f'<br><span class="muted">From your profile: {quotes}. Why it counts: {E(q.get("explanation") or "")}</span>'
-            if q.get("support_shown") is False and not q.get("corrected"):
+                src = "From your answer" if status == "candidate_confirmed" else "From your profile"
+                ev_html += f'<br><span class="muted">{src}: {quotes}. Why it counts: {E(q.get("explanation") or "")}</span>'
+            if q.get("support_shown") is False and not q.get("corrected") and status == "candidate_confirmed":
+                ev_html += "<br>" + chip("Not stated in the answer", "bad") + ' <span class="muted">The cited answer ' \
+                           "doesn't state this, so it isn't counted as confirmed; it stays unknown (not a no).</span>"
+            elif q.get("support_shown") is False and not q.get("corrected"):
                 ev_html += "<br>" + chip("Detail not shown", "bad") + ' <span class="muted">The quoted lines ' \
                            "don't show this requirement's specific detail, so it isn't counted as met; it's treated " \
                            "as a gap in your experience.</span>"
         elif group == "duty":
             ev_html = "Your profile doesn't show this duty before." + (f' <span class="muted">Looked at: {E(ev)}</span>' if ev else "")
+        elif q.get("support_not_shown") and q.get("note") == "cited a saved answer that does not state this":
+            ev_html = ("Not established: your saved answer was cited, but it doesn't state this. Unknown, not a no."
+                       + (f' <span class="muted">Cited: {E(ev)}</span>' if ev else ""))
         else:
             ev_html = "Not shown in your profile." + (f' <span class="muted">Looked at: {E(ev)}</span>' if ev else "")
         req_html = E(q["requirement"])
@@ -1794,14 +1802,18 @@ def evidence_selection_section(prep: dict) -> None:
             latest = plans[-1]
             st.markdown(f"Selection plan {latest['version']} (latest of {len(plans)}); documents "
                         f"{', '.join(f'`{v}`' for v in versions.values())}.")
+            software = lambda x: x.get("decided_by") == "software" or x.get("reason") == UNDECIDED_LINE_REASON  # noqa: E731
             rows = [[E(x["evidence_ref"].split(":")[-1] if not x["evidence_ref"].startswith("ae:") else x["evidence_ref"]),
-                     DECISION_LABEL.get(x["decision"], x["decision"]), str(x.get("priority", "")), E(x.get("reason") or "")]
+                     DECISION_LABEL.get(x["decision"], x["decision"]) + (" (software default)" if software(x) else ""),
+                     str(x.get("priority", "")) if not software(x) else "",
+                     ('<span class="muted">No decision from the Preparer; the software recorded it as left out.</span>'
+                      if software(x) else E(x.get("reason") or ""))]
                     for x in latest["items"]]
             st.markdown(table(["Item", "Decision", "Priority", "Reason"], rows), unsafe_allow_html=True)
             for pl in plans[1:]:
                 st.markdown(f"**{pl['version']}**" + (f": {E(pl['change_note'])}" if pl.get("change_note") else ""),
                             unsafe_allow_html=True)
-                for ch in pl.get("changes") or []:
+                for ch in [c for c in pl.get("changes") or [] if c.get("reason") != UNDECIDED_LINE_REASON]:
                     st.markdown(f"- `{E(ch['evidence_ref'].split(':')[-1])}`: {DECISION_LABEL.get(ch['from'], 'not listed')} → "
                                 f"{DECISION_LABEL.get(ch['to'], 'not listed')}" + (f" — {E(ch['reason'])}" if ch.get("reason") else ""),
                                 unsafe_allow_html=True)
@@ -1888,6 +1900,24 @@ def comparison_view(prep: dict, where: str) -> None:
     else:
         key = f"reveal-{prep['run_id']}"
         revealed = ss.get(key, False)
+        compared = ((c.get("versions") or {}).get("agentic") or {})
+        offered = {}
+        if pkg:
+            try:
+                man = json.loads(W.document(ss.profile_id, Path(pkg["package_path"]) / "manifest.json").read_text(encoding="utf-8"))
+                rv = (man.get("independent_judge") or {}).get("reviewed") or {}
+                offered = {k: rv.get(k) for k in ("resume_version", "resume_hash", "cover_letter_version", "cover_letter_hash")}
+            except (OSError, ValueError, PermissionError):
+                offered = {}
+        if compared and offered:
+            same = (compared.get("resume_hash") == offered.get("resume_hash")
+                    and compared.get("cover_letter_hash") == offered.get("cover_letter_hash"))
+            label = sy.pair(compared.get("resume"), compared.get("cover_letter")).lower()
+            if same:
+                muted(f"This comparison evaluated exactly the AI Apply documents offered above ({label}).")
+            else:
+                st.warning(f"This comparison evaluated {label}, which are not the AI Apply documents offered above; "
+                           "it says nothing about the current versions.")
         if not revealed:
             st.button("Show the reviewer's verdict", key=f"btn-{where}-{key}", on_click=lambda k=key: ss.update({k: True}))
             muted("Hidden until you choose to see it, so you can read both versions and form your own view first.")
@@ -2610,13 +2640,15 @@ TEST_MATRIX = [
      "instruction read as a requirement). Accuracy isn't measured."),
     ("Saved answers, rechecks and evidence use",
      "An answer is saved with its question, used only within its scope, cited when relied on, and never invented.",
-     "Offline end-to-end tests (test_recheck_answered.py, test_renata_selection.py, test_evidence_review.py); one "
-     "real recheck (Samwise, Oscar Health).",
+     "Offline end-to-end tests (test_recheck_answered.py, test_renata_selection.py, test_evidence_review.py, "
+     "test_answer_scope.py); two real rechecks (Samwise, Oscar Health; Jordan, Zipline).",
      "Oscar: the recheck cited the answer and recorded a supported skip. Jordan (a fictional answer labelled test "
      "input): the recheck cited the answer for the driver's-license requirement and recommended the job; Memory shows "
      "it as cited in that decision. Neither answer was relevant to a document, so none appears in one.",
-     "Two live rechecks; the Jordan recheck also leaned on the answer for \"travel between sites\", a mild stretch. "
-     "Answers are the candidate's statements, not verified facts."),
+     "The Jordan recheck also cited the license answer for \"travel between sites\", which it doesn't state. That "
+     "item is now recorded as to confirm (a correction; the original assessment is kept), and a cited answer is now "
+     "checked against what its question and answer say (offline only; no live recheck since). Answers are the "
+     "candidate's statements, not verified facts."),
     ("Dismiss, restore, delete and reset",
      "Each control names the profile, needs confirmation, is refused while a run is active, and runs once per click; "
      "other profiles are untouched; spending records are kept.",
@@ -2673,7 +2705,8 @@ REAL_USE = [
     ("Jordan (fictional PDF upload), Nov 30", "Uploaded as a PDF in a separate demo account. Three searches and one "
      "recheck filled the list to 10 with reasonable and stretch opportunities; one saved answer was used in a "
      "decision; a Fictiv Inventory Planning Manager application passed review. The blinded comparison preferred the "
-     "rule-based résumé and the AI Apply letter."),
+     "rule-based résumé and the AI Apply letter. A later fresh preparation on the final code (Relativity Space, "
+     "Manager, Materials Management) passed its first review; the comparison preferred AI Apply for both documents."),
 ]
 COSTS = [
     ("A fresh search", "up to $0.25", "$0.05–$0.22 per search (Samwise: $1.91 over 12 search budgets, which also "
@@ -2757,7 +2790,8 @@ def page_evaluation() -> None:
           "application: every new search, and every further application, has its own allowance, so a profile that "
           "searches many times spends more in total. All live use of this app so far: $3.60 over 626 model requests, "
           "with $0 of uncertain cost (Nov 30, 2026, before the closeout); the closeout added $0.96 over 133 requests, again "
-          "with $0 uncertain, including $0.27 of attempts that stopped before a result.")
+          "with $0 uncertain, including $0.27 of attempts that stopped before a result; the final check added one "
+          "preparation, $0.06 over 11 requests.")
     sec("What remains unproven")
     st.markdown("- **Not measured yet:** Scout accuracy on held-out cases with answers written in advance, the "
                 "Judge's agreement with five independently hand-labelled cases, and any advantage of AI Apply over the "

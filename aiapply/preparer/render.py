@@ -96,7 +96,8 @@ class ReportLabRenderer:
             for sec in draft["sections"]:
                 story.append(Paragraph(escape(sec["heading"].upper()), section))
                 for ent in sec["entries"]:
-                    if ent.get("heading"):
+                    # an entry headed with its own section's name ("Skills" under SKILLS) would print the name twice
+                    if ent.get("heading") and " ".join(ent["heading"].lower().split()) != " ".join(sec["heading"].lower().split()):
                         story.append(Paragraph(escape(ent["heading"]), entry))
                     if ent.get("subheading"):
                         story.append(Paragraph(escape(ent["subheading"]), sub))

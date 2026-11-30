@@ -19,7 +19,7 @@
   - The LIVE Preparer saved `resume-v1`, which rendered to 2 pages, and `cover_letter-v1`, which rendered to 1. It tried to queue (event 25) and was refused by Python because the posting had not been read (event 26). It then chose `read_posting` (event 27) and queued the same versions (events 29–30).
   - **Do not rerun this scenario live.**
 - **Still SCRIPTED only (with real tool execution):** the 3 → 1 page revision, the Preparer → Scout return, refusal of an unsupported credential claim, and every non-success stop path.
-- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 635 tests, OK (1 skipped outside a Git checkout; `test_reservations` two-thread race can rarely report the equally valid "already queued" refusal under load).
+- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 647 tests, OK (1 skipped outside a Git checkout; `test_reservations` two-thread race can rarely report the equally valid "already queued" refusal under load).
 - **Traces:** `runs/` holds routine output and is gitignored. Curated traces are copied into `evidence/`, byte-identical, with provenance and redaction notes. Do not edit earlier traces. New traces record `requested_model`, `api_reported_model`, and `cached_input_tokens`, with `null` meaning unknown.
 - **M2, the independent judge and revision cycle, is complete and pushed.** It has three commits: the policy commit `5a821c0`, the judge commit `36d4982`, and an evidence/docs commit on top of them.
   - Judge entry point: `aiapply/judge.py::review_pair`, made by `make_reviewer`, reachable only through the Preparer tool `request_review`. It is a separate call with its own instructions, fresh input (posting, the 12 evidence records with refs, the exact pair as passages), and strict JSON output.
@@ -448,6 +448,17 @@
       live dismiss/refill/restore to 11. Recheck in a session with < $0.10 left now opens a new session.
     - Evaluation page "Examples you can open" (`EXAMPLES`). Linux image: full suite, health, paid off, account
       separation, PDF, backup/restore. **Do not rerun these live phases.**
+  - **Final closeout pass (2026-11-30, $1.00 limit; $0.061819 spent, 11 requests, $0 uncertain; report
+    `docs/review/final_closeout_2026-11-30.md`, handoff `START_HERE.md`, evidence
+    `evidence/workspace/LIVE-final-closeout-20261130/`). Implementation frozen for deployment.**
+    - Memory scope: candidate_confirmed items go through the support qualifier check against the cited answer's
+      question and answer (`support._answer_signals`); after one reminder an unshown item becomes not established
+      (travel: to confirm; legal prerequisite: held). Jordan's Zipline travel item corrected (demo-test correction 1).
+    - Software-default plan lines marked `decided_by: software` and labelled in the UI; counts are the Preparer's own.
+    - Layout: entry heading equal to its section not printed; a bullet repeating its heading is trimmed (reported);
+      renders report a sparse last page (fact only). Comparison panel states it evaluated the offered versions.
+    - LIVE `prep-20261130T185117Z-1fd7fd` (Jordan, Relativity Space): queued, Judge CLEAR first review, comparison
+      AI Apply for both. **Do not rerun.** Ledger $4.620031; remaining authorization $8.982051.
   - Gaps: a real hosted URL and HTTPS (package ready, not deployed); hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.

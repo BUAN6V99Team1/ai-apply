@@ -67,7 +67,7 @@ _REQUIREMENTS = {
             "evidence_refs": {
                 "type": "array",
                 "items": {"type": "string"},
-                "description": "Versioned references exactly as returned by get_candidate_evidence, e.g. 'pv-…:job-01'; for candidate_confirmed, the answered memory_id.",
+                "description": "Versioned references exactly as returned by get_candidate_evidence, e.g. 'pv-…:job-01'; for candidate_confirmed, the answer's ae: ref (or memory_id).",
             },
         },
         "required": ["requirement", "required", "status", "evidence_refs"],
@@ -88,7 +88,8 @@ _REQUIREMENTS_SUPPORTED = {
         "properties": {
             **_REQUIREMENTS["items"]["properties"],
             "support": {"type": ["array", "null"], "description": "Required items marked met: one entry per record "
-                        "relied on (several when the qualification needs combined evidence, e.g. dated roles).",
+                        "relied on (several when the qualification needs combined evidence, e.g. dated roles). "
+                        "candidate_confirmed items may quote the answer the same way.",
                         "items": {"type": "object", "properties": {
                             "ref": {"type": "string", "description": "One of this item's evidence_refs."},
                             "passage": {"type": "string", "description": "A short excerpt copied exactly from that "
@@ -338,6 +339,7 @@ class ScoutWorld:
     supplied_read: set[str] = field(default_factory=set)  # postings whose saved text the workflow supplied (read)
     answered_memory: set[str] = field(default_factory=set)  # answered memory ids / ae: refs supplied this session
     conflicting_memory: set[str] = field(default_factory=set)  # supplied answers in conflict (not citable)
+    answer_items: dict[str, dict[str, Any]] = field(default_factory=dict)  # ref / memory id -> supplied question+answer
     additional_evidence: Any = None  # callable(posting_id | None, posting_text) -> additional_evidence.Snapshot
     search_preferences: dict[str, Any] = field(default_factory=dict)  # user-configured search scope (not evidence)
     omission_warned: set[str] = field(default_factory=set)  # postings already told about unassessed requirements
@@ -947,11 +949,31 @@ class ScoutWorld:
                                                     "to any job. They are candidate-provided assertions, not evidence "
                                                     "records, and have no refs.")
                 self.answered_memory |= {m["memory_id"] for m in mem if m.get("status") == "answered"}
+                self._note_answers([m for m in mem if m.get("status") == "answered"])
                 self._emit({"actor": "database lookup", "kind": "memory_retrieval", "via": "get_candidate_evidence",
                             "posting_id": None, "memory_ids": [m["memory_id"] for m in mem], "supplied": mem})
         return ToolResult(True, out)
 
+    def _note_answers(self, items: list[dict[str, Any]]) -> None:
+        """Keep the question and answer of each supplied answer, so a citation can be checked against what the
+        answer actually says (memory scope, 2026-11-30)."""
+        for i in items or []:
+            if isinstance(i, dict) and i.get("question") and i.get("answer"):
+                for k in (i.get("memory_id"), i.get("ref")):
+                    if k:
+                        self.answer_items[k] = i
+
+    def _answer_record(self, ref: str) -> Any:
+        """A cited answer as a record: its text is the question and the answer, its title the question."""
+        from types import SimpleNamespace
+        i = self.answer_items.get(ref)
+        if i is None:
+            return self.profile.resolve(ref)
+        return SimpleNamespace(text="Question: " + i["question"] + chr(10) + "Answer: " + i["answer"], title=i["question"],
+                               answer=i["answer"], requirement=i.get("topic") or i.get("requirement") or "")
+
     def _note_snapshot(self, snap: Any) -> None:
+        self._note_answers(snap.items)
         for i in snap.items:
             if i["status"] == "active":
                 self.answered_memory |= {i["memory_id"], i["ref"]}
@@ -978,6 +1000,7 @@ class ScoutWorld:
                 out["database"].pop("clarification", None)
             self.answered_memory |= {m["memory_id"] for m in mem if m.get("status") == "answered"}
             self.answered_memory |= {m["ref"] for m in mem if m.get("status") == "answered" and m.get("ref")}
+            self._note_answers([m for m in mem if m.get("status") == "answered"])
             self._emit({"actor": "database lookup", "kind": "memory_retrieval", "via": "check_history",
                         "posting_id": posting_id, "memory_ids": [m["memory_id"] for m in mem], "supplied": mem})
         if self.additional_evidence is not None:  # conflicts across this candidate's answers are shown, not hidden
@@ -1212,7 +1235,8 @@ class ScoutWorld:
         # resolve and passages are copied exactly, which is NOT proof of support. Qualifier signals give one concise
         # reminder; a recommendation that still does not show them is recorded as held, not eligible.
         from aiapply.scout import support as sup
-        contract, flagged = sup.check(requirements, snap.get("text") or "", self.profile.resolve)
+        contract, flagged = sup.check(requirements, snap.get("text") or "", self._answer_record,
+                                      answers=set(self.answer_items))
         problems += contract
         # live 2026-11-30 (search-20261130T024651Z-27628e): one problem class per refusal used up the three-attempt
         # limit while the model was converging, so the one-time reminder now comes with any other problems at once
@@ -1222,8 +1246,10 @@ class ScoutWorld:
                 f"{f['requirement'][:90]!r}: {'; '.join(f['not_shown'])}" for f in flagged)
                 + ". Quote a passage that shows each one (a synonym or abbreviation is fine), or the posting's own "
                   "stated alternative in posting_alternative; otherwise record not_established. A comparable system, "
-                  "adjacent industry or the location preference does not meet a named one. If you recommend again "
-                  "without that support, it is recorded as held, not eligible.")
+                  "adjacent industry or the location preference does not meet a named one. A saved answer "
+                  "establishes only what its question and answer state (a driver's license answer shows the "
+                  "license, not willingness or availability to travel); an unanswered point stays not_established, "
+                  "never a no. If you recommend again without that support, the item is recorded as not shown.")
         # No history suppression here: recommending prepares nothing. A job already prepared for this candidate is
         # listed and the workspace offers the saved application instead of new documents.
         if self._recommended_count() >= self.max_results:
@@ -1271,7 +1297,12 @@ class ScoutWorld:
                        and is_application_instruction(r.get("requirement", ""))]
         if apply_items:  # addressed when applying (e.g. a portfolio); never an eligibility gap
             brief["application_requirements"] = apply_items
-        held = bool(unassessed or flagged or no_required)
+        # an answer cited beyond what it states becomes unknown (not a no): only a legal prerequisite then holds the job;
+        # anything else is a disclosed gap or, for travel, a point to confirm (memory scope, 2026-11-30)
+        from aiapply.scout.requirements import is_legal_prerequisite
+        holding = [f for f in flagged if requirements[f["index"]].get("status") != "candidate_confirmed"
+                   or is_legal_prerequisite(f["requirement"])]
+        held = bool(unassessed or holding or no_required)
         self.dispositions[posting_id] = {"disposition": "recommended", "brief": brief, "held": held}
         job = self.store.job(posting_id) if self.store is not None else None
         self._record(posting_id, "recommended", fit_reason)
@@ -1291,6 +1322,10 @@ class ScoutWorld:
             out = {"accepted": True, "recorded": "recommended", "posting_id": posting_id,
                    "eligible_recommendations_so_far": count, "target": self.max_results,
                    "full_record": "review_assessment returns it"}
+            if flagged:
+                out["not_established_by_the_cited_answer"] = [
+                    f"{f['requirement'][:120]}: {'; '.join(f['not_shown'])} (recorded as unknown: a gap, or to "
+                    "confirm for travel)" for f in flagged]
         if job and job["state"] not in ("discovered", "recommended"):
             out["job_history_state"] = job["state"]
         if count >= self.max_results:

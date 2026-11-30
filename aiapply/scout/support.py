@@ -34,7 +34,7 @@ import re
 from datetime import date
 from typing import Any
 
-SUPPORT_VERSION = "support-2026-11-28b"  # b: structurally empty support is refused
+SUPPORT_VERSION = "support-2026-11-30"  # b: structurally empty support is refused; 11-30: answers checked for scope
 MAX_PASSAGE = 300
 MAX_EXPLANATION = 500
 
@@ -234,13 +234,48 @@ def signals(requirement: str, passages: list[str], posting_alternative: str | No
     return out
 
 
-def check(requirements: list[dict[str, Any]], posting_text: str, resolve, today: date | None = None
-          ) -> tuple[list[str], list[dict[str, Any]]]:
-    """(contract problems, qualifier signals per item) for the required items marked met. ``resolve(ref)`` returns
-    the cited record (with ``text``) or raises."""
+def _answer_signals(i: int, req: dict[str, Any], resolve, answers: set[str], today: date | None,
+                    problems: list[str]) -> dict[str, Any] | None:
+    """A required item confirmed by a saved answer (memory scope, 2026-11-30). The answer establishes what its question
+    and answer state, nothing broader: its qualifiers (travel, years, credentials, named systems ...) are read from the
+    question and the answer (or the quoted part of the answer), exactly as for a profile record. Live 2026-11-30: a
+    driver's-license answer was cited for "work independently in the field and travel between sites"."""
+    label = f"requirements[{i}] ({(req.get('requirement') or '?')[:80]!r})"
+    refs = [r for r in req.get("evidence_refs") or [] if r in answers]
+    if not refs:
+        return None
+    passages, heads = [], []
+    quoted = {(s or {}).get("ref"): (s or {}).get("passage") or "" for s in req.get("support") or []}
+    for ref in refs:
+        try:
+            rec = resolve(ref)
+        except (ValueError, LookupError, KeyError):
+            continue
+        heads.append(getattr(rec, "title", "") or "")
+        passage = quoted.get(ref, "")
+        if passage and not quoted_in(passage, rec.text):
+            problems.append(f"{label}: the passage is not an exact excerpt of the answer {ref}; copy it from the "
+                            "answer, or leave support empty to rely on the whole answer")
+            return None
+        passages.append(passage or getattr(rec, "answer", "") or rec.text)
+    # the question is the answer's context for every qualifier (a "Yes." to "Can you travel weekly?")
+    sig = signals(req.get("requirement", ""), passages + heads, req.get("posting_alternative"), today)
+    return {"index": i, "requirement": req["requirement"], "not_shown": sig} if sig else None
+
+
+def check(requirements: list[dict[str, Any]], posting_text: str, resolve, today: date | None = None,
+          answers: set[str] | frozenset = frozenset()) -> tuple[list[str], list[dict[str, Any]]]:
+    """(contract problems, qualifier signals per item) for the required items marked met, and for required items
+    confirmed by a saved answer (``answers``: the citable answer refs). ``resolve(ref)`` returns the cited record (with
+    ``text``) or raises."""
     problems: list[str] = []
     flagged: list[dict[str, Any]] = []
     for i, req in enumerate(requirements):
+        if req.get("required") and req.get("status") == "candidate_confirmed":
+            f = _answer_signals(i, req, resolve, set(answers), today, problems)
+            if f:
+                flagged.append(f)
+            continue
         if not req.get("required") or req.get("status") != "met":
             continue
         label = f"requirements[{i}] ({(req.get('requirement') or '?')[:80]!r})"

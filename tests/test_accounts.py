@@ -251,6 +251,19 @@ class TestLedger(unittest.TestCase):
         self.assertFalse(raw.authorize(Estimate(1, 1, 0.11)))
         self.assertIn("application", raw.refusal)
 
+    def test_two_accounts_together_cannot_exceed_the_application_allowance(self):
+        # final closeout 2026-11-30: each account's own allowance can be larger than what the application has left
+        bob = self.app.add_account("bob", PW, "Bob", allowance_usd=1.00)
+        self.app.set_setting("global_allowance_usd", 0.30)
+        ja = self.ledger.open_journey(self.acct.account_id, "p", "search")
+        self.assertTrue(self.budget(ja).authorize(Estimate(1, 1, 0.20)))
+        jb = self.ledger.open_journey(bob.account_id, "p", "search")
+        b = make_budget(self.ledger, account_id=bob.account_id, journey_id=jb, run_id="r2", phase="discovery",
+                        phase_cap=0.25, mode="live", model="gpt-5.4-mini")
+        self.assertFalse(b.authorize(Estimate(1, 1, 0.11)))  # bob has $1.00 of his own, the application $0.10
+        self.assertTrue(b.authorize(Estimate(1, 1, 0.10)))
+        self.assertAlmostEqual(self.ledger.available(bob.account_id, jb)["application"], 0.0)
+
     def test_known_uncertain_and_released_reconciliation(self):
         j = self.ledger.open_journey(self.acct.account_id, "p", "search")
         b = self.budget(j)
