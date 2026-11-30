@@ -175,3 +175,28 @@ class TestRecheckBriefSource(unittest.TestCase):
         posting, problem = _posting_for({"brief": {"posting_id": "greenhouse:x:1"}, "posting_snapshot": snap})
         self.assertIsNone(problem)
         self.assertEqual((posting.posting_id, posting.text), ("greenhouse:x:1", snap["text"]))
+
+
+class TestPlanRevisionsBuildOnTheLatestPlan(unittest.TestCase):
+    """Live 2026-11-30 (prep-20261130T031524Z-84428e): plan revisions listed only new line decisions and each one
+    replaced the whole plan, so the plan was never line-complete and the preparation stopped after three refusals."""
+
+    def test_a_revision_adds_to_the_previous_plan(self):
+        import shutil, tempfile
+        from tests.test_saved_run_fixes import world as prep_world, PV as SPV
+        tmp = Path(tempfile.mkdtemp(prefix="aiapply-plan-merge-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        w, _ = prep_world(tmp)
+        line = lambda n, d="omit": {"evidence_ref": f"{SPV}:job-02.{n}", "decision": d, "priority": 3,  # noqa: E731
+                                    "reason": "SCRIPTED."}
+        lines = [n for n in range(3, 11)]
+        first = w.execute("record_evidence_plan", json.dumps({"items": [line(n) for n in lines[:4]]}))
+        self.assertFalse(first.ok)  # incomplete on its own
+        ok = w.execute("record_evidence_plan", json.dumps({"items": [line(n) for n in lines]}))
+        self.assertTrue(ok.ok, ok.output)
+        more = w.execute("record_evidence_plan", json.dumps({"items": [line(9, "include")], "change_note": "SCRIPTED"}))
+        self.assertTrue(more.ok, more.output)  # only the changed line is listed; the rest is kept
+        latest = {x["evidence_ref"]: x["decision"] for x in w.evidence_plans[-1]["items"]}
+        self.assertEqual(latest[f"{SPV}:job-02.9"], "include")
+        self.assertEqual(latest[f"{SPV}:job-02.3"], "omit")
+        self.assertEqual(len(latest), len(lines))

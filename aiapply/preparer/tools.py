@@ -106,8 +106,9 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "line of it by the line's ref), include, condense, or omit it, with a priority (1 = most important for this "
         "job) and one short job-specific reason. Record the decision "
         "and its reason only, not your working. Call it again whenever your selection changes (new evidence, page "
-        "counts, or reviewer feedback); earlier versions are kept. The queued documents may cite only refs this plan "
-        "marks include or condense.",
+        "counts, or reviewer feedback); earlier versions are kept. Each call builds on the latest plan: refs you do not "
+        "list keep their earlier decision, and listing a ref again replaces its decision. The queued documents may cite "
+        "only refs this plan marks include or condense.",
         {"items": {"type": "array", "items": {
             "type": "object",
             "properties": {"evidence_ref": {"type": "string"},
@@ -418,10 +419,16 @@ class PreparerWorld:
                           "reason": reason})
         if not clean:
             problems.append("list at least one evidence ref")
+        prev = self.evidence_plans[-1] if self.evidence_plans else None
+        if prev and not problems:
+            # live 2026-11-30 (prep-20261130T031524Z-84428e): revisions listed only the new line decisions and each
+            # replaced the whole plan, so earlier decisions vanished and the plan was never complete. A revision now
+            # builds on the latest plan; listed refs replace their earlier decision.
+            listed = {x["evidence_ref"] for x in clean}
+            clean = [x for x in prev["items"] if x["evidence_ref"] not in listed] + clean
         problems += line_decision_problems(self.profile, clean)
         if problems:
             return _error("evidence plan not saved: " + "; ".join(problems))
-        prev = self.evidence_plans[-1] if self.evidence_plans else None
         version = f"plan-v{len(self.evidence_plans) + 1}"
         changes = plan_changes(prev["items"] if prev else None, clean)
         plan = {"version": version, "items": sorted(clean, key=lambda x: (x["priority"], x["evidence_ref"])),

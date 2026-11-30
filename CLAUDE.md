@@ -19,7 +19,7 @@
   - The LIVE Preparer saved `resume-v1`, which rendered to 2 pages, and `cover_letter-v1`, which rendered to 1. It tried to queue (event 25) and was refused by Python because the posting had not been read (event 26). It then chose `read_posting` (event 27) and queued the same versions (events 29–30).
   - **Do not rerun this scenario live.**
 - **Still SCRIPTED only (with real tool execution):** the 3 → 1 page revision, the Preparer → Scout return, refusal of an unsupported credential claim, and every non-success stop path.
-- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 607 tests, OK (1 skipped outside a Git checkout).
+- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 608 tests, OK (1 skipped outside a Git checkout).
 - **Traces:** `runs/` holds routine output and is gitignored. Curated traces are copied into `evidence/`, byte-identical, with provenance and redaction notes. Do not edit earlier traces. New traces record `requested_model`, `api_reported_model`, and `cached_input_tokens`, with `null` meaning unknown.
 - **M2, the independent judge and revision cycle, is complete and pushed.** It has three commits: the policy commit `5a821c0`, the judge commit `36d4982`, and an evidence/docs commit on top of them.
   - Judge entry point: `aiapply/judge.py::review_pair`, made by `make_reviewer`, reachable only through the Preparer tool `request_review`. It is a separate call with its own instructions, fresh input (posting, the 12 evidence records with refs, the exact pair as passages), and strict JSON output.
@@ -349,7 +349,7 @@
     - **Do not rerun.** Unused authorization is not to be spent.
     - Deployment package: `Dockerfile`, `.dockerignore`, `deploy/` (start, backup/restore, `fly.toml.example`),
       `docs/deployment.md`. Verified in Linux containers (557 tests, health, paid OFF, PDF, backup/restore).
-      Recommended host: Fly.io (~$6.85/month at most). Nothing purchased or published.
+      Recommended host: Fly.io (base configuration estimated at about $6.85/month; not a maximum bill, see docs/deployment.md). Nothing purchased or published.
   - **Discovery coverage milestone (2026-11-29, $1.00 authorized; $0.313247 spent, $0 uncertain; pushed):**
     evidence `evidence/workspace/LIVE-samwise-discovery-coverage-20261129/`; frozen checks `evals/discovery_coverage/`.
     Account allowance lowered once, $3.21279 -> $2.686361 (milestone cap). Ledger total $1.999608.
@@ -377,6 +377,16 @@
       re-run). K read 24 saved prospects, decided 10: 0 eligible, 1 held (DoorDash Associate Manager: degree support
       quoted without the B.S. heading, fixed offline), 1 question; 7 skips catalog mismatch, 3 assessment errors.
       Milestone total $0.759637; $0.240363 unspent. **No further session authorized.**
+    - **Fit policy fit-2026-11-30 (pushed):** strong / reasonable / stretch; ordinary unmet requirements are
+      disclosed gaps (never marked met). Blocking: unknown or contradicted legal/licensing prerequisite, unsupported
+      'met' claim, unassessed requirement. Travel is 'to confirm'. Judge policy material-2026-11-30 (truthful gap
+      framing). Workspace.recheck_job (targeted reassessment with a reason). Fixes after live runs: problems reported
+      at once, converging refusals, snapshot source for recheck briefs, plan revisions build on the latest plan.
+    - Live (2026-11-30): DoorDash Associate Manager, Retail Strategy & Ops recommended (strong; Claude's inspection:
+      reasonable); two Anduril skips became pending eligibility questions. Discovery authorization: $0.951253 of
+      $1.00. Preparation (separate $0.25; allowance raised $2.686361 -> $2.887614, recorded):
+      prep-20261130T031524Z-84428e stopped after 12 Preparer requests ($0.13178; plan revisions replaced the plan;
+      fixed offline, not re-run). No package. **No automatic restart; a new attempt needs approval.**
   - Gaps: a real hosted URL and HTTPS (package ready, not deployed); hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.

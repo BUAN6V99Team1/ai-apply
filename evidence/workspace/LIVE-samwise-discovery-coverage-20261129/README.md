@@ -212,3 +212,50 @@ DoorDash is the one plausible match the records appear to support:
 It is held, not shown as a match. Its degree support fails only because the software reads the quoted line and not
 the record heading. That check now accepts a cited record's heading for credentials, but no session has re-run it.
 A targeted recheck would record a fresh decision.
+
+## Fit policy `fit-2026-11-30`: targeted reassessments and the authorized preparation (2026-11-30)
+
+**Policy change (`2c946ac`):**
+- Job fit is separate from document truthfulness. A match is strong, reasonable or stretch.
+- Ordinary unmet requirements are disclosed gaps, never marked met.
+- What still blocks a match and preparation:
+  - a legal or licensing prerequisite that is unknown or contradicted (unknown means a question, never inferred);
+  - a "met" claim whose support was not shown;
+  - a stated requirement not yet assessed.
+- Unknown travel is "to confirm".
+- The Judge accepts truthful gap framing.
+
+**Targeted reassessments** (discovery authorization; account allowance unchanged at $2.686361):
+
+| Run | Work | Spend | Result |
+|---|---|---|---|
+| `search-20261130T024651Z-27628e` | DoorDash recheck | $0.039320 | stopped: 3 refusals, one problem class each (fixed `25610e5`) |
+| `search-20261130T025517Z-f0761f` | DoorDash recheck | $0.036427 | stopped: 3 → 2 → 1 problems while converging (fixed `3178497`) |
+| `search-20261130T030358Z-f88e42` | DoorDash recheck | $0.038054 | **recommended (strong)** |
+| `search-20261130T030426Z-2f01d0` | Anduril Senior Electro-Mechanical Mfg Engineer (7 vs 8+ years) | $0.017575 | question: clearance eligibility (was a skip) |
+| `search-20261130T030438Z-ddc8ea` | Anduril Senior Supply Chain Mfg Engineer (travel) | $0.014541 | question: eligibility (was a skip on unknown travel) |
+| `search-20261130T030451Z-f7c8cf` | read the saved prospects | $0.045699 | 4 read, 0 decided; stopped by the allowance (needed up to $0.0541, $0.0487 left) |
+
+Discovery authorization: **$0.951253 of $1.00**, with $0 uncertain. The $0.048747 left can't fund a request.
+
+**Claude's inspection of DoorDash** (separate from the Scout):
+- Supported:
+  - 4–6+ years of experience (job-02, 2017–2024, plus job-03);
+  - the completed B.S. (edu-03 heading and its "completed 2015");
+  - SQL, Excel and AI tools (job-01, job-02, proj-06, skill-06);
+  - 2+ years of building and scaling in an operational setting (the bottling line).
+- "Operating experience at a startup, tech company or retailer" is shown only indirectly: a small beverage
+  manufacturer that also ran e-commerce sites.
+- My label would be **reasonable**, not strong. It is a supported, worthwhile opportunity.
+
+**Preparation** (separate $0.25 authorization; the allowance was raised once from $2.686361 to $2.887614, the ledger
+total plus $0.25):
+- The first launch failed before any request ($0): the recheck-recorded brief had no source, so the posting was looked
+  up as a fixture file. Fixed in `bf04689`; the release-time availability check is kept.
+- `prep-20261130T031524Z-84428e`: **stopped after 12 Preparer requests ($0.131780)**, with 0 Judge requests and no
+  package. Each evidence-plan revision listed only new line decisions and replaced the whole plan, so the plan was
+  never complete. That caused three refusals in a row.
+- The plan was fixed offline: a revision now builds on the latest plan. Not re-run (no automatic restart).
+- Drafts kept, unreleased: `resume-v1`, `resume-v2`, `cover_letter-v1`.
+- The free baseline (`baseline-rules-2026-11-30b`) was generated. The comparison was not run (no finished pair).
+- Preparation authorization: $0.131780 of $0.25 spent, $0.118220 unspent.

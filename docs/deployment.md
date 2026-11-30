@@ -49,8 +49,17 @@ share $0.25, per-account and application allowances, paid switch).
 - 1 GB volume: **$0.15/GB-month** (billed even when stopped).
 - HTTPS: first 10 single-hostname certificates free on `*.fly.dev`.
 - Account: $1 credit without a card; a card on file is required for organizations.
-- Expected cost for the course period: **at most ~$6.85/month**, less with idle stop. Model spending is separate and
-  capped by the ledger.
+- Estimated base configuration: about **$6.85/month** (one always-on 1 GB machine plus a 1 GB volume). This is an
+  estimate, not a maximum bill. Charges that can be added (docs.fly.io/about/pricing, read 2026-11-30):
+  - outbound data transfer: $0.02/GB in North America and Europe; inbound is free;
+  - a dedicated IPv4 address: $2/month, optional (the shared IPv4 and IPv6 addresses are free);
+  - volume snapshots: $0.08/GB-month above the first 10 GB each month;
+  - certificates beyond the first 10 single-hostname ones: $0.10/month each ($1/month for a wildcard);
+  - while a machine is stopped, its root file system: $0.15/GB-month; the volume is billed either way;
+  - optional support plans: from $29/month;
+  - applicable taxes.
+- Idle stop lowers the machine part. There is no platform fee. Model (OpenAI) spending is separate and capped by the
+  ledger.
 
 Why Fly: Docker-native (the verified image runs unchanged), cheap persistent volume for SQLite, HTTPS included, idle
 stop. Alternatives checked the same day: Render (cheapest paid instance $7/month with 512 MB, disk $0.25/GB-month;
