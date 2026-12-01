@@ -50,6 +50,9 @@ CREATE TABLE IF NOT EXISTS comparison_feedback (
   preferred TEXT NOT NULL, explanation TEXT, saw_judge INTEGER NOT NULL, judge_preferred TEXT, comparison_status TEXT,
   username TEXT, created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS removed_builtins (
+  profile_id TEXT PRIMARY KEY, removed_at TEXT NOT NULL, removed_by TEXT
+);
 CREATE TABLE IF NOT EXISTS upload_sources (
   profile_id TEXT NOT NULL, version TEXT NOT NULL, content_sha256 TEXT NOT NULL, original_text TEXT NOT NULL,
   original_sha256 TEXT NOT NULL, filename TEXT, ingest_json TEXT, created_at TEXT NOT NULL,
@@ -117,6 +120,12 @@ class UploadCheck:
     category: str = ""
 
 
+def _without_converter_version(text: str) -> str:
+    """Evidence text without its ``converted_by`` line: two conversions of the same file by different converter
+    versions are the same profile when everything else is identical."""
+    return re.sub(r"(?m)^converted_by: .*$", "", text or "")
+
+
 class AccountSpace:
     def __init__(self, app: AppStore, account: Account) -> None:
         if not re.fullmatch(r"acct-[0-9a-f]{12}", account.account_id):
@@ -154,8 +163,17 @@ class AccountSpace:
 
     # --- profiles ----------------------------------------------------------------------------------
 
-    def _provision_synthetic(self) -> None:
+    def _removed_builtins(self) -> set[str]:
+        with self.conn() as c:
+            return {r[0] for r in c.execute("SELECT profile_id FROM removed_builtins")}
+
+    def _provision_synthetic(self, only: str | None = None) -> None:
+        """Add the bundled demonstration profiles to this account. A built-in profile the user deleted stays deleted
+        (``removed_builtins``) until it is restored explicitly (``only``)."""
+        removed = self._removed_builtins()
         for cand in list_candidates():
+            if (only is not None and cand.candidate_id != only) or (only is None and cand.candidate_id in removed):
+                continue
             text = (REPO_ROOT / cand.source).read_text(encoding="utf-8")
             with self.conn() as c:
                 row = c.execute("SELECT * FROM profiles WHERE profile_id=?", (cand.candidate_id,)).fetchone()
@@ -210,8 +228,12 @@ class AccountSpace:
         return Candidate(profile_id, row["name"], row["role_focus"] or "Uploaded profile", profile,
                          uploaded=row["kind"] == "uploaded", source=row["kind"])
 
-    def check_upload(self, filename: str, data: bytes) -> UploadCheck:
-        res = validate_upload(filename, data)
+    def check_upload(self, filename: str, data: bytes, confirmed: bool = False) -> UploadCheck:
+        res = validate_upload(filename, data, confirmed=confirmed)
+        if not res.ok and res.category == "needs_confirmation":
+            # mixed signals: shown with its extraction preview; saved only after "This is my candidate résumé"
+            return UploadCheck("needs_confirmation", res.errors, res.warnings, None, None, res.canonical_text,
+                               original=res.original_text, ingest=res.ingest, category=res.category)
         if not res.ok:
             return UploadCheck("needs_more_information" if res.category == "needs_more_information" else "invalid",
                                res.errors, res.warnings, category=res.category)
@@ -220,6 +242,14 @@ class AccountSpace:
         with self.conn() as c:
             hit = c.execute("SELECT profile_id FROM profile_versions WHERE content_sha256=? ORDER BY created_at",
                             (content_sha(text),)).fetchone()
+            if hit is None and res.original_text is not None:  # the very same uploaded file, converted earlier
+                hit = c.execute("SELECT s.profile_id FROM upload_sources s JOIN profiles p ON p.profile_id=s.profile_id "
+                                "WHERE s.original_sha256=? ORDER BY s.created_at", (content_sha(res.original_text),)
+                                ).fetchone()
+            if hit is None:  # the same evidence converted by an earlier converter version (INC-020)
+                norm = _without_converter_version(text)
+                hit = next((r for r in c.execute("SELECT profile_id, text FROM profile_versions ORDER BY created_at")
+                            if _without_converter_version(r["text"]) == norm), None)
         if hit:
             return UploadCheck("identical", (), res.warnings, hit["profile_id"], version, text,
                                profile=res.candidate.profile, original=res.original_text, ingest=res.ingest,
@@ -481,6 +511,42 @@ class AccountSpace:
     # financial record are always kept.
     HISTORY_TABLES = ("runs", "assessment_corrections", "review_flags", "dismissals", "comparison_feedback", "jobs",
                       "job_events", "queue", "superseded_packages", "reservations")
+
+    BUILTIN_DEMO = "samwise-gamgee"  # the restorable demonstration profile (its bundled identity, not its name)
+
+    def delete_profile(self, profile_id: str, *, request_id: str, by: str, closed_journeys: list[str]) -> dict[str, Any]:
+        """Permanently remove one candidate from this account: everything a full reset removes (runs and files,
+        jobs, questions and answers, applications, caches) and then the profile, its versions and its uploaded
+        sources. Spending records (the app ledger, ``spend``) and the reset audit are kept; no other profile is
+        touched. A built-in profile is recorded as removed so it is not provisioned again."""
+        row = self._require_profile(profile_id)
+        purged = self.purge(profile_id, "all", request_id=request_id, by=by, closed_journeys=closed_journeys)
+        removed: dict[str, Any] = {"activity": purged.get("removed") or purged}
+        with self.conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            try:
+                for t in ("upload_sources", "profile_versions", "discovery_requests", "prep_tasks", "profiles"):
+                    if c.execute("SELECT 1 FROM sqlite_master WHERE name=?", (t,)).fetchone():
+                        removed[t] = c.execute(f"DELETE FROM {t} WHERE profile_id=?", (profile_id,)).rowcount
+                if row["kind"] == "synthetic":
+                    c.execute("INSERT OR REPLACE INTO removed_builtins VALUES (?,?,?)", (profile_id, _now(), by))
+                c.execute("COMMIT")
+            except Exception:
+                c.execute("ROLLBACK")
+                raise
+        return {"status": "deleted", "profile_id": profile_id, "name": row["name"], "removed": removed}
+
+    def restore_builtin(self, profile_id: str = BUILTIN_DEMO) -> dict[str, Any]:
+        """Bring back a bundled demonstration profile (profile only: no jobs, answers or history). Identified by its
+        bundled ID; an uploaded profile with the same name is never touched (the restored one gets a suffix)."""
+        if profile_id not in {c.candidate_id for c in list_candidates()}:
+            raise PermissionError("not a bundled demonstration profile")
+        if self.profile_row(profile_id) is not None:
+            return {"status": "already_available", "profile_id": profile_id}
+        with self.conn() as c:
+            c.execute("DELETE FROM removed_builtins WHERE profile_id=?", (profile_id,))
+        self._provision_synthetic(only=profile_id)
+        return {"status": "restored", "profile_id": profile_id}
 
     def reset_activity(self, profile_id: str, *, request_id: str, by: str,
                        closed_journeys: list[str]) -> dict[str, Any]:

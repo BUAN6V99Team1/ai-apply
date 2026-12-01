@@ -184,15 +184,21 @@ for k, v in {"page": "Jobs", "profile_id": "dana-whitcombe", "sel": None, "page_
     ss.setdefault(k, v)
 
 PROFILES = W.profiles()
-if ss.profile_id not in {p["profile_id"] for p in PROFILES}:
-    ss.profile_id = PROFILES[0]["profile_id"]
-PROFILE = next(p for p in PROFILES if p["profile_id"] == ss.profile_id)
+EMPTY = not PROFILES  # every candidate was deleted: upload one or restore the demo profile
+if EMPTY:
+    ss.profile_id = None
+    PROFILE = {"profile_id": None, "name": "No candidate yet", "kind": "uploaded"}
+else:
+    if ss.profile_id not in {p["profile_id"] for p in PROFILES}:
+        ss.profile_id = PROFILES[0]["profile_id"]
+    PROFILE = next(p for p in PROFILES if p["profile_id"] == ss.profile_id)
 PROBLEMS = runtime_problems(APP)
 UNAVAILABLE = "Searching and preparing are switched off right now."
 
 
 def reset_selection() -> None:
-    for k in ("sel", "view_run", "msg", "open_docs", "confirm_delete", "confirm_applied", "ans_sel"):
+    for k in ("sel", "view_run", "msg", "open_docs", "confirm_delete", "confirm_applied", "ans_sel",
+              "confirm_delete_candidate", "scout_job"):
         ss[k] = None
     ss.page_no = 0
     ss.focus = {}
@@ -240,9 +246,12 @@ if ss.pop("pick_sync", False) or ss.get("profile_pick") not in names:
     # old selection can't switch it back on the next click
     ss.profile_pick = PROFILE["name"]
 with h2:
-    st.selectbox("Profile", names, key="profile_pick", on_change=on_profile_pick,
-                 label_visibility="collapsed",
-                 help=None if PROFILE["kind"] == "uploaded" else "A synthetic demonstration profile (fictional person).")
+    if EMPTY:
+        st.markdown('<span class="muted">No candidate in this account yet</span>', unsafe_allow_html=True)
+    else:
+        st.selectbox("Profile", names, key="profile_pick", on_change=on_profile_pick,
+                     label_visibility="collapsed",
+                     help=None if PROFILE["kind"] == "uploaded" else "A synthetic demonstration profile (fictional person).")
 with h3:
     with st.popover(f"{ACCOUNT.display_name}", icon=":material/account_circle:", width="stretch"):
         st.markdown(f"Signed in as **{E(ACCOUNT.display_name)}** ({E(ACCOUNT.username)})")
@@ -451,8 +460,14 @@ def profile_actions() -> None:
                on_click=lambda: ss.update(show_profile=not ss.show_profile, show_upload=False))
     row.button("Hide upload" if ss.show_upload else "Upload profile", key="btn-upload", icon=":material/upload:",
                on_click=lambda: ss.update(show_upload=not ss.show_upload, show_profile=False))
+    row.button("Delete candidate", key="btn-delete-candidate", icon=":material/person_remove:", type="tertiary",
+               on_click=lambda: ss.update(confirm_delete_candidate=ss.profile_id, show_profile=False,
+                                          show_upload=False))
+    restore_button("row", row)
     if PROFILE["kind"] != "uploaded":
         row.markdown('<span class="muted">Synthetic demonstration profile</span>', unsafe_allow_html=True)
+    if ss.get("confirm_delete_candidate") == ss.profile_id:
+        delete_candidate_panel()
     if ss.show_profile:
         with st.container(border=True):
             show_profile(cand)
@@ -469,6 +484,66 @@ def profile_actions() -> None:
                         st.error(str(exc))
     if ss.show_upload:
         upload_panel()
+
+
+def restore_button(where: str, container=None) -> None:
+    """Restore the bundled Samwise Gamgee demonstration profile (profile only), or select it when it is here."""
+    (container or st).button("Restore Samwise Gamgee demo profile", key=f"btn-restore-demo-{where}",
+                             icon=":material/settings_backup_restore:", type="tertiary", on_click=restore_demo,
+                             help="Adds the original built-in demonstration profile back to this account: the profile "
+                                  "only, with no jobs, answers or history. It does not recover deleted edits or "
+                                  "activity.")
+
+
+def restore_demo() -> None:
+    out = W.restore_demo_profile()
+    reset_selection()
+    ss.profile_id, ss.pick_sync = out["profile_id"], True
+    ss.msg = (("success", "The original Samwise Gamgee demonstration profile was restored (profile only: no jobs, "
+                          "answers or history).") if out["status"] == "restored" else
+              ("info", "The Samwise Gamgee demonstration profile is already in your account; it is now selected."))
+
+
+def delete_candidate_panel() -> None:
+    """One explicit confirmation: the candidate's name, what goes, what stays, typed name, one button."""
+    pid = ss.profile_id
+    pre = W.reset_preview(pid)
+    name = pre["profile_name"]
+    with st.container(border=True, key="delete-candidate"):
+        st.markdown(f"**Delete the candidate {E(name)} permanently?**")
+        r = pre["rows"]
+        st.markdown(f"This removes **{E(name)}** from your account: the profile and all its versions and uploaded "
+                    f"files; {sy.plural(r['jobs'], 'job')} with their assessments and exclusions; "
+                    f"{sy.plural(r['runs'], 'run')} (searches, rechecks and preparations); "
+                    f"{sy.plural(r['clarifications'], 'question')} and saved answers; "
+                    f"{sy.plural(r['queue'], 'application')} with their drafts, documents, reviews and comparisons; "
+                    f"and {sy.plural(pre['files'], 'saved file')}. It can't be undone.", unsafe_allow_html=True)
+        muted("Kept: your other candidates, your account settings, every spending record and limit, and the "
+              "spending counter. Nothing is refunded." + (" A built-in demonstration profile can be brought back "
+                                                          "with “Restore Samwise Gamgee demo profile”."
+                                                          if PROFILE["kind"] != "uploaded" else ""))
+        if pre["blocked"] and "search for this profile is running" not in pre["blocked"]:
+            st.info(pre["blocked"][:1].upper() + pre["blocked"][1:] + "; the candidate can be deleted when it has "
+                    "finished.")
+            st.button("Cancel", key="del-cand-cancel", on_click=lambda: ss.update(confirm_delete_candidate=None))
+            return
+        typed = st.text_input(f"Type the candidate's name ({name}) to confirm", key=f"del-cand-name-{pid}")
+        a, b = st.columns(2)
+        if a.button("Delete candidate permanently", key="del-cand-go", type="primary", disabled=typed.strip() != name,
+                    icon=":material/delete_forever:"):
+            res = W.delete_candidate(pid, request_id=_request_id(f"delete-{pid}"), confirm_name=typed)
+            ss.pop(f"req_delete-{pid}", None)
+            if res["status"] in ("deleted", "already_done"):
+                reset_selection()
+                ss.confirm_delete_candidate = None
+                rest = [p_["profile_id"] for p_ in W.profiles()]
+                ss.profile_id = rest[0] if rest else None
+                ss.pick_sync = True
+                ss.msg = ("success", f"{name} was deleted with all of its activity. Spending records are kept.")
+            else:
+                ss.msg = ("warning", res.get("detail", "Nothing was removed."))
+            st.rerun()
+        b.button("Cancel", key="del-cand-cancel", on_click=lambda: ss.update(confirm_delete_candidate=None))
 
 
 def reset_panel() -> None:
@@ -515,7 +590,22 @@ def upload_panel() -> None:
         f = st.file_uploader("Profile file", type=["md", "txt", "pdf"], key="up_file")
         if f is None:
             return
-        chk = W.check_upload(f.name, f.getvalue())
+        ckey = f"resume-confirm-{f.name}-{len(f.getvalue())}"
+        chk = W.check_upload(f.name, f.getvalue(), confirmed=bool(ss.get(ckey)))
+        if chk.status == "needs_confirmation":
+            st.warning(chk.errors[0] if chk.errors else "Check this file before saving it.")
+            try:
+                from aiapply.evidence import parse_profile as _pp
+                recs = _pp(chk.text).records if chk.text else []
+            except Exception:  # noqa: BLE001 - the preview is best effort
+                recs = []
+            with st.expander(f"What AI Apply extracted ({sy.plural(len(recs), 'entry', 'entries')})", expanded=True):
+                for sec_name in ("education", "work", "project", "certification", "skill", "other"):
+                    items = [r_ for r_ in recs if r_.section == sec_name]
+                    if items:
+                        st.markdown(f"**{sec_name.title()}**  \n" + "  \n".join(E(r_.title) for r_ in items))
+            st.checkbox("This is my candidate résumé", key=ckey)
+            return
         if chk.status in ("invalid", "needs_more_information"):
             for e in chk.errors:
                 (st.error if chk.status == "invalid" else st.info)(e)
@@ -525,7 +615,7 @@ def upload_panel() -> None:
         for wmsg in chk.warnings:
             st.info(wmsg)
         if chk.status == "identical":
-            other = next(p for p in PROFILES if p["profile_id"] == chk.profile_id)
+            other = next((p for p in PROFILES if p["profile_id"] == chk.profile_id), {"name": "an existing profile"})
             st.success(f"This file has exactly the content of your profile “{other['name']}” (whatever its file name).")
             st.button(f"Open “{other['name']}”", key="open-identical",
                       on_click=lambda pid=chk.profile_id: (ss.update(profile_id=pid, show_upload=False),
@@ -3581,6 +3671,16 @@ def _prep_banner_live() -> None:
 
 
 spending_bar()
+if EMPTY:
+    if ss.get("msg"):
+        getattr(st, ss.msg[0])(ss.msg[1])
+        ss.msg = None
+    st.markdown("### Add a candidate")
+    st.markdown("This account has no candidate profile. Upload a résumé, or restore the built-in demonstration "
+                "profile.")
+    restore_button("empty")
+    upload_panel()
+    st.stop()
 prep_banner()
 TABS = st.tabs(PAGES, key="page", on_change="rerun")
 for _tab, _name in zip(TABS, PAGES):

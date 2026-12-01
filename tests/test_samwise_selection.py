@@ -35,7 +35,8 @@ class TestImport(unittest.TestCase):
         self.assertEqual(hashlib.sha256(SOURCE.read_bytes()).hexdigest(), entry["source"]["sha256"])
         r = ingest(SOURCE.read_text(encoding="utf-8"))
         self.assertEqual(r.category, "suitable_for_search")
-        self.assertEqual(r.canonical_text, (REPO_ROOT / entry["path"]).read_text(encoding="utf-8"))
+        from tests.test_ingest import same_conversion
+        self.assertTrue(same_conversion(r.canonical_text, (REPO_ROOT / entry["path"]).read_text(encoding="utf-8")))
         self.assertTrue(any("not used as evidence" in n for n in r.notes))  # front-matter fields are named
 
     def test_no_information_is_lost_and_no_contact_detail_is_evidence(self):
@@ -58,7 +59,8 @@ class TestImport(unittest.TestCase):
     def test_the_front_matter_and_contact_header_rules_leave_other_profiles_unchanged(self):
         for path in ("renata_okafor_career_profile.txt", "renata_okafor_resume.txt"):
             text = (REPO_ROOT / "data/candidate/profiles" / path).read_text(encoding="utf-8")
-            self.assertIn("converted_by: ingest-2026-11-28\n", ingest(text).canonical_text)
+            from aiapply.ingest import INGEST_VERSION  # the converter version changed (INC-020); the conversion did not
+            self.assertIn(f"converted_by: {INGEST_VERSION}\n", ingest(text).canonical_text)
         self.assertEqual(get_candidate("renata-okafor").profile.version,
                          parse_profile((REPO_ROOT / "data/candidate/profiles/renata_okafor.md")
                                        .read_text(encoding="utf-8")).version)

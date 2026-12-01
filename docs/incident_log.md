@@ -329,4 +329,17 @@ Course requirement: the final project needs at least four genuine **induced** en
   - an account spending counter.
   Details: `docs/review/background_preparation_2026-12-01.md`.
 
-**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009, INC-010, INC-011, INC-012, INC-013, INC-014, INC-015, INC-016, INC-017, INC-018, INC-019.
+### INC-020: A real text-based résumé was rejected as a job posting
+- Date: 2026-12-01
+- Milestone: M4 live workspace
+- Discovered or induced: **Discovered** by Sathya (their own résumé; examined locally only, never committed).
+- Expected result: an ordinary résumé is accepted; only a clear job posting is refused; mixed cases ask.
+- Actual result: "3 posting words and 0 date ranges" fired. The résumé said "requirements" three times in bullets,
+  and its "Month 2nd YYYY" dates were not recognised as dates.
+- What changed: wider date and heading recognition; weak versus strong posting signals; confirmation for mixed
+  documents; education entries per degree; project detail lines and two-line skills; contact-line handling; PDF
+  page headers and footers. Duplicate detection no longer depends on the converter version. Delete candidate and
+  Restore Samwise Gamgee demo profile were added in the same change.
+  Details: `docs/review/resume_upload_and_profiles_2026-12-01.md`.
+
+**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009, INC-010, INC-011, INC-012, INC-013, INC-014, INC-015, INC-016, INC-017, INC-018, INC-019, INC-020.

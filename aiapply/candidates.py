@@ -46,18 +46,36 @@ def pdf_text(data: bytes) -> tuple[str | None, str | None]:
         return None, f"This PDF could not be read ({type(exc).__name__}). Save it again as a PDF, or upload .md/.txt."
     bullets = "".join(chr(c) for c in (0x2022, 0x25CF, 0x25AA, 0x25E6, 0x2023, 0x2219, 0x00B7, 0xF0B7, 0x7F))
     bullet_re = _re.compile("^[ " + chr(9) + "]*[" + bullets + "][ " + chr(9) + "]*")
-    raw = [ln.replace(chr(0xA0), " ").rstrip() for page in pages for ln in page.split(chr(10))]
-    width = max((len(ln) for ln in raw), default=0)
+    page_lines = [[ln.replace(chr(0xA0), " ").rstrip() for ln in page.split(chr(10))] for page in pages]
+    footer = _re.compile(r"^\s*(?:page\s*)?\d{1,2}\s*(?:(?:of|/)\s*\d{1,2})?\s*$", _re.IGNORECASE)
+    first = next((ln.strip() for ln in page_lines[0] if ln.strip()), "") if page_lines else ""
+    raw: list[tuple[str, bool]] = []  # (line, starts a new page)
+    for pi, page in enumerate(page_lines):
+        kept = [ln for ln in page if not footer.match(ln)]  # "2", "Page 2", "2 of 3": page numbers, not content
+        while kept and not kept[0].strip():  # blank lines at the top of a page are layout, not a paragraph break
+            kept = kept[1:]
+        while kept and not kept[-1].strip():  # nor are those left at its bottom (for example above a page number)
+            kept = kept[:-1]
+        if pi > 0 and kept and first and kept[0].strip() == first:
+            kept = kept[1:]  # the name repeated as a page header
+            while kept and not kept[0].strip():
+                kept = kept[1:]
+        raw += [(ln, i == 0 and pi > 0) for i, ln in enumerate(kept)]
+    width = max((len(ln) for ln, _p in raw), default=0)
     out: list[str] = []
     prev_raw = ""
-    for ln in raw:
+    for ln, page_start in raw:
         is_bullet = bool(bullet_re.match(ln))
         line = bullet_re.sub("- ", ln) if is_bullet else ln.strip()
         heading = line.isupper() and len(line) < 40
         role = line.count("|") >= 1 and not is_bullet
         # a PDF wraps long lines: a line continues the previous one when that raw line was nearly full width and this
-        # line starts no new item (not a bullet, heading or "role | employer | dates" line)
-        if out and line and not (is_bullet or heading or role) and len(prev_raw) >= 0.8 * width and out[-1].strip():
+        # line starts no new item (not a bullet, heading or "role | employer | dates" line). At a page break the
+        # previous line's width says little; a lower-case start after an unfinished bullet is its continuation.
+        unfinished = bool(out and out[-1].strip() and not _re.search(r"[.;:!?]$", out[-1].rstrip()))
+        continues = (not (is_bullet or heading or role) and line and out and out[-1].strip()
+                     and (len(prev_raw) >= 0.8 * width or (page_start and unfinished and line[:1].islower())))
+        if continues:
             out[-1] = out[-1].rstrip() + " " + line
         else:
             out.append(line)
@@ -209,7 +227,8 @@ def _actionable(exc: ProfileFormatError) -> str:
     return msg
 
 
-def validate_upload(filename: str, data: bytes, candidate_id: str | None = None) -> UploadResult:
+def validate_upload(filename: str, data: bytes, candidate_id: str | None = None,
+                    confirmed: bool = False) -> UploadResult:
     """Parse an uploaded profile. Nothing is written anywhere; the caller keeps it in the visitor's session."""
     suffix = Path(filename or "").suffix.lower()
     if suffix not in UPLOAD_SUFFIXES:
@@ -232,10 +251,11 @@ def validate_upload(filename: str, data: bytes, candidate_id: str | None = None)
         return UploadResult(False, None, ("The file is not UTF-8 text. Re-save it as UTF-8 (in most editors: "
                                           "Save As → Encoding: UTF-8).",))
     from aiapply.ingest import ingest
-    ing = ingest(text)
+    ing = ingest(text, confirmed=confirmed)
     if not ing.can_save:
         return UploadResult(False, None, (ing.message,), tuple(ing.notes), category=ing.category, original_text=text,
-                            ingest=ing.to_json())
+                            ingest=ing.to_json(),
+                            canonical_text=ing.canonical_text if ing.category == "needs_confirmation" else None)
     try:
         profile = parse_profile(ing.canonical_text)
     except ProfileFormatError as exc:

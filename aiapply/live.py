@@ -307,8 +307,49 @@ class Workspace:
     def profile_versions(self, profile_id: str) -> list[dict[str, Any]]:
         return self._space().versions(profile_id)
 
-    def check_upload(self, filename: str, data: bytes):
-        return self._space().check_upload(filename, data)
+    def check_upload(self, filename: str, data: bytes, confirmed: bool = False):
+        return self._space().check_upload(filename, data, confirmed=confirmed)
+
+    # --- deleting a candidate, restoring the demo profile ---------------------------------------------------
+
+    def delete_candidate(self, profile_id: str, *, request_id: str, confirm_name: str) -> dict[str, Any]:
+        """Permanently remove one candidate and all of its activity from this account (see
+        ``AccountSpace.delete_profile``). Refused while any search, recheck, preparation or comparison of this
+        candidate is active or a request is unsettled; holds the profile's lock so nothing new starts meanwhile."""
+        from aiapply.accountspace import acquire_discovery_lock, release_discovery_lock
+        space = self._space()
+        row = space.profile_row(profile_id)
+        if row is None:
+            return {"status": "already_done", "detail": "This candidate is no longer in your account."}
+        if confirm_name.strip() != row["name"]:
+            return {"status": "refused", "detail": f"Type the candidate's name exactly ({row['name']}) to confirm."}
+        token = acquire_discovery_lock(space, profile_id, "delete_candidate")
+        if token is None:
+            return {"status": "refused", "detail": "A search or recheck for this candidate is running; nothing was "
+                                                   "removed. Try again when it has finished."}
+        try:
+            pre = self.reset_preview(profile_id)
+            if pre["blocked"] and "search for this profile is running" not in pre["blocked"]:
+                extra = (" If a preparation was interrupted, open the job and recover it first (or wait 15 minutes "
+                         "for an unsettled request to be recorded)." if "settled" in pre["blocked"] else "")
+                return {"status": "refused", "detail": pre["blocked"][:1].upper() + pre["blocked"][1:]
+                                                       + "; nothing was removed." + extra}
+            closed = []
+            cur = self._current_session(space, profile_id)
+            if cur["journey"] is not None and cur["closed"] is None:
+                c_, why = self._close_locked(space, profile_id, cur["journey"]["journey_id"],
+                                             "closed because the candidate was deleted", request_id)
+                if c_ is None:
+                    return {"status": "refused", "detail": why + "; nothing was removed."}
+                closed.append(cur["journey"]["journey_id"])
+            return space.delete_profile(profile_id, request_id=request_id, by=self.account().username,
+                                        closed_journeys=closed)
+        finally:
+            release_discovery_lock(space, profile_id, token)
+
+    def restore_demo_profile(self) -> dict[str, Any]:
+        """Restore the bundled Samwise Gamgee demonstration profile into this account (profile only; no model call)."""
+        return self._space().restore_builtin()
 
     def name_available(self, name: str) -> str | None:
         return self._space().name_available(name)
@@ -1439,6 +1480,10 @@ class Workspace:
         problems = runtime_problems(self.app)
         if problems:
             raise ConfigProblem(" ".join(problems))
+        from aiapply.accountspace import discovery_lock
+        if discovery_lock(space, profile_id) is not None:  # a search, reset or deletion holds this candidate
+            return {"status": "refused", "detail": "a search or a clearing action for this candidate is running; "
+                                                   "nothing was started"}
         cur = next((r for r in self.rows(profile_id)["rows"] if r["posting_id"] == posting_id), {})
         held = self.interruption(profile_id, posting_id)
         if held and held["state"] in ("running", "uncertain"):

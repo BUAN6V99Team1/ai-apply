@@ -26,7 +26,13 @@ from typing import Any
 
 from aiapply.evidence import ProfileFormatError, parse_profile
 
-INGEST_VERSION = "ingest-2026-11-28"
+INGEST_VERSION = "ingest-2026-12-01"
+# 2026-12-01 (INC-020): a real résumé was rejected as a job posting. It used "requirements" three times in ordinary
+# bullets and wrote its dates as "Month 2nd YYYY" (not recognised), so "3 posting words and 0 date ranges" fired.
+# Now: dates with a day, "MM/YYYY" and "Expected <Month> YYYY" are recognised; "requirements", "responsibilities"
+# and "qualifications" are weak signals; a posting needs strong posting phrases and weak résumé structure; a mixed
+# document asks for an explicit confirmation instead of being rejected. ALL-CAPS headings are recognised by keyword
+# ("STATISTICAL & ANALYTICAL PROJECT EXPERIENCE" -> Projects).
 # 2026-11-28 addition (version string unchanged on purpose: files without front matter or a "Contact header" convert
 # exactly as before, so existing conversions keep their versions): a leading front-matter block is metadata and a
 # "Contact header" heading is contact; neither becomes evidence.
@@ -41,9 +47,18 @@ _INSTRUCTION = re.compile(
 _BULLET = re.compile(r"^\s*(?:[-*•·▪–]|\d+[.)])\s+(.*)$")
 _YEAR = re.compile(r"\b(?:19[5-9]\d|20[0-4]\d)\b")
 _RANGE = re.compile(r"(?:19|20)\d\d\s*(?:[-–—]|to)\s*(?:(?:19|20)\d\d|present|current|now)|"
-                    r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(?:19|20)\d\d", re.IGNORECASE)
+                    r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+"
+                    r"(?:\d{1,2}(?:st|nd|rd|th)?,?\s+)?(?:19|20)\d\d|"
+                    r"\b(?:0?[1-9]|1[0-2])/(?:19|20)\d\d\b|\bexpected\s+(?:[a-z]+\.?\s+)?(?:19|20)\d\d", re.IGNORECASE)
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _PHONE = re.compile(r"(?:\+?\d[\d\s().-]{7,}\d)")
+_DEGREE_NAME = re.compile(r"\b(?:master|bachelor|b\.\s?s\.?|b\.\s?a\.?|m\.\s?s\.?|b\.?sc|m\.?sc|mba|m\.b\.a|"
+                          r"ph\.?\s?d|doctor(?:ate)?|associate (?:of|in|degree)|diploma)\b", re.IGNORECASE)
+# "Technologies: …", "Tools: …" under a project are details of that project, not a new one-line entry
+_ATTRIBUTE_LABEL = re.compile(r"^(?:technolog(?:y|ies)|tech stack|stack|tools?(?: used)?|skills(?: used)?|languages|"
+                              r"built with|environment|role|dataset|data|link|github|repository|result|outcome|"
+                              r"impact|team|duration|dates?)$", re.IGNORECASE)
+_LOCATION = re.compile(r"^[A-Z][A-Za-z .'-]{1,40},\s*[A-Z][A-Za-z .]{1,30}$")
 _DEGREE = re.compile(r"\b(?:b\.?\s?s\.?|b\.?\s?a\.?|m\.?\s?s\.?|m\.?\s?b\.?\s?a\.?|ph\.?\s?d|a\.?\s?a\.?\s?s\.?|"
                      r"associate|bachelor|master|diploma|degree|certificate|university|college|school)\b", re.IGNORECASE)
 
@@ -73,10 +88,23 @@ _BOARD_TERMS = re.compile(
     r"\bdata\b|\bsql\b|python|\bexcel\b|engineer|software|finance|financial|account|planning|manufactur|quality|"
     r"product|project manag|sourcing|fulfil|shipping|carrier|program|business|sales|marketing|customer|operations",
     re.IGNORECASE)
-_POSTING = re.compile(r"\b(?:responsibilities|requirements|qualifications|what you'll do|what you will do|"
-                      r"you will|we are (?:hiring|looking)|we're (?:hiring|looking)|about the role|about us|benefits|"
-                      r"apply now|equal opportunity|compensation|salary range|job description|nice to have)\b",
-                      re.IGNORECASE)
+# Phrases that only a job posting addresses to its reader (strong), and section words résumés also use (weak:
+# "regulatory requirements", "project requirements", "responsibilities included…").
+_POSTING = re.compile(r"\b(?:what you'll do|what you will do|you will|you'll|we are (?:hiring|looking)|"
+                      r"we're (?:hiring|looking)|about the role|about the team|about us|apply now|"
+                      r"equal opportunity|salary range|pay range|job description|nice to have|"
+                      r"who you are|what we offer|join our team|our mission)\b|"
+                      # "benefits" / "compensation" only as a heading line (an HR résumé uses them in its bullets)
+                      r"^\s*#*\s*(?:benefits|compensation|perks|compensation (?:and|&) benefits)\s*:?\s*$",
+                      re.IGNORECASE | re.MULTILINE)
+_POSTING_WEAK = re.compile(r"\b(?:responsibilities|requirements|qualifications|preferred|required)\b", re.IGNORECASE)
+_HEAD_KEYWORDS = (("Projects", r"\bprojects?\b|\bportfolio\b|\bcapstone\b"),
+                  ("Education", r"\beducation\b|\bacademic\b|\bcoursework\b"),
+                  ("Certifications", r"\bcertific|\blicen[cs]e"),
+                  ("Skills", r"\bskills?\b|\btechnolog|\btools\b|\bcompetenc"),
+                  ("Work experience", r"\bexperience\b|\bemployment\b|\bwork history\b|\bcareer history\b"),
+                  ("Other information", r"\bsummary\b|\bprofile\b|\bobjective\b|\babout me\b|\bawards?\b|"
+                                        r"\bhonou?rs\b|\bvolunteer|\bleadership\b|\bpublications?\b|\binterests\b"))
 _RECIPE = re.compile(r"\b(?:ingredients|method|serves|preheat|bake|oven|tablespoons?|teaspoons?|cups?|whisk|"
                      r"simmer|recipe)\b", re.IGNORECASE)
 
@@ -92,7 +120,7 @@ class Ingested:
     format: str = ""  # "schema" (our headings) | "ordinary" (converted)
 
     @property
-    def can_save(self) -> bool:
+    def can_save(self) -> bool:  # "needs_confirmation" saves only after the explicit confirmation
         return self.category in ("suitable_for_search", "valid_few_matches") and self.canonical_text is not None
 
     def to_json(self) -> dict[str, Any]:
@@ -101,9 +129,22 @@ class Ingested:
 
 
 def _heading(line: str) -> str | None:
-    s = re.sub(r"^#+\s*", "", line.strip()).strip().rstrip(":").strip().lower()
+    """The loader section of a heading line: an exact known heading, or (for a line that looks like a heading: ALL
+    CAPS or a markdown '#', at most six words, no sentence punctuation) the first section whose keyword it names."""
+    raw = line.strip()
+    s = re.sub(r"^#+\s*", "", raw).strip().rstrip(":").strip().lower()
     s = re.sub(r"\s+", " ", s)
-    return _HEAD_INDEX.get(s)
+    if s in _HEAD_INDEX:
+        return _HEAD_INDEX[s]
+    bare = re.sub(r"^#+\s*", "", raw).rstrip(":").strip()
+    looks = (raw.startswith("#") or (bare.isupper() and len(bare) >= 4)) and 0 < len(bare.split()) <= 6 \
+        and not re.search(r"[.;,!?|@]|\d", bare)
+    if not looks:
+        return None
+    for sec, pat in _HEAD_KEYWORDS:
+        if re.search(pat, s):
+            return sec
+    return None
 
 
 def instruction_lines(text: str) -> list[dict[str, Any]]:
@@ -115,11 +156,20 @@ def _profile_signals(text: str) -> dict[str, int]:
     lines = [l for l in text.splitlines() if l.strip()]
     return {"ranges": len(_RANGE.findall(text)), "years": len(_YEAR.findall(text)),
             "degree": len(_DEGREE.findall(text)), "headings": sum(1 for l in lines if _heading(l)),
-            "posting": len(_POSTING.findall(text)), "recipe": len(_RECIPE.findall(text)),
+            "posting": len(_POSTING.findall(text)), "posting_weak": len(_POSTING_WEAK.findall(text)),
+            "recipe": len(_RECIPE.findall(text)),
             "words": len(re.findall(r"[A-Za-z]{2,}", text))}
 
 
-def ingest(text: str) -> Ingested:
+def resume_structure(sig: dict[str, int]) -> int:
+    """How much the document is organised like a résumé (0-4): its own section headings, education, dated entries."""
+    return (min(sig["headings"], 2) + (1 if sig["degree"] else 0)
+            + (1 if sig["ranges"] or sig["years"] >= 2 else 0))
+
+
+def ingest(text: str, confirmed: bool = False) -> Ingested:
+    """``confirmed``: the uploader stated "This is my candidate résumé" after seeing the extraction preview of a
+    document whose signals were mixed (posting-like phrases next to résumé structure)."""
     text = text.lstrip("﻿").replace("\r\n", "\n").replace("\r", "\n")
     if not text.strip():
         return Ingested("invalid", "The file is empty. Upload your résumé or career profile as text.")
@@ -129,9 +179,15 @@ def ingest(text: str) -> Ingested:
     if sig["recipe"] >= 4 and sig["ranges"] == 0 and sig["degree"] == 0:
         return Ingested("invalid", "This does not look like a candidate profile: it reads like a recipe, and no "
                                    "experience, education, or skills were found. Upload your résumé or career profile.")
-    if sig["posting"] >= 3 and sig["ranges"] == 0:
-        return Ingested("invalid", "This looks like a job posting, not a candidate profile. Upload your own résumé "
+    structure = resume_structure(sig)
+    if sig["posting"] >= 2 and structure <= 1:
+        # phrases a posting addresses to its reader, and almost no résumé structure (own headings, education, dates)
+        return Ingested("invalid", "This looks like a job posting, not a candidate profile: it addresses the reader "
+                                   "(for example “about the role”, “you will”, “benefits”) and has no résumé "
+                                   "sections such as experience and education with dates. Upload your own résumé "
                                    "or career profile; you choose jobs after searching.")
+    # phrases addressed to an applicant next to résumé structure (for example a pasted posting): ask, don't reject
+    ambiguous = sig["posting"] >= 2 or (sig["posting_weak"] >= 4 and structure <= 1)
     if person == 0 and sig["years"] == 0:
         if sig["words"] < 60:
             return Ingested("needs_more_information",
@@ -171,6 +227,10 @@ def ingest(text: str) -> Ingested:
     if flags:
         res.notes.append(f"{len(flags)} line(s) read like instructions to the AI. They stay in your original file, "
                          "are not followed, and are not used as evidence.")
+    if ambiguous and not confirmed and res.category in ("suitable_for_search", "valid_few_matches"):
+        res.category = "needs_confirmation"
+        res.message = ("Some of this file reads like a job posting (phrases addressed to an applicant), and some like "
+                       "a résumé. Check the extracted profile below. If it is your own résumé, confirm it and save.")
     return res
 
 
@@ -292,6 +352,9 @@ def convert(text: str, flagged: set[int] | None = None) -> tuple[str | None, dic
         if "Name" not in contact and i == 0 and len(l) <= 60 and not _YEAR.search(l):
             contact["Name"] = re.sub(r"^#+\s*", "", l).strip().title() if l.isupper() else re.sub(r"^#+\s*", "", l).strip()
             continue
+        if not (email or phone) and "Location" not in contact and i <= 3 and _LOCATION.match(l):
+            contact["Location"] = l  # "City, State" under the name: contact, not evidence
+            continue
         if email or phone:
             if email:
                 contact["Email"] = email.group(0)
@@ -325,16 +388,36 @@ def convert(text: str, flagged: set[int] | None = None) -> tuple[str | None, dic
         if not body:
             continue
         if sec == "Skills":
+            pending: tuple[int, str] | None = None  # "Programming & Analytics Tools" on its own line, items on the next
             for n, l in body:
                 b = _BULLET.match(l)
                 item = (b.group(1) if b else l).strip()
                 if not item:
                     continue
+                if (not b and "," not in item and ":" not in item and len(item.split()) <= 6
+                        and not re.search(r"[.;]$", item)):
+                    if pending is not None:  # two labels in a row: the first was a one-item line after all
+                        skill_lines.append(f"- **Skills:** {pending[1]}")
+                        skill_src.append([pending[0]])
+                    pending = (n, item)
+                    continue
+                if pending is not None and not _split_label(item):
+                    skill_lines.append(f"- **{pending[1]}:** {item}")
+                    skill_src.append([pending[0], n])
+                    pending = None
+                    continue
+                if pending is not None:
+                    skill_lines.append(f"- **Skills:** {pending[1]}")
+                    skill_src.append([pending[0]])
+                    pending = None
                 bold = re.match(r"^\*\*(.+?):\*\*\s*(.*)$", item)
                 lab = (bold.group(1).strip(), bold.group(2).strip()) if bold else _split_label(item)
                 label, items = lab if lab else ("Skills", item)
                 skill_lines.append(f"- **{label}:** {items}")
                 skill_src.append([n])
+            if pending is not None:
+                skill_lines.append(f"- **Skills:** {pending[1]}")
+                skill_src.append([pending[0]])
             continue
         for title, body_lines, src in _entries(body, sec):
             prefix, k = counters[sec]
@@ -383,8 +466,15 @@ def _entries(body: list[tuple[int, str]], sec: str):
             cur["src"].append(n)
             gap = False
             continue
+        lab = _split_label(l, 90) if not b else None
+        attribute = bool(lab and cur is not None and _ATTRIBUTE_LABEL.match(lab[0].strip()))
+        if attribute:  # "Technologies: …" under a project: a detail line of that project
+            cur["body"].append(l.strip())
+            cur["src"].append(n)
+            gap = False
+            continue
         one_line_entry = (not b and sec in ("Projects", "Certifications", "Other information")
-                          and _split_label(l, 90) is not None)
+                          and lab is not None)
         if (b or indented_detail and not _heading(l)) and not one_line_entry:
             if cur is None:
                 cur = {"head": [], "body": [], "src": []}
@@ -399,7 +489,9 @@ def _entries(body: list[tuple[int, str]], sec: str):
         else:
             s = l.strip()
             dated = bool(_RANGE.search(s) or _YEAR.search(s))
-            new = (cur is None or cur["body"] or (gap and any(_YEAR.search(h) for h in cur["head"]))
+            second_degree = (sec == "Education" and cur is not None and _DEGREE_NAME.search(s)
+                             and any(_DEGREE_NAME.search(h) for h in cur["head"] + cur["body"]))
+            new = (cur is None or cur["body"] or second_degree or (gap and any(_YEAR.search(h) for h in cur["head"]))
                    or (sec in ("Education", "Certifications", "Other information") and dated
                        and any(_YEAR.search(h) for h in cur["head"]))
                    or (sec in ("Education", "Certifications") and gap))

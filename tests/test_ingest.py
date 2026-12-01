@@ -23,6 +23,14 @@ CASES = REPO_ROOT / "evals/upload_validation"
 PROFILES = REPO_ROOT / "data/candidate/profiles"
 
 
+def same_conversion(new: str, built: str) -> bool:
+    """The built-in file records the converter version it was imported with (``converted_by``); the conversion itself
+    must be identical (INC-020 changed the converter version, not these profiles)."""
+    import re as _re
+    strip = lambda t: _re.sub(r"(?m)^converted_by: .*$", "converted_by: <version>", t or "")
+    return strip(new) == strip(built)
+
+
 def upload(path: Path):
     return validate_upload(path.name, path.read_bytes())
 
@@ -125,7 +133,7 @@ class TestRenata(unittest.TestCase):
 
     def test_the_built_in_profile_is_exactly_the_ingested_career_profile(self):
         text = (PROFILES / "renata_okafor_career_profile.txt").read_text(encoding="utf-8")
-        self.assertEqual(ingest(text).canonical_text, (PROFILES / "renata_okafor.md").read_text(encoding="utf-8"))
+        self.assertTrue(same_conversion(ingest(text).canonical_text, (PROFILES / "renata_okafor.md").read_text(encoding="utf-8")))
         self.assertIn("renata-okafor", [c.candidate_id for c in list_candidates()])
 
 
