@@ -23,6 +23,9 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import re
+import threading
+import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -270,6 +273,10 @@ class Row:
     data: dict[str, Any]
     search_dir: Path
     search_run_id: str
+
+
+_COMPARE_LOCKS: dict = {}
+OPEN_REQUEST_WAIT_S = 15 * 60  # longer than any model request can run (provider timeout)
 
 
 class Workspace:
@@ -1117,9 +1124,14 @@ class Workspace:
         with space.conn() as c:
             preparing = c.execute("SELECT COUNT(*) FROM reservations WHERE candidate=? AND expires_at>?",
                                   (profile_id, _time.time())).fetchone()[0]
-        blocked = ("a search for this profile is running" if discovery_lock(space, profile_id) is not None else
+        from aiapply import tasks as _tasks
+        preparing = preparing or any(_tasks.state(space, self.ledger, t) in ("running", "uncertain")
+                                     for t in _tasks.tasks(space, profile_id))
+        # The clearing actions hold their own search lock while they run and skip the "search is running" message,
+        # so the preparation and open-request checks come first: they must never be hidden by that lock (INC-019).
+        blocked = ("an application for this profile is being prepared" if preparing else
                    "a request of this profile is still being settled" if open_res else
-                   "an application for this profile is being prepared" if preparing else "")
+                   "a search for this profile is running" if discovery_lock(space, profile_id) is not None else "")
         return {**plan, "profile_name": space.profile_row(profile_id)["name"], "blocked": blocked,
                 "open_session": cur["journey"] is not None and cur["closed"] is None}
 
@@ -1291,7 +1303,7 @@ class Workspace:
 
     def prepare(self, profile_id: str, search_dir: str, posting_id: str, *, new_version: bool = False,
                 on_event: Callable | None = None, max_additional_usd: float | None = None,
-                regenerate_reason: str | None = None) -> dict[str, Any]:
+                regenerate_reason: str | None = None, run_id: str | None = None) -> dict[str, Any]:
         """``regenerate_reason`` is an explicit, intentional regeneration of a saved package whose inputs did not
         change (for example after a defect fix in the preparation code). The saved package is kept as an earlier
         version with that reason; if the new attempt does not produce a package, the earlier one becomes current
@@ -1342,7 +1354,7 @@ class Workspace:
                                     on_event=on_event, max_additional_usd=max_additional_usd)
         root_search = search["results"].get("reassessment_of") or search["results"]["run_id"]
         journey, jkind = self._prep_journey(space, profile_id, root_search, open_new=True)
-        run_id = new_run_id("prep")
+        run_id = run_id or new_run_id("prep")
         provider = make_provider("preparation", {"profile_id": profile_id, "posting_id": posting_id, "run_id": run_id,
                                                  "profile_version": cand.profile.version})
         budget = make_budget(self.ledger, account_id=space.account.account_id, journey_id=journey["journey_id"],
@@ -1354,18 +1366,19 @@ class Workspace:
         client = None
         if (entry["brief"].get("source")):
             _reg, client = make_sources([entry["brief"]["employer"]])
-        res = prepare_selected(sd, posting_id, cand, provider, store=store, budget=budget,
-                               effective_requirements=cur.get("effective_requirements"), preserve_search_files=True,
-                               current_disposition=cur.get("current_disposition"),
-                               hooks=self._hooks(space, cand, "preparer", run_id), max_reviews=MAX_REVIEWS,
-                               availability_client=client, on_event=on_event, new_version=new_version, run_id=run_id,
-                               context={"account_journey": journey["journey_id"], "journey_kind": jkind,
-                                        "provider_mode": provider.mode},
-                               compare=True, baseline_cache=space.root / "baselines",
-                               # a fixed blind order only for verification doubles (tests and browser checks)
-                               comparison_seed=(int(os.environ["AIAPPLY_COMPARISON_SEED"])
-                                                if test_double_active() and os.environ.get("AIAPPLY_COMPARISON_SEED")
-                                                else None))
+        try:
+            res = self._prepare_selected(sd, posting_id, cand, provider, store, budget, cur, space, run_id, client,
+                                         on_event, new_version, journey, jkind)
+        except BaseException as exc:  # INC-019: the attempt is recorded (with its partial trace) instead of vanishing
+            from aiapply.workspace import safe_name
+            out_dir = sd / f"prep-{safe_name(posting_id)}-{run_id}"
+            space.record_run(run_id, profile_id, "preparation", status="interrupted",
+                             dir=out_dir if out_dir.exists() else None, posting_id=posting_id,
+                             title=row.get("title"), employer=row.get("employer"),
+                             detail=f"the preparation stopped before finishing ({type(exc).__name__})",
+                             search_run_id=search["results"]["run_id"], journey_id=journey["journey_id"],
+                             mode=provider.mode, profile_version=cand.profile.version)
+            raise
         if res.trace is not None:
             self._record_memory_uses(space, run_id, res.trace["timeline"])
         if res.out_dir is not None:
@@ -1378,6 +1391,22 @@ class Workspace:
                 "outcome": res.trace["outcome"] if res.trace else None, "existing": res.existing,
                 "requests": budget.requests_sent, "journey_id": journey["journey_id"], "journey_kind": jkind,
                 "spent": self.ledger.journey_summary(journey["journey_id"]), "mode": provider.mode}
+
+    def _prepare_selected(self, sd, posting_id, cand, provider, store, budget, cur, space, run_id, client, on_event,
+                          new_version, journey, jkind):
+        from aiapply.workspace import prepare_selected
+        return prepare_selected(sd, posting_id, cand, provider, store=store, budget=budget,
+                               effective_requirements=cur.get("effective_requirements"), preserve_search_files=True,
+                               current_disposition=cur.get("current_disposition"),
+                               hooks=self._hooks(space, cand, "preparer", run_id), max_reviews=MAX_REVIEWS,
+                               availability_client=client, on_event=on_event, new_version=new_version, run_id=run_id,
+                               context={"account_journey": journey["journey_id"], "journey_kind": jkind,
+                                        "provider_mode": provider.mode},
+                               compare=True, baseline_cache=space.root / "baselines",
+                               # a fixed blind order only for verification doubles (tests and browser checks)
+                               comparison_seed=(int(os.environ["AIAPPLY_COMPARISON_SEED"])
+                                                if test_double_active() and os.environ.get("AIAPPLY_COMPARISON_SEED")
+                                                else None))
 
     def _regenerate(self, space, store, existing, reason, profile_id, search_dir, posting_id, **kw) -> dict[str, Any]:
         """Keep the current package as an earlier version, prepare once more, and make the earlier package current
@@ -1396,6 +1425,276 @@ class Workspace:
         if out.get("status") != "queued":
             out["earlier_package_restored"] = store.restore_superseded(posting_id, old_run, back)
         return out
+
+    # --- background preparation, interruption recovery (INC-019) ----------------------------------------------
+
+    def start_preparation(self, profile_id: str, search_dir: str, posting_id: str, **kw: Any) -> dict[str, Any]:
+        """Start preparing in a worker thread (independent of the browser) and return at once. The worker has its own
+        short-lived server-side session for this account, revoked when it ends. A second start for the same job while
+        one is running returns that run ("already_running"); nothing else is sent."""
+        from aiapply import tasks
+        space = self._space()
+        if not space.contains(Path(search_dir)):
+            raise PermissionError("that search is not part of this account")
+        problems = runtime_problems(self.app)
+        if problems:
+            raise ConfigProblem(" ".join(problems))
+        cur = next((r for r in self.rows(profile_id)["rows"] if r["posting_id"] == posting_id), {})
+        held = self.interruption(profile_id, posting_id)
+        if held and held["state"] in ("running", "uncertain"):
+            return {"status": "already_running", "run_id": held["run_id"], "state": held["state"]}
+        if held and held["state"] == "interrupted":
+            return {"status": "interrupted", "run_id": held["run_id"],
+                    "detail": "an earlier attempt for this job was interrupted; recover it first"}
+        acct = space.account
+        worker_token = self.app.operator_session(acct.username, ttl_s=3 * 3600)
+        worker = Workspace(self.app, worker_token)
+        rid = new_run_id("prep")
+
+        def work(run_id: str, on_event: Callable[[dict], None]) -> dict[str, Any]:
+            return worker.prepare(profile_id, search_dir, posting_id, on_event=on_event, run_id=run_id, **kw)
+
+        def done(_result, _error) -> None:
+            self.app.sign_out(worker_token)
+        return tasks.start(space, self.ledger, run_id=rid, profile_id=profile_id, posting_id=posting_id,
+                           title=cur.get("title"), employer=cur.get("employer"), search_dir=str(search_dir),
+                           work=work, on_done=done)
+
+    def preparation_tasks(self, profile_id: str | None = None) -> list[dict[str, Any]]:
+        """This account's background preparations (newest first), each with its display state."""
+        from aiapply import tasks
+        space = self._space()
+        return [{**t, "state": tasks.state(space, self.ledger, t)} for t in tasks.tasks(space, profile_id)]
+
+    def _settle_window(self, info: dict[str, Any] | None) -> dict[str, Any] | None:
+        """An uncertain attempt whose worker is dead and whose open requests all started more than
+        OPEN_REQUEST_WAIT_S ago (longer than any request can run) is recoverable: shown as interrupted."""
+        if not info or info.get("state") != "uncertain" or not info.get("worker_dead"):
+            return info
+        from datetime import datetime as _dt
+        rows = [r for r in self.ledger.stale_reservations() if r.get("run_id") == info["run_id"]]
+        if rows and all(time.time() - _dt.fromisoformat(r["at"]).timestamp() >= OPEN_REQUEST_WAIT_S for r in rows):
+            return {**info, "state": "interrupted", "open_requests_to_settle": len(rows)}
+        return info
+
+    def interruption(self, profile_id: str, posting_id: str) -> dict[str, Any] | None:
+        return self._settle_window(self._interruption(profile_id, posting_id))
+
+    def _interruption(self, profile_id: str, posting_id: str) -> dict[str, Any] | None:
+        """Who holds this job's preparation reservation and in what state, from recorded facts only:
+        running | uncertain (a request's outcome is still open) | interrupted | None (nothing holds it)."""
+        from aiapply import tasks
+        space = self._space()
+        store = space.store(profile_id)
+        res = store.reservation(posting_id)
+        ts = tasks.tasks(space, profile_id, posting_id)
+        live = next((t for t in ts if tasks.state(space, self.ledger, t) in ("running", "uncertain")), None)
+        if live is not None:
+            st_ = tasks.state(space, self.ledger, live)
+            return {"run_id": live["run_id"], "state": st_, "task": live, "reservation": res,
+                    "worker_dead": st_ == "uncertain" and tasks.alive(live) is False}
+        if res is None:
+            return None
+        rid = res["run_id"]
+        t = next((x for x in ts if x["run_id"] == rid), None)
+        if tasks.open_requests(self.ledger, rid):
+            dead = (tasks.alive(t) is False) if t is not None else not res.get("active")
+            return {"run_id": rid, "state": "uncertain", "task": t, "reservation": res, "worker_dead": dead,
+                    "legacy": t is None}
+        if t is not None:
+            st_ = tasks.state(space, self.ledger, t)
+            return {"run_id": rid, "state": "interrupted" if st_ in ("interrupted", "failed", "finished") else st_,
+                    "task": t, "reservation": res}
+        # An attempt started before background preparation existed (no task record): it ran inside a page request.
+        # Its reservation is renewed before every model request, so an expired one means no request was started for
+        # at least 15 minutes; with no open request in the ledger, that attempt is no longer running.
+        return {"run_id": rid, "state": "interrupted" if not res.get("active") else "running", "task": None,
+                "reservation": res, "legacy": True}
+
+    def recover_interrupted(self, profile_id: str, posting_id: str) -> dict[str, Any]:
+        """Release the reservation of an attempt established as interrupted, record what it left, and make the job
+        preparable again. Refused while the worker may be running or a request's outcome is open. No model call."""
+        from aiapply import tasks
+        space = self._space()
+        info = self.interruption(profile_id, posting_id)
+        if info is None:
+            return {"status": "nothing_to_recover", "detail": "no attempt holds this job"}
+        rid = info["run_id"]
+        settled_uncertain = []
+        if info.get("open_requests_to_settle") or (info["state"] == "uncertain" and info.get("worker_dead")):
+            # The worker is gone (its process or thread ended), so nothing of ours is still waiting on a request; the
+            # provider may still have billed it. After OPEN_REQUEST_WAIT_S (longer than any request can run) the open
+            # request is recorded as uncertain (charged at its reserved upper bound), never as "not sent".
+            from datetime import datetime as _dt
+            rows = [r for r in self.ledger.stale_reservations() if r.get("run_id") == rid]
+            young = [r for r in rows if time.time() - _dt.fromisoformat(r["at"]).timestamp() < OPEN_REQUEST_WAIT_S]
+            if young:
+                return {"status": "refused", "state": "uncertain",
+                        "detail": "a model request of that attempt started less than 15 minutes ago and has no recorded "
+                                  "outcome yet; it can be recovered once that time has passed"}
+            for r in rows:
+                self.ledger.settle(r["id"], "uncertain", None, "worker stopped while the request was in flight; "
+                                                               "outcome unknown (recorded at its reserved upper bound)")
+                settled_uncertain.append({"ledger_row": r["id"], "reserved_usd": r["reserved_usd"]})
+        elif info["state"] != "interrupted":
+            return {"status": "refused", "state": info["state"],
+                    "detail": ("the attempt is still running" if info["state"] == "running" else
+                               "a model request of that attempt has no recorded outcome yet, so it can't be "
+                               "declared interrupted")}
+        store = space.store(profile_id)
+        facts = self._attempt_facts(space, profile_id, posting_id, rid)
+        facts["requests_recorded_uncertain"] = settled_uncertain
+        released = store.release_abandoned(posting_id, rid, "worker established as not running; no open request")
+        if info.get("task") is not None and info["task"]["status"] == "running":
+            tasks.mark_interrupted(space, rid, "worker no longer running")
+        if facts.get("dir") and Path(facts["dir"]).exists():
+            (Path(facts["dir"]) / "interruption.json").write_text(json.dumps(
+                {**facts, "recovered_at": tasks._now(), "reservation_released": released,
+                 "how_established": ("task record: worker not alive" if info.get("task") else
+                                     "no task record (started before background preparation); reservation not renewed "
+                                     "for 15+ minutes; no open ledger request")},
+                indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        if space.run(rid) is None:
+            run_dir = Path(facts["dir"]) if facts.get("dir") else None
+            row = next((r for r in self.rows(profile_id)["rows"] if r["posting_id"] == posting_id), {})
+            space.record_run(rid, profile_id, "preparation", status="interrupted", dir=run_dir, posting_id=posting_id,
+                             title=row.get("title"), employer=row.get("employer"),
+                             detail=f"interrupted after {facts['requests']} model request(s); "
+                                    f"{'drafts kept' if facts['drafts'] else 'no drafts were saved'}",
+                             search_run_id=facts.get("search_run_id"), journey_id=facts.get("journey_id"),
+                             mode="live", profile_version=None)
+        return {"status": "recovered", "run_id": rid, "facts": facts, "reservation_released": released}
+
+    def _attempt_facts(self, space, profile_id: str, posting_id: str, run_id: str) -> dict[str, Any]:
+        """What an attempt left: its files and drafts, and its model requests from the ledger."""
+        import glob
+        dirs = glob.glob(str(space.runs_root / profile_id / "*" / f"prep-*-{run_id}"))
+        d = Path(dirs[0]) if dirs else None
+        with self.app.conn() as c:
+            rows = [dict(r) for r in c.execute("SELECT status, actual_usd, journey_id FROM spend_ledger WHERE run_id=?",
+                                               (run_id,))]
+        search_run_id = None
+        if d is not None:
+            m = re.search(r"(search-\d{8}T\d{6}Z-[0-9a-f]{6})", d.parent.name)
+            search_run_id = m.group(1) if m else None
+        drafts = sorted(p.stem for p in (d / "preparer-1" / "drafts").glob("*.json")) if d else []
+        return {"run_id": run_id, "posting_id": posting_id, "dir": str(d) if d else None,
+                "requests": len(rows), "settled": sum(1 for r in rows if r["status"] in ("known", "uncertain",
+                                                                                          "released")),
+                "known_usd": round(sum(r["actual_usd"] or 0 for r in rows if r["status"] == "known"), 6),
+                "journey_id": rows[0]["journey_id"] if rows else None, "search_run_id": search_run_id,
+                "drafts": drafts, "trace": bool(d and (d / "trace.json").exists()),
+                "files": sorted(str(p.relative_to(d)) for p in d.rglob("*") if p.is_file()) if d else []}
+
+    # --- comparison only (INC-019) -----------------------------------------------------------------------
+
+    def retry_comparison(self, profile_id: str, run_id: str) -> dict[str, Any]:
+        """Run the AI-versus-rule-based comparison again for a saved package, on exactly the documents offered for
+        download and the run's rule-based documents. Never regenerates documents or buys another factual review.
+        Idempotent: a completed comparison of the same versions is returned as it is (no request)."""
+        from aiapply import comparison as cmp
+        from aiapply.additional_evidence import Snapshot
+        from aiapply.workspace import _posting_for, load_search
+        space = self._space()
+        run = space.run(run_id)
+        if run is None or run["profile_id"] != profile_id or run["kind"] != "preparation":
+            return {"status": "refused", "detail": "no such preparation for this profile"}
+        pkg = self.package_for_run(profile_id, run_id)
+        if not pkg:
+            return {"status": "refused", "detail": "this attempt has no saved application to compare"}
+        d = space.run_dir(run)
+        pdir = Path(pkg["package_path"])
+        m = json.loads((pdir / "manifest.json").read_text(encoding="utf-8"))
+        agentic = {doc: json.loads((pdir / f"{doc}.json").read_text(encoding="utf-8"))["content"]
+                   for doc in ("resume", "cover_letter")}
+        bman = d / "baseline" / "manifest.json"
+        if not bman.exists():
+            return {"status": "refused", "detail": "this attempt has no rule-based documents to compare with"}
+        bm = json.loads(bman.read_text(encoding="utf-8"))
+        base = {doc: json.loads((d / "baseline" / f"{doc}.json").read_text(encoding="utf-8")) for doc in
+                ("resume", "cover_letter")}
+        versions = {"agentic": {"resume": m["documents"]["resume"]["version"],
+                                "cover_letter": m["documents"]["cover_letter"]["version"],
+                                "resume_hash": m["documents"]["resume"]["content_hash"],
+                                "cover_letter_hash": m["documents"]["cover_letter"]["content_hash"]},
+                    "baseline": {"baseline_version": bm["baseline_version"],
+                                 "resume_hash": bm["documents"]["resume"]["content_hash"],
+                                 "cover_letter_hash": bm["documents"]["cover_letter"]["content_hash"]}}
+        lock = _COMPARE_LOCKS.setdefault(run_id, threading.Lock())
+        if not lock.acquire(blocking=False):
+            return {"status": "in_progress", "detail": "the comparison is already running"}
+        try:
+            cf = d / "comparison.json"
+            prev = json.loads(cf.read_text(encoding="utf-8")) if cf.exists() else None
+            if prev and prev.get("status") == "completed" and prev.get("versions") == versions:
+                return {"status": "completed", "reused": True, "requests": 0, "comparison": prev}
+            problems = runtime_problems(self.app)
+            if problems:
+                raise ConfigProblem(" ".join(problems))
+            search = space.run(run["search_run_id"]) if run.get("search_run_id") else None
+            sd = space.run_dir(search) if search else None
+            posting = None
+            if sd is not None:
+                srch = load_search(sd)
+                row = next((r for r in srch["results"]["results"] if r["posting_id"] == run["posting_id"]), None)
+                if row and row.get("brief_file"):
+                    posting, _p = _posting_for(json.loads((sd / row["brief_file"]).read_text(encoding="utf-8")))
+            if posting is None:
+                return {"status": "refused", "detail": "the saved posting of this job is not available"}
+            snap_f = pdir / "additional_evidence.json"
+            snap = Snapshot.from_json(json.loads(snap_f.read_text(encoding="utf-8"))) if snap_f.exists() else None
+            cand = space.candidate(profile_id, m["profile_version"])
+            provider = make_provider("preparation", {"profile_id": profile_id, "posting_id": run["posting_id"],
+                                                     "run_id": run_id, "profile_version": m["profile_version"],
+                                                     "comparison_only": True})
+            budget = make_budget(self.ledger, account_id=space.account.account_id, journey_id=run["journey_id"],
+                                 run_id=run_id, phase="preparation", phase_cap=None, mode=provider.mode,
+                                 model=DEFAULT_MODEL)
+            if budget is None:
+                return {"status": "not_run_budget", "requests": 0,
+                        "detail": "No balance is left for this application's comparison: " + json.dumps(
+                            self.ledger.available(space.account.account_id, run["journey_id"], "preparation"))}
+            correction = prev.get("problems") if prev and prev.get("status") == "invalid" else None
+            rec = cmp.run(provider=provider, budget=budget, model=DEFAULT_MODEL, posting=posting, profile=cand.profile,
+                          snapshot=snap, agentic=agentic, baseline=base, versions=versions, correction=correction)
+            n = len(list(d.glob("comparison-attempt-*.json"))) + 1
+            if prev is not None:
+                (d / f"comparison-attempt-{n}.json").write_text(json.dumps(prev, indent=2, ensure_ascii=False) + "\n",
+                                                                 encoding="utf-8")
+            rec["attempt"] = n + (1 if prev is not None else 0)
+            rec["retry_of"] = prev.get("status") if prev else None
+            rec["documents"] = "the saved application's documents (offered for download) and this run's rule-based documents"
+            cf.write_text(json.dumps(rec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            return {"status": rec["status"], "requests": budget.requests_sent, "comparison": rec,
+                    "detail": rec.get("detail") or "; ".join(rec.get("problems") or [])}
+        finally:
+            lock.release()
+
+    # --- recorded API spending counter (display only) -----------------------------------------------------
+
+    def spending_counter(self) -> dict[str, Any]:
+        """This account's recorded model spending since its counter baseline (all profiles). Ledger-derived; the
+        baseline is a ledger row id stored as a display setting. Never changes the ledger, allowances or limits."""
+        acct = self._space().account
+        base = self.app.setting(f"spend_counter_baseline:{acct.account_id}", {"after_id": 0, "reset_at": None})
+        with self.app.conn() as c:
+            r = c.execute("SELECT COALESCE(SUM(CASE status WHEN 'known' THEN actual_usd ELSE 0 END),0) k, "
+                          "COALESCE(SUM(CASE status WHEN 'uncertain' THEN reserved_usd ELSE 0 END),0) u, "
+                          "COALESCE(SUM(CASE status WHEN 'reserved' THEN reserved_usd ELSE 0 END),0) p, "
+                          "COUNT(CASE WHEN status!='released' THEN 1 END) n "
+                          "FROM spend_ledger WHERE account_id=? AND id>?", (acct.account_id, base["after_id"])).fetchone()
+        return {"known_usd": round(r["k"], 6), "uncertain_usd": round(r["u"], 6), "in_flight_usd": round(r["p"], 6),
+                "requests": r["n"], "reset_at": base.get("reset_at")}
+
+    def reset_spending_counter(self) -> dict[str, Any]:
+        """Move this account's display baseline to the latest ledger row. Charges recorded afterwards (including a run
+        already in progress) count toward the new total. Nothing else changes."""
+        from aiapply.tasks import _now
+        acct = self._space().account
+        with self.app.conn() as c:
+            last = c.execute("SELECT COALESCE(MAX(id),0) FROM spend_ledger").fetchone()[0]
+        self.app.set_setting(f"spend_counter_baseline:{acct.account_id}", {"after_id": last, "reset_at": _now()})
+        return self.spending_counter()
 
     def package_for_run(self, profile_id: str, run_id: str) -> dict[str, Any] | None:
         """The released package of one preparation run, current or replaced by a later version (``current``), when its
@@ -1847,7 +2146,7 @@ class Workspace:
                 continue
             seen.add(r["posting_id"])
             if r["status"] in ("needs_attention", "technical_failure", "stopped", "stopped_budget", "held",
-                               "returned_to_scout") \
+                               "returned_to_scout", "interrupted") \
                     and store.queue_entry(r["posting_id"]) is None:
                 d = space.run_dir(r)
                 outcome = {}

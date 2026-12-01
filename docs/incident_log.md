@@ -308,4 +308,25 @@ Course requirement: the final project needs at least four genuine **induced** en
   This application was recovered with no model call. Details:
   `docs/review/availability_inc018_2026-12-01.md`.
 
-**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009, INC-010, INC-011, INC-012, INC-013, INC-014, INC-015, INC-016, INC-017, INC-018.
+### INC-019: Switching tabs stopped a preparation and left the job reserved; a rejected comparison was not explained
+- Date: 2026-12-01
+- Milestone: M4 live workspace
+- Discovered or induced: **Discovered** by Sathya (Samwise, Waymo `prep-20261201T171301Z-859c70`; DoorDash
+  `prep-20261201T171854Z-a40b1b`). Nothing was injected.
+- Expected result: preparation continues whatever page is open. An interrupted attempt is recoverable. Comparison
+  problems are explained and retryable.
+- Actual result:
+  - Preparation ran inside the page's script run, and Streamlit's `StopException` (a `BaseException`) on a tab switch
+    ended it between two requests.
+  - It left no trace, no run row and a held reservation, and the message falsely said drafts were kept.
+  - Separately, a comparison output without examples was rejected as invalid and shown only as a generic sentence.
+- What changed:
+  - preparation runs in a background worker with persisted state, a heartbeat and liveness-based recovery;
+  - interrupted requests are recorded as uncertain;
+  - clearing actions check running work before their own lock;
+  - truthful messages and buttons;
+  - a comparison-only retry;
+  - an account spending counter.
+  Details: `docs/review/background_preparation_2026-12-01.md`.
+
+**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009, INC-010, INC-011, INC-012, INC-013, INC-014, INC-015, INC-016, INC-017, INC-018, INC-019.

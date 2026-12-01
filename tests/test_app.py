@@ -71,6 +71,16 @@ class AppBase(unittest.TestCase):
         return at
 
     @staticmethod
+    def click_prepare(at):
+        """Click Prepare: the preparation runs in the background (INC-019); wait for it, then load the page again as a
+        user returning to it would (the progress banner announces the result)."""
+        from aiapply import tasks
+        at.button(key="prepare").click().run()
+        for th in list(tasks._THREADS.values()):
+            th.join(180)
+        return at.run()
+
+    @staticmethod
     def md(at) -> str:
         return "\n".join(m.value for m in at.markdown)
 
@@ -122,7 +132,7 @@ class AppBase(unittest.TestCase):
         at.button(key=f"pv-{pid}").click().run()
         env = {**({"AIAPPLY_FIXTURE_JUDGE": judge} if judge else {}), **({"AIAPPLY_FIXTURE_PREP": prep} if prep else {})}
         with mock.patch.dict(os.environ, env):
-            at.button(key="prepare").click().run()
+            self.click_prepare(at)
         self.assertEqual(self.errors(at), [])
         return pid
 
@@ -208,7 +218,7 @@ class TestJourney(AppBase):
         at.button(key=f"pv-{pid}").click().run()
         self.assert_no_leaks(at, "Jobs / job detail")
         with mock.patch.dict(os.environ, {"AIAPPLY_FIXTURE_JUDGE": "revise"}):
-            at.button(key="prepare").click().run()
+            self.click_prepare(at)
         self.assertEqual(self.errors(at), [])
         self.assertEqual(at.session_state["jobs_sub"], "Prepared")  # the finished application opens by itself
         # INC-018: the Judge's review and the posting's availability are shown as separate facts
@@ -395,7 +405,7 @@ class TestJourney(AppBase):
         self.assertIn("23 matches ready to prepare", self.md(at))
         self.jobs_tab(at, "Matches")
         at.button(key=f"pv-{pid}").click().run()
-        at.button(key="prepare").click().run()
+        self.click_prepare(at)
         at.button(key=f"del-{pid}").click().run()
         text = self.md(at)
         self.assertIn("Delete Dana Whitcombe's application for", text)

@@ -433,6 +433,19 @@ class HistoryStore:
             c.execute("COMMIT")
             return ok
 
+    def release_abandoned(self, identity: str, run_id: str, reason: str) -> bool:
+        """Remove the reservation held by ``run_id`` after its worker was established as no longer running and no
+        request of that run is open (INC-019). Only that run's reservation; recorded as an event."""
+        with self._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            cur = c.execute("DELETE FROM reservations WHERE candidate=? AND identity=? AND run_id=?",
+                            (self.candidate, identity, run_id))
+            ok = cur.rowcount == 1
+            self._event(c, identity, run_id, "reservation_released_abandoned" if ok else "reservation_release_ignored",
+                        {"reason": reason})
+            c.execute("COMMIT")
+            return ok
+
     def reservation(self, identity: str) -> dict[str, Any] | None:
         with self._conn() as c:
             row = c.execute("SELECT * FROM reservations WHERE candidate=? AND identity=?",

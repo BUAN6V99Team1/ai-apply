@@ -95,6 +95,12 @@ def call_model(provider: ModelProvider, budget: Budget, request: dict[str, Any],
         cost = {"status": "uncertain" if exc.possibly_billed else "not_sent",
                 "preflight_upper_bound_usd": round(estimate.usd_upper, 6), "requested_model": requested_model}
         return ModelTurn(None, "provider_error", str(exc), cost)
+    except BaseException as exc:  # INC-019: the run is being stopped while a request may be in flight
+        try:  # never claim it wasn't sent: its charge is recorded as uncertain (at most the reserved upper bound)
+            budget.record_uncertain(estimate, f"interrupted during the request ({type(exc).__name__})")
+        except Exception:  # noqa: BLE001
+            pass
+        raise
 
     cost: dict[str, Any] = {
         "requested_model": requested_model,

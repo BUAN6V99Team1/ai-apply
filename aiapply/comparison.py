@@ -88,7 +88,8 @@ def blind_order(seed: int | None = None) -> tuple[int, dict[str, str]]:
     return seed, ({"A": "agentic", "B": "baseline"} if agentic_first else {"A": "baseline", "B": "agentic"})
 
 
-def build_request(model: str, posting: Any, profile: Any, snapshot: Any, pairs: dict[str, dict[str, dict]]) -> dict:
+def build_request(model: str, posting: Any, profile: Any, snapshot: Any, pairs: dict[str, dict[str, dict]],
+                  correction: list[str] | None = None) -> dict:
     evidence = profile.evidence_for_model()
     for r in evidence:
         r["ref"] = str(profile.ref(r["evidence_id"]))
@@ -101,8 +102,13 @@ def build_request(model: str, posting: Any, profile: Any, snapshot: Any, pairs: 
     if snapshot is not None and snapshot.items:
         payload["additional_evidence"] = [{"ref": i["ref"], "status": i["status"], "text": i["text"]}
                                           for i in snapshot.items]
-    return {"model": model, "instructions": INSTRUCTIONS,
-            "input": [{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
+    inp = [{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}]
+    if correction:  # a retry after software checks rejected an earlier output (the same documents, unchanged)
+        inp.append({"role": "user", "content": "An earlier comparison of these same documents was rejected by software "
+                    "checks for these reasons: " + "; ".join(correction) + ". Follow the required format exactly: for "
+                    "each document type give one to four examples, each an exact excerpt copied from the named side's "
+                    "document."})
+    return {"model": model, "instructions": INSTRUCTIONS, "input": inp,
             "text": {"format": {"type": "json_schema", "name": "pair_comparison", "schema": SCHEMA, "strict": True}},
             "max_output_tokens": MAX_OUTPUT_TOKENS, "reasoning": {"effort": "low"}, "store": False}
 
@@ -169,7 +175,7 @@ def validate(raw: str | None, pairs: dict[str, dict[str, dict]]) -> tuple[dict |
 
 def run(*, provider: Any, budget: Any, model: str, posting: Any, profile: Any, snapshot: Any,
         agentic: dict[str, dict] | None, baseline: dict[str, dict] | None, versions: dict[str, Any],
-        seed: int | None = None) -> dict[str, Any]:
+        seed: int | None = None, correction: list[str] | None = None) -> dict[str, Any]:
     """One blinded comparison (or a recorded reason it did not run). Never raises for model failures."""
     record: dict[str, Any] = {"rubric_version": COMPARISON_RUBRIC_VERSION, "output_format": OUTPUT_FORMAT,
                               "instructions_sha256": INSTRUCTIONS_SHA,
@@ -189,7 +195,9 @@ def run(*, provider: Any, budget: Any, model: str, posting: Any, profile: Any, s
                                 "agentic_pair_sha256": _sha(agentic), "baseline_pair_sha256": _sha(baseline)})
     import time
     t0 = time.perf_counter()
-    turn = call_model(provider, budget, build_request(model, posting, profile, snapshot, pairs))
+    if correction:
+        record["correction_of"] = list(correction)
+    turn = call_model(provider, budget, build_request(model, posting, profile, snapshot, pairs, correction))
     record["duration_s"] = round(time.perf_counter() - t0, 2)
     record["cost"] = turn.cost
     if turn.response is None or turn.stop_reason:

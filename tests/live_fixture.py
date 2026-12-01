@@ -253,6 +253,11 @@ def comparison_text(outcome: str, request: dict | None = None) -> str:
     from aiapply.comparison import CRITERIA
     if outcome == "invalid":
         return json.dumps({"resume": {"preference": "A"}})
+    if outcome == "no_examples":  # live 2026-12-01 (prep-20261201T171854Z-a40b1b): verdicts and reasons, empty examples
+        full = json.loads(comparison_text("B", request))
+        for doc in full:
+            full[doc]["examples"] = []
+        return json.dumps(full)
     per = outcome.split("/") if "/" in outcome else [outcome, outcome]
     first = {"A": "", "B": ""}
     pairs = json.loads(request["input"][0]["content"])["pairs"] if request else {}
@@ -456,6 +461,8 @@ def provider(phase: str, context: dict[str, Any]) -> ScriptedProvider:
         from aiapply.scout.support import with_support
         prof = get_candidate(pid).profile
         p = ScriptedProvider(with_support(prof, _cite_showing(prof, discovery_script(pv, context.get("focus")))))
+    elif context.get("comparison_only"):  # a comparison-only retry: one comparison request, nothing else
+        p = ScriptedProvider([comparison_step(os.environ.get("AIAPPLY_FIXTURE_COMPARE_RETRY", "B"))])
     elif os.environ.get("AIAPPLY_FIXTURE_PREP") == "renata_selection":
         p = ScriptedProvider(renata_selection_script(context["profile_version"], context["posting_id"],
                                                      os.environ.get("AIAPPLY_FIXTURE_AE_REF") or None))
@@ -477,4 +484,13 @@ def provider(phase: str, context: dict[str, Any]) -> ScriptedProvider:
                                                 revise=os.environ.get("AIAPPLY_FIXTURE_JUDGE") == "revise"))
     CALLS.append({"phase": phase, "provider": p, **{k: v for k, v in context.items() if k != "focus"}})
     p.discovery_mode = "detailed"  # these plans script the detailed (pre-2026-12-01) discovery tools
+    delay = float(os.environ.get("AIAPPLY_FIXTURE_STEP_DELAY") or 0)
+    if delay and phase != "discovery":  # deterministic slow preparation (browser interruption checks)
+        import time as _t
+        inner = p.create
+
+        def slow(request, _inner=inner):
+            _t.sleep(delay)
+            return _inner(request)
+        p.create = slow
     return p

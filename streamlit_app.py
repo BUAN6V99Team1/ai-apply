@@ -958,6 +958,17 @@ def match_list(page: list[dict], start: int, n: int, pages: int) -> None:
                    disabled=ss.page_no >= pages - 1, on_click=lambda: ss.update(page_no=ss.page_no + 1, sel=None))
 
 
+def recover_job(posting_id: str) -> None:
+    out = W.recover_interrupted(ss.profile_id, posting_id)
+    if out["status"] == "recovered":
+        f = out["facts"]
+        ss.msg = ("success", f"Recovered: the interrupted attempt had sent {sy.plural(f['requests'], 'model request')} "
+                             f"and {'kept ' + sy.plural(len(f['drafts']), 'draft') if f['drafts'] else 'saved no drafts'}"
+                             ". Nothing was released as an application. You can prepare this job again.")
+    else:
+        ss.msg = ("warning", "Not recovered: " + sy.humanize(out.get("detail")) + ".")
+
+
 def dismiss(row: dict) -> None:
     W.dismiss(ss.profile_id, row)
     if ss.sel == row["posting_id"]:
@@ -975,6 +986,19 @@ def match_detail(data: dict, row: dict) -> None:
         prev = W.preview_preparation_for(ss.profile_id, row["search_dir"])  # the job's own search, as prepare uses
         blocked = bool(PROBLEMS) or prev["available"] <= 0
         act = st.container(horizontal=True, vertical_alignment="center")
+        held = W.interruption(ss.profile_id, row["posting_id"])
+        if held and held["state"] in ("running", "uncertain"):
+            act.button("Preparing… (in the background)", key="prepare", disabled=True, icon=":material/hourglass_top:")
+            act.markdown('<span class="muted">Its progress is shown at the top of every page.</span>',
+                         unsafe_allow_html=True)
+            return
+        if held and held["state"] == "interrupted":
+            act.button("Recover the interrupted attempt", key="recover", type="primary", icon=":material/healing:",
+                       on_click=recover_job, args=(row["posting_id"],))
+            act.markdown('<span class="muted">An earlier preparation of this job stopped before finishing. Recovering '
+                         "records what it left (no model call) and frees the job to be prepared again.</span>",
+                         unsafe_allow_html=True)
+            return
         act.button("Prepare résumé & cover letter", key="prepare", type="primary", icon=":material/description:",
                    disabled=blocked,
                    on_click=lambda r=row: ss.update(pending=("prepare", r["search_dir"], r["posting_id"])))
@@ -1179,6 +1203,24 @@ def another_look_panel(r: dict, a: dict | None) -> None:
     ret = r.get("returned_by_preparer") or ((a or {}).get("return") and {"reason": a["return"].get("reason"),
                                                                            "run_id": a.get("run_id")})
     status = (a or {}).get("status")
+    held = W.interruption(ss.profile_id, r["posting_id"])
+    if held and held["state"] == "interrupted":
+        st.markdown("**This preparation was interrupted before it finished.** "
+                    + ("It ran inside the page before background preparation existed, so leaving the page stopped it. "
+                       if held.get("legacy") else "Its worker stopped before finishing. ")
+                    + "Recovering records what it left and frees the job; it sends no model request.")
+        st.button("Recover the interrupted attempt", key=f"att-recover-{r['posting_id']}", type="primary",
+                  icon=":material/healing:", on_click=recover_job, args=(r["posting_id"],))
+        return
+    if held and held["state"] in ("running", "uncertain"):
+        st.markdown("**Being prepared now.** Its progress is shown at the top of every page.")
+        return
+    if status == "interrupted":
+        st.markdown("**This attempt was interrupted and has been recovered.** "
+                    + ("Its drafts are kept, unreleased, on the Preparer page. " if (o.get("drafts_kept") or
+                                                                                    a.get("drafts")) else
+                       "It saved no drafts. ")
+                    + "You can prepare the job again from its match.")
     if a and a.get("run_id") and W.finalizable(ss.profile_id, a["run_id"]):
         st.markdown("**Your documents passed the Judge's review but weren't saved.** Saving was stopped because the "
                     "posting's availability couldn't be confirmed (an earlier rule; it is now a warning, not a stop). "
@@ -1419,9 +1461,23 @@ def handle_pending() -> None:
             ss.msg = ("warning", sy.humanize(r["detail"])) if r.get("status") == "refused" else \
                 ("success", "Search continued with jobs not checked before; earlier results are kept.")
     elif p[0] == "prepare":
-        r = run_with_progress("Preparing your résumé and cover letter",
-                              lambda cb: W.prepare(ss.profile_id, p[1], p[2], on_event=cb))
-        report_preparation(r)
+        try:
+            r = W.start_preparation(ss.profile_id, p[1], p[2])
+        except ConfigProblem as exc:
+            ss.msg = ("error", "This couldn't start because searching and preparing are switched off right now."
+                      + (f" ({exc})" if ACCOUNT.is_admin else ""))
+            return
+        if r["status"] == "started":
+            ss.setdefault("watch_runs", set()).add(r["run_id"])
+            ss.msg = ("info", "Preparing your résumé and cover letter in the background. Its progress is shown at the "
+                              "top of every page; you can keep using the app.")
+            st.rerun()  # draw the progress banner (above the pages) at once
+        elif r["status"] == "already_running":
+            ss.msg = ("info", "This job is already being prepared; its progress is shown at the top. Nothing new was "
+                              "started.")
+        else:
+            ss.msg = ("warning", "An earlier attempt for this job was interrupted. Recover it under Needs attention; "
+                                 "then you can prepare again.")
     elif p[0] == "resume":
         r = run_with_progress("Resuming the paused job", lambda cb: W.resume_job(ss.profile_id, p[1], on_event=cb))
         if r:
@@ -1480,9 +1536,17 @@ def report_preparation(r: dict | None) -> None:
             ss.msg = ("warning", "Preparation didn't finish. " + sy.plain_stop(r.get("detail"), "budget_exhausted")
                       + " The drafts are kept, unreleased, on the Preparer page. Next: prepare again (a new attempt has "
                         "its own budget).")
+        elif st_ == "in_progress":
+            ss.msg = ("info", "This job is already being prepared; nothing new was started. Its progress is shown at "
+                              "the top, or under Needs attention if it was interrupted.")
+        elif st_ == "interrupted":
+            ss.msg = ("warning", "Preparation was interrupted before it finished. Whatever it saved is on the Preparer "
+                                 "page; recover it under Needs attention to prepare again.")
         else:
-            ss.msg = ("warning", f"Preparation didn't finish: {sy.plain_stop(r.get('detail'))} The drafts are kept, "
-                                 "unreleased, on the Preparer page. Next: prepare again.")
+            kept = (o.get("drafts_kept") or [])
+            ss.msg = ("warning", f"Preparation didn't finish: {sy.plain_stop(r.get('detail'))}"
+                      + (" The drafts are kept, unreleased, on the Preparer page." if kept else " No drafts were saved.")
+                      + " Next: prepare again.")
     ss.jobs_force = True
 
 
@@ -1525,7 +1589,10 @@ def run_picker(runs: list[dict], current: dict, page: str, *, kinds: tuple[str, 
 
 def load_run(run: dict) -> dict:
     r, d = W.run(run["run_id"])
-    trace = json.loads((d / "trace.json").read_text(encoding="utf-8"))
+    tf = d / "trace.json"
+    trace = json.loads(tf.read_text(encoding="utf-8")) if tf.exists() else {
+        "timeline": [], "mode": "LIVE model run" if run.get("mode") == "live" else "", "outcome": {"status": run.get("status")},
+        "missing": True}  # an attempt interrupted before it could write its record (INC-019)
     sets = json.loads((d / "tool_sets.json").read_text(encoding="utf-8")) if (d / "tool_sets.json").exists() else {}
     events = trace.get("timeline", [])
     ds = rp.decisions_for_trace({"timeline": events, "mode": trace.get("mode"),
@@ -2282,6 +2349,9 @@ def comparison_view(prep: dict, where: str) -> None:
     browsing never runs a comparison or any model call."""
     data = W.comparison(ss.profile_id, prep["run_id"])
     b, c = data.get("baseline"), data.get("comparison")
+    note = (ss.get("cmp_note") or {}).pop(prep["run_id"], None)  # the outcome of a retry, shown where it happened
+    if note:
+        getattr(st, note[0])(note[1])
     if b is None and c is None:
         st.info("These documents haven't been compared. No rule-based version was made for this run.")
         return
@@ -2320,10 +2390,27 @@ def comparison_view(prep: dict, where: str) -> None:
                                         icon=":material/download:")
             muted("Made by fixed rules, without a model (no model charge).")
     status = (c or {}).get("status")
+    if pkg and status != "completed" and b is not None:  # the comparison alone can be run again
+        if st.button("Run the comparison again", key=f"cmp-retry-{where}-{prep['run_id']}", disabled=bool(PROBLEMS),
+                     icon=":material/compare_arrows:",
+                     help="One model request comparing exactly the documents offered above with the rule-based "
+                          "versions. Your documents and their review don't change."):
+            out = W.retry_comparison(ss.profile_id, prep["run_id"])
+            ss.setdefault("cmp_note", {})[prep["run_id"]] = (
+                ("success", "The comparison completed (one model request). Your documents and their review are "
+                            "unchanged.") if out["status"] == "completed" else
+                ("warning", "The comparison didn't complete: " + sy.humanize(out.get("detail") or out["status"])))
+            st.rerun()
+        muted("Running it again sends one model request within this application's remaining allowance."
+              if not PROBLEMS else UNAVAILABLE)
     if c is None or status in NOT_COMPARED:
         st.info("These documents haven't been compared. " + NOT_COMPARED.get(status, "No comparison was recorded."))
     elif status != "completed":
-        st.warning("The comparison didn't produce a usable result, so it says nothing about either version.")
+        why = {"invalid": "The comparison ran, but its answer broke the comparison's format rules ("
+                          + "; ".join(sy.humanize(x) for x in (c.get("problems") or [])[:3]) + "), so it wasn't used.",
+               "failed": "The comparison request failed (" + sy.humanize(c.get("detail") or "no detail") + ")."}.get(
+            status, "The comparison didn't produce a usable result.")
+        st.warning(why + " It says nothing about either version; your documents and their review are unaffected.")
     else:
         key = f"reveal-{prep['run_id']}"
         revealed = ss.get(key, False)
@@ -2531,6 +2618,22 @@ def outcome_statement(prep: dict, story: dict) -> tuple[str, str]:
         return "Reviewed, not saved yet", (
             "The Judge passed your documents, but saving was stopped because the posting's availability couldn't be "
             "confirmed (an earlier rule; it is now a warning, not a stop). The documents are intact.")
+    if st_ == "interrupted":
+        intr = None
+        try:
+            f = Path(W.run(prep["run_id"])[1]) / "interruption.json"
+            intr = json.loads(W.document(ss.profile_id, f).read_text(encoding="utf-8")) if f.exists() else None
+        except (OSError, ValueError, PermissionError, TypeError):
+            intr = None
+        if intr:
+            return "Interrupted", (f"This attempt stopped before finishing after {sy.plural(intr['requests'], 'model request')}"
+                                   f" ({money(intr['known_usd'])}). "
+                                   + (f"It kept {sy.plural(len(intr['drafts']), 'draft')}." if intr["drafts"] else
+                                      "It saved no drafts, so there is nothing to show from it.")
+                                   + " Nothing was released as an application; it was recovered so the job can be "
+                                     "prepared again.")
+        return "Interrupted", ("This attempt stopped before finishing. Any drafts it saved are shown below; nothing was "
+                               "released as an application.")
     if st_ == "queued":
         return "Ready for your review", "Passed automated review; awaiting your approval. The Judge cleared these " \
                                         "exact documents and they were released as your application. Nothing has " \
@@ -3409,6 +3512,76 @@ def page_deployment() -> None:
 # Navigation
 # =========================================================================================================
 
+def spending_bar() -> None:
+    """Recorded API spending of this account (all profiles) since the counter was last reset. Display only: resetting
+    moves a display baseline and never changes the ledger, allowances or limits."""
+    c = W.spending_counter()
+    bar = st.container(horizontal=True, vertical_alignment="center", key="spendbar")
+    extra = []
+    if c["uncertain_usd"]:
+        extra.append(f"plus up to ${c['uncertain_usd']:.4f} whose exact charge is uncertain")
+    if c["in_flight_usd"]:
+        extra.append(f"up to ${c['in_flight_usd']:.4f} reserved for requests in progress")
+    bar.markdown(f"**API spent since reset: ${c['known_usd']:.4f}** "
+                 f'<span class="muted">({sy.plural(c["requests"], "model request")} recorded for this account, all '
+                 "profiles" + ("; " + "; ".join(extra) if extra else "") + (f"; since {E(sy.when(c['reset_at']))}"
+                                                                           if c.get("reset_at") else "")
+                 + ". Recorded by AI Apply, not your provider balance.)</span>", unsafe_allow_html=True)
+    if ss.get("confirm_counter_reset"):
+        bar.button("Confirm reset", key="counter-reset-yes", type="primary",
+                   on_click=lambda: (W.reset_spending_counter(), ss.update(confirm_counter_reset=False)))
+        bar.button("Cancel", key="counter-reset-no", on_click=lambda: ss.update(confirm_counter_reset=False))
+    else:
+        bar.button("Reset counter", key="counter-reset", type="tertiary", icon=":material/restart_alt:",
+                   help="Starts this display from zero. Spending records, balances and limits don't change.",
+                   on_click=lambda: ss.update(confirm_counter_reset=True))
+
+
+def prep_banner() -> None:
+    running = [t for t in W.preparation_tasks() if t["state"] in ("running", "uncertain")]
+    if running or ss.get("watch_runs"):
+        _prep_banner_live()
+
+
+@st.fragment(run_every=2.0)
+def _prep_banner_live() -> None:
+    """Background preparations of this account, refreshed every 2 seconds from their saved state. When one this
+    browser started ends, its result is announced and the page refreshes."""
+    import time as _t
+    from datetime import datetime as _dt
+    ts = W.preparation_tasks()
+    names = {p_["profile_id"]: p_["name"] for p_ in PROFILES}
+    for t in ts:
+        if t["state"] not in ("running", "uncertain"):
+            continue
+        try:
+            secs = int(_t.time() - _dt.fromisoformat(t["started_at"]).timestamp())
+        except ValueError:
+            secs = 0
+        who = f" for {names.get(t['profile_id'], 'another profile')}" if t["profile_id"] != ss.profile_id else ""
+        st.info(f"Preparing a résumé and cover letter{who}: {t.get('title') or 'a job'} · {t.get('employer') or ''} "
+                f"— running for {secs // 60} min {secs % 60} s."
+                + (f" Last step: {t['last_event']}" if t.get("last_event") else " Starting…")
+                + (" A model request's outcome is still being recorded." if t["state"] == "uncertain" else "")
+                + " It continues in the background: you can use any page, or close this tab and come back.",
+              icon=":material/hourglass_top:")
+    watch = ss.get("watch_runs") or set()
+    done = [t for t in ts if t["run_id"] in watch and t["state"] not in ("running", "uncertain")]
+    if done:
+        for t in done:
+            watch.discard(t["run_id"])
+            if t["state"] == "finished" and t.get("result"):
+                report_preparation(t["result"])
+            else:
+                ss.msg = ("error", "Preparation stopped by a technical problem, not your experience: "
+                          + sy.humanize(t.get("detail") or "no detail was recorded")
+                          + ". Whatever it saved is on the Preparer page.")
+                ss.jobs_sub, ss.jobs_force = "Needs attention", True
+        st.rerun(scope="app")
+
+
+spending_bar()
+prep_banner()
 TABS = st.tabs(PAGES, key="page", on_change="rerun")
 for _tab, _name in zip(TABS, PAGES):
     if _tab.open:

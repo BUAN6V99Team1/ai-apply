@@ -815,8 +815,51 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
         pkg = out_dir / "preparer-1" / "package"
         return PreparationResult(status, prep.detail, out_dir, pkg if pkg.exists() else None, trace,
                                  preparer_requests=reqs["preparer"], judge_requests=reqs["judge"])
+    except BaseException as exc:  # INC-019: a stopped run must not keep the job reserved or vanish without a record
+        _record_interruption(locals(), exc, posting_id, candidate, model)
+        raise
     finally:
         lock.release()
+
+
+def _record_interruption(scope: dict[str, Any], exc: BaseException, posting_id: str, candidate: Any,
+                         model: str) -> None:
+    """Release this run's reservation and write a partial trace with every event recorded so far (drafts, renders and
+    reviews stay on disk). Best effort: a failure here never hides the original exception."""
+    what = f"{type(exc).__name__}: {str(exc)[:200]}"
+    try:
+        res, store = scope.get("res"), scope.get("store")
+        if res is not None and hasattr(res, "token") and store is not None:
+            store.release(res, f"interrupted ({what})")
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        events, out_dir, prior = scope.get("events"), scope.get("out_dir"), scope.get("prior") or []
+        if events is None or out_dir is None or not Path(out_dir).exists():
+            return
+        if (Path(out_dir) / "trace.json").exists():
+            return
+        budget = scope.get("budget")
+        new_events = list(events)[len(prior):]
+        outcome = {"status": "interrupted", "stop_reason": "interrupted",
+                   "detail": f"the preparation stopped before finishing ({what}); every step recorded before that is "
+                             "kept, and nothing was released as an application",
+                   "posting_id": posting_id, "requests": getattr(budget, "requests_sent", None),
+                   "preparer_requests": sum(1 for e in new_events if e.get("kind") == "tool_call"
+                                            and e.get("actor") == "preparer model"),
+                   "judge_requests": sum(1 for e in new_events if e.get("kind") == "review"),
+                   "review_states": [e.get("status") for e in new_events if e.get("kind") == "review"]}
+        new_events.append({"actor": "workflow", "kind": "interrupted", "at": now(), "error": what,
+                           "seq": len(events) + 1})
+        provider = scope.get("provider")
+        trace = _timeline_trace("preparation", run_id=scope.get("run_id") or "", provider_mode=getattr(provider, "mode", "live"),
+                                candidate=candidate, model=model, events=new_events, outcome=outcome,
+                                allowance=scope.get("allowance"), budget=budget,
+                                extra={"started_at": scope.get("started"), "search_dir": "..",
+                                       "first_event": len(prior) + 1, "interrupted": what})
+        _write_json(Path(out_dir) / "trace.json", trace)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _baseline_for(out: Path, profile: Any, snapshot: Any, posting: Any, renderer: Any, as_of: str,

@@ -548,6 +548,11 @@ class AccountSpace:
                             removed[t] = c.execute(f"DELETE FROM {t} WHERE {col}=?", (profile_id,)).rowcount
                         removed["discovery_locks"] = c.execute("DELETE FROM discovery_locks WHERE profile_id=?",
                                                                (profile_id,)).rowcount
+                        # background preparation records of this profile (only ended ones can exist here: a running
+                        # preparation holds a live reservation, which blocks clearing)
+                        if c.execute("SELECT 1 FROM sqlite_master WHERE name='prep_tasks'").fetchone():
+                            removed["prep_tasks"] = c.execute("DELETE FROM prep_tasks WHERE profile_id=? AND "
+                                                              "status!='running'", (profile_id,)).rowcount
                     removed["scope"] = scope
                     removed["files_moved"] = len(moved)
                     c.execute("INSERT INTO profile_resets(profile_id, request_id, at, by, removed, closed_journeys) "
