@@ -83,10 +83,19 @@ def _truncate(text: str) -> str:
     return text if len(text) <= MAX_DESCRIPTION_CHARS else text[:MAX_DESCRIPTION_CHARS] + "\n[description truncated by AI Apply]"
 
 
-def greenhouse_list_url(board: str) -> str:
-    # Without content=true: descriptions are fetched per posting when the Scout reads one (INC-006:
-    # a large board's listing with content exceeded the response-size cap).
-    return f"{GREENHOUSE_API}/{board}/jobs"
+def greenhouse_list_url(board: str, content: bool = False) -> str:
+    # Without content=true: descriptions are fetched per posting when the Scout reads one (INC-006: a large board's
+    # listing with content exceeded the response-size cap). With content=true (retrieval-2026-12-01) the listing is
+    # read once under its own larger cap only to compute each posting's retrieval terms; the text itself is not kept.
+    return f"{GREENHOUSE_API}/{board}/jobs" + ("?content=true" if content else "")
+
+
+LIST_CONTENT_MAX_BYTES = 64_000_000  # measured 2026-12-01: Anduril 47 MB of JSON (2,604 postings), Databricks 9.7 MB
+LIST_CONTENT_TIMEOUT_S = 60.0
+# One listing with descriptions is downloaded and parsed at a time (the other boards' plain work continues), so the
+# extra memory is bounded by the largest single board on the 1 GB deployment machine.
+import threading as _threading
+_CONTENT_LOCK = _threading.Lock()
 
 
 def greenhouse_job_url(board: str, posting_id: str) -> str:
@@ -105,25 +114,68 @@ def _fail(provider: str, board: str, employer: str, resp: HttpResponse, why: str
     return BoardFetch(False, provider, board, employer, resp.summary(), error=why)
 
 
+def _content_listing(client: HttpClient, board: str) -> list[dict[str, Any]] | None:
+    """The board listing with descriptions, or None (then the plain listing is used and retrieval falls back to
+    titles for this board). A fixture client answers only when it has that route."""
+    url = greenhouse_list_url(board, content=True)
+    if getattr(client, "simulated", False) and url not in (getattr(client, "routes", None) or {}):
+        return None
+    with _CONTENT_LOCK:
+        old = getattr(client, "timeout", None)
+        try:
+            if old is not None:
+                client.timeout = max(old, LIST_CONTENT_TIMEOUT_S)
+            resp = client.get(url, max_bytes=LIST_CONTENT_MAX_BYTES)
+        except TypeError:  # a client without the larger-cap parameter
+            return None
+        finally:
+            if old is not None:
+                client.timeout = old
+        if resp.status != 200 or resp.error:
+            return None
+        try:
+            return resp.json()["jobs"]
+        except (ValueError, KeyError, TypeError):
+            return None
+
+
 def fetch_greenhouse(client: HttpClient, board: str, employer: str) -> BoardFetch:
-    resp = client.get(greenhouse_list_url(board))
-    if resp.status != 200 or resp.error:
-        return _fail("greenhouse", board, employer, resp, resp.error or f"HTTP {resp.status}")
-    try:
-        jobs = resp.json()["jobs"]
-    except (ValueError, KeyError, TypeError) as exc:
-        return _fail("greenhouse", board, employer, resp, f"unexpected response shape: {exc}")
+    from aiapply.sources.retrieval import RETRIEVAL_VERSION, listing_facts, term_counts
+    jobs = _content_listing(client, board)
+    keep_text = jobs is None  # a plain listing's own content (if any) stays the description, as before
+    if jobs is None:
+        resp = client.get(greenhouse_list_url(board))
+        if resp.status != 200 or resp.error:
+            return _fail("greenhouse", board, employer, resp, resp.error or f"HTTP {resp.status}")
+        try:
+            jobs = resp.json()["jobs"]
+        except (ValueError, KeyError, TypeError) as exc:
+            return _fail("greenhouse", board, employer, resp, f"unexpected response shape: {exc}")
+        request = resp.summary()
+    else:
+        request = {"url": greenhouse_list_url(board, content=True), "status": 200, "final_url": None, "redirects": [],
+                   "error": None, "postings": len(jobs), "note": "listing with descriptions; text used for retrieval "
+                                                                 "terms only, then discarded"}
     at = _now()
-    postings = [SourcePosting(
-        provider="greenhouse", board=board, source_posting_id=str(j["id"]), employer=employer,
-        title=j.get("title", "").strip(), location=(j.get("location") or {}).get("name", "") or "",
-        description=_truncate(html_to_text(j.get("content", ""))),
-        posting_url=j.get("absolute_url", ""), application_url=j.get("absolute_url", ""),
-        retrieved_at=at, simulated=client.simulated,
-        extra={"updated_at": j.get("updated_at"), "internal_job_id": j.get("internal_job_id"),
-               "description_loaded": "content" in j},
-    ) for j in jobs if j.get("id") is not None]
-    return BoardFetch(True, "greenhouse", board, employer, resp.summary(), postings)
+    postings = []
+    for j in jobs:
+        if j.get("id") is None:
+            continue
+        title = j.get("title", "").strip()
+        has_text = bool(j.get("content"))
+        extra = {"updated_at": j.get("updated_at"), "internal_job_id": j.get("internal_job_id"),
+                 "description_loaded": keep_text and has_text}
+        if has_text:  # cached representation for ranking; the description itself is fetched when the Scout reads it
+            body = html_to_text(j["content"])
+            extra.update(retrieval_terms=term_counts(title, body), retrieval_text_loaded=True,
+                         retrieval_version=RETRIEVAL_VERSION, listing_facts=listing_facts(body))
+        postings.append(SourcePosting(
+            provider="greenhouse", board=board, source_posting_id=str(j["id"]), employer=employer, title=title,
+            location=(j.get("location") or {}).get("name", "") or "",
+            description=_truncate(html_to_text(j["content"])) if keep_text and has_text else "",
+            posting_url=j.get("absolute_url", ""), application_url=j.get("absolute_url", ""),
+            retrieved_at=at, simulated=client.simulated, extra=extra))
+    return BoardFetch(True, "greenhouse", board, employer, request, postings)
 
 
 LEVER_PAGE = 100

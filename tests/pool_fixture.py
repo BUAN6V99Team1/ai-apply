@@ -135,7 +135,8 @@ def pool_script(pool: Any, pv: str, decided: set[str], plan: dict[str, Any], tar
                 if recs >= target:
                     return [{"agent": "scout", **s} for s in steps]
             else:
-                steps.append(_s("skip_posting", "SCRIPTED: not a fit.", posting_id=c.identity, requirements=met,
+                steps.append(_s("skip_posting", "SCRIPTED: not a fit.", posting_id=c.identity,
+                                requirements=[dict(m, status="not_established", evidence_refs=[]) for m in met],
                                 reason="SCRIPTED: minimum qualification not established"))
             decided = decided | {c.identity}
     if undecided is not None:

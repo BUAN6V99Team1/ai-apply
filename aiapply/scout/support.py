@@ -34,8 +34,11 @@ import re
 from datetime import date
 from typing import Any
 
-SUPPORT_VERSION = "support-2026-11-30"  # b: structurally empty support is refused; 11-30: answers checked for scope
-MAX_PASSAGE = 300
+SUPPORT_VERSION = "support-2026-12-01"  # b: structurally empty support is refused; 11-30: answers checked for scope
+# 12-01 (live cost review): an exact excerpt is accepted at any length up to MAX_PASSAGE (300-character refusals of exact
+# skill lines cost a full re-sent assessment each); a qualifier the cited record shows outside the quoted part is
+# shown (the record is cited and the software reads it); "extensive/several years" is a years qualifier.
+MAX_PASSAGE = 1200
 MAX_EXPLANATION = 500
 
 # category -> {canonical term: [patterns that show it in evidence]}; requirement detection uses the same patterns.
@@ -86,6 +89,11 @@ CATEGORIES = {"named_system": _SYSTEMS, "industry_environment": _INDUSTRY, "cred
 
 _YEARS = re.compile(r"\b(\d+)\s*\+?\s*(?:(?:-|–|to)\s*\d+\s*\+?\s*)?years?\b|\b(?:minimum|at least)\s+(?:of\s+)?(\d+)\s+years?\b",
                     re.I)
+# unquantified durations (live 2026-12-01: "Extensive years of hands-on industry data science experience" was marked met
+# from a role that began in 2026): read as a minimum, so the quoted or cited dates must show more than a short period
+_VAGUE_YEARS = re.compile(r"\b(several|multiple|many|extensive|significant|substantial)\s+(?:[\w-]+\s+){0,2}?years?\b",
+                          re.I)
+_VAGUE_MIN = {"several": 3, "multiple": 2, "many": 5, "extensive": 5, "significant": 3, "substantial": 3}
 _WORD_NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
              "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15, "twenty": 20}
 _STATED = re.compile(r"\b(\d+|" + "|".join(_WORD_NUM) + r")\s*\+?\s*years?\b", re.I)
@@ -135,6 +143,36 @@ def quoted_in(passage: str, text: str) -> bool:
     return bool(p) and p in norm(text)
 
 
+REPAIR_RATIO = 0.85
+
+
+def repair_quote(passage: str, record_text: str) -> str | None:
+    """The record line (bullet marker removed) that a near-exact quote was taken from, or None. Only a close match is
+    repaired (SequenceMatcher ratio >= REPAIR_RATIO on normalized text, a line no more than twice as long as the
+    quote); the result is the record's own wording, never the model's."""
+    import difflib
+    p = norm(passage).strip(" .;,-")
+    if len(p) < 12 or "..." in passage or "…" in passage:
+        return None
+    # a quote that stitches the record's heading to a line ("B.S. in Mechanical Engineering, University of ...;
+    # completed 2015"; live 2026-12-01) is repaired to the heading, which names the credential exactly
+    for line in (record_text or "").splitlines():
+        if line.lstrip().startswith("#"):
+            head = line.strip().lstrip("#").strip()
+            if len(norm(head)) >= 8 and p.startswith(norm(head).strip(" .;,-")) and quoted_in(head, record_text):
+                return head
+    best, score = None, 0.0
+    for line in (record_text or "").splitlines():
+        raw = line.strip().lstrip("-*# ").strip()
+        n = norm(raw)
+        if not n or len(n) > 2 * len(p) + 20:
+            continue
+        r = difflib.SequenceMatcher(None, p, n).ratio()
+        if r > score:
+            best, score = raw, r
+    return best if best and score >= REPAIR_RATIO and quoted_in(best, record_text) else None
+
+
 def _shown(patterns: list[str], text: str) -> bool:
     return any(re.search(p, text, re.I) for p in patterns)
 
@@ -172,6 +210,10 @@ def qualifier_groups(requirement: str, posting_alternative: str | None = None) -
         m = _YEARS.search(part)
         if m:
             g["years"] = int(m.group(1) or m.group(2))
+        else:
+            v = _VAGUE_YEARS.search(part)
+            if v:
+                g["years"] = _VAGUE_MIN[v.group(1).lower()]
         if g["categories"] or "years" in g:
             groups.append(g)
     return groups
@@ -260,11 +302,39 @@ def _answer_signals(i: int, req: dict[str, Any], resolve, answers: set[str], tod
         passages.append(passage or getattr(rec, "answer", "") or rec.text)
     # the question is the answer's context for every qualifier (a "Yes." to "Can you travel weekly?")
     sig = signals(req.get("requirement", ""), passages + heads, req.get("posting_alternative"), today)
+    # a clearance held NOW is not shown by eligibility to obtain one (live 2026-12-01: "eligible to obtain and maintain
+    # a Secret clearance" was cited for "Currently possesses ... an active U.S. Secret security clearance")
+    if _CURRENT_CLEARANCE.search(req.get("requirement", "")) and not _ELIGIBLE_ONLY.search(req.get("requirement", "")):
+        recs = [resolve(r) for r in refs if _safe(resolve, r)]
+        said = " ".join(getattr(x, "answer", "") or "" for x in recs)
+        # a plain "yes" counts when its question asked only about a clearance held now ("Do you currently hold ...?"),
+        # never when the question also offered "or are you able to obtain"
+        asked_now = any(_CURRENT_CLEARANCE.search(getattr(x, "title", "") or "") and
+                        not _ELIGIBLE_ONLY.search(getattr(x, "title", "") or "") for x in recs)
+        holds = _HOLDS.search(said) or (asked_now and re.match(r"\s*(?:\w[^:]*:\s*)?yes\b", said, re.I))
+        if not holds or _ELIGIBLE_ONLY.search(said):
+            sig = list(sig) + ["current clearance: the answer states eligibility, not a clearance held now"]
     return {"index": i, "requirement": req["requirement"], "not_shown": sig} if sig else None
 
 
+_CURRENT_CLEARANCE = re.compile(r"\b(?:currently (?:hold|has|have|possess)\w*|possess\w*|hold(?:s|ing)?|active)\b"
+                                r"[^;]{0,140}?\bclearance\b", re.I)  # dots allowed: "U.S." sits inside the phrase
+_HOLDS = re.compile(r"\b(?:i (?:currently )?(?:hold|have|possess)|currently (?:hold|have|possess))\b[^;]{0,140}?"
+                    r"\bclearance", re.I)
+_ELIGIBLE_ONLY = re.compile(r"\b(?:eligible|able) to obtain\b", re.I)
+
+
+def _safe(resolve, ref) -> bool:
+    try:
+        resolve(ref)
+        return True
+    except (ValueError, LookupError, KeyError):
+        return False
+
+
 def check(requirements: list[dict[str, Any]], posting_text: str, resolve, today: date | None = None,
-          answers: set[str] | frozenset = frozenset()) -> tuple[list[str], list[dict[str, Any]]]:
+          answers: set[str] | frozenset = frozenset(),
+          per_item: dict[int, list[str]] | None = None) -> tuple[list[str], list[dict[str, Any]]]:
     """(contract problems, qualifier signals per item) for the required items marked met, and for required items
     confirmed by a saved answer (``answers``: the citable answer refs). ``resolve(ref)`` returns the cited record (with
     ``text``) or raises."""
@@ -286,7 +356,7 @@ def check(requirements: list[dict[str, Any]], posting_text: str, resolve, today:
         if not support:
             problems.append(f"{label}: a required item marked met needs support (ref and an exact passage from it)")
             continue
-        passages, heads = [], []
+        passages, heads, records = [], [], []
         for s in support:
             ref, passage = (s or {}).get("ref") or "", (s or {}).get("passage") or ""
             if ref not in (req.get("evidence_refs") or []):
@@ -308,6 +378,16 @@ def check(requirements: list[dict[str, Any]], posting_text: str, resolve, today:
                 problems.append(f"{label}: the support passage from {ref} is {len(passage)} characters; quote a shorter "
                                 f"exact excerpt of that record (at most {MAX_PASSAGE} characters) that still shows the "
                                 "requirement." + hint)
+            elif not quoted_in(passage, getattr(rec, "text", "") or "") and \
+                    (fixed := repair_quote(passage, getattr(rec, "text", "") or "")) is not None:
+                # 2026-12-01: a near-exact quote (punctuation, a dropped word) cost a full re-sent assessment; it is
+                # replaced by the record's own line, so what is shown is always the record's exact wording
+                s["passage"] = fixed
+                req["support_repaired"] = True
+                passages.append(fixed)
+                heads.append((getattr(rec, "title", "") or "").lstrip("#").strip())
+                if getattr(rec, "text", None) and rec.text not in records:
+                    records.append(rec.text)
             elif not quoted_in(passage, getattr(rec, "text", "") or ""):
                 why = ("an ellipsis is not part of the record; quote one continuous excerpt" if ("..." in passage or "…" in passage)
                        else "copy it character for character from the record's text (a heading line begins with '### '); lines "
@@ -316,6 +396,8 @@ def check(requirements: list[dict[str, Any]], posting_text: str, resolve, today:
             else:
                 passages.append(passage)
                 heads.append((getattr(rec, "title", "") or "").lstrip("#").strip())
+                if getattr(rec, "text", None) and rec.text not in records:
+                    records.append(rec.text)
         if passages and all(structurally_empty(x) for x in passages):
             problems.append(f"{label}: the quoted passages give only dates, an evidence ID or a generic heading, which "
                             "names no qualification. Quote the text that shows it (a role title, credential, system, or "
@@ -327,12 +409,20 @@ def check(requirements: list[dict[str, Any]], posting_text: str, resolve, today:
                             "passages establish this requirement")
         alt = req.get("posting_alternative")
         if alt and not quoted_in(alt, req.get("requirement", "")):
-            problems.append(f"{label}: posting_alternative must be copied from this requirement's wording")
+            # an alternative that is not the requirement's own wording is not used (2026-12-01: refusing it cost a full
+            # re-sent assessment); the item's qualifiers are then checked without it
+            req["posting_alternative"] = None
             alt = None
         if passages and len(problems) == start:
             sig = signals(req["requirement"], passages, alt, today, headings=heads)
+            if sig and records:
+                # the cited records are read in full: a qualifier they show outside the quoted part is shown (the quote
+                # stays what the reader sees); dates count toward years only from the records actually cited
+                sig = signals(req["requirement"], passages + records, alt, today, headings=heads)
             if sig:
                 flagged.append({"index": i, "requirement": req["requirement"], "not_shown": sig})
+        if per_item is not None and len(problems) > start:
+            per_item[i] = problems[start:]
     return problems, flagged
 
 

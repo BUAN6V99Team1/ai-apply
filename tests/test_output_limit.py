@@ -83,6 +83,19 @@ class TestScoutLoop(unittest.TestCase):
                             and e["cost"]["output_tokens"] == 4000 for e in cut))  # usage kept for diagnosis
         self.assertEqual(run.session.world.dispositions, {})
 
+    def test_a_cut_off_that_looped_is_named_in_the_retry_note(self):
+        # live 2026-12-01 (search-20261201T022719Z-939a30): ask_candidate listed the same evidence refs in a loop
+        refs = ["pv-c55a92e31d924277:job-0%d" % (i % 4 + 1) for i in range(160)]
+        looped = {"agent": "scout", "call": "ask_candidate", **CUT,
+                  "arguments": {"posting_id": "jp-2026-0388", "question": "Are you a U.S. person?",
+                                "blocking_requirement": "U.S. person",
+                                "requirements": [{"requirement": "x", "required": True, "status": "met",
+                                                  "evidence_refs": refs}]}}
+        prov, _run = self.run_script([looped, {"agent": "scout", "call": "list_employers", "arguments": {"why": "x"}}])
+        note = prov.requests[1]["input"][-1]["content"]
+        self.assertIn("repeated the same text in a loop", note)
+        self.assertIn("for ask_candidate, the blocking requirement alone", note)
+
     def test_retries_are_limited_per_session(self):
         ok = {"agent": "scout", "call": "list_employers", "arguments": {"why": "x"}}
         prov, run = self.run_script([partial_recommendation(), ok, partial_recommendation(), ok,
@@ -145,6 +158,20 @@ class TestNormalSearch(unittest.TestCase):
         r2 = self.search()  # the button continues: a new session, earlier results kept, no duplicates
         self.assertNotEqual(r2.get("status"), "refused")
         self.assertGreaterEqual(self.w.active_match_count("dana-whitcombe"), 1)
+
+    def test_the_preparation_limit_shown_is_the_jobs_own_search_allowance(self):
+        # live 2026-12-01: the label read the latest search's allowance; preparation charges the job's own search
+        pool_fixture.PLAN.update(batches=1, recommend_every=1, read_per_batch=2, finish="other")
+        self.search()
+        first = next(r for r in self.w.rows("dana-whitcombe")["rows"] if r["current_disposition"] == "recommended")
+        self.search()  # a second session with its own allowance
+        prev = self.w.preview_preparation_for("dana-whitcombe", first["search_dir"])
+        from aiapply.workspace import load_search
+        own = load_search(__import__("pathlib").Path(first["search_dir"]))["results"]["run_id"]
+        expected = self.w.preview_preparation("dana-whitcombe", own)
+        self.assertEqual(prev["available"], expected["available"])
+        self.assertEqual(prev["limit_kind"], "search_and_application")
+        self.assertLessEqual(prev["available"], 0.50)
 
     def test_the_recorded_wording_of_the_failed_live_run_reads_correctly(self):
         old = "the response was incomplete (max_output_tokens); no tool call was executed"

@@ -126,7 +126,9 @@ def prefetch(registry: Any, cache_dir: Path | None, *, refresh: bool = False, tt
         if path is not None and path.exists() and not refresh:
             try:
                 d = json.loads(path.read_text(encoding="utf-8"))
-                if _now() - d["fetched_ts"] < ttl_s:
+                from aiapply.sources.retrieval import RETRIEVAL_VERSION
+                # a copy saved before retrieval terms existed (or by an older version) is downloaded again
+                if _now() - d["fetched_ts"] < ttl_s and d.get("retrieval_version") == RETRIEVAL_VERSION:
                     fetch = BoardFetch(True, cfg["provider"], cfg["board"], name, d["request"],
                                        [_from_json(x) for x in d["postings"]])
                     registry.preload(name, fetch)
@@ -139,18 +141,21 @@ def prefetch(registry: Any, cache_dir: Path | None, *, refresh: bool = False, tt
             return BoardStatus(name, cfg["provider"], cfg["board"], False, None, False, 0, 0,
                                "network access is disabled for this run")
         fetch, attempts = _fetch_once(cfg, client)
+        from aiapply.sources.retrieval import annotate
         seen, unique = set(), []
         for p in fetch.postings:
             if p.identity not in seen:
                 seen.add(p.identity)
-                unique.append(p)
+                unique.append(annotate(p))  # retrieval terms computed once per download (kept in the cache)
         fetch.postings = unique
         registry.preload(name, fetch)
         ts = _now()
         if fetch.ok and path is not None:
             path.parent.mkdir(parents=True, exist_ok=True)
             tmp = path.with_suffix(".tmp")
+            from aiapply.sources.retrieval import RETRIEVAL_VERSION
             tmp.write_text(json.dumps({"fetched_ts": ts, "fetched_at": _iso(ts), "request": fetch.request,
+                                       "retrieval_version": RETRIEVAL_VERSION,
                                        "postings": [_to_json(p) for p in unique]}, ensure_ascii=False), encoding="utf-8")
             tmp.replace(path)
         return BoardStatus(name, cfg["provider"], cfg["board"], fetch.ok, _iso(ts) if fetch.ok else None, False,
@@ -185,7 +190,14 @@ def prefetch(registry: Any, cache_dir: Path | None, *, refresh: bool = False, tt
 #    fixed hash, never from the alphabet), and listings not yet offered in an earlier session come first within a
 #    tie. Employer diversity therefore never outranks a higher score.
 
-RANKING_VERSION = "ranking-2026-11-29"
+RANKING_VERSION = "ranking-2026-12-01"
+# ranking-2026-12-01 (retrieval): each listing's requirement and duty text is compared with the whole profile (BM25,
+# aiapply/sources/retrieval.py). Text relevance above TEXT_FLOOR adds up to TEXT_POINTS and lets a listing whose title
+# names no profile term enter the pool; every role, level, internship and domain rule below still applies to it.
+TEXT_FLOOR = 0.45
+TEXT_POINTS = 1.5  # with a title signal: a tie-breaker within the title's band (measured: larger weights pushed
+#                    held IT roles down behind data-science-heavy text for a data-science-heavy profile)
+TEXT_ONLY_POINTS = 4.0  # no title signal: admitted on the posting text alone, below strong title matches
 
 _SPELLING = {"centre": "center", "centres": "centers", "fulfilment": "fulfillment", "labour": "labor",
              "organisation": "organization", "programme": "program", "catalogue": "catalog", "analyse": "analyze",
@@ -406,12 +418,16 @@ _SITE = re.compile(r"\b(warehouse|distribution cent(?:er|re)|fulfil+ment cent(?:
 _GENERIC_WORK = {"operation", "planning", "process", "supply", "logistic", "inventory"}
 
 
-def score_listing(title: str, eligibility: str, sig: ProfileSignals, location: str = "") -> tuple[float, dict[str, Any]]:
-    """(score, components). Score 0 means the listing does not enter the pool (no occupation or role signal).
-    ``location``: the listing's location text; a workplace named there ("Dallas Warehouse") is a weak signal."""
+def score_listing(title: str, eligibility: str, sig: ProfileSignals, location: str = "",
+                  text: float | None = None, shared: list[str] | None = None) -> tuple[float, dict[str, Any]]:
+    """(score, components). Score 0 means the listing does not enter the pool (no occupation, role or text signal).
+    ``location``: the listing's location text; a workplace named there ("Dallas Warehouse") is a weak signal.
+    ``text``: the posting text's relevance to the whole profile (0..1, retrieval.bm25); ``shared``: the profile terms
+    it shares (shown in why_ranked)."""
     toks = norm_tokens(title)
     comp: dict[str, Any] = {}
     score = 0.0
+    rel = (text - TEXT_FLOOR) / (1 - TEXT_FLOOR) if text is not None and text > TEXT_FLOOR else 0.0
     groups = occupation_groups(title)
     strong = [g for g in groups if g in sig.strong]
     weak = [g for g in groups if g in sig.weak]
@@ -441,6 +457,9 @@ def score_listing(title: str, eligibility: str, sig: ProfileSignals, location: s
     if location and _SITE.search(location) and "warehouse / distribution" in sig.strong and not strong:
         score += 2
         comp["workplace"] = "the listing's location names a warehouse or distribution site"
+    if rel > 0:  # the posting's own text against the whole profile (retrieval-2026-12-01)
+        score += round((TEXT_POINTS if score > 0 else TEXT_ONLY_POINTS) * rel, 2)
+        comp["text"] = f"posting text matches the profile ({text:.2f}" + (f": {', '.join(shared[:5])})" if shared else ")")
     nouns_held = set(_role_nouns(toks)) & sig.held_nouns
     if score <= 0 and nouns_held and set(toks) & _GENERIC_WORK:
         score += 1  # a role the candidate has held, in generic operations wording: low, but in the pool
@@ -633,11 +652,16 @@ class Candidate:
     matched: list[str]
     components: dict[str, Any] = field(default_factory=dict)
     offered_before: int = 0
+    facts: dict[str, Any] = field(default_factory=dict)  # stated in the posting text (retrieval.listing_facts)
 
     def summary(self) -> dict[str, Any]:
+        from aiapply.sources.retrieval import facts_line
         loc, n = concise_location(self.location)
         out = {"posting_id": self.identity, "title": self.title, "employer": self.employer, "location": loc,
                "us_location_eligibility": self.eligibility, "why_ranked": _why(self.components)}
+        stated = facts_line(self.facts)
+        if stated:
+            out["posting_states"] = stated
         if n > 1:
             out["locations_listed"] = n
         if self.offered_before:
@@ -653,7 +677,7 @@ def _why(comp: dict[str, Any]) -> list[str]:
         out.append(f"same role as held: {comp['held_role']}")
     elif comp.get("held_role_words"):
         out.append(f"role words held: {comp['held_role_words']}")
-    for k in ("adjacent", "related", "skills", "workplace", "generic"):
+    for k in ("adjacent", "related", "skills", "text", "workplace", "generic"):
         if comp.get(k):  # lists are joined; a single description is kept whole (never split into characters)
             v = comp[k]
             out.append(f"{k}: " + (", ".join(v) if isinstance(v, (list, tuple, set)) else str(v)))
@@ -681,6 +705,7 @@ class CandidatePool:
         sig = ProfileSignals.build(profile, role_focus)
         exclude, priority, offered_before = exclude or set(), priority or set(), offered_before or {}
         cands, stats = [], {}
+        text, shared = text_relevance(registry, profile)
         for name, fetch in registry.fetches.items():
             st = stats.setdefault(name, {"fetched": len(fetch.postings), "outside_us": 0, "us_or_unknown": 0,
                                          "title_match": 0, "already_assessed": 0})
@@ -690,7 +715,8 @@ class CandidatePool:
                     st["outside_us"] += 1
                     continue
                 st["us_or_unknown"] += 1
-                score, comp = score_listing(sp.title, el, sig, sp.location or "")
+                score, comp = score_listing(sp.title, el, sig, sp.location or "", text.get(sp.identity),
+                                            shared.get(sp.identity))
                 if not score:
                     continue
                 st["title_match"] += 1
@@ -699,7 +725,7 @@ class CandidatePool:
                     continue
                 cands.append(Candidate(sp.identity, name, sp.title, sp.location, el, score,
                                        [k for k in ("occupation", "held_role", "held_role_words", "skills") if comp.get(k)],
-                                       comp, offered_before.get(sp.identity, 0)))
+                                       comp, offered_before.get(sp.identity, 0), sp.extra.get("listing_facts") or {}))
         return cls(order_candidates(cands, priority, offered_before), stats)
 
     def remaining(self, decided: set[str] | None = None) -> list[Candidate]:
@@ -748,6 +774,22 @@ class CandidatePool:
 
     def last_rows(self) -> list[list[Candidate]]:
         return getattr(self, "_rows", [])
+
+
+def text_relevance(registry: Any, profile: Any) -> tuple[dict[str, float], dict[str, list[str]]]:
+    """BM25 relevance (0..1) of every U.S. or unknown-location listing's cached terms to the whole profile, and the
+    profile terms each shares. Listings without cached terms (an older cache) are scored on their titles."""
+    from aiapply.sources import retrieval as R
+    docs = {}
+    for fetch in registry.fetches.values():
+        for sp in fetch.postings:
+            if us_eligibility(sp.location, sp.extra) == "non_us":
+                continue
+            terms = sp.extra.get("retrieval_terms")
+            docs[sp.identity] = R.parse_counts(terms) if terms is not None else                 R.parse_counts(R.term_counts(sp.title, sp.description or ""))
+    q = R.profile_query(profile)
+    rel = R.bm25(docs, q)
+    return rel, {k: R.matched_terms(v, q) for k, v in docs.items() if rel.get(k, 0) > TEXT_FLOOR}
 
 
 def order_candidates(cands: list[Candidate], priority: set[str] | None = None,

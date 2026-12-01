@@ -382,16 +382,15 @@ class TestTruthfulFeedbackAndConsistency(unittest.TestCase):
         args = json.dumps({"posting_id": "fx:1", "requirements": reqs, "unresolved_gaps": [], "fit_reason": "SQL (job-01)",
                            "material_gap": "", "fit_strength": "strong"})
         first = w.execute("recommend_posting", args)
-        self.assertFalse(first.ok)  # one reminder
-        second = w.execute("recommend_posting", args)
-        self.assertTrue(second.ok)
-        self.assertEqual(second.output["status"], "Held—not an eligible recommendation")
-        self.assertEqual(second.output["recorded"], "held")
-        self.assertIn("Snowflake", " ".join(second.output["outstanding_required_items_not_assessed"]))
-        self.assertEqual(second.output["eligible_recommendations_so_far"], 0)
-        self.assertNotIn("brief", second.output)
-        self.assertEqual(w.dispositions["fx:1"]["disposition"], "recommended")  # raw model recommendation kept
-        self.assertTrue(w.dispositions["fx:1"]["held"])  # effective: held
+        # 2026-12-01: the omitted requirement is added as not assessed (a disclosed gap) instead of a paid refusal;
+        # "strong" with that gap is recorded as reasonable; the feedback says both
+        self.assertTrue(first.ok, first.output)
+        self.assertEqual(first.output["recorded"], "recommended")
+        self.assertIn("Snowflake", " ".join(first.output["added_as_not_assessed"]))
+        self.assertEqual(first.output["fit_strength"], "reasonable")
+        self.assertNotIn("brief", first.output)
+        snow = w.dispositions["fx:1"]["brief"]["requirements"][-1]
+        self.assertEqual(snow["status"], "not_established")  # never met
 
     def test_a_preferred_clearance_cannot_be_recorded_as_a_hard_requirement(self):
         """Regression for the audit's Hardware Platform Operations case (fictional text with the same structure)."""

@@ -248,4 +248,22 @@ Course requirement: the final project needs at least four genuine **induced** en
   `docs/review/output_limit_fix_2026-12-01.md`. No response reached the cap in those runs, so the retry itself is
   verified offline only.
 
-**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009, INC-010, INC-011, INC-012, INC-013, INC-014.
+### INC-015: An answered job was skipped under an older, stricter policy text in its recheck
+- Date: 2026-12-01
+- Milestone: M4 live workspace
+- Discovered or induced: **Discovered** by Sathya (Samwise, Zipline "Mechanical Engineer, Production Test"; search
+  `search-20261201T004143Z-c12377`, recheck `search-20261201T004556Z-8e605f`). Nothing was injected.
+- Expected result: after "Yes, I am willing to travel." the job stays a stretch/reasonable match with its ordinary gaps
+  disclosed, as the search's own fit policy says.
+- Actual result: the recheck had no candidate pool, so it ran under `LIVE_DISCOVERY_INSTRUCTIONS`, whose screening
+  policy still said "Skip clear minimum-qualification mismatches". It rebuilt the assessment from 3 of the saved 9 items,
+  cited the travel answer for a floor-experience item, and skipped the job for an ordinary gap (2+ years building
+  production test systems). The search had also asked about travel instead of recording it "to confirm".
+- What changed: one shared `FIT_AND_EVIDENCE_RULES` for every Scout session; rechecks start from the saved assessment
+  and restate only what changes; travel-only questions are refused (travel is "to confirm"); a skip that its own
+  assessment contradicts gets one reminder; the Jobs message explains what the answer confirmed and what still stands.
+  Details: `docs/review/fit_retrieval_recheck_2026-12-01.md`.
+- How the change was verified: `tests/test_fit_recheck.py` (the recorded structure); live in `demo-test` the same
+  posting was recommended (reasonable) by a later search, and two answered jobs were rechecked with explanations.
+
+**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009, INC-010, INC-011, INC-012, INC-013, INC-014, INC-015.

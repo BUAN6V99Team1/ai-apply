@@ -1,0 +1,623 @@
+{
+ "labeller": "Claude (AI), from title, employer and the candidate's record; plausible = a credible strong, reasonable or stretch application; not independent labels",
+ "candidate": "samwise-gamgee",
+ "labels": {
+  "greenhouse:cloudflare:8275927": {
+   "title": "Data Scientist",
+   "employer": "Cloudflare",
+   "plausible": true
+  },
+  "lever:zoox:87877cf4-3ac8-45d5-90fb-2ef7f223c068": {
+   "title": "Data Scientist - Perception Verification and Validation",
+   "employer": "Zoox",
+   "plausible": true
+  },
+  "greenhouse:stripe:5601879": {
+   "title": "Data Scientist",
+   "employer": "Stripe",
+   "plausible": true
+  },
+  "lever:zoox:acaafc9a-486d-4045-80d7-12b09e39330e": {
+   "title": "Data Scientist - Behavior Evaluation",
+   "employer": "Zoox",
+   "plausible": true
+  },
+  "lever:zoox:254559af-8372-403b-8220-9b49af400361": {
+   "title": "Data Scientist, Fleet Orchestration Algorithms",
+   "employer": "Zoox",
+   "plausible": true
+  },
+  "greenhouse:databricks:8517577002": {
+   "title": "Sr Production Engineer- Public Sector",
+   "employer": "Databricks",
+   "plausible": false
+  },
+  "greenhouse:relativity:8889139002": {
+   "title": "Senior Manufacturing Engineer, Mechanical Fluids Assemblies",
+   "employer": "Relativity Space",
+   "plausible": true
+  },
+  "greenhouse:andurilindustries:5150350007": {
+   "title": "Senior Production Engineer",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:lyft:8856443002": {
+   "title": "Data Scientist, Algorithms - Dynamic Pricing",
+   "employer": "Lyft",
+   "plausible": true
+  },
+  "greenhouse:flyzipline:8040742003": {
+   "title": "Mechanical Engineer, Production Equipment",
+   "employer": "Zipline",
+   "plausible": true
+  },
+  "lever:zoox:c6d372ce-1203-4d34-bd3e-f637e7d23483": {
+   "title": "Contract Student Worker - Data Scientist (20 hrs wk)",
+   "employer": "Zoox",
+   "plausible": false
+  },
+  "greenhouse:lucidmotors:5249928007": {
+   "title": "Production Engineer, AD / ADAS",
+   "employer": "Lucid Motors",
+   "plausible": true
+  },
+  "greenhouse:relativity:8936583002": {
+   "title": "Manufacturing Engineer II, Mechanical Fluids Assemblies",
+   "employer": "Relativity Space",
+   "plausible": true
+  },
+  "greenhouse:andurilindustries:5261196007": {
+   "title": "Prototype Manufacturing Engineer, Mechanical & Fluid Systems",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:lyft:8908005002": {
+   "title": "Data Scientist, Algorithms - Pricing - Rider Engagement",
+   "employer": "Lyft",
+   "plausible": true
+  },
+  "greenhouse:flyzipline:8040734003": {
+   "title": "Mechanical Engineer, Production Test",
+   "employer": "Zipline",
+   "plausible": true
+  },
+  "greenhouse:andurilindustries:5182387007": {
+   "title": "Senior Mechanical Engineer, Production - Anduril Expeditionary Systems",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:flyzipline:8040743003": {
+   "title": "Lead Mechanical Engineer, Production Equipment",
+   "employer": "Zipline",
+   "plausible": true
+  },
+  "greenhouse:figureai:4596421006": {
+   "title": "Mechanical Engineer, Softgoods/Plastics",
+   "employer": "Figure AI",
+   "plausible": false
+  },
+  "greenhouse:doordashusa:8056158": {
+   "title": "Associate Manager, New Verticals - Retail Strategy & Operations",
+   "employer": "DoorDash",
+   "plausible": true
+  },
+  "greenhouse:redwoodmaterials:5836554004": {
+   "title": "Reliability Engineer, Energy Storage",
+   "employer": "Redwood Materials",
+   "plausible": false
+  },
+  "greenhouse:andurilindustries:4768437007": {
+   "title": "Analytics Engineer, Hardware Test",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:flyzipline:8039201003": {
+   "title": "Supplier Quality Engineer",
+   "employer": "Zipline",
+   "plausible": true
+  },
+  "greenhouse:formlabs:8241461": {
+   "title": "R&D Reliability/Test Engineer - Entry Level",
+   "employer": "Formlabs",
+   "plausible": true
+  },
+  "greenhouse:nuro:8430558": {
+   "title": "Machine Learning Engineer, Sensor Simulation",
+   "employer": "Nuro",
+   "plausible": false
+  },
+  "greenhouse:reddit:8282760": {
+   "title": "Analytics Engineer",
+   "employer": "Reddit",
+   "plausible": true
+  },
+  "greenhouse:doordashusa:8269219": {
+   "title": "Mechanical Engineer, Consumer Electronics",
+   "employer": "DoorDash",
+   "plausible": true
+  },
+  "greenhouse:scaleai:4631848005": {
+   "title": "Machine Learning Engineer, Public Sector",
+   "employer": "Scale AI",
+   "plausible": false
+  },
+  "greenhouse:fictiv:8631132002": {
+   "title": "Customer Quality Engineer",
+   "employer": "Fictiv",
+   "plausible": true
+  },
+  "lever:zoox:d53c9355-98ca-4d28-a769-cd54e85ff025": {
+   "title": "Mechanical Engineer - Sensor Cleaning",
+   "employer": "Zoox",
+   "plausible": true
+  },
+  "greenhouse:flyzipline:8015065003": {
+   "title": "IT Engineer",
+   "employer": "Zipline",
+   "plausible": true
+  },
+  "greenhouse:stripe:8430938": {
+   "title": "Analytics Engineer",
+   "employer": "Stripe",
+   "plausible": true
+  },
+  "greenhouse:formlabs:8368295": {
+   "title": "Supply Chain Engineer",
+   "employer": "Formlabs",
+   "plausible": true
+  },
+  "greenhouse:formlabs:8372071": {
+   "title": "Supply Chain Engineer",
+   "employer": "Formlabs",
+   "plausible": true
+  },
+  "greenhouse:relativity:8927228002": {
+   "title": "Quality Engineer II",
+   "employer": "Relativity Space",
+   "plausible": true
+  },
+  "greenhouse:relativity:8573717002": {
+   "title": "Quality Engineer II",
+   "employer": "Relativity Space",
+   "plausible": true
+  },
+  "greenhouse:lucidmotors:5295334007": {
+   "title": "Mechanical Engineer II, HV Battery Pack",
+   "employer": "Lucid Motors",
+   "plausible": false
+  },
+  "greenhouse:andurilindustries:5111193007": {
+   "title": "Business Operations Engineer, Air Dominance & Strike",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:flexport:8337254": {
+   "title": "Senior IT Systems Engineer",
+   "employer": "Flexport",
+   "plausible": true
+  },
+  "greenhouse:flexport:8337256": {
+   "title": "Senior IT Systems Engineer",
+   "employer": "Flexport",
+   "plausible": true
+  },
+  "greenhouse:andurilindustries:5236058007": {
+   "title": "Quality Systems Engineer, Battlespace Awareness",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:hellofresh:8374683": {
+   "title": "[US-DC] Operational Excellence Engineer",
+   "employer": "HelloFresh",
+   "plausible": true
+  },
+  "greenhouse:scaleai:4704551005": {
+   "title": "IT Systems Engineer",
+   "employer": "Scale AI",
+   "plausible": true
+  },
+  "greenhouse:andurilindustries:5143014007": {
+   "title": "Senior Manufacturing Engineer, Mechanical (Dive-XL)",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:andurilindustries:5261442007": {
+   "title": "Senior Supplier Manufacturing Engineer, Core Tech Mechanical",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:andurilindustries:5136367007": {
+   "title": "Production Mechanical Engineer,  Space",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:andurilindustries:5234646007": {
+   "title": "Mechanical Engineer, Manufacturing Automation",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:andurilindustries:5280134007": {
+   "title": "Manufacturing Engineer, Mechanical (Dive-XL)",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:andurilindustries:5298104007": {
+   "title": "Senior Electro-Mechanical Manufacturing Engineer",
+   "employer": "Anduril Industries",
+   "plausible": false
+  },
+  "greenhouse:andurilindustries:5308791007": {
+   "title": "Senior Electro-Mechanical Manufacturing Engineer",
+   "employer": "Anduril Industries",
+   "plausible": false
+  },
+  "greenhouse:fictiv:8922866002": {
+   "title": "Senior Manufacturing Engineer (Remote)",
+   "employer": "Fictiv",
+   "plausible": true
+  },
+  "greenhouse:databricks:8407875002": {
+   "title": "Senior Production Engineer - Realtime Products",
+   "employer": "Databricks",
+   "plausible": false
+  },
+  "greenhouse:formlabs:8282331": {
+   "title": "Materials Manufacturing Innovation Engineer",
+   "employer": "Formlabs",
+   "plausible": false
+  },
+  "greenhouse:relativity:8910141002": {
+   "title": "Manufacturing Engineer II, Machining",
+   "employer": "Relativity Space",
+   "plausible": true
+  },
+  "greenhouse:samsara:8024110": {
+   "title": "AI Engineer, Customer Success",
+   "employer": "Samsara",
+   "plausible": true
+  },
+  "greenhouse:pinterest:7473497": {
+   "title": "Machine Learning Engineer II, Core Engineering",
+   "employer": "Pinterest",
+   "plausible": false
+  },
+  "greenhouse:databricks:8760167002": {
+   "title": "AI Engineer – Forward Deployed Engineering (AI FDE), U.S. Public Sector (Federal Focus)",
+   "employer": "Databricks",
+   "plausible": false
+  },
+  "lever:palantir:636fc05c-d348-4a06-be51-597cb9e07488": {
+   "title": "Forward Deployed AI Engineer",
+   "employer": "Palantir",
+   "plausible": false
+  },
+  "lever:palantir:689e6869-01bc-40f1-b580-adb33a020065": {
+   "title": "Forward Deployed Reliability Engineer",
+   "employer": "Palantir",
+   "plausible": false
+  },
+  "greenhouse:hellofresh:8079790": {
+   "title": "Quality Associate",
+   "employer": "HelloFresh",
+   "plausible": true
+  },
+  "greenhouse:figureai:4660300006": {
+   "title": "Supplier Quality Engineer",
+   "employer": "Figure AI",
+   "plausible": true
+  },
+  "lever:zoox:2d73563c-8039-4d1b-844c-3953259ba6b1": {
+   "title": "Machine Learning Engineer, 3D Simulation",
+   "employer": "Zoox",
+   "plausible": false
+  },
+  "greenhouse:doordashusa:8273901": {
+   "title": "Associate,  DashMart - Supply Chain Profitability Strategy & Operations",
+   "employer": "DoorDash",
+   "plausible": true
+  },
+  "greenhouse:nuro:8187498": {
+   "title": "AV Hardware Mechanical Engineer",
+   "employer": "Nuro",
+   "plausible": true
+  },
+  "greenhouse:xometry:5149845007": {
+   "title": "Mechanical Engineer, AI Integration",
+   "employer": "Xometry",
+   "plausible": true
+  },
+  "greenhouse:xometry:5149835007": {
+   "title": "Mechanical Engineer, AI Integration",
+   "employer": "Xometry",
+   "plausible": true
+  },
+  "greenhouse:stripe:8328323": {
+   "title": "IT Support Engineer",
+   "employer": "Stripe",
+   "plausible": true
+  },
+  "greenhouse:relativity:8873941002": {
+   "title": "Materials Characterization Technician II, Mechanical",
+   "employer": "Relativity Space",
+   "plausible": false
+  },
+  "greenhouse:lucidmotors:5199878007": {
+   "title": "Perception Machine Learning Engineer – ADAS",
+   "employer": "Lucid Motors",
+   "plausible": false
+  },
+  "greenhouse:flyzipline:8040720003": {
+   "title": "Industrial Engineer",
+   "employer": "Zipline",
+   "plausible": true
+  },
+  "greenhouse:fictiv:8871170002": {
+   "title": "IT Operations Engineer",
+   "employer": "Fictiv",
+   "plausible": true
+  },
+  "greenhouse:flyzipline:8209557003": {
+   "title": "Mechanical Test Engineer, Ground Systems",
+   "employer": "Zipline",
+   "plausible": true
+  },
+  "greenhouse:recursionpharmaceuticals:8380698": {
+   "title": "GxP Quality Associate Returnship",
+   "employer": "Recursion",
+   "plausible": false
+  },
+  "greenhouse:gomotive:8910505002": {
+   "title": "Mechanical Engineer",
+   "employer": "Motive",
+   "plausible": true
+  },
+  "greenhouse:relativity:8910062002": {
+   "title": "IT Associate I",
+   "employer": "Relativity Space",
+   "plausible": true
+  },
+  "greenhouse:verkada:5101666007": {
+   "title": "Full Stack Engineer, Business Systems",
+   "employer": "Verkada",
+   "plausible": false
+  },
+  "greenhouse:databricks:8829047002": {
+   "title": "Sr. Automation Engineer - IT Asset Management",
+   "employer": "Databricks",
+   "plausible": true
+  },
+  "greenhouse:figureai:4345915006": {
+   "title": "Helix AI Engineer, Video Data Infrastructure",
+   "employer": "Figure AI",
+   "plausible": false
+  },
+  "greenhouse:stripe:8144196": {
+   "title": "AI Engineer",
+   "employer": "Stripe",
+   "plausible": false
+  },
+  "greenhouse:formlabs:8241493": {
+   "title": "Mechanical Engineer - Entry Level",
+   "employer": "Formlabs",
+   "plausible": true
+  },
+  "greenhouse:reddit:8110339": {
+   "title": "Senior Data Scientist, Safety Enforcement",
+   "employer": "Reddit",
+   "plausible": false
+  },
+  "greenhouse:andurilindustries:5244483007": {
+   "title": "Supplier Quality Data Analytics Engineer",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:doordashusa:8306636": {
+   "title": "Mechanical Engineer - Engineer, Chassis & Vehicle Dynamic",
+   "employer": "DoorDash",
+   "plausible": false
+  },
+  "greenhouse:flyzipline:8084054003": {
+   "title": "Business Systems Analyst",
+   "employer": "Zipline",
+   "plausible": true
+  },
+  "greenhouse:figureai:4724194006": {
+   "title": "Manufacturing Quality Engineer BotQ",
+   "employer": "Figure AI",
+   "plausible": true
+  },
+  "greenhouse:andurilindustries:5174848007": {
+   "title": "Manufacturing Test Engineer, Electrical/Mechanical",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:doordashusa:6103225": {
+   "title": "Data Scientist / Senior Data Scientist",
+   "employer": "DoorDash",
+   "plausible": true
+  },
+  "greenhouse:andurilindustries:5272037007": {
+   "title": "Systems Engineer - Machine Learning",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:redwoodmaterials:6116686004": {
+   "title": "Production Associate",
+   "employer": "Redwood Materials",
+   "plausible": false
+  },
+  "greenhouse:redwoodmaterials:6123020004": {
+   "title": "Production Associate",
+   "employer": "Redwood Materials",
+   "plausible": false
+  },
+  "greenhouse:andurilindustries:5246219007": {
+   "title": "Industrial Engineer",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:andurilindustries:5240172007": {
+   "title": "Industrial Engineer",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:cloudflare:8278383": {
+   "title": "Infrastructure Business Operations Associate",
+   "employer": "Cloudflare",
+   "plausible": true
+  },
+  "greenhouse:flyzipline:7849130003": {
+   "title": "Mechanical Test Engineer, Dropbox",
+   "employer": "Zipline",
+   "plausible": true
+  },
+  "greenhouse:andurilindustries:4672961007": {
+   "title": "Industrial Engineer, Supply Chain Material Flow",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:andurilindustries:5278364007": {
+   "title": "Quality Engineer, Analytics",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:flyzipline:7868190003": {
+   "title": "Mechanical Engineer, Ground Systems",
+   "employer": "Zipline",
+   "plausible": true
+  },
+  "lever:zoox:7bf2a9b3-8aa5-4950-b8b8-14306ef1069f": {
+   "title": "Program Tooling & Analytics Developer",
+   "employer": "Zoox",
+   "plausible": true
+  },
+  "greenhouse:doordashusa:8092065": {
+   "title": "Associate Manager, New Verticals - Affordability Strategy & Operations",
+   "employer": "DoorDash",
+   "plausible": true
+  },
+  "greenhouse:stripe:8224915": {
+   "title": "Machine Learning Engineer, Growth Platform",
+   "employer": "Stripe",
+   "plausible": false
+  },
+  "greenhouse:andurilindustries:5261730007": {
+   "title": "Manufacturing Process Engineer, Supply Chain Material Flow",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "lever:zoox:06f146c2-25f6-40fd-8393-4f92ce518929": {
+   "title": "Machine Learning Engineer - Vision Foundation Models",
+   "employer": "Zoox",
+   "plausible": false
+  },
+  "greenhouse:andurilindustries:5275994007": {
+   "title": "Materials and Process Engineer, Air Dominance and Strike",
+   "employer": "Anduril Industries",
+   "plausible": false
+  },
+  "greenhouse:andurilindustries:5234645007": {
+   "title": "Senior Mechanical Engineer, Manufacturing Automation",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:flyzipline:8040746003": {
+   "title": "Controls Engineer, Production Equipment",
+   "employer": "Zipline",
+   "plausible": true
+  },
+  "greenhouse:flyzipline:8040737003": {
+   "title": "Manufacturing Test Engineer",
+   "employer": "Zipline",
+   "plausible": true
+  },
+  "greenhouse:flyzipline:7811811003": {
+   "title": "Hardware Reliability Engineer",
+   "employer": "Zipline",
+   "plausible": true
+  },
+  "greenhouse:lucidmotors:5281179007": {
+   "title": "Launch Quality Engineer",
+   "employer": "Lucid Motors",
+   "plausible": true
+  },
+  "greenhouse:flexport:8011615": {
+   "title": "Analyst, Transportation & Supply Chain Strategy",
+   "employer": "Flexport",
+   "plausible": true
+  },
+  "greenhouse:flyzipline:7850772003": {
+   "title": "Senior IT Systems Engineer",
+   "employer": "Zipline",
+   "plausible": true
+  },
+  "greenhouse:flyzipline:7818180003": {
+   "title": "Business Operations Manager, Supply Chain",
+   "employer": "Zipline",
+   "plausible": true
+  },
+  "greenhouse:pinterest:6659114": {
+   "title": "Sr. Data Scientist",
+   "employer": "Pinterest",
+   "plausible": false
+  },
+  "greenhouse:lucidmotors:5274890007": {
+   "title": "Powertrain Quality Mechanical Engineer",
+   "employer": "Lucid Motors",
+   "plausible": true
+  },
+  "greenhouse:databricks:8546367002": {
+   "title": "AI Engineer – Forward Deployed Engineering (AI FDE)",
+   "employer": "Databricks",
+   "plausible": false
+  },
+  "greenhouse:doordashusa:8386082": {
+   "title": "Senior Data Scientist, Brand Analytics",
+   "employer": "DoorDash",
+   "plausible": false
+  },
+  "greenhouse:lyft:8620998002": {
+   "title": "Senior Data Scientist, Algorithm, Lyft Biz",
+   "employer": "Lyft",
+   "plausible": false
+  },
+  "greenhouse:lyft:8621789002": {
+   "title": "Senior Data Scientist, Algorithms, Lyft Biz",
+   "employer": "Lyft",
+   "plausible": false
+  },
+  "greenhouse:andurilindustries:4951316007": {
+   "title": "Business Operations Associate",
+   "employer": "Anduril Industries",
+   "plausible": true
+  },
+  "greenhouse:relativity:8615771002": {
+   "title": "Additive Manufacturing Engineer II, PBF",
+   "employer": "Relativity Space",
+   "plausible": false
+  },
+  "greenhouse:pinterest:7697137": {
+   "title": "Machine Learning Engineer II, Responsible AI",
+   "employer": "Pinterest",
+   "plausible": false
+  },
+  "greenhouse:figureai:4728462006": {
+   "title": "PCBA Reliability Engineer - All Levels",
+   "employer": "Figure AI",
+   "plausible": false
+  },
+  "greenhouse:lucidmotors:5254390007": {
+   "title": "Machine Learning Engineer",
+   "employer": "Lucid Motors",
+   "plausible": false
+  },
+  "greenhouse:figureai:4705296006": {
+   "title": "Helix AI Engineer, Training Performance",
+   "employer": "Figure AI",
+   "plausible": false
+  }
+ },
+ "labelled_on": "2026-12-01",
+ "note": "Labelled before choosing the shipping weights only for the two first-80 lists; six more labelled afterwards when the shipping configuration offered them. Board snapshot of 2026-12-01 (public listings)."
+}

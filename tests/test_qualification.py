@@ -80,9 +80,10 @@ class TestQualificationConsistency(unittest.TestCase):
         reqs = COVERED[:3] + [req(COVERED[3]["requirement"], status="not_established")]
         w = world()
         out = recommend(w, reqs, fit_strength="strong")
-        self.assertFalse(out.ok)
-        self.assertIn("strong means every hard requirement is met", json.dumps(out.output))
-        self.assertNotIn("job-x", w.dispositions)
+        # 2026-12-01: a label rule applied without a paid refusal: "strong" with a gap is recorded as reasonable
+        self.assertTrue(out.ok, out.output)
+        self.assertIn("strong needs every hard requirement met", json.dumps(out.output))
+        self.assertEqual(w.dispositions["job-x"]["brief"]["fit_strength"], "reasonable")
         w = world()
         self.assertTrue(recommend(w, reqs, fit_strength="reasonable").ok)
         self.assertEqual(w.dispositions["job-x"]["brief"]["gaps"], [COVERED[3]["requirement"]])
@@ -94,19 +95,19 @@ class TestQualificationConsistency(unittest.TestCase):
         self.assertTrue(out.ok, out.output)
         self.assertEqual(w.dispositions["job-x"]["disposition"], "recommended")
 
-    def test_omitted_mandatory_requirement_is_detected_once_then_held(self):
+    def test_an_omitted_mandatory_requirement_is_added_as_not_assessed_never_met(self):
         self.assertEqual([u[:40] for u in unassessed_hard_requirements(STRATEGY, COVERED[:3])],
                          ["Supply chain or network economics—you ha"])  # traits like "communication" are not required gaps
         w = world()
-        first = recommend(w, COVERED[:3])
-        self.assertFalse(first.ok)
-        self.assertIn("does not cover", json.dumps(first.output))
-        second = recommend(w, COVERED[:3])  # accepted after one reminder, but recorded as not yet assessed
-        self.assertTrue(second.ok)
+        first = recommend(w, COVERED[:3])  # 2026-12-01: no paid refusal; the item is added as not assessed
+        self.assertTrue(first.ok, first.output)
+        self.assertIn("added_as_not_assessed", first.output)
         brief = w.dispositions["job-x"]["brief"]
-        self.assertTrue(brief["unassessed_requirements"])
-        st = current_state("recommended", brief["requirements"], brief["unassessed_requirements"], [])
-        self.assertEqual(st["current_disposition"], "held")
+        item = brief["requirements"][-1]
+        self.assertEqual((item["status"], item["not_assessed"]), ("not_established", True))
+        self.assertIn(item["requirement"], brief["gaps"])  # a disclosed gap, never met
+        st = current_state("recommended", brief["requirements"], brief.get("unassessed_requirements"), [])
+        self.assertEqual(st["current_disposition"], "recommended")
 
     def test_corrections_are_applied_beside_the_original(self):
         reqs = [req("Fluent in English", status="not_established"), req("SQL")]
@@ -199,7 +200,7 @@ class TestClarificationPolicy(unittest.TestCase):
         out = recommend(w, COVERED[:3] + [req(COVERED[3]["requirement"], status="not_established")],
                         fit_strength="strong")
         msg = json.dumps(out.output)
-        self.assertIn("strong means every hard requirement is met", msg)
+        self.assertIn("strong needs every hard requirement met; recorded as reasonable", msg)
         self.assertNotIn("ask_candidate", msg)
 
     def test_evidence_tool_accepts_this_versions_full_refs_and_rejects_others(self):

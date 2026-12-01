@@ -99,16 +99,15 @@ class TestRecheckEndToEnd(Recheck):
         self.assertIsNone(self.row("3002"))  # nothing was persisted against the similar posting
         self.assertLessEqual(len(self.requests(r["run_id"])), 8)
 
-    def test_an_over_long_quote_is_refused_with_a_clear_reason_and_a_corrected_one_is_accepted(self):
+    def test_a_long_exact_quote_is_accepted_and_the_recheck_decides_at_once(self):
+        # 2026-12-01: an exact long excerpt is accepted (a 300-character refusal cost a full re-sent assessment), and
+        # a qualifier the cited records do not show is recorded as a disclosed gap, so the first decision is recorded
         r = self.recheck("3003", "oscar_long_quote_then_fixed")
         tl = self.trace(r["run_id"])
         first = next(e for e in tl if e.get("kind") == "observation" and e.get("tool") == "recommend_posting")
-        self.assertFalse(first["ok"])
-        msg = json.dumps(first["result"])
-        self.assertIn("skill-03 is 335 characters", msg)
-        self.assertIn("at most 300 characters", msg)
+        self.assertTrue(first["ok"], first["result"])
         self.assertEqual(r["stop_category"], "reassessed")
-        self.assertEqual(len(self.requests(r["run_id"])), 3)  # well inside the 8-step limit
+        self.assertLessEqual(len(self.requests(r["run_id"])), 3)  # well inside the 8-step limit
         row = self.row("3003")
         self.assertEqual(row["current_disposition"], "recommended")
         self.assertTrue(is_active_match(row))

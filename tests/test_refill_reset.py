@@ -345,8 +345,10 @@ class TestReassessmentDefectsFromTheLiveRun(Base):
         w, _ = self.world()
         w.execute("read_posting", json.dumps({"posting_id": "fx:9"}))
         out = self.skip(w, ["ae:mem-0000000001@v1"], status="met")
-        self.assertFalse(out.ok)
-        self.assertIn("candidate_confirmed, not met", json.dumps(out.output))
+        # 2026-12-01: a label rule applied without a paid refusal: an item citing only the answer is recorded as
+        # candidate_confirmed, never as met
+        self.assertTrue(out.ok, out.output)
+        self.assertEqual(w.dispositions["fx:9"]["skip"]["requirements"][0]["status"], "candidate_confirmed")
 
 
 class TestBudgetStopWording(Base):

@@ -103,7 +103,8 @@ st.markdown(
 )
 
 PAGES = ["Jobs", "Scout", "Preparer", "Judge", "History & Memory", "Evaluation", "Deployment"]
-JOB_TABS = ["Matches", "Needs your answer", "Ready to recheck", "Needs attention", "Prepared", "Dismissed"]
+JOB_TABS = ["Matches", "Needs your answer", "Ready to recheck", "Needs attention", "Prepared", "Dismissed",
+            "All checked"]
 ss = st.session_state
 APP = AppStore()
 E = lambda s: html.escape(str(s), quote=False)  # text content; attributes use html.escape
@@ -207,6 +208,19 @@ def go(page: str, **state) -> None:
     """Switch the navigation tab (and any shared selection) from a button callback."""
     ss.update(state)
     ss.page = page
+
+
+def open_why(row: dict) -> None:
+    """The Scout page at the run that produced this job's current assessment, with the job selected (2026-12-01:
+    users had to guess which internal session held a job's decision)."""
+    ss.scout_job = row["posting_id"]
+    go("Scout", view_run=row.get("row_run_id"))
+
+
+def why_button(container, row: dict, key: str) -> None:
+    container.button("Why this result?", key=f"why-{key}-{row['posting_id']}", icon=":material/help:",
+                     disabled=not row.get("row_run_id"), on_click=lambda r=row: open_why(r),
+                     help="The Scout's assessment of this job, in the run that produced its current status.")
 
 
 def go_jobs(sub: str, **state) -> None:
@@ -725,7 +739,8 @@ def jobs_section(data: dict) -> None:
     if ss.msg:
         getattr(st, ss.msg[0])(ss.msg[1])
     counts = {"Matches": len(L["matches"]), "Needs your answer": len(L["questions"]), "Ready to recheck": len(L["recheck"]),
-              "Needs attention": len(L["attention"]), "Prepared": len(L["prepared"]), "Dismissed": len(L["dismissed"])}
+              "Needs attention": len(L["attention"]), "Prepared": len(L["prepared"]), "Dismissed": len(L["dismissed"]),
+              "All checked": len(data["rows"])}
     parts = [sy.plural(counts["Matches"], "match", "matches") + " ready to prepare",
              f"{counts['Needs your answer']} waiting for your answer"]
     if counts["Ready to recheck"]:
@@ -747,8 +762,59 @@ def jobs_section(data: dict) -> None:
             with t:
                 {"Matches": matches_tab, "Needs your answer": questions_tab, "Ready to recheck": recheck_tab,
                  "Needs attention": attention_tab,
-                 "Prepared": prepared_tab, "Dismissed": dismissed_tab}[name](data, L)
+                 "Prepared": prepared_tab, "Dismissed": dismissed_tab, "All checked": all_checked_tab}[name](data, L)
     clear_jobs_panel(L)
+
+
+def job_status(r: dict) -> tuple[str, str]:
+    """(label, chip kind) of a job's current status, as the other tabs show it."""
+    if r.get("dismissed"):
+        return "Dismissed", ""
+    if r.get("prepared"):
+        return "Prepared", "ok"
+    d = r.get("current_disposition")
+    if d == "recommended":
+        return (f"Match ({r.get('fit_strength')})" if r.get("fit_strength") else "Match"), "ok"
+    if d == "needs_answer" or r.get("paused"):
+        return "Waiting for your answer", "warn"
+    if d == "held":
+        return "On hold", "warn"
+    if d in ("skipped", "rejected"):
+        return "Not a match", ""
+    return sy.DISPOSITION.get(d, str(d)), ""
+
+
+ALL_FILTERS = ["All", "Matches", "Waiting or on hold", "Not a match", "Prepared", "Dismissed"]
+
+
+def all_checked_tab(data: dict, L: dict) -> None:
+    """Every job the Scout has assessed for this profile, across all searches and rechecks, with its current status
+    and a direct way to its explanation. Reads saved results only (no model call)."""
+    rows = data["rows"]
+    if not rows:
+        st.caption("Every job the Scout checks for this profile appears here, across all searches.")
+        return
+    st.caption(f"All {len(rows)} jobs the Scout has checked for {PROFILE['name']}, across every search and recheck, with "
+               "their current status. “Why this result?” opens the Scout's assessment from the run that produced it.")
+    pick = st.segmented_control("Show", ALL_FILTERS, default="All", key=f"allf-{ss.profile_id}") or "All"
+    keep = {"All": lambda r: True, "Matches": lambda r: job_status(r)[0].startswith("Match"),
+            "Waiting or on hold": lambda r: job_status(r)[0] in ("Waiting for your answer", "On hold"),
+            "Not a match": lambda r: job_status(r)[0] == "Not a match",
+            "Prepared": lambda r: job_status(r)[0] == "Prepared", "Dismissed": lambda r: job_status(r)[0] == "Dismissed"}
+    shown = [r for r in rows if keep[pick](r)]
+    if not shown:
+        muted("No job has this status right now.")
+    for r in shown:
+        label, kind = job_status(r)
+        with st.container(border=True, key=f"allrow-{r['posting_id']}"):
+            a, b = st.columns([4, 1.6], vertical_alignment="center")
+            with a:
+                st.markdown(f"**{E(r.get('title') or '')}** · {E(r.get('employer') or '')}  " + chr(10)
+                            + chip(label, kind), unsafe_allow_html=True)
+                reason = r.get("reason") if label == "Not a match" else r.get("material_gap") or r.get("fit_reason")
+                if reason:
+                    muted(sy.humanize(reason)[:220])
+            why_button(b, r, "all")
 
 
 def clear_jobs_panel(L: dict) -> None:
@@ -901,15 +967,18 @@ def match_detail(data: dict, row: dict) -> None:
     with st.container(border=True):
         st.markdown(f"#### {E(row['title'])}")
         st.markdown(f"{E(row['employer'])} · {E(loc)}  \n" + fit_chip(row), unsafe_allow_html=True)
-        prev = W.preview_preparation(ss.profile_id, data["search"]["run_id"])
+        prev = W.preview_preparation_for(ss.profile_id, row["search_dir"])  # the job's own search, as prepare uses
         blocked = bool(PROBLEMS) or prev["available"] <= 0
         act = st.container(horizontal=True, vertical_alignment="center")
         act.button("Prepare résumé & cover letter", key="prepare", type="primary", icon=":material/description:",
                    disabled=blocked,
                    on_click=lambda r=row: ss.update(pending=("prepare", r["search_dir"], r["posting_id"])))
         act.markdown('<span class="muted">' + (E(UNAVAILABLE) if PROBLEMS else "No balance left for preparing."
-                                              if blocked else f"May cost up to {money(prev['available'])}. Nothing is "
-                                              "ever submitted.") + "</span>", unsafe_allow_html=True)
+                                              if blocked else f"May cost up to {money(prev['available'])} ("
+                                              + ("a further application's own allowance" if prev.get("limit_kind") ==
+                                                 "further_application" else f"what is left of the {money(JOURNEY_CAP_USD)} "
+                                                 "allowance for the search that found it plus one application")
+                                              + "). Nothing is ever submitted.") + "</span>", unsafe_allow_html=True)
         st.markdown(f"**Why it fits:** {E(row.get('fit_reason', ''))}", unsafe_allow_html=True)
         if row.get("fit_gaps"):
             st.markdown("**Gaps to know about** (the posting lists these as required; your profile doesn't show "
@@ -919,9 +988,10 @@ def match_detail(data: dict, row: dict) -> None:
                         unsafe_allow_html=True)
         for fl in row.get("review_flags") or []:
             st.warning(f"Check before preparing: **{fl['requirement']}**. {fl['note']}")
-        snap = W.posting(ss.profile_id, data["search"]["run_id"], row["posting_id"])
+        snap = W.posting(ss.profile_id, row.get("row_run_id") or data["search"]["run_id"], row["posting_id"])
         text = (snap or {}).get("text")
         links = st.container(horizontal=True)
+        why_button(links, row, "match")
         if row.get("posting_url"):
             links.link_button("Open posting", row["posting_url"], icon=":material/open_in_new:")
         src = (snap or {}).get("source") or {}
@@ -1018,6 +1088,8 @@ def waiting_tab(data: dict, L: dict, items: list) -> None:
                               on_click=lambda p=pid: ss.update(ans_sel=None if ss.ans_sel == p else p))
                 muted(f"{r.get('employer')} · {topic}")
             b.markdown(chip(status, kind), unsafe_allow_html=True)
+            if opened and r.get("row_run_id"):
+                why_button(st, r, "wait")
             if opened and it["kind"] == "recheck":
                 recheck_panel(r)
             elif opened and it["kind"] == "question":
@@ -1328,8 +1400,9 @@ def handle_pending() -> None:
                 ss.msg = ("warning", sy.humanize(r["detail"]).capitalize() + ".")
             elif "counts" in r:
                 done = (r.get("counts") or {}).get("assessed")
-                ss.msg = (("success", "The Scout rechecked the job with your answer and recorded its decision. The "
-                                      "Scout page shows it.") if done else
+                ss.msg = (("success", sy.humanize(r.get("explanation") or "The Scout rechecked the job with your "
+                                                  "answer and recorded its decision.")
+                           + " “Why this result?” on the job shows the full assessment.") if done else
                           ("warning", "The recheck stopped before a decision was recorded: "
                            + sy.plain_stop(r.get("detail"), r.get("stop_reason")) + " The job is unchanged."))
             else:
@@ -1524,6 +1597,9 @@ def decision_explorer(ctx: dict, agent: str, ds: list, featured_seq: int | None,
                     cls, tag = BADGE[it["kind"]]
                     st.markdown(f'<div class="tl-row"><span class="badge {cls}">{tag}</span><span>{E(it["text"])}'
                                 "</span></div>", unsafe_allow_html=True)
+                    if it.get("detail"):  # the exact recorded message, on request
+                        with st.expander("Details", expanded=False):
+                            st.code(it["detail"], language=None, wrap_lines=True)
     with right:
         with st.container(key=f"desk-detail-{agent}"):
             decision_panel(ctx, ds, idx, fkey, "d")
@@ -1652,6 +1728,11 @@ def page_scout() -> None:
             st.markdown("\n".join(f"{n}. {ln}" for n, ln in enumerate(stages, 1)))
             muted("Only model requests are charged. Collecting listings, the rule filters, and showing these numbers "
                   "make no model request. Counts are for this run; current statuses are on the Jobs page.")
+    elif src["kind"] == "reassessment" or (outcome.get("counts") or {}).get("saved_posting_supplied"):
+        # a recheck gets the job's saved posting from the workflow: nothing is collected and nothing new is read
+        st.caption("This was a recheck of one job: the Scout was given the job's saved posting (no job board was "
+                   "searched) and its saved assessment, and recorded one decision. Counts are for this run; current "
+                   "statuses are on the Jobs page.")
     elif sm["fetched"] is not None:
         st.caption(f"{sm['fetched']} listings were collected from the job boards (no model charge); the Scout read "
                    f"{sm['read']} in full."
@@ -1671,19 +1752,59 @@ def page_scout() -> None:
     assessed = results.get("results") or []
     featured = None
     if assessed:
-        sec("A job from this search")
+        sec("A job checked in this run")
+        muted(f"This run checked {sy.plural(len(assessed), 'job')}. Every current job across all searches, with its "
+              "status, is on Jobs → All checked.")
         pids = [r["posting_id"] for r in assessed]
-        key = f"scoutjob-{src['run_id']}"
-        default = focus_pid if focus_pid in pids else ss.get(key) if ss.get(key) in pids else \
-            next((r["posting_id"] for r in assessed if r.get("disposition") == "recommended"), pids[0])
+        key = f"scoutjob-{src['run_id']}" + (f"-{focus_pid}" if focus_pid else "")
+        wanted = ss.pop("scout_job", None)  # arriving from "Why this result?": that job, not a remembered selection
+        if wanted in pids:
+            ss.pop(key, None)
+        default = (wanted if wanted in pids else focus_pid if focus_pid in pids else ss.get(key) if ss.get(key) in pids
+                   else next((r["posting_id"] for r in assessed if r.get("disposition") == "recommended"), pids[0]))
         lab = {r["posting_id"]: f"{r.get('title')} · {r.get('employer')} — "
-                                f"{sy.DISPOSITION.get(r.get('disposition'), r.get('disposition'))}" for r in assessed}
+                                f"{sy.DISPOSITION.get(r.get('disposition'), r.get('disposition'))} in this run"
+               for r in assessed}
         pid = st.selectbox("Job checked in this run", pids, index=pids.index(default), format_func=lambda x: lab[x],
-                           key=key + (f"-{focus_pid}" if focus_pid else ""))
+                           key=key)
+        decision_history(pid, src["run_id"])
         featured = scout_job(ctx, next(r for r in assessed if r["posting_id"] == pid), all_rows.get(pid))
     discovery_comparison_section(src["run_id"])
     sec("Explore the decisions")
     decision_explorer(ctx, "scout", ds, featured, "Scout")
+
+
+def decision_history(posting_id: str, shown_run: str) -> None:
+    """Every recorded Scout decision about one job across this profile's runs, oldest first, so a recheck that changed
+    the outcome shows the earlier decision too (saved results only; no model call)."""
+    hist = []
+    for r in sorted(profile_runs(), key=lambda r: r.get("started_at") or ""):
+        if r["kind"] == "preparation":
+            continue
+        _r, d = W.run(r["run_id"])
+        f = (d / "results.json") if d is not None else None
+        if f is None or not f.exists():
+            continue
+        hit = next((x for x in json.loads(f.read_text(encoding="utf-8")).get("results") or []
+                    if x.get("posting_id") == posting_id), None)
+        if hit:
+            hist.append((r, hit))
+    if len(hist) < 2:
+        return
+    lines = []
+    cur = next((x for x in W.rows(ss.profile_id)["rows"] if x["posting_id"] == posting_id), None)
+    for i, (r, hit) in enumerate(hist):
+        tag = " (shown below)" if r["run_id"] == shown_run else ""
+        now = " — the latest decision" if i == len(hist) - 1 else ""
+        lines.append(f"- {sy.when(r.get('started_at'))}, {sy.RUN_KIND.get(r['kind'], r['kind']).lower()}: "
+                     f"{sy.DISPOSITION.get(hit.get('disposition'), hit.get('disposition'))}{now}{tag}")
+    if cur is not None:  # what the job shows now, including later recorded corrections and your own actions
+        label, _k = job_status(cur)
+        corr = len(cur.get("corrections") or [])
+        lines.append(f"- Now: {label}" + (f" (after {sy.plural(corr, 'recorded correction')})" if corr else ""))
+    with st.container(border=True, key=f"dechist-{posting_id}"):
+        st.markdown("**Decisions about this job over time**  \n" + "\n".join(E(x) for x in lines))
+        muted("Earlier decisions stay as history; choose that run above to see it.")
 
 
 DECISION_LABEL = {"include": "Include", "condense": "Shorten", "omit": "Leave out"}

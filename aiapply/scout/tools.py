@@ -48,7 +48,9 @@ FIT_STRENGTHS = ("strong", "reasonable", "stretch")  # fit-2026-11-30 (legacy mo
 _WHY = {"type": "string", "description": "One short sentence: why you are taking this action now."}
 _REQUIREMENTS = {
     "type": "array",
-    "description": "Posting requirements you assessed against the candidate evidence.",
+    "description": "Posting requirements you assessed against the candidate evidence. When this posting was already "
+                   "assessed (a refused attempt in this session, or a saved assessment you are rechecking), list only "
+                   "the items you change; the others are kept as previously recorded (review_assessment shows them).",
     "items": {
         "type": "object",
         "properties": {
@@ -82,7 +84,9 @@ _REQUIREMENTS_SUPPORTED = {
     **_REQUIREMENTS,
     "description": "Posting requirements you assessed. Copy each requirement's wording from the posting, keeping its "
                    "alternatives and qualifiers. For every required item marked met give support and an explanation; "
-                   "use null for the support fields of other items.",
+                   "use null for the support fields of other items. When this posting was already assessed (a refused "
+                   "attempt in this session, or a saved assessment you are rechecking), list only the items you "
+                   "change; the others are kept as previously recorded.",
     "items": {
         **_REQUIREMENTS["items"],
         "properties": {
@@ -165,7 +169,8 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             "posting_id": {"type": "string"},
             "question": {"type": "string", "description": "The question for the candidate."},
             "blocking_requirement": {"type": "string"},
-            "requirements": _REQUIREMENTS,
+            "requirements": {**_REQUIREMENTS, "description": "The blocking requirement (and any item you change). Items "
+                             "already assessed for this posting are kept; list each evidence reference once."},
         },
     ),
 ]
@@ -223,8 +228,14 @@ DISCOVERY_TOOL_DEFINITIONS: list[dict[str, Any]] = _OBSERVATION_DEFINITIONS + [
         "candidate, with a basis (different_occupation only for a field the candidate's record does not include; "
         "level_far_above_record; specialty_not_in_record; other) and a reason. A qualification missing from a title "
         "is unknown, not absent. Not a job decision: nothing is recorded as skipped. With next_batch true the result "
-        "also contains the next batch of rows (saves a separate next_candidates request).",
-        {"verdicts": {"type": "array", "items": {"type": "object", "properties": {
+        "also contains the next batch of rows (saves a separate next_candidates request). To keep the request short, "
+        "list plain verdicts by posting ID in investigate_first and potentially_relevant, and use verdicts only for "
+        "clearly_outside_scope rows (each with its basis and reason). Each row goes in exactly one place.",
+        {"investigate_first": {"type": "array", "items": {"type": "string"},
+                               "description": "Posting IDs to read soon (one per row; empty if none)."},
+         "potentially_relevant": {"type": "array", "items": {"type": "string"},
+                                  "description": "Posting IDs kept for later (one per row; empty if none)."},
+         "verdicts": {"type": "array", "items": {"type": "object", "properties": {
             "posting_id": {"type": "string", "description": "A posting ID shown in a next_candidates row."},
             "verdict": {"type": "string", "enum": ["investigate_first", "potentially_relevant", "clearly_outside_scope"]},
             "basis": {"type": ["string", "null"], "enum": ["different_occupation", "level_far_above_record",
@@ -353,6 +364,12 @@ class ScoutWorld:
     saved_prospects: list[str] = field(default_factory=list)  # title-screened earlier, retained, unread (ranked)
     scope_failures: int = 0  # screen_listings calls that excluded several in-field titles as 'different occupation'
     screening_skips: dict[str, str] = field(default_factory=dict)  # posting -> clear_gap / not_relevant
+    # The latest requirement list submitted for a posting in this session (accepted or refused). A correction, or a
+    # recheck of a saved assessment, may restate only the items it changes; the others are kept (live cost review
+    # 2026-12-01: each refusal re-sent a whole ~2,000-token assessment).
+    drafts: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
+    contract_warned: set[str] = field(default_factory=set)  # postings already told about support-contract problems
+    skip_warned: set[str] = field(default_factory=set)  # postings already reminded that met items show a connection
 
     def _emit(self, event: dict[str, Any]) -> None:
         if self.emit is not None:
@@ -402,6 +419,14 @@ class ScoutWorld:
         if not isinstance(args, dict):
             return _error("arguments must be a JSON object")
         args.pop("why", None)
+        pid = args.get("posting_id")
+        if isinstance(pid, str) and pid not in self.postings and pid not in self.posting_snapshots:
+            # live 2026-12-01: "greenhouse:5261730007" (board dropped) was refused; one unique match is used instead
+            tail = pid.rsplit(":", 1)[-1]
+            known = set(self.postings) | set(self.posting_snapshots) | (set(self.sources.postings) if self.sources else set())
+            hits = [k for k in known if k.rsplit(":", 1)[-1] == tail and k.split(":", 1)[0] == pid.split(":", 1)[0]]
+            if len(hits) == 1:
+                args["posting_id"] = hits[0]
         try:
             result = getattr(self, f"_tool_{name}")(**args)
         except TypeError as exc:
@@ -448,10 +473,25 @@ class ScoutWorld:
             return _error("next_candidates is not available in this session; use search_postings")
         unread_saved = [p for p in self.saved_prospects if p not in self.read_postings and p not in self.dispositions]
         if unread_saved:  # 2026-11-30: no new title screening while already-screened prospects wait to be read
-            return _error(f"{len(unread_saved)} prospects from earlier title screens are still unread (the SAVED "
-                          f"PROSPECTS list, e.g. {unread_saved[:4]}). Read them with read_postings before asking for "
-                          "new titles.")
+            # 2026-12-01: answered with the prospects themselves (it was a refusal; four of them in one live search)
+            rows = []
+            for pid in unread_saved[:8]:
+                sp = self.sources.postings.get(pid) if self.sources is not None else None
+                rows.append({"posting_id": pid, "title": getattr(sp, "title", None), "employer": getattr(sp, "employer", None)})
+            out = {"saved_prospects_to_read_first": rows, "saved_prospects_unread": len(unread_saved),
+                   "note": "These were kept by earlier title screens and are not read yet; new titles follow once they "
+                           "are read (read_postings reads up to 4 per request)."}
+            if callable(self.budget_view):
+                out["budget"] = self.budget_view()
+            return ToolResult(True, out)
         waiting = self._unscreened_rows()
+        if waiting and len(waiting) <= max(1, len(self.current_rows) // 10):
+            # a few rows left without a verdict (live 2026-12-01: one row cost two paid requests) go back to the pool:
+            # they are offered again later, never lost and never judged
+            back = {m for pid in waiting for m in self.shown_rows.get(pid, [pid])}
+            self.pool.offered = [x for x in self.pool.offered if x not in back]
+            self.current_rows = [r for r in self.current_rows if r not in waiting]
+            waiting = []
         if waiting:  # live 2026-11-29: rows were shown and never judged, so the next batch waits for this one
             return _error(f"{len(waiting)} of the {len(self.current_rows)} rows in the current batch have no verdict yet "
                           f"(for example {waiting[:5]}). Record a verdict for every row with screen_listings "
@@ -506,9 +546,22 @@ class ScoutWorld:
             self._groups_cache = candidate_groups(self.profile)
         return {g: self._groups_cache[g] for g in occupation_groups(title) if g in self._groups_cache}
 
-    def _tool_screen_listings(self, verdicts: list, next_batch: bool = False) -> ToolResult:
+    def _tool_screen_listings(self, verdicts: list | None = None, next_batch: bool = False,
+                              investigate_first: list | None = None,
+                              potentially_relevant: list | None = None) -> ToolResult:
         if self.pool is None:
             return _error("screen_listings is available only with next_candidates batches")
+        # compact lists (2026-12-01: 40 per-row objects cost about 2,100 output tokens per batch); same verdicts
+        # an ID given in more than one place keeps the strongest statement (exclusion, then investigate_first);
+        # live 2026-12-01: the same 35 IDs were sent in all three lists
+        excluded = {(v or {}).get("posting_id") for v in verdicts or [] if (v or {}).get("verdict") == "clearly_outside_scope"}
+        first = [p for p in investigate_first or [] if isinstance(p, str) and p not in excluded]
+        later = [p for p in potentially_relevant or [] if isinstance(p, str) and p not in excluded and p not in set(first)]
+        listed = set(first) | set(later)
+        verdicts = [v for v in verdicts or [] if (v or {}).get("posting_id") not in listed
+                    or (v or {}).get("verdict") == "clearly_outside_scope"] + [
+            {"posting_id": p, "verdict": "investigate_first", "basis": None, "reason": ""} for p in first] + [
+            {"posting_id": p, "verdict": "potentially_relevant", "basis": None, "reason": ""} for p in later]
         shown = {pid for ids in self.shown_rows.values() for pid in ids}
         recorded, refused = {k: 0 for k in SCREEN_VERDICTS}, []
         scope_refused = 0
@@ -1169,6 +1222,56 @@ class ScoutWorld:
 
     # --- discovery dispositions (non-terminal) -----------------------------------------------------
 
+    def _prior_requirements(self, posting_id: str) -> list[dict[str, Any]]:
+        """The requirement list this posting was last assessed with: this session's latest attempt, else (for a
+        posting this session may decide again) the saved assessment from an earlier session."""
+        if posting_id in self.drafts:
+            return self.drafts[posting_id]
+        if posting_id not in self.focus and posting_id not in self.returned:
+            return []
+        d = (self.prior_assessments or {}).get(posting_id) or {}
+        for key in ("brief", "skip", "question"):
+            reqs = (d.get(key) or {}).get("requirements")
+            if reqs:
+                return [dict(r) for r in reqs if isinstance(r, dict)]
+        return []
+
+    def _merged(self, posting_id: str, requirements: list | None) -> list[dict[str, Any]]:
+        """Items restated now replace the same requirement (matched by wording); items not restated are kept from the
+        previous assessment of this posting, in their original order. Then one mechanical relabel: an item marked met
+        that cites only the candidate's saved answers is candidate_confirmed (live 2026-12-01: a recheck was refused
+        for this label alone)."""
+        new = [dict(r) for r in requirements or [] if isinstance(r, dict)]
+        prior = self._prior_requirements(posting_id)
+        if prior:
+            given = {_norm_words(r.get("requirement", "")): r for r in new}
+            out = [given.pop(_norm_words(r.get("requirement", "")), None) or dict(r) for r in prior]
+            new = out + [r for r in new if _norm_words(r.get("requirement", "")) in given]
+        ids = set(self.profile.ids()) if hasattr(self.profile, "ids") else set()
+        qualify = lambda x: f"{self.profile.version}:{x}" if isinstance(x, str) and x in ids else x  # noqa: E731
+        for r in new:
+            # a bare record ID ("edu-02") is this profile's record: qualified, not refused (live 2026-12-01)
+            if r.get("evidence_refs"):
+                r["evidence_refs"] = [qualify(x) for x in r["evidence_refs"]]
+            for s_ in r.get("support") or []:
+                if isinstance(s_, dict) and s_.get("ref"):
+                    s_["ref"] = qualify(s_["ref"])
+            refs = r.get("evidence_refs") or []
+            if r.get("status") == "met" and refs and all(x in self.answered_memory for x in refs):
+                r["status"] = "candidate_confirmed"
+            elif r.get("status") == "candidate_confirmed" and not any(x in self.answered_memory for x in refs):
+                # live 2026-12-01: a pending question's id was cited as if answered; a waiting question is not an
+                # answer, so the item stays unknown (never a claim) instead of a paid refusal
+                r.update(status="not_established", evidence_refs=[x for x in refs if not str(x).startswith(("ae:", "mem-"))],
+                         note="its question is still waiting for the candidate's answer")
+        self.drafts[posting_id] = new
+        return new
+
+    def _open_work(self) -> dict[str, Any]:
+        """Facts for the next step after a decision: finalists read but not yet decided (never a suggestion)."""
+        open_ = sorted(p for p in self.finalists if p not in self.dispositions)
+        return {"finalists_not_yet_decided": open_} if open_ else {}
+
     def _already_decided(self, posting_id: str) -> list[str]:
         if posting_id in self.returned or posting_id in self.focus:
             return []  # returned by the Preparer, or resumed after the candidate answered: the Scout decides again
@@ -1183,6 +1286,62 @@ class ScoutWorld:
                                 material_gap: str, fit_strength: str = "reasonable") -> ToolResult:
         from aiapply.scout.requirements import LEGACY_FIT
         fit_strength = LEGACY_FIT.get(fit_strength, fit_strength)
+        d0 = self.dispositions.get(posting_id)
+        if d0 and d0["disposition"] == "recommended" and posting_id not in self.focus | self.returned:
+            # live 2026-12-01: an accepted recommendation was submitted again (twice in one search). Nothing changes.
+            return ToolResult(True, {"accepted": True, "recorded": "already recommended (unchanged)",
+                                     "posting_id": posting_id, "note": "This job was already recorded as a match in "
+                                     "this search; nothing was changed. Continue with jobs not yet decided.",
+                                     **self._open_work()})
+        requirements = self._merged(posting_id, requirements)
+        # support (aiapply/scout/support.py), first, because items whose support still fails after one correction are
+        # recorded as not shown (a disclosed gap) before the fit is weighed
+        from aiapply.scout import support as sup
+        snap = self.posting_snapshots.get(posting_id) or {}
+        per_item: dict[int, list[str]] = {}
+        contract, flagged = sup.check(requirements, snap.get("text") or "", self._answer_record,
+                                      answers=set(self.answer_items), per_item=per_item)
+        support_converted: list[str] = []
+        converted_flags: list[dict[str, Any]] = []
+        if contract and posting_id in self.contract_warned and per_item and \
+                len(sum(per_item.values(), [])) == len(contract):
+            for i, why in per_item.items():  # the claim is not shown as made: recorded as a gap, never as met
+                requirements[i] = {**requirements[i], "status": "not_established", "support_shown": False,
+                                   "support_not_shown": True, "claimed_status": requirements[i].get("status"),
+                                   "note": "claimed as met, but its quoted support did not match the cited record",
+                                   "support_note": why[0][:200]}
+                support_converted.append(requirements[i].get("requirement", ""))
+            self.drafts[posting_id] = requirements
+            contract, flagged = sup.check(requirements, snap.get("text") or "", self._answer_record,
+                                          answers=set(self.answer_items))
+        elif contract:
+            self.contract_warned.add(posting_id)
+        # Industry/environment and travel signals are heuristic readings of the wording (live 2026-12-01: "own 3D
+        # assemblies" in a CAD requirement was read as an "assemblies" industry, the refusal lost the match). When
+        # only those are not shown, the item is recorded at once as a disclosed gap (travel: to confirm), no refusal.
+        # Since the cited records are read in full, a qualifier still not shown is a real gap in what the records show:
+        # every such item is recorded at once as a disclosed gap (live 2026-12-01: after a GD&T reminder the Scout
+        # abandoned the job). Only a legal prerequisite keeps its reminder and then needs a question.
+        from aiapply.scout.requirements import is_legal_prerequisite as _is_legal
+        soft = [f for f in flagged if f["not_shown"] and not _is_legal(f["requirement"])]
+        if flagged and (posting_id in self.support_warned or soft):
+            # still not shown after the one reminder: the item is recorded as not shown (a disclosed gap, travel to
+            # confirm); only an unknown legal prerequisite then holds the job (fit policy, 2026-12-01)
+            from aiapply.scout.requirements import is_legal_prerequisite as _legal
+            convert = flagged if posting_id in self.support_warned else soft
+            for f in convert:
+                if not _legal(f["requirement"]):
+                    was = requirements[f["index"]].get("status")
+                    requirements[f["index"]] = {
+                        **requirements[f["index"]], "status": "not_established", "support_shown": False,
+                        "support_not_shown": True, "claimed_status": was,
+                        "note": ("cited a saved answer that does not state this" if was == "candidate_confirmed" else
+                                 "claimed as met, but the quoted evidence did not show it"),
+                        "support_note": "not shown: " + "; ".join(f["not_shown"])}
+                    support_converted.append(f["requirement"])
+                    converted_flags.append(f)
+            flagged = [f for f in flagged if f not in convert or _legal(f["requirement"])]
+            self.drafts[posting_id] = requirements
         problems = self._check_terminal(posting_id, requirements) + self._already_decided(posting_id)
         if not requirements:
             problems.append("a recommendation must list the requirements you assessed")
@@ -1204,7 +1363,22 @@ class ScoutWorld:
         if fit_strength not in FIT_STRENGTHS:
             problems.append(f"fit_strength must be one of {list(FIT_STRENGTHS)}")
         from aiapply.scout.requirements import unassessed_hard_requirements, unresolved_mandatory
-        from aiapply.scout.requirements import FIT_POLICY, fit_gaps, is_legal_prerequisite, to_confirm
+        from aiapply.scout.requirements import FIT_POLICY, LOCATION, fit_gaps, is_legal_prerequisite, to_confirm
+        # Requirements the posting states that the assessment left out (live 2026-12-01: each such refusal made the
+        # Scout re-send its whole assessment) are added as NOT ASSESSED: a disclosed gap, travel to confirm, a location
+        # condition covered by the U.S.-wide preference accepted; never met. A legal prerequisite then needs a question.
+        not_assessed: list[str] = []
+        if snap.get("text") and requirements and not problems:
+            for u in unassessed_hard_requirements(snap["text"], requirements):
+                by_pref = bool(self.search_preferences.get("us_wide") and LOCATION.search(u)
+                               and not re.search(r"\btravel", u, re.IGNORECASE))
+                requirements.append({"requirement": u, "required": True,
+                                     "status": "accepted_by_preference" if by_pref else "not_established",
+                                     "evidence_refs": [], "not_assessed": True,
+                                     "note": "listed from the posting by software; the Scout did not assess it"})
+                not_assessed.append(u)
+            if not_assessed:
+                self.drafts[posting_id] = requirements
         legal = [r for r in requirements if isinstance(r, dict) and r.get("required")
                  and r.get("status") in ("not_established", "contradicted")
                  and is_legal_prerequisite(r.get("requirement", ""))]
@@ -1218,26 +1392,17 @@ class ScoutWorld:
                               "existing question if one is waiting)")
         gaps = fit_gaps(requirements)
         unresolved = [r["requirement"] for r in legal]  # what still blocks (ordinary gaps are disclosed instead)
-        if gaps and fit_strength == "strong":
-            problems.append("strong means every hard requirement is met; this assessment records gaps ("
-                            + "; ".join(g[:100] for g in gaps) + "). Use reasonable or stretch and disclose them")
-        unassessed: list[str] = []
-        snap = self.posting_snapshots.get(posting_id) or {}
-        if not unresolved and snap.get("text"):
-            unassessed = unassessed_hard_requirements(snap["text"], requirements)
-            if unassessed and posting_id not in self.omission_warned:
-                self.omission_warned.add(posting_id)
-                problems.append("the posting states hard requirement(s) your assessment does not cover: "
-                                + " | ".join(u[:160] for u in unassessed)
-                                + ". Assess each (use the posting's wording) or mark it required=false only if the "
-                                  "posting says it is preferred.")
-        # Support for required items marked met (aiapply/scout/support.py). The contract is mechanical: references
-        # resolve and passages are copied exactly, which is NOT proof of support. Qualifier signals give one concise
-        # reminder; a recommendation that still does not show them is recorded as held, not eligible.
-        from aiapply.scout import support as sup
-        contract, flagged = sup.check(requirements, snap.get("text") or "", self._answer_record,
-                                      answers=set(self.answer_items))
-        problems += contract
+        relabelled = None
+        if gaps and fit_strength == "strong":  # a label rule, applied instead of a paid refusal (2026-12-01)
+            fit_strength, relabelled = "reasonable", "strong needs every hard requirement met; recorded as reasonable"
+        unassessed: list[str] = []  # none left: omitted requirements were added above as not assessed
+        # Support for required items marked met (checked above). The contract is mechanical: references resolve and
+        # passages are copied exactly, which is NOT proof of support. Qualifier signals give one concise reminder; an
+        # item that still does not show them is recorded as not shown (a disclosed gap).
+        if contract:
+            problems += contract + ["Correct only these items: restate just the items you change (or mark them "
+                                    "not_established); the other items you listed are kept. If the same problem "
+                                    "remains, the item is recorded as not shown (a disclosed gap)."]
         # live 2026-11-30 (search-20261130T024651Z-27628e): one problem class per refusal used up the three-attempt
         # limit while the model was converging, so the one-time reminder now comes with any other problems at once
         if flagged and posting_id not in self.support_warned:
@@ -1249,7 +1414,8 @@ class ScoutWorld:
                   "adjacent industry or the location preference does not meet a named one. A saved answer "
                   "establishes only what its question and answer state (a driver's license answer shows the "
                   "license, not willingness or availability to travel); an unanswered point stays not_established, "
-                  "never a no. If you recommend again without that support, the item is recorded as not shown.")
+                  "never a no. The cited records were read in full. Restate only the items you change; if you "
+                  "recommend again without that support, the item is recorded as not shown (a disclosed gap).")
         # No history suppression here: recommending prepares nothing. A job already prepared for this candidate is
         # listed and the workspace offers the saved application instead of new documents.
         if self._recommended_count() >= self.max_results:
@@ -1285,6 +1451,15 @@ class ScoutWorld:
         if unassessed:  # still uncovered after one reminder: recorded, and the job is not eligible to prepare
             brief["unassessed_requirements"] = unassessed
         brief["support_version"] = sup.SUPPORT_VERSION
+        if not_assessed:
+            brief["requirements_not_assessed"] = not_assessed
+        if support_converted:  # claimed met, support not shown after one correction: disclosed as gaps
+            brief["support_not_shown_recorded_as_gaps"] = support_converted
+        if converted_flags:
+            brief["support_not_shown"] = [{"requirement": f["requirement"], "not_shown": f["not_shown"]}
+                                          for f in converted_flags]
+        if relabelled:
+            brief["fit_strength_note"] = relabelled
         if flagged:  # still not shown after one reminder: recorded, and the job is not eligible to prepare
             brief["requirements"] = [dict(r) for r in requirements]
             for f in flagged:
@@ -1319,9 +1494,20 @@ class ScoutWorld:
             if flagged:
                 out["qualifiers_not_shown"] = [f"{f['requirement'][:120]}: {'; '.join(f['not_shown'])}" for f in flagged]
         else:
-            out = {"accepted": True, "recorded": "recommended", "posting_id": posting_id,
+            out = {"accepted": True, "recorded": "recommended", "posting_id": posting_id, "fit_strength": fit_strength,
                    "eligible_recommendations_so_far": count, "target": self.max_results,
-                   "full_record": "review_assessment returns it"}
+                   "full_record": "review_assessment returns it", **self._open_work()}
+            if support_converted:
+                out["recorded_as_gaps_support_not_shown"] = [x[:120] for x in support_converted]
+            by_answer = [f for f in converted_flags if requirements[f["index"]].get("claimed_status") == "candidate_confirmed"]
+            if by_answer:
+                out["not_established_by_the_cited_answer"] = [
+                    f"{f['requirement'][:120]}: {'; '.join(f['not_shown'])} (recorded as unknown: a gap, or to "
+                    "confirm for travel)" for f in by_answer]
+            if relabelled:
+                out["fit_strength_note"] = relabelled
+            if not_assessed:
+                out["added_as_not_assessed"] = [u[:120] for u in not_assessed]
             if flagged:
                 out["not_established_by_the_cited_answer"] = [
                     f"{f['requirement'][:120]}: {'; '.join(f['not_shown'])} (recorded as unknown: a gap, or to "
@@ -1334,7 +1520,27 @@ class ScoutWorld:
         return ToolResult(True, out)
 
     def _tool_skip_posting(self, posting_id: str, requirements: list, reason: str) -> ToolResult:
+        requirements = self._merged(posting_id, requirements)
         problems = self._check_terminal(posting_id, requirements) + self._already_decided(posting_id)
+        from aiapply.scout.requirements import is_legal_prerequisite as _legal
+        req_items = [r for r in requirements if isinstance(r, dict) and r.get("required")]
+        met = [r.get("requirement", "") for r in req_items if r.get("status") in ("met", "candidate_confirmed")]
+        blocking = [r for r in req_items if r.get("status") == "contradicted"
+                    or (r.get("status") == "not_established" and _legal(r.get("requirement", "")))]
+        if not problems and len(met) >= 2 and not blocking and posting_id not in self.skip_warned:
+            # live 2026-12-01 (Zipline Production Test recheck): a job whose own assessment showed the degree, results,
+            # coordination and on-site items met was skipped for one unmet core requirement. One reminder of the fit
+            # policy from the Scout's own assessment; its second choice stands (a consistency check, not a decision).
+            self.skip_warned.add(posting_id)
+            gaps = [r.get("requirement", "")[:90] for r in req_items if r.get("status") == "not_established"]
+            problems.append(
+                f"your own assessment records {len(met)} required item(s) as met (" + " | ".join(m[:70] for m in met[:4])
+                + ") and no contradicted or legal blocker. Unmet ordinary qualifications (" + (" | ".join(gaps[:3]) or
+                "none listed") + ") are disclosed gaps in a reasonable or stretch recommendation; skip only when the "
+                "role has no credible connection to the candidate's background (name the missing central background) "
+                "or an eligibility prerequisite is contradicted. To recommend, call recommend_posting with your fit "
+                "fields: the requirements already listed are kept (restate only what you change). If you still judge "
+                "there is no credible connection, call skip_posting again; that decision stands.")
         if not reason.strip():
             problems.append("reason must not be blank")
         from aiapply.scout.requirements import UNRESOLVED, is_application_instruction
@@ -1362,11 +1568,20 @@ class ScoutWorld:
                                  "full_record": "review_assessment returns it"})
 
     def _tool_ask_candidate(self, posting_id: str, question: str, blocking_requirement: str, requirements: list) -> ToolResult:
+        requirements = self._merged(posting_id, requirements)
         problems = self._check_terminal(posting_id, requirements) + self._already_decided(posting_id)
         if not question.strip():
             problems.append("question must not be blank")
         if not blocking_requirement.strip():
             problems.append("blocking_requirement must not be blank")
+        from aiapply.scout.requirements import is_legal_prerequisite as _legal
+        if not problems and re.search(r"\btravel", f"{blocking_requirement} {question}", re.IGNORECASE) \
+                and not _legal(blocking_requirement):
+            # fit policy 2026-12-01 (live: two travel questions paused otherwise assessable jobs and cost two paid
+            # rechecks): unknown travel is shown to the candidate as "to confirm"; it needs no question
+            problems.append("unknown travel is shown to the candidate as 'to confirm' in a recommendation; it does not "
+                            "pause a job or need a question. Record it not_established and decide with recommend_posting "
+                            "or skip_posting (the requirements you listed are kept; restate only what you change).")
         if problems:
             return _rejected_action("ask_candidate", problems)
         contradicted = [r["requirement"] for r in requirements if r.get("required") and r.get("status") == "contradicted"]
@@ -1436,6 +1651,11 @@ class ScoutWorld:
         prior = (self.prior_assessments or {}).get(posting_id)
         if prior is not None:
             return ToolResult(True, {"posting_id": posting_id, "recorded_in": "an earlier session", **prior})
+        if posting_id in self.drafts:  # live 2026-12-01: after a refusal the Scout looked here and found nothing
+            return ToolResult(True, {"posting_id": posting_id, "recorded": "nothing yet: the last attempt was refused",
+                                     "last_attempt_requirements": self.drafts[posting_id],
+                                     "note": "Send the decision again restating only the items you change; these "
+                                             "items are kept."})
         return _error(f"no recorded assessment for {posting_id}")
 
     def _tool_finish_search(self, summary: str, reason: str = "other") -> ToolResult:

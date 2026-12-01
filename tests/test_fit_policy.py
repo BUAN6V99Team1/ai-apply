@@ -49,7 +49,10 @@ class TestScoutGates(unittest.TestCase):
     def test_a_stretch_with_a_disclosed_gap_is_recorded_and_never_marked_met(self):
         text = "Requirements:\n- Bachelor’s degree in engineering\n- 3+ years administering SAP S/4HANA\n"
         w = world_with({"p1": text})
-        self.assertFalse(rec(w, [DEGREE, SAP], "strong").ok)  # strong with a gap: refused
+        strong = rec(w, [DEGREE, SAP], "strong")  # strong with a gap: recorded as reasonable (2026-12-01)
+        self.assertTrue(strong.ok, strong.output)
+        self.assertEqual(w.dispositions["p1"]["brief"]["fit_strength"], "reasonable")
+        w = world_with({"p1": text})
         out = rec(w, [DEGREE, SAP], "stretch")
         self.assertTrue(out.ok, out.output)
         d = w.dispositions["p1"]
@@ -153,18 +156,21 @@ class TestRecommendationProblemsAtOnce(unittest.TestCase):
     """Live 2026-11-30 (search-20261130T024651Z-27628e): three refusals, one problem class each, ended the recheck."""
 
     def test_the_support_reminder_comes_with_other_problems_and_ellipses_are_named(self):
-        text = ("Requirements:\n- You have 2+ years experience solving problems in an operational environment.\n"
+        # a qualifier the cited record does not show anywhere (2026-12-01: the cited record is read in full, so a
+        # duration its dates show is no longer reminded about)
+        text = ("Requirements:\n- You have 2+ years experience solving problems in SAP.\n"
                 "- Bachelor’s degree in engineering\n")
         w = world_with({"p1": text})
-        years = {"requirement": "You have 2+ years experience solving problems in an operational environment.",
+        years = {"requirement": "You have 2+ years experience solving problems in SAP.",
                  "required": True, "status": "met", "evidence_refs": [f"{PV}:job-02"],
                  "support": [{"ref": f"{PV}:job-02", "passage": "Designed the production facility layout"}],
                  "explanation": "Production work.", "posting_alternative": None}
         bad = dict(DEGREE, support=[{"ref": f"{PV}:edu-03", "passage": "University of New Hampshire... 2015."}])
         out = json.dumps(rec(w, [years, bad], "reasonable").output)
-        self.assertIn("an ellipsis is not part of the record", out)
-        self.assertIn("support does not show these qualifiers", out)  # in the same refusal
-        self.assertIn("p1", w.support_warned)
+        self.assertIn("an ellipsis is not part of the record", out)  # the one correction asked for
+        # support-2026-12-01: a qualifier the cited records do not show is no longer a reminder; it becomes a gap
+        self.assertNotIn("support does not show these qualifiers", out)
+        self.assertIn("restate just the items you change", out)
 
 
 class TestRecheckBriefSource(unittest.TestCase):

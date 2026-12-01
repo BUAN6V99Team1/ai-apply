@@ -61,11 +61,13 @@ class TestContract(unittest.TestCase):
         self.assertIn("not an exact excerpt", json.dumps(out.output))
         short = item("Bachelor's degree in a technical field or business field",
                      [("edu-01", "B.S., Supply Chain Management (minor: business analytics)")])
-        out = recommend(w, [short])
+        # each problem on a fresh world: since 2026-12-01 a second contract problem for the same posting records the
+        # item as not shown (a disclosed gap) instead of a further paid refusal (tested in TestOneCorrection)
+        out = recommend(world(full), [short])
         self.assertIn("copy the requirement from the posting", json.dumps(out.output))
         foreign = item(full, [("edu-01", "B.S., Supply Chain Management")])
         foreign["support"][0]["ref"] = f"{PV}:job-01"
-        self.assertIn("not one of this item's evidence_refs", json.dumps(recommend(w, [foreign]).output))
+        self.assertIn("not one of this item's evidence_refs", json.dumps(recommend(world(full), [foreign]).output))
         self.assertNotIn("fx:1", w.dispositions)
 
     def test_a_complete_supported_item_is_accepted_without_another_call(self):
@@ -84,25 +86,22 @@ class TestContract(unittest.TestCase):
 
 
 class TestDistinctions(unittest.TestCase):
-    def test_accurate_quotation_that_does_not_support_gets_one_reminder_then_is_held(self):
+    def test_accurate_quotation_that_does_not_support_is_recorded_as_a_gap(self):
+        # support-2026-12-01: the cited records are read in full, so a qualifier they do not show is recorded at once
+        # as a disclosed gap (a reminder cost a paid round trip, and the Scout sometimes abandoned the job after it)
         req = "Experience with ERP systems such as Oracle, NetSuite, and CRM systems like Salesforce."
         w = world(req)
         reqs = [item(req, [("skill-02", WMS)], "She uses enterprise operations systems.")]
-        first = recommend(w, reqs)
-        self.assertFalse(first.ok)
-        msg = json.dumps(first.output)
-        self.assertIn("named system: ERP", msg)
-        self.assertIn("named system: CRM", msg)
-        second = recommend(w, reqs)  # the same claim again: recorded, but not eligible
-        self.assertTrue(second.ok)
-        self.assertEqual(second.output["status"], "Held—not an eligible recommendation")
-        self.assertEqual(second.output["eligible_recommendations_so_far"], 0)
-        third = recommend(w, reqs)  # a repeated attempt does not turn it into a match
-        self.assertFalse(third.ok)
+        second = recommend(w, reqs)
+        self.assertTrue(second.ok, second.output)
+        self.assertEqual(second.output["recorded"], "recommended")  # the job stays worth considering, with the gap
+        self.assertEqual(second.output["recorded_as_gaps_support_not_shown"], [req])
+        third = recommend(w, reqs)  # a repeated attempt changes nothing
+        self.assertEqual(third.output["recorded"], "already recommended (unchanged)")
         d = w.dispositions["fx:1"]
-        self.assertTrue(d["held"])
-        self.assertEqual(w._recommended_count(), 0)
+        self.assertFalse(d["held"])
         brief = d["brief"]
+        self.assertEqual(brief["requirements"][0]["status"], "not_established")  # never recorded as met
         self.assertEqual(brief["support_not_shown"][0]["not_shown"], ["named system: ERP", "named system: CRM"])
         # fit-2026-11-30: the unsupported claim is rejected (recorded as not established, never met) and disclosed
         # as a gap; the job itself stays worth considering
@@ -189,7 +188,7 @@ class TestDistinctions(unittest.TestCase):
         recommend(w, reqs)
         recommend(w, reqs)
         short = decision_summary("fx:1", w.dispositions["fx:1"])
-        self.assertEqual(short["recorded"], "held")
+        self.assertEqual(short["recorded"], "recommended")  # travel not shown: to confirm, never a hold (2026-12-01)
         self.assertIn("travel", short["qualifiers_not_shown"][0])
         self.assertNotIn("support", json.dumps(short))  # passages stay in the trace and brief, not in the context
 

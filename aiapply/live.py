@@ -134,6 +134,66 @@ def _without_deleted_answers(space: Any, profile_id: str, reqs: list[dict[str, A
     return out
 
 
+_STATUS_WORDS = {"met": "met", "not_established": "not shown", "contradicted": "contradicted",
+                 "candidate_confirmed": "confirmed by your answer", "accepted_by_preference": "covered by your search "
+                 "preference"}
+
+
+def _prior_requirements(prior: dict[str, Any] | None) -> list[dict[str, Any]]:
+    for key in ("brief", "skip", "question"):
+        reqs = ((prior or {}).get(key) or {}).get("requirements")
+        if reqs:
+            return [r for r in reqs if isinstance(r, dict)]
+    return []
+
+
+def _prior_note(prior: dict[str, Any] | None) -> str:
+    """The saved assessment a targeted recheck starts from (live 2026-12-01: a recheck rebuilt the whole assessment
+    from three items and changed unrelated conclusions without saying why)."""
+    reqs = _prior_requirements(prior)
+    if not reqs:
+        return ""
+    lines = [f"- [{r.get('status')}{'' if r.get('required') else ', preferred'}] {r.get('requirement', '')[:220]}"
+             for r in reqs]
+    return ("\nSAVED ASSESSMENT OF THIS JOB (recorded earlier; every item is kept as recorded unless you restate it). "
+            "Recheck the answered item and anything it affects; restate only the items you change, and say why any "
+            "other conclusion changes:\n" + "\n".join(lines))
+
+
+def recheck_explanation(disp: dict[str, Any], recs: list[dict[str, Any]], prior: dict[str, Any] | None) -> str:
+    """Plain words for a recorded recheck: what the answer confirmed, what changed, and what still stands in the way
+    (built from the recorded decision only)."""
+    rec = disp.get("brief") or disp.get("skip") or disp.get("question") or {}
+    reqs = [r for r in rec.get("requirements") or [] if isinstance(r, dict)]
+    ids = {r["clar_id"] for r in recs if r.get("status") == "answered"}
+    cites = lambda r: any(x == i or x.startswith(f"ae:{i}@") for x in r.get("evidence_refs") or [] for i in ids)  # noqa: E731
+    confirmed = [r["requirement"] for r in reqs if r.get("status") == "candidate_confirmed" and cites(r)]
+    topic = "; ".join(x[:120].rstrip(" .") for x in confirmed) or None
+    first = (f"Your answer confirmed: {topic}." if topic else
+             "Your answer was read, but the Scout did not cite it as confirming a requirement.")
+    before = {(r.get("requirement") or "").strip().lower(): r.get("status") for r in _prior_requirements(prior)}
+    changed = [f"{r['requirement'][:90]} ({_STATUS_WORDS.get(before[k], before[k])} → "
+               f"{_STATUS_WORDS.get(r.get('status'), r.get('status'))})"
+               for r in reqs for k in [(r.get("requirement") or "").strip().lower()]
+               if k in before and before[k] != r.get("status") and r["requirement"] not in confirmed]
+    gaps = [r["requirement"][:110] for r in reqs if r.get("required") and r.get("status") == "not_established"]
+    kind = disp.get("disposition")
+    if kind == "recommended" and disp.get("held"):
+        out = f"{first} This job is not ready yet: it still needs {'; '.join(gaps[:3]) or 'a review of its requirements'}."
+    elif kind == "recommended":
+        fit = (disp.get("brief") or {}).get("fit_strength") or "reasonable"
+        out = f"{first} The job is now a {fit} match" + (f"; gaps disclosed: {'; '.join(gaps[:3])}." if gaps else ".")
+    elif kind == "skipped":
+        out = f"{first} This job was not recommended because: {(disp.get('skip') or {}).get('reason', 'see the Scout page')}"
+    elif kind == "needs_answer":
+        out = f"{first} This job still needs your answer to: {(disp.get('question') or {}).get('question')}"
+    else:
+        out = first
+    if changed:
+        out += " Changed from the earlier assessment: " + "; ".join(changed[:4]) + "."
+    return out
+
+
 def test_double_active() -> bool:
     return bool(os.environ.get("AIAPPLY_PROVIDER_FACTORY") or os.environ.get("AIAPPLY_SOURCES_FACTORY"))
 
@@ -256,6 +316,21 @@ class Workspace:
                    "paid_enabled": self.app.paid_enabled()}
             out["policy"] = (f"This uses what remains of the search's ${journey['cap_usd']:.2f} allowance "
                              "(one search plus one package).")
+        return out
+
+    def preview_preparation_for(self, profile_id: str, search_dir: str) -> dict[str, Any]:
+        """The limit ``prepare`` would actually use for a job found in ``search_dir`` (its own search's allowance, or a
+        new $0.25 allowance once a package from that search exists). Live 2026-12-01: the label used the latest
+        search instead of the job's own and showed $0.30 where a different limit applied."""
+        from aiapply.workspace import load_search
+        space = self._space()
+        sd = Path(search_dir)
+        if not space.contains(sd):
+            raise PermissionError("that search is not part of this account")
+        res = load_search(sd)["results"]
+        out = self.preview_preparation(profile_id, res.get("reassessment_of") or res["run_id"])
+        out["limit_kind"] = "further_application" if "new preparation allowance" in out.get("policy", "") else \
+            "search_and_application"
         return out
 
     def _prep_journey(self, space: AccountSpace, profile_id: str, search_run_id: str, *, open_new: bool):
@@ -628,6 +703,7 @@ class Workspace:
                                        "saved_prospects": list(focus.get("saved_prospects") or [])}
                                       if continuation else
                                       {"prior_snapshots": focus.get("prior_snapshots") or {}, "targeted": True,
+                                       "prior_assessments": focus.get("prior_assessments") or {},
                                        "supplied_read": set((focus.get("prior_snapshots") or {}))} if focus else {})},
                             scenario_extra=extra, run_id=run_id, pool=pool, board_status=board_status,
                             pool_decided=set(focus.get("decided", ())) if continuation else None,
@@ -1319,6 +1395,7 @@ class Workspace:
         prog = prg.compute(space, profile_id, space.candidate(profile_id).profile.version, memory=mem,
                            store=space.store(profile_id))
         snap = prg.snapshot_for(space, prog, posting_id)  # None when the posting itself changed: read it again
+        prior = prog.prior_assessments().get(posting_id) if snap else None  # reused only with the same posting text
         qa = "\n".join(f"- Question: {r['question']}\n  Answer ({r['status']}): {r.get('answer') or '(none)'}"
                        + (f"\n  Limit stated by the candidate: {r['restriction']}" if r.get("restriction") else "")
                        for r in recs if r["status"] in ("answered", "skipped"))
@@ -1327,15 +1404,32 @@ class Workspace:
                 "recorded for this posting only, and recording it ends the recheck.\n"
                 f"Saved question(s) and answer(s) for this job (the candidate's own words; get_candidate_evidence returns "
                 f"the citable ae: reference):\n{qa}\n"
-                "Read the answer exactly as written, together with the dated records of the candidate's evidence; it "
-                "establishes what it says and nothing more."
+                "Read the question and the answer together: a plain yes accepts what the question states (for example "
+                "the travel frequency it names). The answer establishes that and nothing more."
+                + _prior_note(prior)
                 + (f"\nSAVED POSTING TEXT (supplied by the workflow; it counts as read):\n{json.dumps({k: snap.get(k) for k in ('posting_id', 'title', 'employer', 'location', 'text') if snap.get(k)}, ensure_ascii=False)}"
                    if snap else "\nThe posting changed since it was saved; read it again with read_posting."))
-        return self.find_jobs(profile_id, on_event, focus={
+        res = self.find_jobs(profile_id, on_event, focus={
             "prior_snapshots": {posting_id: snap} if snap else {},
+            "prior_assessments": {posting_id: prior} if prior else {},
             "memory_ids": [r["clar_id"] for r in recs if r["status"] == "answered"],
             "journey_id": journey["journey_id"], "employers": [row.get("employer")], "posting_id": posting_id,
             "note": note, "search_run_id": base["run_id"], "title": row.get("title"), "employer": row.get("employer")})
+        if isinstance(res, dict) and res.get("run_id"):
+            res["explanation"] = self._recheck_explanation(res["run_id"], posting_id, recs, prior)
+        return res
+
+    def _recheck_explanation(self, run_id: str, posting_id: str, recs: list[dict[str, Any]],
+                             prior: dict[str, Any] | None) -> str | None:
+        """'Your answer confirmed X. This job …' from the recorded recheck decision (no model call)."""
+        _, d = self.run(run_id)
+        if d is None:
+            return None
+        disp = (json.loads((Path(d) / "scout_session.json").read_text(encoding="utf-8")).get("dispositions") or {}
+                ).get(posting_id)
+        if not disp:
+            return None
+        return recheck_explanation(disp, recs, prior)
 
     def recheck_job(self, profile_id: str, posting_id: str, reason: str,
                     on_event: Callable | None = None) -> dict[str, Any]:
@@ -1359,6 +1453,7 @@ class Workspace:
         prog = prg.compute(space, profile_id, space.candidate(profile_id).profile.version, memory=mem,
                            store=space.store(profile_id))
         snap = prg.snapshot_for(space, prog, posting_id)
+        prior = prog.prior_assessments().get(posting_id) if snap else None
         recs = mem.for_job(profile_id, posting_id)
         qa = "\n".join(f"- Question: {r['question']}\n  Answer ({r['status']}): {r.get('answer') or '(none; not a fact)'}"
                        + (f"\n  Limit stated by the candidate: {r['restriction']}" if r.get("restriction") else "")
@@ -1368,11 +1463,13 @@ class Workspace:
                 "a decision can be recorded for this posting only, and recording it ends the reassessment. The earlier "
                 "assessment is kept as history."
                 + (f"\nSaved question(s) for this job (the candidate's own words):\n{qa}" if qa else "")
+                + _prior_note(prior)
                 + (f"\nSAVED POSTING TEXT (supplied by the workflow; it counts as read):\n"
                    f"{json.dumps({k: snap.get(k) for k in ('posting_id', 'title', 'employer', 'location', 'text') if snap.get(k)}, ensure_ascii=False)}"
                    if snap else "\nThe posting changed since it was saved; read it again with read_posting."))
         return self.find_jobs(profile_id, on_event, focus={
             "prior_snapshots": {posting_id: snap} if snap else {},
+            "prior_assessments": {posting_id: prior} if prior else {},
             "memory_ids": [r["clar_id"] for r in recs if r["status"] == "answered"],
             "journey_id": cur["journey"]["journey_id"], "employers": [row.get("employer")], "posting_id": posting_id,
             "note": note, "search_run_id": (data["search"] or {}).get("run_id"), "title": row.get("title"),

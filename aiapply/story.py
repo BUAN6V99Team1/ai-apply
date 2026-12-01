@@ -303,7 +303,7 @@ def posting_names(events: list[dict[str, Any]]) -> dict[str, str]:
         if e.get("kind") == "observation" and e.get("ok"):
             if e.get("tool") == "read_posting" and r.get("title"):
                 out[r.get("posting_id")] = f"{r['title']} at {r.get('employer')}"
-            for row in r.get("results") or r.get("candidates") or []:
+            for row in r.get("results") or r.get("candidates") or r.get("postings") or []:
                 if isinstance(row, dict) and row.get("posting_id") and row.get("title"):
                     out.setdefault(row["posting_id"], f"{row['title']} at {row.get('employer') or r.get('employer')}")
         if e.get("kind") == "handoff":
@@ -328,6 +328,18 @@ def refusal(result: dict[str, Any]) -> str:
 
 # Short plain names for the software checks that refuse a step (the exact message stays in the technical details).
 _REFUSAL_KINDS = [
+    (r"support passage from \S+ is \d+ characters", "Evidence quote too long"),
+    (r"not an exact excerpt", "Evidence quote doesn't match the cited record"),
+    (r"prospects from earlier title screens are still unread", "Saved prospects must be read first"),
+    (r"rows in the current batch have no verdict", "Every listing in the batch needs a verdict first"),
+    (r"posting.?alternative must be copied", "Alternative wording must be copied from the posting"),
+    (r"candidate.?confirmed must cite", "A saved answer must be cited by its reference"),
+    (r"recorded as candidate.?confirmed, not met", "An answer-backed item needs the 'confirmed by your answer' status"),
+    (r"assessment does not cover", "Some stated requirements weren't assessed"),
+    (r"unknown travel is shown", "Travel needs no question (shown as 'to confirm')"),
+    (r"required item\(s\) as met", "The skip didn't match its own assessment (a credible connection)"),
+    (r"legal or licensing prerequisite is unknown", "An eligibility question must be asked first"),
+    (r"no recorded assessment", "No assessment to review yet"),
     (r"support does not show these qualifiers|quoted lines don.t show|passage .* not found|not quoted|"
      r"is not in the cited record|copy the passage|stitched", "Evidence quote needs correction"),
     (r"already (?:assessed|decided|recorded)|recorded_in|was decided", "Job already assessed"),
@@ -359,6 +371,44 @@ def refusal_kind(result: Any) -> str:
         if _re.search(pat, raw, _re.I):
             return name
     return "A software check refused this step"
+
+
+_POSTING_TOOLS = ("recommend_posting", "skip_posting", "ask_candidate", "read_posting", "review_assessment",
+                  "check_history")
+
+
+def refusal_story(events: list[dict[str, Any]], obs: dict[str, Any], names: dict[str, str] | None = None
+                  ) -> tuple[str, str]:
+    """(one line, exact details) for a refused step: the job, a short specific reason, and whether the agent
+    recovered later in the same run (live 2026-12-01: "A software check refused this step" named nothing)."""
+    names = names or {}
+    call = next((e for e in events if e.get("kind") == "tool_call" and e.get("session") == obs.get("session")
+                 and e.get("agent_step") == obs.get("agent_step") and e.get("tool") == obs.get("tool")), None)
+    pid = ((call or {}).get("arguments") or {}).get("posting_id") if isinstance((call or {}).get("arguments"), dict) else None
+    r = obs.get("result") if isinstance(obs.get("result"), dict) else {}
+    problems = [str(p) for p in r.get("problems") or []] or ([str(r.get("error"))] if r.get("error") else [])
+    first = humanize(problems[0]) if problems else ""
+    # "requirement 3 ('long wording ...'): problem" -> "“long wording…”: problem"
+    first = re.sub(r"^requirements? \d+ \('(.{0,60})[^']*'\):\s*", lambda m: "“" + m.group(1).strip() + "…”: ", first)
+    short = first[:170].rstrip() + ("…" if len(first) > 170 else "")
+    later = [e for e in events if e.get("kind") == "observation" and e.get("agent") == obs.get("agent")
+             and e.get("session") == obs.get("session") and (e.get("seq") or 0) > (obs.get("seq") or 0) and e.get("ok")]
+    later_calls = {(e.get("session"), e.get("agent_step")): e for e in events if e.get("kind") == "tool_call"}
+
+    def same_job(e: dict[str, Any]) -> bool:
+        c = later_calls.get((e.get("session"), e.get("agent_step"))) or {}
+        a = c.get("arguments") if isinstance(c.get("arguments"), dict) else {}
+        return a.get("posting_id") == pid
+    if pid and obs.get("tool") in _POSTING_TOOLS:
+        done = [e for e in later if e.get("tool") in ("recommend_posting", "skip_posting", "ask_candidate") and same_job(e)]
+        outcome = ("Recovered: the job was decided later in this run." if done else
+                   "Not resolved in this run: no decision was recorded for this job after it.")
+    else:
+        outcome = ("Recovered: a later attempt was accepted." if any(e.get("tool") == obs.get("tool") for e in later)
+                   else "Not resolved in this run.")
+    job = f" for {_job(names, pid)}" if pid else ""
+    text = f"Refused{job}: {refusal_kind(r)}" + (f" — {short}" if short else "") + f". {outcome}"
+    return text, chr(10).join(problems)
 
 
 def result_text(tool: str | None, r: Any, ok: bool = True, names: dict[str, str] | None = None) -> str:
@@ -528,7 +578,8 @@ def timeline(events: list[dict[str, Any]], agent: str, decisions: list[Any]) -> 
             ok = (d.result or {}).get("ok", True) if d.result else None
             out.append({"seq": seq, "kind": CHOICE, "index": by_seq[seq], "text": did(d.tool, ok) + detail})
         elif kind == "observation" and e.get("agent") == agent and not e.get("ok", True):
-            out.append({"seq": seq, "kind": RULE, "text": result_text(e.get("tool"), e.get("result"), False)})
+            text, detail = refusal_story(events, e, names)
+            out.append({"seq": seq, "kind": RULE, "text": text, "detail": detail})
         elif kind == "review" and agent == "preparer":
             out.append({"seq": seq, "kind": INFO, "text": event_text(e)})
         elif kind == "availability_check" and (e.get("agent") in (agent, None)) and agent == "preparer":
@@ -1068,7 +1119,9 @@ def requirement_source(requirement: str, sections: list[tuple[str, str, str]]) -
         sc = len(common) / len(words) + 0.5 * len(common) / max(1, len(lw))  # prefer the tightest matching line
         if sc > score:
             best, score = (kind, heading, line), sc
-    pref = bool(_PREF_WORDS.search(requirement or ""))
+    # clause scope (live 2026-12-01, Reddit): "(Python preferred)" inside a required ETL item marks that clause only, so
+    # the item's own wording is read with the gate's rule, never by searching the whole text for "preferred"
+    pref = _item_preferred(requirement or "")
     if best is None or best[0] is None or len(words & _words(best[2])) / len(words) < 0.6:
         return {"kind": "preferred" if pref else None, "heading": None, "wording_preferred": pref, "line": None}
     kind, heading, line = best
@@ -1088,7 +1141,7 @@ def requirement_review(req: dict[str, Any], source: dict[str, Any]) -> str | Non
     if cat == "required" and source.get("kind") == "duty" and heading:
         return (f"Listed under “{heading}” (what the job involves); the assessment treats it as a required "
                 "qualification, so it counts toward the fit assessment.")
-    listed_required = source.get("kind") == "required" and heading and not _PREF_WORDS.search(source.get("line") or "")
+    listed_required = source.get("kind") == "required" and heading and not _item_preferred(source.get("line") or "")
     if cat != "required" and listed_required:
         return f"Listed under “{heading}”; the assessment records it as {SECTION_LABEL[cat].lower()}."
     return None

@@ -246,8 +246,10 @@ class TestSavedProspects(unittest.TestCase):
         w.pool = SimpleNamespace(batches=[])
         w.saved_prospects = ["a", "b"]
         out = w.execute("next_candidates", "{}")
-        self.assertFalse(out.ok)
-        self.assertIn("still unread", json.dumps(out.output))
+        # 2026-12-01: answered with the waiting prospects (it was a refusal); still no new title batch
+        self.assertTrue(out.ok)
+        self.assertEqual([r["posting_id"] for r in out.output["saved_prospects_to_read_first"]], ["a", "b"])
+        self.assertNotIn("candidates", out.output)
 
 
 class TestSavedProspectsThroughTheService(Screening):
@@ -260,15 +262,17 @@ class TestSavedProspectsThroughTheService(Screening):
         opening = next(e for e in tl if e.get("kind") == "model_input")["content"]
         self.assertIn("SAVED PROSPECTS", opening)
         nxt = next(e for e in tl if e.get("kind") == "observation" and e.get("tool") == "next_candidates")
-        self.assertFalse(nxt["ok"])
-        self.assertIn("still unread", json.dumps(nxt["result"]))
+        self.assertTrue(nxt["ok"])  # the waiting prospects are returned; no new title batch (2026-12-01)
+        self.assertIn("saved_prospects_to_read_first", nxt["result"])
 
 
 class TestThirdSessionDefects(unittest.TestCase):
     """Live 2026-11-30 (search-20261130T013321Z-219c66): a 374-character quote of a one-line skills record was resent
     unchanged after the same refusal; and 'Proficient in GD&T' was marked met with passages that never name GD&T."""
 
-    def test_the_length_refusal_offers_an_exact_excerpt_that_fits(self):
+    def test_an_exact_long_excerpt_is_accepted(self):
+        # support-2026-12-01: the 300-character refusal (with its suggested shorter excerpt) cost a full re-sent
+        # assessment each time; an exact excerpt is now accepted at any length up to MAX_PASSAGE
         from aiapply.scout import support as sup
         rec = SAM.profile.resolve(f"{SAM.profile.version}:skill-02")
         long = rec.text.split("\n")[0].lstrip("- ").strip()
@@ -278,9 +282,7 @@ class TestThirdSessionDefects(unittest.TestCase):
                 "support": [{"ref": f"{SAM.profile.version}:skill-02", "passage": long}], "explanation": "x",
                 "posting_alternative": None}]
         problems, _ = sup.check(req, "Requirements:\n- Proficient in CAD\n", SAM.profile.resolve)
-        hint = problems[0].split('this exact excerpt fits: "')[1].rstrip('"')
-        self.assertLessEqual(len(hint), 300)
-        self.assertIn(hint, rec.text)
+        self.assertEqual(problems, [])
 
     def test_gdt_is_a_named_qualifier_the_support_must_show(self):
         from aiapply.scout import support as sup

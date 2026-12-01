@@ -1,7 +1,9 @@
 # START HERE: AI Apply MVP (status 2026-12-01)
 
 Implementation is frozen for deployment. Nothing is hosted yet. The fresh-start search blocker of 2026-12-01 (a
-response cut off at the output limit) is fixed: `docs/review/output_limit_fix_2026-12-01.md`. Details: `docs/deployment.md`; test results and the
+response cut off at the output limit) is fixed: `docs/review/output_limit_fix_2026-12-01.md`. Discovery, fit policy and
+answered-job rechecks were reworked the same day: `docs/review/fit_retrieval_recheck_2026-12-01.md` (what one click finds,
+where every job's decision is shown: Jobs → All checked → Why this result?). Details: `docs/deployment.md`; test results and the
 acceptance table: `docs/review/final_closeout_2026-11-30.md`.
 
 ## Local addresses
@@ -62,10 +64,10 @@ Dana in the `sathya` account unless you mean to.
 | Limit | Value |
 |---|---|
 | Provider (OpenAI) credit | not visible to the app or to Claude Code; check it on the provider's billing page |
-| Remaining shared task authorization | $8.51743 (of the $10 given at the start of the closeout) |
-| Application-wide allowance (local) | $13.602082 total, $5.084652 used, **$8.51743 left**; binds all accounts together |
-| `sathya` account | $10 lifetime allowance, $4.027128 used, about $5.97 left (the lower limit, intentional) |
-| `demo-test` account | $10 lifetime allowance, $1.057523 used, about $8.94 left (also holds a fresh Samwise search from the fix check) |
+| Remaining shared task authorization | $7.086661 (of the $10 given at the start of the closeout) |
+| Application-wide allowance (local) | $13.602082 total, $6.515421 used, **$7.086661 left**; binds all accounts together |
+| `sathya` account | $10 lifetime allowance, $4.275157 used, about $5.72 left (the lower limit, intentional) |
+| `demo-test` account | $10 lifetime allowance, $2.240264 used, about $7.76 left (also holds Samwise and Renata searches from the 2026-12-01 checks) |
 | Per search / per application | $0.25 discovery share per search; $0.50 per search-plus-one-application journey; $0.25 per further application |
 
 The local and a hosted installation keep **separate ledgers**. Before switching paid execution on in a hosted copy,

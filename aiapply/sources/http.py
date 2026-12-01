@@ -9,6 +9,7 @@ through it is SIMULATED.
 
 from __future__ import annotations
 
+import gzip
 import json
 import urllib.error
 import urllib.request
@@ -43,7 +44,7 @@ class HttpResponse:
 class HttpClient(Protocol):
     simulated: bool
 
-    def get(self, url: str, accept: str = "application/json") -> HttpResponse: ...
+    def get(self, url: str, accept: str = "application/json", max_bytes: int | None = None) -> HttpResponse: ...
 
 
 class _Recorder(urllib.request.HTTPRedirectHandler):
@@ -64,19 +65,28 @@ class UrllibClient:
         self.timeout = timeout
         self.requests = 0
 
-    def get(self, url: str, accept: str = "application/json") -> HttpResponse:
+    def get(self, url: str, accept: str = "application/json", max_bytes: int | None = None) -> HttpResponse:
+        """``max_bytes``: a larger cap for one known-large response (a board listing with descriptions); the body,
+        after gzip decoding, is never handed to a parser when it exceeds the cap."""
+        cap = max_bytes or MAX_BYTES
         if not url.startswith("https://"):
             return HttpResponse(url, None, url, error="refused: only https URLs are fetched")
         self.requests += 1
         rec = _Recorder()
         opener = urllib.request.build_opener(rec)
-        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept,
+                                                   **({"Accept-Encoding": "gzip"} if max_bytes else {})})
         try:
             with opener.open(req, timeout=self.timeout) as r:
-                body = r.read(MAX_BYTES + 1)
-                if len(body) > MAX_BYTES:  # never hand a truncated body to a parser (INC-006)
+                body = r.read(cap + 1)
+                if len(body) <= cap and (r.headers.get("Content-Encoding") or "").lower() == "gzip":
+                    try:
+                        body = gzip.decompress(body)
+                    except (OSError, EOFError) as exc:
+                        return HttpResponse(url, r.status, r.geturl(), rec.chain, b"", f"gzip decoding failed: {exc}")
+                if len(body) > cap:  # never hand a truncated body to a parser (INC-006)
                     return HttpResponse(url, r.status, r.geturl(), rec.chain, b"",
-                                        f"response larger than the {MAX_BYTES:,}-byte cap; not parsed")
+                                        f"response larger than the {cap:,}-byte cap; not parsed")
                 return HttpResponse(url, r.status, r.geturl(), rec.chain, body)
         except urllib.error.HTTPError as e:
             ra = None
@@ -104,7 +114,7 @@ class FixtureHttpClient:
         self.calls: dict[str, int] = {}
         self.requests = 0
 
-    def get(self, url: str, accept: str = "application/json") -> HttpResponse:
+    def get(self, url: str, accept: str = "application/json", max_bytes: int | None = None) -> HttpResponse:
         self.requests += 1
         specs = self.routes.get(url)
         if specs is None:

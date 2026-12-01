@@ -241,10 +241,15 @@ def _counts(world: Any, events: list[dict[str, Any]], results: list[dict[str, An
         if emp not in fetched and emp in saved:
             fetched[emp] = sum(1 for p in world.postings.values() if p.employer == emp)
     obs = [e for e in events if e.get("kind") == "observation" and e.get("tool") == "search_postings" and e.get("ok")]
+    supplied = set(getattr(world, "supplied_read", set()) or set())
+    if supplied:  # live 2026-12-01: a recheck given the saved posting reported "1 fetched from boards, 0 read"
+        fetched = {emp: n for emp, n in fetched.items() if not any(
+            world.postings.get(p) is not None and world.postings[p].employer == emp for p in supplied)}
     return {"fetched_from_boards": sum(fetched.values()), "fetched_by_employer": fetched,
             "listed_to_scout": sum((e.get("result") or {}).get("result_count", 0) for e in obs),
             "excluded_outside_us": sum((e.get("result") or {}).get("excluded_outside_us", 0) for e in obs),
-            "read_in_full": len(world.read_postings), "assessed": len(world.dispositions),
+            "read_in_full": len(set(world.read_postings) | supplied),
+            "saved_posting_supplied": len(supplied), "assessed": len(world.dispositions),
             "recommended": sum(r["disposition"] == "recommended" for r in results),
             "needs_answer": sum(r["disposition"] == "needs_answer" for r in results),
             "skipped": sum(r["disposition"] == "skipped" for r in results)}

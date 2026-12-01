@@ -94,12 +94,9 @@ class TestRecordedDecision(unittest.TestCase):
     def test_the_live_case_reminds_once_then_keeps_the_license_and_leaves_travel_to_confirm(self):
         w = world([LIC], R_LIC, R_TRAVEL)
         reqs = [confirmed(R_LIC, LIC["ref"]), confirmed(R_TRAVEL, LIC["ref"])]
-        first = recommend(w, reqs)
-        self.assertFalse(first.ok)
-        msg = json.dumps(first.output)
-        self.assertIn("travel", msg)
-        self.assertIn("establishes only what its question and answer state", msg)
-        second = recommend(w, reqs)  # the model insists: recorded, the job not held for travel
+        # 2026-12-01: travel is a heuristic signal, so an answer that does not state it is recorded at once as unknown
+        # (to confirm), without a paid reminder; the license stays confirmed
+        second = recommend(w, reqs)
         self.assertTrue(second.ok, second.output)
         self.assertEqual(second.output["recorded"], "recommended")
         self.assertIn("not_established_by_the_cited_answer", second.output)
