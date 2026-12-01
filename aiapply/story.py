@@ -20,8 +20,8 @@ ACTIONS = {
     "list_employers": "Listed the employers",
     "search_postings": "Searched an employer's postings",
     "next_candidates": "Asked for the next batch of candidates",
-    "next_prospects": "Read the next promising postings",
-    "record_decisions": "Recorded decisions on several jobs",
+    "next_prospects": "Asked for the next postings (software picks them by rank)",
+    "record_decisions": "Decided a batch of jobs in one request",
     "read_posting": "Read a posting",
     "get_candidate_evidence": "Reviewed your experience",
     "check_history": "Checked earlier decisions",
@@ -50,8 +50,8 @@ OPTIONS = {
     "list_employers": "List the employers",
     "search_postings": "Search an employer's postings",
     "next_candidates": "Get the next batch of postings",
-    "next_prospects": "Read the next promising postings",
-    "record_decisions": "Record decisions on the jobs shown",
+    "next_prospects": "Ask for the next postings (software picks them by rank)",
+    "record_decisions": "Decide the jobs shown, in one request",
     "read_posting": "Read the posting",
     "get_candidate_evidence": "Review your experience",
     "check_history": "Check earlier decisions",
@@ -1255,3 +1255,131 @@ def judge_rounds(events: list[dict[str, Any]], revs: list[dict[str, Any]]) -> li
                     "unaccepted": rv.get("unaccepted_findings") or (rv.get("findings") if invalid else []) or [],
                     "items": items, "response": response, "correction_of": rv.get("correction_of")})
     return out
+
+
+# --- light discovery: the Scout's decisions per job, grouped by the batch requests that made them -----------------
+# The Scout reads several postings per request (next_prospects) and decides them in one request (record_decisions).
+# These helpers regroup the recorded events per job so each job's own information, decision and outcome can be shown.
+# They read recorded events only: nothing is inferred, and a missing detail is reported as not recorded.
+
+NOT_RECORDED_TEXT = "Not recorded in this run."
+DECISION_WORD = {"recommend": "Recommend", "skip": "Skip", "ask": "Ask you first"}
+RECORDED_WORD = {"recommended": "Recommended", "skipped": "Skipped", "needs_answer": "Waiting for your answer"}
+
+
+def discovery_batches(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Batches of light discovery: each ``next_prospects`` request with the postings software retrieved for it, the
+    ``record_decisions`` request(s) that decided them, and per job every attempt (its part of the shared arguments
+    and of the shared result). A recheck has no retrieval request (the workflow supplied the saved posting)."""
+    obs = {(e.get("session"), e.get("agent_step"), e.get("tool")): e for e in events
+           if e.get("kind") == "observation" and e.get("agent") == "scout"}
+    calls = [e for e in events if e.get("kind") == "tool_call" and e.get("actor") == "scout model"
+             and e.get("tool") in ("next_prospects", "record_decisions")]
+    batches: list[dict[str, Any]] = []
+
+    def new(call=None, o=None):
+        r = (o or {}).get("result") if isinstance((o or {}).get("result"), dict) else {}
+        b = {"number": len(batches) + 1, "fetch_call": call, "fetch_result": o,
+             "prospects": {p["posting_id"]: p for p in r.get("prospects") or []},
+             "order": [p["posting_id"] for p in r.get("prospects") or []],
+             "unreadable": list(r.get("could_not_be_read") or []), "decide": [], "jobs": {}}
+        batches.append(b)
+        return b
+    for c in calls:
+        o = obs.get((c.get("session"), c.get("agent_step"), c.get("tool")))
+        if c["tool"] == "next_prospects":
+            new(c, o)
+            continue
+        b = batches[-1] if batches else new()
+        args = c.get("arguments") if isinstance(c.get("arguments"), dict) else {}
+        decisions = [d for d in args.get("decisions") or [] if isinstance(d, dict)]
+        res = (o or {}).get("result") if isinstance((o or {}).get("result"), dict) else {}
+        per = {r.get("posting_id"): r for r in res.get("results") or [] if isinstance(r, dict)}
+        b["decide"].append({"call": c, "result": o, "jobs": len(decisions)})
+        for d in decisions:
+            pid = d.get("posting_id")
+            out = per.get(pid)
+            if out is None:  # the whole request was refused (or no result was recorded)
+                out = {"accepted": False, "problems": list(res.get("problems") or ([res["error"]] if res.get("error")
+                                                                                     else [])) or None}
+            job = b["jobs"].setdefault(pid, {"posting_id": pid, "attempts": []})
+            job["attempts"].append({"call_seq": c.get("seq"), "result_seq": (o or {}).get("seq"),
+                                    "decision": d, "outcome": out, "shared_with": len(decisions)})
+            if pid not in b["order"]:
+                b["order"].append(pid)
+    for b in batches:
+        for pid in b["order"]:
+            b["jobs"].setdefault(pid, {"posting_id": pid, "attempts": []})
+            b["jobs"][pid]["prospect"] = b["prospects"].get(pid)
+    return batches
+
+
+def batch_counts(b: dict[str, Any]) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for job in b["jobs"].values():
+        k = job_final(job)["state"]
+        out[k] = out.get(k, 0) + 1
+    return out
+
+
+def job_final(job: dict[str, Any]) -> dict[str, Any]:
+    """The job's outcome in this run, from its last recorded attempt."""
+    if not job["attempts"]:
+        return {"state": "undecided", "text": "Shown to the Scout, but no decision about it was recorded in this run."}
+    a = job["attempts"][-1]
+    out, d = a["outcome"] or {}, a["decision"]
+    if out.get("accepted"):
+        rec = out.get("recorded")
+        return {"state": rec or "recorded", "text": RECORDED_WORD.get(rec, str(rec or "Recorded"))}
+    if out.get("kept_for_later"):
+        return {"state": "kept_for_later", "text": "Not recorded: the search's target was already reached, so this job "
+                                                   "was kept for a later search (an automatic rule)."}
+    probs = "; ".join(humanize(p) for p in out.get("problems") or []) or NOT_RECORDED_TEXT
+    return {"state": "refused", "text": f"Refused by an automatic check: {probs}"}
+
+
+def job_story(job: dict[str, Any]) -> dict[str, Any]:
+    """Plain facts about one job's decision in a batch (recorded values only)."""
+    a = job["attempts"][-1] if job["attempts"] else None
+    d = (a or {}).get("decision") or {}
+    out = (a or {}).get("outcome") or {}
+    proposed, recorded = d.get("fit_strength"), out.get("fit_strength")
+    fit_note = ""
+    if proposed and recorded and proposed != recorded:
+        fit_note = (f"The Scout estimated “{proposed}”; it was recorded as “{recorded}” by an automatic rule "
+                    "(a strong estimate with apparent gaps is recorded as reasonable).")
+    refused = [x for x in job["attempts"][:-1] if not (x["outcome"] or {}).get("accepted")]
+    q_by = None
+    if out.get("questions"):
+        q_by = ("software" if "software" in str(out.get("note") or "") else "scout")
+    return {
+        "decision": DECISION_WORD.get(d.get("decision"), d.get("decision")) if a else None,
+        "fit": recorded or proposed, "fit_note": fit_note,
+        "reason": d.get("reason") or "", "evidence_ids": list(d.get("evidence_ids") or []),
+        "gaps": list(d.get("apparent_gaps") or []), "to_confirm": list(d.get("to_confirm") or []),
+        "other_blockers": list(d.get("other_blockers") or []),
+        "model_question": d.get("question") if d.get("decision") == "ask" else None,
+        "model_condition": d.get("condition") if d.get("decision") == "ask" else None,
+        "questions": list(out.get("questions") or []), "asked_by": q_by,
+        "covered_by_answers": list(out.get("conditions_covered_by_saved_answers") or []),
+        "final": job_final(job),
+        "earlier_refusals": [{"text": "; ".join(humanize(p) for p in (x["outcome"] or {}).get("problems") or [])
+                              or NOT_RECORDED_TEXT, "seq": x["call_seq"]} for x in refused],
+        "shared_with": (a or {}).get("shared_with") or 0,
+    }
+
+
+def batch_title(b: dict[str, Any]) -> str:
+    n = len(b["order"])
+    c = batch_counts(b)
+    parts = [f"{c[k]} {RECORDED_WORD.get(k, k).lower()}" for k in ("recommended", "needs_answer", "skipped") if c.get(k)]
+    if c.get("kept_for_later"):
+        parts.append(f"{c['kept_for_later']} kept for later")
+    if c.get("refused"):
+        parts.append(f"{c['refused']} refused")
+    if c.get("undecided"):
+        parts.append(f"{c['undecided']} undecided")
+    reqs = len(b["decide"])
+    head = (f"Batch {b['number']}: {plural(n, 'job')}" + (" retrieved automatically" if b["fetch_call"] else
+                                                           " (the job's saved posting, supplied for a recheck)"))
+    return head + f" · decided in {plural(reqs, 'model request')}" + (": " + ", ".join(parts) if parts else "")

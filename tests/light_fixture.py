@@ -77,8 +77,8 @@ class ReactiveScout(ScriptedProvider):
             skip = any(t.lower() in (p.get("title") or "").lower() for t in PLAN.get("skip_titles", []))
             decisions.append({"posting_id": p["posting_id"], "decision": "skip" if skip else "recommend",
                               "fit_strength": None if skip else PLAN.get("fit", "reasonable"),
-                              "reason": "SCRIPTED: a different occupation." if skip else
-                              "SCRIPTED: operations analytics with SQL (job-01).",
+                              "reason": f"SCRIPTED: a different occupation ({p.get('title')})." if skip else
+                              f"SCRIPTED: operations analytics with SQL (job-01) for {p.get('title')}.",
                               "evidence_ids": [] if skip else ["job-01"],
                               "apparent_gaps": [] if skip else ["Lean Six Sigma Green Belt (preferred)"],
                               "to_confirm": [], "question": None, "condition": None, "other_blockers": []})

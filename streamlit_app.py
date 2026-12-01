@@ -1829,13 +1829,251 @@ def page_scout() -> None:
         lab = {r["posting_id"]: f"{r.get('title')} · {r.get('employer')} — "
                                 f"{sy.DISPOSITION.get(r.get('disposition'), r.get('disposition'))} in this run"
                for r in assessed}
-        pid = st.selectbox("Job checked in this run", pids, index=pids.index(default), format_func=lambda x: lab[x],
-                           key=key)
+        if ss.get(key) != default:
+            ss[key] = default  # set before the widget is drawn (no index argument: one source of the value)
+        pid = st.selectbox("Job checked in this run", pids, format_func=lambda x: lab[x], key=key,
+                           on_change=lambda: ss.pop(key + "-batch", None))
         decision_history(pid, src["run_id"])
         featured = scout_job(ctx, next(r for r in assessed if r["posting_id"] == pid), all_rows.get(pid))
     discovery_comparison_section(src["run_id"])
     sec("Explore the decisions")
-    decision_explorer(ctx, "scout", ds, featured, "Scout")
+    batches = sy.discovery_batches(ev)
+    if batches and assessed:  # batched discovery: the jobs and their own decisions are the main view
+        scout_batches(ctx, batches, key, all_rows, assessed)
+        if st.toggle("Show every step in order", key=f"allsteps-{src['run_id']}",
+                     help="The same run as a sequence of steps, including how the search ended."):
+            decision_explorer(ctx, "scout", ds, featured, "Scout")
+    else:
+        decision_explorer(ctx, "scout", ds, featured, "Scout")
+
+
+# --- Scout: decisions per job, grouped by the batch requests that made them (light discovery) -----------------------
+
+FINAL_CHIP = {"recommended": "ok", "skipped": "", "needs_answer": "warn", "kept_for_later": "info", "refused": "bad",
+              "undecided": ""}
+
+
+def later_decisions(posting_id: str, run_id: str) -> list[tuple[dict, dict]]:
+    """Decisions about this job recorded by runs that started after ``run_id`` (saved results only)."""
+    runs = sorted(profile_runs(), key=lambda r: r.get("started_at") or "")
+    start = next((r.get("started_at") for r in runs if r["run_id"] == run_id), None)
+    out = []
+    for r in runs:
+        if r["kind"] == "preparation" or r["run_id"] == run_id or (start and (r.get("started_at") or "") <= start):
+            continue
+        _r, d = W.run(r["run_id"])
+        f = (d / "results.json") if d is not None else None
+        if f is None or not f.exists():
+            continue
+        hit = next((x for x in json.loads(f.read_text(encoding="utf-8")).get("results") or []
+                    if x.get("posting_id") == posting_id), None)
+        if hit:
+            out.append((r, hit))
+    return out
+
+
+def scout_batches(ctx: dict, batches: list, sel_key: str, all_rows: dict, assessed: list) -> None:
+    """The main view of a batched search: every batch with its jobs; selecting a job shows that job's own recorded
+    information, decision and outcome (the job selector above follows the same selection)."""
+    titles = record_titles(W.candidate(ss.profile_id, ctx["run"].get("profile_version")).profile)
+    names = {r["posting_id"]: r for r in assessed}
+    run_id = ctx["run"]["run_id"]
+    picked = set(names)
+    selected = ss.get(sel_key + "-batch") or ss.get(sel_key)  # a job not among this run's results (kept for later)
+
+    def pick(x: str) -> None:
+        if x in picked:
+            ss[sel_key] = x
+            ss.pop(sel_key + "-batch", None)
+        else:
+            ss[sel_key + "-batch"] = x
+    opened = ss.setdefault("batch_open", {})
+    st.markdown('<span class="badge choice">Model</span> a step the Scout chose · '
+                '<span class="badge rule">Automatic</span> done by software, not a model choice',
+                unsafe_allow_html=True)
+    n_jobs = sum(len(b["order"]) for b in batches)
+    n_req = sum(len(b["decide"]) for b in batches)
+    muted(f"The Scout decided {sy.plural(n_jobs, 'job')} in {sy.plural(n_req, 'model request')}: each request covers "
+          "a whole batch, so jobs in the same batch share one request. Select a job to see what the Scout was given "
+          "about it, what it decided and why, and what happened next.")
+    left, right = st.columns([1, 1.15], gap="large")
+    with left:
+        for b in batches:
+            bkey = f"{run_id}-{b['number']}"
+            is_open = opened.get(bkey, selected in b["order"] or (b["number"] == 1 and selected not in
+                                                                    {p for x in batches for p in x["order"]}))
+            with st.container(border=True, key=f"batch-{b['number']}"):
+                st.markdown(f"**{E(sy.batch_title(b))}**")
+                steps = []
+                if b["fetch_call"]:
+                    steps.append(('choice', "Model", "The Scout asked for the next postings."))
+                    steps.append(('rule', "Automatic", f"Software picked {sy.plural(len(b['order']), 'posting')} by "
+                                  "rank against your whole profile (at most two per employer, across your fields), "
+                                  "fetched each one, and checked its required lines for travel and eligibility "
+                                  "conditions." + (f" {len(b['unreadable'])} couldn't be read and were skipped "
+                                                   "automatically." if b["unreadable"] else "")))
+                else:
+                    steps.append(('rule', "Automatic", "A recheck: the workflow supplied the job's saved posting and "
+                                  "saved assessment (no job board was searched)."))
+                for i, dq in enumerate(b["decide"]):
+                    ok = (dq["result"] or {}).get("ok")
+                    steps.append(('choice', "Model", f"The Scout decided {sy.plural(dq['jobs'], 'job')} in one request"
+                                  + ("." if ok or ok is None else "; the request was refused by an automatic check.")))
+                st.markdown("".join(f'<div class="tl-row"><span class="badge {c}">{t}</span><span>{E(x)}</span></div>'
+                                    for c, t, x in steps), unsafe_allow_html=True)
+                st.button(("Hide the jobs" if is_open else f"Show the {sy.plural(len(b['order']), 'job')}"),
+                          key=f"bt-{bkey}", type="tertiary",
+                          icon=":material/expand_less:" if is_open else ":material/expand_more:",
+                          on_click=lambda k=bkey, v=is_open: opened.update({k: not v}))
+                if is_open:
+                    with st.container(key=f"tl-batch-{b['number']}"):
+                        for pid in b["order"]:
+                            job = b["jobs"][pid]
+                            p = job.get("prospect") or {}
+                            nm = names.get(pid) or {}
+                            title = p.get("title") or nm.get("title") or "A job"
+                            employer = p.get("employer") or nm.get("employer") or ""
+                            fin = sy.job_final(job)
+                            label = f"{title} · {employer} — {fin['text'].split(':')[0]}"
+                            if pid == selected:
+                                with st.container(key=f"tlsel-job-{b['number']}"):
+                                    st.button(label, key=f"jb-{bkey}-{pid}", width="stretch", type="secondary")
+                                with st.container(key=f"mob-job-{b['number']}"):
+                                    job_decision_panel(ctx, b, job, titles, all_rows.get(pid), nm, "m")
+                            else:
+                                st.button(label, key=f"jb-{bkey}-{pid}", width="stretch", type="tertiary",
+                                          on_click=lambda x=pid: pick(x))
+                with tech("Technical details of this batch"):
+                    if b["fetch_call"]:
+                        st.markdown(f"Retrieval request: tool `{b['fetch_call']['tool']}` (event "
+                                    f"#{b['fetch_call'].get('seq')}), chosen by "
+                                    f"{'the live model' if b['fetch_call'].get('selected_by') == 'LIVE model' else 'a script'}.")
+                    for dq in b["decide"]:
+                        st.markdown(f"Decision request: tool `{dq['call']['tool']}` (event #{dq['call'].get('seq')} → "
+                                    f"result #{(dq['result'] or {}).get('seq', '–')}), {dq['jobs']} job(s) in one "
+                                    "request.")
+                        st.json({"arguments": dq["call"].get("arguments"),
+                                 "result": (dq["result"] or {}).get("result")}, expanded=False)
+    with right:
+        sel_batch = next((b for b in batches if selected in b["order"]), None)
+        with st.container(key="desk-job"):
+            if sel_batch is None:
+                st.info("Select a job in a batch to see its decision.")
+            else:
+                job_decision_panel(ctx, sel_batch, sel_batch["jobs"][selected], titles, all_rows.get(selected),
+                                   names.get(selected) or {}, "d")
+
+
+def job_decision_panel(ctx: dict, b: dict, job: dict, titles: dict, cur: dict | None, res_row: dict,
+                       where: str) -> None:
+    """One job's recorded decision in a batch: what the Scout was given, what it decided and why, what happened."""
+    p = job.get("prospect") or {}
+    s = sy.job_story(job)
+    pid = job["posting_id"]
+    title = p.get("title") or res_row.get("title") or "A job"
+    employer = p.get("employer") or res_row.get("employer") or ""
+    fin = s["final"]
+    with st.container(border=True):
+        st.markdown(f"**{E(title)}** · {E(employer)}")
+        now = (cur or {}).get("current_disposition")
+        st.markdown("In this run: " + chip(fin["text"].split(":")[0], FINAL_CHIP.get(fin["state"], ""))
+                    + (" · Status now: " + chip(sy.DISPOSITION.get(now, now), "ok" if now == "recommended" else "warn")
+                       + (chip("Application prepared", "ok") if (cur or {}).get("prepared") else "")
+                       if now else ""), unsafe_allow_html=True)
+        if s["shared_with"] > 1:
+            muted(f"Decided together with {sy.plural(s['shared_with'] - 1, 'other job')} in one model request "
+                  f"(batch {b['number']}); this is this job's part of it.")
+
+        st.markdown("**What the Scout was given about this job**")
+        if p:
+            req, pref = p.get("required") or [], p.get("preferred") or []
+            st.markdown(E(f"The posting's location ({p.get('location') or 'not stated'}), its "
+                          f"{sy.plural(len(req), 'required line')} and {sy.plural(len(pref), 'preferred line')}, "
+                          "and your profile (summarized for the whole search)."))
+            if req or pref:
+                if st.toggle("Show the posting lines it was given", key=f"pl-{where}-{ctx['run']['run_id']}-{pid}"):
+                    st.markdown("\n".join([f"- Required: {E(x)}" for x in req] + [f"- Preferred: {E(x)}" for x in pref]))
+            if p.get("why_ranked"):
+                st.markdown('<span class="badge rule">Automatic</span> Why software put it in this batch: '
+                            + E("; ".join(str(x) for x in p["why_ranked"])), unsafe_allow_html=True)
+            if p.get("conditions_found"):
+                st.markdown('<span class="badge rule">Automatic</span> Conditions software found in its required '
+                            "lines: " + E("; ".join(str(x).split(": ", 1)[-1] for x in p["conditions_found"])),
+                            unsafe_allow_html=True)
+            if p.get("already_answered"):
+                muted("Already covered by your saved answers: " + "; ".join(str(x).split(":")[0]
+                                                                           for x in p["already_answered"]) + ".")
+        elif b["fetch_call"] is None:
+            st.markdown("The job's saved posting and its saved assessment (a recheck).")
+        else:
+            st.markdown(E(sy.NOT_RECORDED_TEXT))
+
+        st.markdown("**What the Scout decided**")
+        if not job["attempts"]:
+            st.markdown(E(fin["text"]))
+        else:
+            st.markdown(chip(s["decision"] or "–", "pick")
+                        + (f" Fit estimate: {chip(s['fit'], 'info')}" if s["fit"] else ""), unsafe_allow_html=True)
+            if s["fit_note"]:
+                muted(s["fit_note"])
+            st.markdown("Its reason for this job: " + (f"“{E(sy.humanize(s['reason']))}”" if s["reason"]
+                                                       else E(sy.NOT_RECORDED_TEXT)))
+            ev = [titles.get(x.split(":")[-1]) or "a record of your profile" for x in s["evidence_ids"]]
+            st.markdown("**Your experience it cited**  \n" + ("\n".join(f"- {E(x)}" for x in dict.fromkeys(ev))
+                                                             if ev else E(sy.NOT_RECORDED_TEXT)))
+            if s["gaps"]:
+                st.markdown("**Apparent gaps it noted**  \n" + "\n".join(f"- {E(sy.humanize(x))}" for x in s["gaps"]))
+            if s["to_confirm"]:
+                st.markdown("**To confirm**  \n" + "\n".join(f"- {E(sy.humanize(x))}" for x in s["to_confirm"]))
+            if s["other_blockers"]:
+                st.markdown("**Other blockers it named**  \n" + "\n".join(f"- {E(sy.humanize(x))}"
+                                                                         for x in s["other_blockers"]))
+            if s["model_question"]:
+                st.markdown(f"**The Scout asked:** “{E(s['model_question'])}”"
+                            + (f"  \nWhy it matters: {E(sy.humanize(s['model_condition']))}" if s["model_condition"] else ""))
+            elif s["questions"]:
+                st.markdown('<span class="badge rule">Automatic</span> Question asked by software because the '
+                            "posting's required lines state a condition your profile and saved answers don't settle: "
+                            + " ".join(f"“{E(q)}”" for q in s["questions"]), unsafe_allow_html=True)
+            if s["covered_by_answers"]:
+                muted("Conditions settled by your saved answers: " + ", ".join(s["covered_by_answers"]) + ".")
+
+        st.markdown("**What happened**")
+        lines = []
+        for r_ in s["earlier_refusals"]:
+            lines.append(f"An automatic check refused an earlier version of this decision: {r_['text']}"
+                         + (" It was corrected in a later request." if fin["state"] not in ("refused",) else ""))
+        lines.append(f"In this run: {fin['text']}")
+        for m in (cur or {}).get("memory") or []:
+            if m.get("status") == "answered":
+                lines.append(f"You answered “{m.get('question')}”: “{m.get('answer')}”.")
+            elif m.get("status") == "skipped":
+                lines.append(f"You skipped “{m.get('question')}”.")
+            elif m.get("status") == "pending":
+                lines.append(f"Waiting for your answer to “{m.get('question')}”.")
+        for c in (cur or {}).get("corrections") or []:
+            lines.append(f"{sy.day(c.get('created_at'))}: {sy.humanize(c.get('note'))}"
+                         + (f" ({c['source']})" if c.get("source") else ""))
+        for r, hit in later_decisions(pid, ctx["run"]["run_id"]):
+            lines.append(f"{sy.when(r.get('started_at'))}, {sy.RUN_KIND.get(r['kind'], r['kind']).lower()}: "
+                         f"{sy.DISPOSITION.get(hit.get('disposition'), hit.get('disposition'))}"
+                         + (f" — “{sy.humanize(hit.get('fit_reason') or hit.get('reason'))}”"
+                            if hit.get("fit_reason") or hit.get("reason") else ""))
+        if (cur or {}).get("prepared"):
+            lines.append("An application was prepared for this job.")
+        if now:
+            lines.append(f"Status now: {sy.DISPOSITION.get(now, now)}.")
+        st.markdown("\n".join(f"- {E(x)}" for x in lines))
+        with tech():
+            st.markdown(f"Posting `{pid}` · batch {b['number']} · "
+                        + ", ".join(f"decision request #{a['call_seq']} → result #{a['result_seq']}"
+                                    for a in job["attempts"]) if job["attempts"] else f"Posting `{pid}`")
+            if s["evidence_ids"]:
+                st.markdown("Record IDs: " + ", ".join(f"`{x}`" for x in s["evidence_ids"]))
+            st.json({"given (this job's part of the retrieval result)": p or None,
+                     "decided (this job's part of the shared arguments)": [a["decision"] for a in job["attempts"]],
+                     "result (this job's part of the shared result)": [a["outcome"] for a in job["attempts"]]},
+                    expanded=False)
 
 
 def decision_history(posting_id: str, shown_run: str) -> None:
