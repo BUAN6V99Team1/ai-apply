@@ -129,26 +129,39 @@ class TestReleaseGate(unittest.TestCase):
         brief = (run.out_dir / "preparer-1" / "package" / "evidence_brief.md").read_text(encoding="utf-8")
         self.assertIn("Availability check at queue time", brief)
 
-    def test_posting_closed_between_discovery_and_queue_is_held(self):
+    # INC-018 (2026-12-01): document completion and posting availability are separate facts. Before, a non-open check
+    # refused the save, discarded nothing but released nothing, and the model returned the job to the Scout.
+    def test_posting_closed_between_discovery_and_queue_keeps_the_reviewed_documents_as_closed(self):
         run = self.run_wf(load_script("m3_closed_during_prep.json"),
                           {NW_API: then({"status": 404}),
                            NW_PAGE: {"status": 200, "redirect_to": "https://job-boards.greenhouse.io/northwind-logistics?error=true"}})
-        held = next(e for e in run.trace["timeline"] if e["kind"] == "observation" and e["tool"] == "queue_for_review")
-        self.assertFalse(held["ok"])
-        self.assertIn("CLOSED", held["result"]["error"])
-        self.assertEqual(held["result"]["drafts_kept"], ["cover_letter-v1", "resume-v1"])
+        self.assertEqual(run.status, "queued")  # the reviewed pair is saved, not lost
+        obs = next(e for e in run.trace["timeline"] if e["kind"] == "observation" and e["tool"] == "queue_for_review")
+        self.assertTrue(obs["ok"])
+        self.assertEqual(obs["result"]["posting_availability"]["result"], "closed")
         check_ev = next(e for e in run.trace["timeline"] if e["kind"] == "availability_check")
-        self.assertEqual((check_ev["actor"], check_ev["result"]), ("deterministic check", "closed"))
-        self.assertFalse((run.out_dir / "preparer-1" / "package").exists())
-        self.assertIsNone(self.store.queue_entry(NW))
-        kinds = [e["kind"] for e in self.store.history(NW)["events_newest_first"]]
-        self.assertIn("held_unavailable", kinds)
+        self.assertEqual((check_ev["actor"], check_ev["result"], check_ev["closed_evidence"]),
+                         ("deterministic check", "closed", True))
+        m = run.result
+        self.assertEqual(m["status"], "saved_posting_closed")
+        self.assertIn("POSTING CLOSED", m["availability_notice"])
+        self.assertEqual(self.store.job(NW)["state"], "held_unavailable")  # never shown as an open opportunity
+        self.assertIsNotNone(self.store.queue_entry(NW))
+        self.assertEqual(self.store.latest_availability(NW)["result"], "closed")
+        self.assertFalse(any(e["kind"] == "return" for e in run.trace["timeline"]))
 
-    def test_unverified_is_held_too(self):
+    def test_unverified_saves_the_package_with_a_warning(self):
         run = self.run_wf(load_script("m3_closed_during_prep.json"), {NW_API: then({"error": "TimeoutError: timed out"})})
-        held = next(e for e in run.trace["timeline"] if e["kind"] == "observation" and e["tool"] == "queue_for_review")
-        self.assertIn("UNVERIFIED", held["result"]["error"])
-        self.assertIn("held_unverified", [e["kind"] for e in self.store.history(NW)["events_newest_first"]])
+        self.assertEqual(run.status, "queued")
+        m = run.result
+        self.assertEqual((m["status"], m["availability"]["result"]), ("queued_for_human_review", "unverified"))
+        self.assertIn("AVAILABILITY NOT CONFIRMED", m["availability_notice"])
+        self.assertEqual(len(m["availability"]["checks"][0]["attempts"]), 3)  # bounded retries of a timeout
+        self.assertEqual(self.store.job(NW)["state"], "awaiting_review")
+        self.assertIn("not confirmed", self.store.job(NW)["state_reason"])
+        brief = (run.out_dir / "preparer-1" / "package" / "evidence_brief.md").read_text(encoding="utf-8")
+        self.assertIn("Posting availability not confirmed", brief)
+        self.assertFalse(any(e["kind"] == "return" for e in run.trace["timeline"]))
 
     def test_overlapping_workflows_queue_one_package(self):
         script = load_script("m3_fixture_e2e.json")

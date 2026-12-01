@@ -157,6 +157,17 @@ def _statements(sql: str) -> list[str]:
     return [s.strip() for s in sql.split(";") if s.strip()]
 
 
+def _availability_detail(a: dict[str, Any], via: str) -> dict[str, Any]:
+    """The facts of one availability check that the app shows (the full record stays in the trace or manifest)."""
+    from aiapply.sources.availability import SUMMARY
+    return {"result": a.get("result"), "summary": a.get("summary") or SUMMARY.get(a.get("result"), a.get("result")),
+            "reason": a.get("reason"), "checked_at": a.get("checked_at"), "mode": a.get("mode"),
+            "closed_evidence": a.get("closed_evidence", a.get("result") == "closed"),
+            "application_url": a.get("application_url"), "via": via,
+            "checks": [{k: c.get(k) for k in ("step", "url", "status", "final_url", "finding", "challenge", "headers",
+                                              "attempts") if c.get(k) is not None} for c in a.get("checks") or []]}
+
+
 class HistoryStore:
     def __init__(self, path: str | Path | None = None, clock: Any = None, candidate: str = LEGACY_CANDIDATE_ID,
                  base_dir: str | Path | None = None) -> None:
@@ -324,6 +335,49 @@ class HistoryStore:
         entry["package_usable"] = manifest.exists() and file_sha256(manifest) == entry["manifest_sha256"]
         return entry
 
+    # --- posting availability (a fact separate from the documents; INC-018) --------------------
+
+    def record_availability(self, identity: str, run_id: str | None, availability: dict[str, Any],
+                            via: str) -> dict[str, Any]:
+        """Record one deterministic availability check (no model). With a saved package, a closed result marks the
+        job closed (documents kept) and a later non-closed result returns it to awaiting review."""
+        detail = _availability_detail(availability, via)
+        with self._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            self._ensure_job(c, identity)
+            self._event(c, identity, run_id, "availability_check", detail)
+            if c.execute("SELECT 1 FROM queue WHERE candidate=? AND identity=?", (self.candidate, identity)).fetchone():
+                cur = c.execute("SELECT state FROM jobs WHERE candidate=? AND identity=?",
+                                (self.candidate, identity)).fetchone()["state"]
+                if detail["result"] == "closed" and cur == "awaiting_review":
+                    c.execute("UPDATE jobs SET state='held_unavailable', state_reason=?, state_at=? "
+                              "WHERE candidate=? AND identity=?",
+                              ("posting closed when checked again; reviewed documents kept", now(),
+                               self.candidate, identity))
+                elif detail["result"] != "closed" and cur == "held_unavailable":
+                    c.execute("UPDATE jobs SET state='awaiting_review', state_reason=?, state_at=? "
+                              "WHERE candidate=? AND identity=?",
+                              (f"package queued for human review; posting {detail['summary'].lower()} when checked again",
+                               now(), self.candidate, identity))
+            c.execute("COMMIT")
+        return detail
+
+    def availability_history(self, identity: str) -> list[dict[str, Any]]:
+        """Every recorded availability check for this job, oldest first."""
+        with self._conn() as c:
+            rows = [dict(r) for r in c.execute(
+                "SELECT at, run_id, detail FROM job_events WHERE candidate=? AND identity=? AND kind='availability_check' "
+                "ORDER BY id", (self.candidate, identity))]
+        return [{**json.loads(r["detail"] or "{}"), "recorded_at": r["at"], "run_id": r["run_id"]} for r in rows]
+
+    def latest_availability(self, identity: str) -> dict[str, Any] | None:
+        hist = self.availability_history(identity)
+        if hist:
+            return hist[-1]
+        entry = self.queue_entry(identity)
+        a = (entry or {}).get("availability")
+        return _availability_detail(a, "at saving") if a else None
+
     # --- preparation reservations ------------------------------------------------------------
 
     def reserve(self, identity: str, run_id: str, ttl_s: float = DEFAULT_RESERVATION_TTL_S
@@ -419,11 +473,17 @@ class HistoryStore:
                          VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
                       (self.candidate, identity, run_id, portable(package_dir, self.base_dir), sha, resume_version, cover_letter_version,
                        now(), json.dumps(availability) if availability else None, profile_version, posting_text_sha256))
-            c.execute("UPDATE jobs SET state='awaiting_review', state_reason=?, state_at=?, state_run_id=? "
-                      "WHERE candidate=? AND identity=?",
-                      (f"package queued for human review ({resume_version}, {cover_letter_version})", now(), run_id,
-                       self.candidate, identity))
+            closed = (availability or {}).get("result") == "closed"
+            state = "held_unavailable" if closed else "awaiting_review"
+            why = (f"posting closed when checked; reviewed documents kept ({resume_version}, {cover_letter_version})"
+                   if closed else f"package queued for human review ({resume_version}, {cover_letter_version})"
+                   + ("; posting availability not confirmed" if (availability or {}).get("result") == "unverified"
+                      else ""))
+            c.execute("UPDATE jobs SET state=?, state_reason=?, state_at=?, state_run_id=? "
+                      "WHERE candidate=? AND identity=?", (state, why, now(), run_id, self.candidate, identity))
             self._event(c, identity, run_id, "awaiting_review", {"package_dir": portable(package_dir, self.base_dir), "manifest_sha256": sha})
+            if availability:
+                self._event(c, identity, run_id, "availability_check", _availability_detail(availability, "at saving"))
             c.execute("COMMIT")
         return "queued", self.queue_entry(identity)
 
@@ -493,7 +553,8 @@ class HistoryStore:
                                      ).get("posting") or {}
                 title, employer = title or posting.get("title"), employer or posting.get("employer")
             out.append({**entry, "title": title, "employer": employer, "state": job.get("state"),
-                        "state_reason": job.get("state_reason")})
+                        "state_reason": job.get("state_reason"),
+                        "availability_latest": self.latest_availability(identity)})
         return out
 
     def supersede(self, identity: str, run_id: str, reason: str) -> bool:

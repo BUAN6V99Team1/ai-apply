@@ -1,0 +1,133 @@
+{
+ "run_id": "prep-20261201T062538Z-20ac82",
+ "posting": "greenhouse:waymo:7455592 (Waymo, Data Scientist)",
+ "original_check_at_queue_time": {
+  "checked_at": "2026-12-01T06:26:07+00:00",
+  "mode": "LIVE (read-only HTTP)",
+  "result": "unverified",
+  "reason": "The board lists the posting, but the application link returned HTTP 202. Not treated as open or closed.",
+  "closed_evidence": null,
+  "listed_on_board": null,
+  "checks": [
+   {
+    "step": "official board: posting-specific endpoint",
+    "url": "https://boards-api.greenhouse.io/v1/boards/waymo/jobs/7455592",
+    "status": 200,
+    "final_url": "https://boards-api.greenhouse.io/v1/boards/waymo/jobs/7455592",
+    "redirects": [],
+    "error": null,
+    "bytes": 6853,
+    "finding": "listed"
+   },
+   {
+    "step": "application link (provider's own)",
+    "url": "https://careers.withwaymo.com/jobs?gh_jid=7455592",
+    "status": 202,
+    "final_url": "https://careers.withwaymo.com/jobs?gh_jid=7455592",
+    "redirects": [],
+    "error": null,
+    "bytes": 2464,
+    "finding": "error"
+   }
+  ]
+ },
+ "original_queue_refusal": "package held: the availability check returned UNVERIFIED",
+ "return_to_scout_reason": "The application package could not be queued because the posting’s application check returned unverified/202, so preparation cannot complete a review-ready package for this job.",
+ "recovery": {
+  "mechanism": "reviewed documents saved without a model call",
+  "at": "2026-12-01T07:07:57+00:00",
+  "model_calls": 0,
+  "spend_usd": 0,
+  "original_outcome": "held",
+  "verification": {
+   "review_id": "preparer-1-review-1",
+   "resume_version": "resume-v1",
+   "cover_letter_version": "cover_letter-v1",
+   "replayed_steps": [
+    "2:record_evidence_plan",
+    "3:save_resume_draft",
+    "5:save_cover_letter_draft",
+    "6:record_evidence_plan"
+   ],
+   "drafts_match_review": true,
+   "pdfs_match_drafts": {
+    "resume-v1": {
+     "pages": 1,
+     "pdf_sha256": "3737495112eef8ab2500bb90c90c4ad8dbde7db23fdd15c2a8617b1778621b51"
+    },
+    "cover_letter-v1": {
+     "pages": 1,
+     "pdf_sha256": "4459488b3d3b93bfb5d1bc936005568032de28b98f7082113d35b97029ce2729"
+    }
+   }
+  },
+  "status": "finalized"
+ },
+ "check_during_recovery": {
+  "checked_at": "2026-12-01T07:07:53+00:00",
+  "mode": "LIVE (read-only HTTP)",
+  "result": "unverified",
+  "reason": "The official greenhouse board lists posting 7455592 (HTTP 200, same ID), but the application page at careers.withwaymo.com answered with an automated-traffic challenge (AWS WAF challenge (HTTP 202, server CloudFront)) on 3 attempt(s) instead of the page, so it could not be read. This is not evidence that the job closed; open the posting link to check it yourself.",
+  "closed_evidence": false,
+  "listed_on_board": true,
+  "checks": [
+   {
+    "step": "official board: posting-specific endpoint",
+    "url": "https://boards-api.greenhouse.io/v1/boards/waymo/jobs/7455592",
+    "status": 200,
+    "final_url": "https://boards-api.greenhouse.io/v1/boards/waymo/jobs/7455592",
+    "redirects": [],
+    "error": null,
+    "bytes": 6853,
+    "headers": {
+     "content-type": "application/json",
+     "server": "istio-envoy"
+    },
+    "attempts": [
+     {
+      "attempt": 1,
+      "status": 200,
+      "error": null
+     }
+    ],
+    "finding": "listed"
+   },
+   {
+    "step": "application link (provider's own)",
+    "url": "https://careers.withwaymo.com/jobs?gh_jid=7455592",
+    "status": 202,
+    "final_url": "https://careers.withwaymo.com/jobs?gh_jid=7455592",
+    "redirects": [],
+    "error": null,
+    "bytes": 2464,
+    "headers": {
+     "content-type": "text/html; charset=UTF-8",
+     "server": "CloudFront",
+     "x-amzn-waf-action": "challenge"
+    },
+    "attempts": [
+     {
+      "attempt": 1,
+      "status": 202,
+      "error": null,
+      "challenge": "AWS WAF challenge (HTTP 202, server CloudFront)"
+     },
+     {
+      "attempt": 2,
+      "status": 202,
+      "error": null,
+      "challenge": "AWS WAF challenge (HTTP 202, server CloudFront)"
+     },
+     {
+      "attempt": 3,
+      "status": 202,
+      "error": null,
+      "challenge": "AWS WAF challenge (HTTP 202, server CloudFront)"
+     }
+    ],
+    "finding": "automated-traffic challenge",
+    "challenge": "AWS WAF challenge (HTTP 202, server CloudFront)"
+   }
+  ]
+ }
+}

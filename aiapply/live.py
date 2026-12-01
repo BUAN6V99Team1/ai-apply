@@ -24,6 +24,7 @@ import importlib
 import json
 import os
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
@@ -1412,6 +1413,96 @@ class Workspace:
                 if m.exists() and file_sha256(m) == o["manifest_sha256"]:
                     return {**o, "current": False, "package_usable": True}
         return None
+
+    # --- reviewed documents and posting availability (separate facts; INC-018) ----------------------------------
+
+    def finalizable(self, profile_id: str, run_id: str) -> dict[str, Any] | None:
+        """The passed review of documents an ended attempt left unsaved (None when there is none). No request."""
+        from aiapply.workspace import finalizable
+        space = self._space()
+        run = space.run(run_id)
+        d = space.run_dir(run) if run else None
+        if d is None or run.get("profile_id") != profile_id or space.store(profile_id).queue_entry(run["posting_id"]):
+            return None
+        return finalizable(d)
+
+    def finalize_reviewed(self, profile_id: str, run_id: str) -> dict[str, Any]:
+        """Save the documents a Judge passed in an attempt that ended without saving them, through the normal release
+        checks and the deterministic availability check. No model call, no spending; repeat-safe."""
+        from aiapply.workspace import finalize_from_saved, source_posting_from
+        from aiapply.sources.availability import check_availability
+        space = self._space()
+        run = space.run(run_id)
+        if run is None or run.get("profile_id") != profile_id or run.get("kind") != "preparation":
+            return {"status": "refused", "detail": "no such preparation for this profile"}
+        cand = space.candidate(profile_id)
+        search = space.run(run["search_run_id"]) if run.get("search_run_id") else None
+        sd = space.run_dir(search) if search else None
+        d = space.run_dir(run)
+        if sd is None or d is None:
+            return {"status": "refused", "detail": "the files of this attempt or its search are missing"}
+        store = space.store(profile_id)
+        availability = None
+        row = next((r for r in json.loads((sd / "results.json").read_text(encoding="utf-8"))["results"]
+                    if r["posting_id"] == run["posting_id"]), None)
+        if row and row.get("brief_file"):
+            entry = json.loads((sd / row["brief_file"]).read_text(encoding="utf-8"))
+            if entry["brief"].get("source") or (entry.get("posting_snapshot") or {}).get("source"):
+                if not entry["brief"].get("source"):
+                    entry["brief"] = {**entry["brief"], "source": entry["posting_snapshot"]["source"]}
+                sp = source_posting_from(entry)
+                _reg, client = make_sources([entry["brief"]["employer"]])
+                availability = (lambda: check_availability(client, sp))
+        res = finalize_from_saved(d, sd, cand, store, availability=availability)
+        out = {"status": res.status, "detail": res.detail, "verification": res.verification,
+               "availability": res.availability, "requests": 0, "spent_usd": 0.0}
+        if res.status == "finalized":
+            pkg = self.package_for_run(profile_id, run_id)
+            out["package_path"] = (pkg or {}).get("package_path")
+        return out
+
+    RECHECK_COOLDOWN_S = 20  # a repeated click within this window returns the last check (no second request)
+
+    def check_posting_again(self, profile_id: str, posting_id: str) -> dict[str, Any]:
+        """Check a saved application's posting again (read-only HTTP to the job board; no model, no document change)."""
+        from aiapply.sources.adapters import SourcePosting
+        from aiapply.sources.availability import check_availability
+        store = self._space().store(profile_id)
+        entry = store.queue_entry(posting_id)
+        if not entry or not entry.get("package_usable"):
+            return {"status": "refused", "detail": "there is no saved application for this job"}
+        last = store.latest_availability(posting_id) or {}
+        try:
+            if last.get("checked_at") and (datetime.now(timezone.utc) - datetime.fromisoformat(
+                    last["checked_at"])).total_seconds() < self.RECHECK_COOLDOWN_S:
+                return {"status": "checked", "repeat": True, **last}  # a double click repeats nothing
+        except ValueError:
+            pass
+        m = json.loads((Path(entry["package_path"]) / "manifest.json").read_text(encoding="utf-8"))
+        src = (m.get("posting") or {}).get("job_board")
+        if not src:
+            return {"status": "refused", "detail": "this application was not prepared from a job-board posting"}
+        sp = SourcePosting(provider=src["provider"], board=src["board"], source_posting_id=src["source_posting_id"],
+                           employer=src["employer"], title=m["posting"].get("title", ""), location="", description="",
+                           posting_url=src["posting_url"], application_url=src["application_url"],
+                           retrieved_at=src.get("retrieved_at", ""),
+                           simulated=str(src.get("retrieval", "")).startswith("SIMULATED"))
+        _reg, client = make_sources([src["employer"]])
+        detail = store.record_availability(posting_id, entry["run_id"], check_availability(client, sp),
+                                           via="checked again by you")
+        return {"status": "checked", **detail}
+
+    def availability_for(self, profile_id: str, posting_id: str) -> dict[str, Any] | None:
+        return self._space().store(profile_id).latest_availability(posting_id)
+
+    def finalizations(self, profile_id: str, run_id: str) -> list[dict[str, Any]]:
+        """Records of reviewed documents saved after the attempt ended (finalization-<n>.json), oldest first."""
+        space = self._space()
+        run = space.run(run_id)
+        d = space.run_dir(run) if run and run.get("profile_id") == profile_id else None
+        if d is None:
+            return []
+        return [json.loads(f.read_text(encoding="utf-8")) for f in sorted(d.glob("finalization-*.json"))]
 
     def earlier_versions(self, profile_id: str, posting_id: str) -> list[dict[str, Any]]:
         """Earlier packages for this job that a newer version replaced (kept on disk with their own review)."""

@@ -20,6 +20,14 @@ USER_AGENT = "ai-apply-course-project/0.3 (read-only public job board client)"
 DEFAULT_TIMEOUT = 10.0
 MAX_BYTES = 3_000_000
 MAX_REDIRECTS = 5
+# Response headers kept for diagnosis (never cookies or tokens): who answered and whether it was a bot challenge.
+DIAGNOSTIC_HEADERS = ("content-type", "server", "x-amzn-waf-action", "cf-mitigated", "retry-after")
+
+
+def _diag(headers: Any) -> dict[str, str]:
+    if not headers:
+        return {}
+    return {k: str(headers.get(k))[:120] for k in DIAGNOSTIC_HEADERS if headers.get(k)}
 
 
 @dataclass
@@ -31,6 +39,7 @@ class HttpResponse:
     body: bytes = b""
     error: str | None = None
     retry_after: float | None = None  # seconds, from a Retry-After header on 429/503 responses
+    headers: dict[str, str] = field(default_factory=dict)  # diagnostic subset only (DIAGNOSTIC_HEADERS)
 
     def json(self) -> Any:
         return json.loads(self.body.decode("utf-8"))
@@ -38,7 +47,8 @@ class HttpResponse:
     def summary(self) -> dict[str, Any]:
         return {"url": self.url, "status": self.status, "final_url": self.final_url,
                 "redirects": [{"status": s, "to": u} for s, u in self.redirects], "error": self.error,
-                "bytes": len(self.body), **({"retry_after": self.retry_after} if self.retry_after else {})}
+                "bytes": len(self.body), **({"retry_after": self.retry_after} if self.retry_after else {}),
+                **({"headers": self.headers} if self.headers else {})}
 
 
 class HttpClient(Protocol):
@@ -87,14 +97,19 @@ class UrllibClient:
                 if len(body) > cap:  # never hand a truncated body to a parser (INC-006)
                     return HttpResponse(url, r.status, r.geturl(), rec.chain, b"",
                                         f"response larger than the {cap:,}-byte cap; not parsed")
-                return HttpResponse(url, r.status, r.geturl(), rec.chain, body)
+                return HttpResponse(url, r.status, r.geturl(), rec.chain, body, headers=_diag(r.headers))
         except urllib.error.HTTPError as e:
             ra = None
             try:
                 ra = float(e.headers.get("Retry-After")) if e.headers and e.headers.get("Retry-After") else None
             except (TypeError, ValueError):
                 ra = None
-            return HttpResponse(url, e.code, e.geturl() or url, rec.chain, b"", f"HTTP {e.code}", ra)
+            try:
+                ebody = e.read(65_536)
+            except Exception:  # noqa: BLE001 - the body is only for diagnosis
+                ebody = b""
+            return HttpResponse(url, e.code, e.geturl() or url, rec.chain, ebody, f"HTTP {e.code}", ra,
+                                headers=_diag(e.headers))
         except Exception as e:  # timeout, DNS, TLS, too many redirects
             return HttpResponse(url, None, url, rec.chain, b"", f"{type(e).__name__}: {str(e)[:200]}")
 
@@ -129,4 +144,5 @@ class FixtureHttpClient:
         if spec.get("redirect_to"):
             redirects, final = [(302, spec["redirect_to"])], spec["redirect_to"]
         body = json.dumps(spec["json"]).encode("utf-8") if "json" in spec else spec.get("text", "").encode("utf-8")
-        return HttpResponse(url, status, final, redirects, body, None if status < 400 else f"HTTP {status}")
+        return HttpResponse(url, status, final, redirects, body, None if status < 400 else f"HTTP {status}",
+                            headers={k.lower(): v for k, v in (spec.get("headers") or {}).items()})

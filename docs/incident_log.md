@@ -289,4 +289,23 @@ Course requirement: the final project needs at least four genuine **induced** en
   answers to travel, citizenship, clearance, export-control, work-authorisation, relocation or on-site questions
   (`tests/test_light_discovery.py::TestRuleBasedDocumentsKeepConditionsOut`).
 
-**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009, INC-010, INC-011, INC-012, INC-013, INC-014, INC-015, INC-016, INC-017.
+### INC-018: Reviewed documents were held because a careers site answered with a bot challenge
+- Date: 2026-12-01
+- Milestone: M4 live workspace (after the discovery-architecture change)
+- Discovered or induced: **Discovered** by Sathya (Samwise, Waymo "Data Scientist", `prep-20261201T062538Z-20ac82`).
+  Nothing was injected.
+- Expected result: documents that passed the Judge are saved. An unconfirmed posting is a disclosed warning, a
+  closed posting is labelled closed with the documents kept, and the job is not returned to the Scout.
+- Actual result: Greenhouse listed the posting (200), but the employer-hosted application page answered HTTP 202, an
+  AWS WAF challenge (`x-amzn-waf-action: challenge`, CloudFront). The checker called it UNVERIFIED without naming
+  the cause, and the release rule refused the save. The Preparer returned the job to the Scout, the UI said "Held when
+  saving", and the drafts stayed outside the package. There was no evidence of closure.
+- What changed:
+  - challenges are named, transient answers get bounded retries, and results record `closed_evidence` and a summary;
+  - an unconfirmed or closed posting no longer stops the save (warning or closed label instead);
+  - "Check posting again" makes no model call;
+  - an ended attempt's reviewed documents can be saved after hash, render and review verification, repeat-safe.
+  This application was recovered with no model call. Details:
+  `docs/review/availability_inc018_2026-12-01.md`.
+
+**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009, INC-010, INC-011, INC-012, INC-013, INC-014, INC-015, INC-016, INC-017, INC-018.

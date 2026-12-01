@@ -31,8 +31,11 @@ def routes() -> dict[str, Any]:
     return r
 
 
+ROUTE_OVERRIDES: dict[str, Any] = {}  # a test's changed job-board answers (e.g. a WAF challenge on an application page)
+
+
 def sources(employers: list[str]):
-    client = FixtureHttpClient(routes())
+    client = FixtureHttpClient({**routes(), **ROUTE_OVERRIDES})
     return SourceRegistry(pool_fixture.BOARDS, live_client=None, fixture=client), client
 
 

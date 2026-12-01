@@ -363,6 +363,9 @@ _REFUSAL_KINDS = [
     (r"no clear review|needs a clear review|review is stale|review does not cover", "Needs a passed review of these exact versions"),
     (r"held, not eligible|unresolved hard requirement", "Unresolved requirement"),
     (r"repeated", "Repeated the same refused step"),
+    (r"availability check returned", "Posting availability couldn't be confirmed, so saving was stopped (earlier rule)"),
+    (r"already has a queued package|another attempt queued this job first", "This job already has a saved application"),
+    (r"not been rendered|has no successful render|changed after its render", "The document must be rendered first"),
 ]
 
 
@@ -571,7 +574,16 @@ def availability_text(e: dict[str, Any]) -> str:
         return f"Posting availability check: open when checked ({t})."
     if res == "closed":
         return f"Posting availability check: closed when checked ({t})."
-    return f"Posting availability check: could not be confirmed ({t})."
+    why = ""
+    for c in e.get("checks") or []:
+        if c.get("finding") == "automated-traffic challenge":
+            why = (" The job board lists the posting, but the careers site answered with an automated-traffic "
+                   "challenge instead of the page; that isn't evidence the job closed.")
+        elif c.get("finding") == "redirected to a generic page":
+            why = " The job board lists the posting, but its link led to a general careers page."
+        elif c.get("finding") == "error" and not why:
+            why = f" The check didn't get an answer ({c.get('error') or 'HTTP ' + str(c.get('status'))})."
+    return f"Posting availability check: could not be confirmed ({t}).{why}"
 
 
 # --- timelines and decisions -------------------------------------------------------------------------------

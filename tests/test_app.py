@@ -211,7 +211,9 @@ class TestJourney(AppBase):
             at.button(key="prepare").click().run()
         self.assertEqual(self.errors(at), [])
         self.assertEqual(at.session_state["jobs_sub"], "Prepared")  # the finished application opens by itself
-        self.assertIn("Passed automated review; awaiting your approval. Nothing has been submitted.", self.md(at))
+        # INC-018: the Judge's review and the posting's availability are shown as separate facts
+        self.assertIn("for these exact documents. Awaiting your approval; nothing has been submitted.", self.md(at))
+        self.assertIn("Posting confirmed open", self.md(at))
         self.assertEqual(sorted(d.label for d in at.get("download_button")),
                          ["Download cover letter (1 page)", "Download résumé (2 pages)"])
         self.assertIn("22 matches ready to prepare · 1 waiting for your answer · 1 prepared application", self.md(at))

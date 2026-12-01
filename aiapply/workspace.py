@@ -1002,3 +1002,203 @@ def purge_run(store: Any, posting_id: str, run_id: str, manifest_sha256: str, al
     removed = [str(p) for p in run_dir.rglob("*") if p.is_file()] if run_dir.exists() else []
     shutil.rmtree(run_dir, ignore_errors=True)
     return PurgeResult("purged", f"removed run {run_id} ({len(removed)} files) and its reuse entry", removed)
+
+
+# --- finalizing reviewed documents saved by an earlier attempt (INC-018) ------------------------------------------
+
+_REPLAYED = ("read_posting", "record_evidence_plan", "save_resume_draft", "save_cover_letter_draft")
+_finalize_locks: dict[str, threading.Lock] = {}
+
+
+@dataclass
+class FinalizeResult:
+    status: str  # finalized | already_saved | refused | in_progress
+    detail: str
+    package_dir: Path | None = None
+    verification: dict[str, Any] = field(default_factory=dict)
+    availability: dict[str, Any] | None = None
+
+
+def finalizable(run_dir: Path) -> dict[str, Any] | None:
+    """The clear review an ended preparation attempt left unsaved, from its trace (None when there is none). Reads
+    saved files only; makes no request."""
+    tf = Path(run_dir) / "trace.json"
+    if not tf.exists():
+        return None
+    tl = json.loads(tf.read_text(encoding="utf-8")).get("timeline") or []
+    if not any(e.get("kind") in ("terminal", "stop") and e.get("actor") == "preparer" for e in tl):
+        return None  # the attempt has not ended
+    if any(e.get("kind") == "observation" and e.get("tool") == "queue_for_review" and e.get("ok") for e in tl):
+        return None  # it saved its own package
+    clear = [e for e in tl if e.get("kind") == "review" and e.get("status") == "clear"]
+    return clear[-1] if clear else None
+
+
+def finalize_from_saved(run_dir: Path, search_dir: Path, candidate: Any, store: Any, *, availability: Any,
+                        renderer: Any = None, on_event: Callable[[dict], None] | None = None) -> FinalizeResult:
+    """Save the reviewed documents of an ended preparation attempt through the normal release path, without any
+    model call: the attempt's recorded deterministic steps (posting read, evidence plans, draft saves) are replayed
+    and must reproduce the recorded content hashes; the original PDFs must match a fresh render of those drafts; the
+    recorded CLEAR review must cover exactly those versions, posting text, profile version, Judge instructions and
+    saved-answer snapshot. Then ``queue_for_review`` runs with every release check (renders, page limits, evidence
+    plan and citations, review, availability, one package per job). The failed attempt's files and trace are not
+    changed; this writes ``finalize-<n>/`` and ``finalization-<n>.json`` beside them. Idempotent: an existing package
+    for the job is returned, never duplicated."""
+    from aiapply.additional_evidence import Snapshot
+    from aiapply.judge import Review, sha
+    from aiapply.preparer.render import ReportLabRenderer, measure_pdf, scrub
+    from aiapply.preparer.tools import PreparerWorld, RenderRecord, PAGE_LIMITS
+
+    run_dir = Path(run_dir)
+    trace = json.loads((run_dir / "trace.json").read_text(encoding="utf-8"))
+    tl = trace["timeline"]
+    run_id = trace.get("workflow_run_id") or run_dir.name.rsplit("-prep-", 1)[-1]
+    handoff = next((e for e in tl if e.get("kind") == "handoff" and e.get("to") == "preparer"), None)
+    if handoff is None:
+        return FinalizeResult("refused", "this run has no preparation handoff")
+    posting_id = handoff["posting_id"]
+    if store.candidate != candidate.candidate_id:
+        store = store.for_candidate(candidate.candidate_id)
+    lock = _finalize_locks.setdefault(f"{store.candidate}:{posting_id}", threading.Lock())
+    if not lock.acquire(blocking=False):
+        return FinalizeResult("in_progress", "saving these documents is already in progress; nothing else was started")
+    try:
+        existing = store.queue_entry(posting_id)
+        if existing:
+            return FinalizeResult("already_saved", f"this job already has a saved application (run {existing['run_id']}); "
+                                                   "no second package was made", Path(existing["package_path"]))
+        review_ev = finalizable(run_dir)
+        if review_ev is None:
+            return FinalizeResult("refused", "this attempt has no passed review of unsaved documents to save "
+                                             "(it is still running, saved its own package, or no review passed)")
+        key = review_ev["reviewed"]
+        rv, lv = key["resume_version"], key["cover_letter_version"]
+        checks: dict[str, Any] = {"review_id": review_ev["review_id"], "resume_version": rv, "cover_letter_version": lv}
+        brief = handoff["brief"]
+        if brief.get("profile_version") != candidate.profile.version:
+            return FinalizeResult("refused", f"the profile changed since this attempt (attempt used "
+                                             f"{brief.get('profile_version')}, current is {candidate.profile.version})")
+        search = load_search(search_dir)
+        row = next((r for r in search["results"]["results"] if r["posting_id"] == posting_id), None)
+        if row is None or not row.get("brief_file"):
+            return FinalizeResult("refused", "the search that recommended this job no longer has its saved brief")
+        entry = json.loads((Path(search_dir) / row["brief_file"]).read_text(encoding="utf-8"))
+        posting, problem = _posting_for(entry)
+        if posting is None:
+            return FinalizeResult("refused", problem)
+        if sha(posting.text) != key["posting_text_sha256"]:
+            return FinalizeResult("refused", "the saved posting text differs from the text the Judge reviewed")
+        session = review_ev.get("session") or "preparer-1"
+        orig = run_dir / session
+        snap = None
+        if (orig / "additional_evidence.json").exists():
+            snap = Snapshot.from_json(json.loads((orig / "additional_evidence.json").read_text(encoding="utf-8")))
+        if (snap.sha256 if snap is not None else None) != key.get("additional_evidence_sha256"):
+            return FinalizeResult("refused", "the saved-answer snapshot differs from the one the Judge reviewed")
+        n = 1
+        while (run_dir / f"finalize-{n}").exists():
+            n += 1
+        out_dir = run_dir / f"finalize-{n}"
+        events: list[dict[str, Any]] = []
+
+        def emit(e: dict[str, Any]) -> None:
+            ev = {**e, "agent": "finalization", "session": f"finalize-{n}", "at": now()}
+            events.append(ev)
+            if on_event is not None:
+                on_event(ev)
+        world = PreparerWorld(profile=candidate.profile, posting=posting, brief=brief,
+                              renderer=renderer or ReportLabRenderer(), out_dir=out_dir,
+                              as_of=trace.get("started_at", now())[:10],
+                              run_label="SCRIPTED" if "SCRIPTED" in str(trace.get("mode", "")).upper() else "LIVE",
+                              workflow_run_id=run_id)
+        world.artifact_prefix = f"finalize-{n}"
+        world.source = brief.get("source")
+        world.store = store
+        world.require_plan = any(e.get("tool") == "record_evidence_plan" for e in tl)
+        world.additional_evidence = snap
+        world.emit = emit
+        # 1. replay the attempt's deterministic steps in order; each must reproduce its recorded outcome
+        obs_by_step = {(e.get("session"), e.get("agent_step")): e for e in tl
+                       if e.get("kind") == "observation" and e.get("agent") == "preparer"}
+        replayed = []
+        for c in [e for e in tl if e.get("kind") == "tool_call" and e.get("actor") == "preparer model"
+                  and e.get("session") == session and e.get("tool") in _REPLAYED]:
+            rec = obs_by_step.get((session, c.get("agent_step")))
+            res = world.execute(c["tool"], json.dumps(c.get("arguments") or {}))
+            if rec is not None and bool(rec.get("ok")) != res.ok:
+                return FinalizeResult("refused", f"replaying step {c.get('agent_step')} ({c['tool']}) did not reproduce "
+                                                 "its recorded outcome; nothing was saved", verification=checks)
+            if c["tool"].startswith("save_") and rec is not None and rec.get("ok"):
+                if (res.output.get("saved"), res.output.get("content_hash")) != (rec["result"].get("saved"),
+                                                                                rec["result"].get("content_hash")):
+                    return FinalizeResult("refused", f"replaying {c['tool']} gave {res.output.get('saved')} "
+                                                     f"{res.output.get('content_hash')}, not the recorded "
+                                                     f"{rec['result'].get('saved')} {rec['result'].get('content_hash')}",
+                                          verification=checks)
+            replayed.append(f"{c.get('agent_step')}:{c['tool']}")
+        if not world.posting_read:
+            world.execute("read_posting", json.dumps({"posting_id": posting.posting_id}))
+        checks["replayed_steps"] = replayed
+        # 2. the saved draft files are the replayed versions; the reviewed hashes match
+        for v, hkey in ((rv, "resume_hash"), (lv, "cover_letter_hash")):
+            d = world.drafts.get(v)
+            saved = json.loads((orig / "drafts" / f"{v}.json").read_text(encoding="utf-8"))
+            if d is None or d.content_hash != key[hkey] or saved["content_hash"] != key[hkey] or saved["content"] != d.content:
+                return FinalizeResult("refused", f"{v}: the saved draft does not match the reviewed version "
+                                                 f"(reviewed {key[hkey]})", verification=checks)
+        checks["drafts_match_review"] = True
+        # 3. the original PDFs are renders of exactly these drafts (fresh render, same page texts and count)
+        renders = {}
+        context = {"contact": candidate.profile.contact, "as_of": world.as_of,
+                   "posting": {"posting_id": posting.posting_id, "title": posting.title, "employer": posting.employer}}
+        for v in (rv, lv):
+            d = world.drafts[v]
+            pdf = orig / "renders" / f"{v}.pdf"
+            if not pdf.exists():
+                return FinalizeResult("refused", f"{v}: the rendered PDF is missing", verification=checks)
+            pages, texts = measure_pdf(pdf.read_bytes())
+            fresh = world.renderer.render(d.document, d.content, context)
+            if pages != fresh.pages or [t.strip() for t in texts] != [t.strip() for t in fresh.page_texts]:
+                return FinalizeResult("refused", f"{v}: the saved PDF is not a render of the reviewed draft",
+                                      verification=checks)
+            lo, hi = PAGE_LIMITS[d.document]
+            world.renders[v] = RenderRecord(v, d.content_hash, True, pages, lo <= pages <= hi, None, pdf,
+                                            [scrub(t, candidate.profile.contact) for t in texts])
+            renders[v] = {"pages": pages, "pdf_sha256": hashlib.sha256(pdf.read_bytes()).hexdigest()}
+        checks["pdfs_match_drafts"] = renders
+        # 4. the recorded review, as recorded (the release check compares it with the current review key)
+        world.reviews.append(Review(review_ev["review_id"], review_ev["status"], key, review_ev.get("findings") or [],
+                                    review_ev.get("validation_errors") or review_ev.get("problems") or [],
+                                    review_ev.get("summary") or "",
+                                    review_ev.get("judge") or {"api_reported_model": (review_ev.get("cost") or {}).get(
+                                        "api_reported_model")}))
+        status, res_ = store.reserve(posting_id, run_id)
+        if status == "in_progress":
+            return FinalizeResult("in_progress", f"another preparation of this job is running ({res_['run_id']}); "
+                                                 "nothing was saved", verification=checks)
+        if status == "queued":
+            return FinalizeResult("already_saved", "this job already has a saved application; no second package was "
+                                                   "made", Path(res_["package_path"]), verification=checks)
+        world.reservation = res_
+        world.availability = availability
+        note = next((e.get("arguments", {}).get("note") for e in reversed(tl) if e.get("kind") == "tool_call"
+                     and e.get("tool") == "queue_for_review"), None) or "Reviewed documents saved by finalization."
+        out = world.execute("queue_for_review", json.dumps({"resume_version": rv, "cover_letter_version": lv,
+                                                            "note": note}))
+        avail = next((e for e in events if e.get("kind") == "availability_check"), None)
+        if not out.ok:
+            store.release(res_, "finalization refused")
+            record = {"status": "refused", "problems": out.output.get("problems") or [out.output.get("error")]}
+        else:
+            record = {"status": "finalized", "package_dir": world.rel("package")}
+        _write_json(run_dir / f"finalization-{n}.json", {
+            "kind": "finalization", "mechanism": "reviewed documents saved without a model call",
+            "at": now(), "run_id": run_id, "posting_id": posting_id, "model_calls": 0, "spend_usd": 0,
+            "original_outcome": (trace.get("outcome") or {}).get("status"),
+            "verification": checks, "events": events, **record})
+        if not out.ok:
+            return FinalizeResult("refused", "; ".join(record["problems"]), verification=checks,
+                                  availability=avail)
+        return FinalizeResult("finalized", "the reviewed documents were saved", world.package_dir, checks, avail)
+    finally:
+        lock.release()

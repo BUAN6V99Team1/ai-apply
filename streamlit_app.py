@@ -1087,6 +1087,8 @@ def waiting_tab(data: dict, L: dict, items: list) -> None:
                      if "support not shown" in (r.get("held_reason") or "")
                      or any("(support not shown)" in u for u in r.get("unresolved_mandatory") or [])
                      else "required items not checked yet")
+        elif (it.get("attention") or {}).get("run_id") and W.finalizable(ss.profile_id, it["attention"]["run_id"]):
+            status, kind, topic = "Reviewed, not saved", "warn", "documents passed review; posting not confirmed"
         else:
             status, kind, topic = "Needs another look", "warn", "the last preparation didn't finish"
         with st.container(border=True):
@@ -1177,6 +1179,21 @@ def another_look_panel(r: dict, a: dict | None) -> None:
     ret = r.get("returned_by_preparer") or ((a or {}).get("return") and {"reason": a["return"].get("reason"),
                                                                            "run_id": a.get("run_id")})
     status = (a or {}).get("status")
+    if a and a.get("run_id") and W.finalizable(ss.profile_id, a["run_id"]):
+        st.markdown("**Your documents passed the Judge's review but weren't saved.** Saving was stopped because the "
+                    "posting's availability couldn't be confirmed (an earlier rule; it is now a warning, not a stop). "
+                    "Nothing is wrong with the documents, and the job doesn't need another search.")
+        if st.button("Save the reviewed documents", key=f"att-finalize-{a['run_id']}", type="primary",
+                     icon=":material/save:", help="Checks the files are exactly the reviewed versions, then saves them "
+                     "with the posting's availability. No model call, no cost."):
+            out = W.finalize_reviewed(ss.profile_id, a["run_id"])
+            ss.msg = (("info", "Your reviewed documents are saved. They're under Prepared.")
+                      if out["status"] in ("finalized", "already_saved")
+                      else ("warning", "Not saved: " + sy.humanize(out.get("detail"))))
+            if out["status"] in ("finalized", "already_saved"):
+                go_jobs("Prepared")
+            st.rerun()
+        return
     if status == "needs_attention" and any(x.get("issue_type") == "review_validation_failed"
                                            for x in o.get("unresolved_claims") or []):
         st.markdown("**The review couldn't be used.** The Judge's output broke the review rules on every allowed "
@@ -1228,7 +1245,8 @@ def prepared_tab(data: dict, L: dict) -> None:
         pid = p["identity"]
         opened = ss.open_docs == pid
         state = {"awaiting_review": ("Ready for your review", "ok"), "approved": ("Approved by you", "ok"),
-                 "applied_confirmed": ("You recorded applying", "info")}.get(p.get("state"), ("Saved", ""))
+                 "applied_confirmed": ("You recorded applying", "info"),
+                 "held_unavailable": ("Posting closed · documents kept", "bad")}.get(p.get("state"), ("Saved", ""))
         with st.container(border=True):
             st.markdown(f"**{E(p.get('title') or 'Application')}** · {E(p.get('employer') or '')}  \n"
                         + (chip(*state) if p.get("state") != "awaiting_review" else "")
@@ -1238,7 +1256,9 @@ def prepared_tab(data: dict, L: dict) -> None:
                 st.warning("The files of this application are missing; it cannot be opened.")
                 continue
             if not later_review_notice(p.get("run_id"), "jobs"):
-                st.markdown("Passed automated review; awaiting your approval. Nothing has been submitted.")
+                st.markdown("Judge review: " + chip("Passed", "ok") + '<span class="muted">for these exact documents. '
+                            "Awaiting your approval; nothing has been submitted.</span>", unsafe_allow_html=True)
+            availability_block(pid, f"jobs-{pid}")
             for old in W.earlier_versions(ss.profile_id, pid)[:3]:
                 reason = (old.get("reason") or "").replace("replaced by an intentional regeneration: ", "")
                 st.caption(f"Replaces an earlier version prepared {sy.when(old.get('queued_at') or '')}"
@@ -1681,7 +1701,40 @@ def scout_source(run: dict) -> tuple[dict | None, str | None, str]:
     return src, run.get("posting_id"), note
 
 
+AVAIL_CHIP = {"open": "ok", "unverified": "warn", "closed": "bad"}
+
+
+def availability_block(posting_id: str, key: str) -> None:
+    """Posting availability for a saved application: a fact separate from the documents and their review (INC-018).
+    Checking again is read-only HTTP to the job board: no model call and no change to the documents."""
+    a = W.availability_for(ss.profile_id, posting_id)
+    if not a:
+        return
+    res = a.get("result")
+    row = st.container(horizontal=True, vertical_alignment="center")
+    row.markdown("Posting: " + chip(a.get("summary") or res, AVAIL_CHIP.get(res, "warn"))
+                 + f'<span class="muted">checked {E(sy.when(a.get("checked_at") or ""))}</span>', unsafe_allow_html=True)
+    if a.get("application_url"):
+        row.link_button("Open posting", a["application_url"], icon=":material/open_in_new:")
+    if row.button("Check posting again", key=f"recheck-avail-{key}", icon=":material/refresh:",
+                  help="Asks the job board again. No model call and no change to your documents."):
+        out = W.check_posting_again(ss.profile_id, posting_id)
+        ss.msg = (("info", f"Posting checked again: {(out.get('summary') or '').lower()}.") if out.get("status") == "checked"
+                  else ("warning", sy.humanize(out.get("detail"))))
+        st.rerun()
+    if res == "unverified":
+        st.warning("We couldn't confirm that this posting is still open. " + sy.humanize(a.get("reason"))
+                   + " Your reviewed documents are saved and unchanged; open the posting link to confirm before you "
+                     "use them.")
+    elif res == "closed":
+        st.error("This posting is closed. " + sy.humanize(a.get("reason")) + " Your reviewed documents are kept for "
+                 "your records; this isn't an open opportunity.")
+
+
 def availability_for(posting_id: str) -> dict | None:
+    saved = W.availability_for(ss.profile_id, posting_id)
+    if saved:
+        return saved
     latest = None
     for r in W.history(ss.profile_id):
         if r["kind"] != "preparation" or r.get("posting_id") != posting_id or not r.get("dir"):
@@ -2229,6 +2282,17 @@ def prep_run_for(runs: list[dict], current: dict) -> dict | None:
 def outcome_statement(prep: dict, story: dict) -> tuple[str, str]:
     st_ = prep.get("status")
     ret = story.get("returned")
+    fins = [f for f in W.finalizations(ss.profile_id, prep["run_id"]) if f.get("status") == "finalized"]
+    if fins and W.package_for_run(ss.profile_id, prep["run_id"]):
+        return "Reviewed documents saved", (
+            "The Judge passed these exact documents. This attempt first ended without saving them: the posting "
+            "availability check couldn't confirm the posting, which stopped the save under an earlier rule. They were "
+            f"saved {sy.when(fins[-1]['at'])} after checks that the files are exactly the reviewed versions. No model "
+            "call and no spending. Nothing has been submitted.")
+    if st_ in ("held", "returned_to_scout") and W.finalizable(ss.profile_id, prep["run_id"]):
+        return "Reviewed, not saved yet", (
+            "The Judge passed your documents, but saving was stopped because the posting's availability couldn't be "
+            "confirmed (an earlier rule; it is now a warning, not a stop). The documents are intact.")
     if st_ == "queued":
         return "Ready for your review", "Passed automated review; awaiting your approval. The Judge cleared these " \
                                         "exact documents and they were released as your application. Nothing has " \
@@ -2301,11 +2365,21 @@ def page_preparer() -> None:
     sec("Application result")
     label, statement = outcome_statement(prep, story)
     with st.container(border=True):
-        st.markdown(chip(label, "ok" if prep.get("status") == "queued" else "warn") + " " + E(statement),
-                    unsafe_allow_html=True)
+        st.markdown(chip(label, "ok" if prep.get("status") == "queued" or label == "Reviewed documents saved"
+                         else "warn") + " " + E(statement), unsafe_allow_html=True)
         pkg = W.package_for_run(ss.profile_id, prep["run_id"])
+        if not pkg and W.finalizable(ss.profile_id, prep["run_id"]):
+            if st.button("Save the reviewed documents", key=f"finalize-{prep['run_id']}", type="primary",
+                         icon=":material/save:", help="Checks the files are exactly the reviewed versions, then saves "
+                         "them with the posting's availability. No model call, no cost."):
+                out = W.finalize_reviewed(ss.profile_id, prep["run_id"])
+                ss.msg = (("info", "Your reviewed documents are saved.") if out["status"] in ("finalized", "already_saved")
+                          else ("warning", "Not saved: " + sy.humanize(out.get("detail"))))
+                st.rerun()
         if pkg:
             later_review_notice(prep["run_id"], "prep")
+            if pkg.get("current"):
+                availability_block(pkg["identity"], f"prep-{prep['run_id']}")
             row = st.container(horizontal=True)
             if pkg.get("current"):
                 row.button("Open application", key="prep-open-app", type="primary", icon=":material/folder_open:",

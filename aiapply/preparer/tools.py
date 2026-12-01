@@ -826,16 +826,9 @@ class PreparerWorld:
         if self.source:
             availability = self.availability()  # deterministic release-time check (aiapply/sources/availability.py)
             self._emit({"actor": "deterministic check", "kind": "availability_check", "posting_id": identity, **availability})
-            if availability["result"] != "open":
-                held = "held_unavailable" if availability["result"] == "closed" else "held_unverified"
-                if self.store is not None:
-                    self.store.set_state(identity, held, availability["reason"], self.workflow_run_id,
-                                         {"checked_at": availability["checked_at"], "result": availability["result"]})
-                return ToolResult(False, {
-                    "error": f"package held: the availability check returned {availability['result'].upper()}",
-                    "reason": availability["reason"], "checked_at": availability["checked_at"],
-                    "checks": availability["checks"], "drafts_kept": sorted(self.drafts),
-                    "package_status": "on hold; nothing was queued"})
+            # Document completion and posting availability are separate facts (INC-018, 2026-12-01): the reviewed
+            # documents are saved whatever the posting's status; an unconfirmed posting carries a warning and a
+            # closed one is recorded as closed (documents kept for the record). Nothing here is for the model to fix.
         manifest = write_package(self, resume_version, cover_letter_version, note, clearing, availability)
         if self.store is not None:
             refusal = self._register(identity, resume_version, cover_letter_version, availability)
@@ -844,8 +837,15 @@ class PreparerWorld:
         files = ("manifest.json", "resume.pdf", "cover_letter.pdf", "resume.json", "cover_letter.json",
                  "evidence_brief.md", "posting.md") + (("additional_evidence.json",)
                                                       if self.additional_evidence is not None else ())
-        return ToolResult(True, {"accepted": True, "package": manifest}, terminal="queued",
-                          artifacts=[self.rel(f"package/{f}") for f in files])
+        payload: dict[str, Any] = {"accepted": True, "package": manifest}
+        if availability is not None:
+            payload["posting_availability"] = {
+                "result": availability["result"], "summary": availability.get("summary"),
+                "reason": availability["reason"], "checked_at": availability["checked_at"],
+                "note": ("The reviewed documents are saved. Posting availability is a separate fact that the candidate "
+                         "sees with the package and can check again without any model call; it is not a reason to "
+                         "change the documents or return the job.")}
+        return ToolResult(True, payload, terminal="queued", artifacts=[self.rel(f"package/{f}") for f in files])
 
     def _emit(self, event: dict[str, Any]) -> None:
         if self.emit is not None:
@@ -1062,6 +1062,10 @@ def write_package(world: PreparerWorld, resume_version: str, letter_version: str
                 lines.append(f"  - {f['finding_id']} [{f['severity']}] {f['issue_type']}: \"{f['excerpt']}\" "
                              f"({f['evidence_ref'] or 'no supporting record'}) {f['explanation']}")
     if availability is not None:
+        if availability["result"] != "open":
+            lines += ["", "> **" + ("Posting closed" if availability["result"] == "closed" else
+                                    "Posting availability not confirmed") + f"** (checked {availability['checked_at']}). "
+                      + availability["reason"] + f" Posting link: {availability['application_url']}"]
         lines += ["", "## Availability check at queue time", "",
                   f"- Result: **{availability['result'].upper()}** ({availability['mode']}), checked at {availability['checked_at']}",
                   f"- Reason: {availability['reason']}",
@@ -1095,6 +1099,15 @@ def write_package(world: PreparerWorld, resume_version: str, letter_version: str
     }
     if availability is not None:
         manifest["availability"] = availability
+        if availability["result"] == "closed":
+            manifest["status"] = "saved_posting_closed"
+            manifest["availability_notice"] = (f"POSTING CLOSED when checked at {availability['checked_at']}: "
+                                               f"{availability['reason']} The reviewed documents are kept for your "
+                                               "records; this is not an open opportunity.")
+        elif availability["result"] != "open":
+            manifest["availability_notice"] = (f"AVAILABILITY NOT CONFIRMED when checked at {availability['checked_at']}: "
+                                               f"{availability['reason']} Open the posting link to confirm it is still "
+                                               "accepting applications before you use these documents.")
     if world.additional_evidence is not None:  # the exact saved-answer versions this package could cite
         (pkg / "additional_evidence.json").write_text(json.dumps(world.additional_evidence.to_json(), indent=2,
                                                                  ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
