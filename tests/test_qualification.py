@@ -329,13 +329,14 @@ class TestCostReview(unittest.TestCase):
         from aiapply.scout.agent import run_scout
         from aiapply.scout.budget import Budget
         from aiapply.scout.provider import ScriptedProvider
-        prov = ScriptedProvider([{"agent": "scout", "call": "list_employers", "arguments": {"why": "x"},
-                                  "status": "incomplete", "incomplete_reason": "max_output_tokens"}])
+        cut = {"agent": "scout", "call": "list_employers", "arguments": {"why": "x"},
+               "status": "incomplete", "incomplete_reason": "max_output_tokens"}
+        prov = ScriptedProvider([cut, cut])  # one bounded retry in discovery, then a stop (tests/test_output_limit.py)
         scenario = {"scenario_id": "t", "mode": "discovery", "as_of": "2026-11-26", "configured_employers": ["Brightwater Home Goods"],
                     "max_results": 10}
         run = run_scout(scenario, prov, Budget(limit_usd=0.10), max_steps=3, profile=DANA.profile)
         self.assertEqual((run.status, run.stop_reason), ("stopped", "output_limit"))
-        self.assertIn("max_output_tokens", run.detail)
+        self.assertIn("output tokens", run.detail)
         self.assertNotIn("observation", run.trace["steps"][-1])  # the partial tool call was not executed
 
 

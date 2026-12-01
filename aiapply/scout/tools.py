@@ -95,7 +95,7 @@ _REQUIREMENTS_SUPPORTED = {
                             "passage": {"type": "string", "description": "A short excerpt copied exactly from that "
                                         "record (at most 300 characters)."}},
                             "required": ["ref", "passage"], "additionalProperties": False}},
-            "explanation": {"type": ["string", "null"], "description": "One or two sentences: how the passages "
+            "explanation": {"type": ["string", "null"], "description": "One sentence: how the passages "
                             "establish this requirement, including its named system, industry or environment, "
                             "credential, legal status, travel or years, if any."},
             "posting_alternative": {"type": ["string", "null"], "description": "Only when the evidence meets an "

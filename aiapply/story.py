@@ -128,8 +128,16 @@ STOP = {
     "technical_failure": "A technical problem stopped the search.",
     "paid_execution_off": "Paid execution was switched off.",
     "invalid_actions": "The search stopped after repeated invalid actions.",
-    "output_limit": "A model response reached its length limit, so the search stopped without acting on it.",
+    "output_limit": "The assistant's response was cut short at its length limit, so the search stopped there. "
+                    "That cut-off response was not used; decisions recorded earlier in the search are kept. This was "
+                    "not a spending limit or a lack of suitable jobs.",
 }
+
+# The Jobs message after a search that ended this way (live 2026-12-01): what happened, what is kept, what to do next.
+OUTPUT_LIMIT_STOP = ("the assistant's response was cut short at its length limit, so the search stopped there. Nothing "
+                     "from that cut-off response was used; results and questions recorded earlier in the search are "
+                     "kept. This was not a spending limit or a lack of suitable jobs: click Find more jobs to continue "
+                     "with jobs not checked yet.")
 
 NOT_RECORDED = "Not recorded for this run."
 
@@ -217,6 +225,10 @@ def pair(resume: str | None, letter: str | None) -> str:
 def humanize(text: Any) -> str:
     """Tool names and version IDs in recorded text, shown in ordinary words (the original stays in the trace)."""
     s = str(text or "")
+    # the recorded wording of an output-limit stop before 2026-12-01: "no tool call" meant the cut-off response only
+    s = re.sub(r"the response was incomplete \(max_output_tokens\); no tool call was executed",
+               "the assistant's response was cut short at its length limit, so the search stopped; that response was "
+               "not used, and decisions recorded earlier in the search are kept", s)
     # a saved answer asked for as if it were a profile record (2026-11-30 Samwise run): the recorded message said the
     # reference "belongs to another profile version", which misread an answer reference; no other profile was involved
     s = _ANSWER_AS_RECORD_RE.sub("a saved answer was requested as if it were a résumé record (saved answers are "
@@ -462,6 +474,16 @@ def event_text(e: dict[str, Any], names: dict[str, str] | None = None) -> str:
                f"({plural(len(b.get('requirements') or []), 'assessed requirement')})."
     if kind == "return":
         return "The job went back for another look: " + humanize((e.get("return") or {}).get("reason"))
+    if kind == "incomplete_response":
+        what = (e.get("partial_tools") or [None])[0]
+        cost = (e.get("cost") or {}).get("output_tokens")
+        return ("The Scout's response was cut short at its length limit"
+                + (f" ({cost:,} output tokens)" if isinstance(cost, int) else "")
+                + (f" while it was writing “{action(what).lower()}”" if what else "")
+                + "; nothing from it was used or recorded.")
+    if kind == "model_input" and e.get("recovery") == "output_limit":
+        return ("The Scout was told its previous response was cut off and nothing from it was used, and was given one "
+                "more try with a larger length limit.")
     if kind == "model_input":
         return "Its starting instructions for this run." if e.get("actor") == "workflow" else "Starting input written for a test."
     if kind == "memory_retrieval":
@@ -516,6 +538,12 @@ def timeline(events: list[dict[str, Any]], agent: str, decisions: list[Any]) -> 
             out.append({"seq": seq, "kind": INFO, "text": event_text(e)})
         elif kind == "return" and agent == "preparer":
             out.append({"seq": seq, "kind": INFO, "text": event_text(e)})
+        elif kind == "incomplete_response" and str(e.get("actor", "")).startswith(agent):
+            out.append({"seq": seq, "kind": RULE, "text": event_text(e)})
+        elif kind == "model_input" and e.get("recovery") and e.get("agent") == agent:
+            out.append({"seq": seq, "kind": RULE, "text": event_text(e)})
+        elif kind == "stop" and e.get("stop_reason") == "output_limit" and str(e.get("actor", "")) == agent:
+            out.append({"seq": seq, "kind": RULE, "text": STOP["output_limit"]})
         elif kind == "memory_retrieval" and e.get("agent") == agent and e.get("supplied"):
             out.append({"seq": seq, "kind": INFO, "text": event_text(e)})
     return out

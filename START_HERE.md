@@ -1,6 +1,7 @@
-# START HERE: AI Apply MVP (status 2026-11-30)
+# START HERE: AI Apply MVP (status 2026-12-01)
 
-Implementation is frozen for deployment. Nothing is hosted yet. Details: `docs/deployment.md`; test results and the
+Implementation is frozen for deployment. Nothing is hosted yet. The fresh-start search blocker of 2026-12-01 (a
+response cut off at the output limit) is fixed: `docs/review/output_limit_fix_2026-12-01.md`. Details: `docs/deployment.md`; test results and the
 acceptance table: `docs/review/final_closeout_2026-11-30.md`.
 
 ## Local addresses
@@ -61,10 +62,10 @@ Dana in the `sathya` account unless you mean to.
 | Limit | Value |
 |---|---|
 | Provider (OpenAI) credit | not visible to the app or to Claude Code; check it on the provider's billing page |
-| Remaining shared task authorization | $8.982051 (of the $10 given at the start of the closeout) |
-| Application-wide allowance (local) | $13.602082 total, $9.04387 − $0.061819 = **$8.982051 left**; binds all accounts together |
-| `sathya` account | $10 lifetime allowance, $3.953185 used, about $6.05 left (the lower limit, intentional) |
-| `demo-test` account | $10 lifetime allowance, $0.666846 used, about $9.33 left |
+| Remaining shared task authorization | $8.51743 (of the $10 given at the start of the closeout) |
+| Application-wide allowance (local) | $13.602082 total, $5.084652 used, **$8.51743 left**; binds all accounts together |
+| `sathya` account | $10 lifetime allowance, $4.027128 used, about $5.97 left (the lower limit, intentional) |
+| `demo-test` account | $10 lifetime allowance, $1.057523 used, about $8.94 left (also holds a fresh Samwise search from the fix check) |
 | Per search / per application | $0.25 discovery share per search; $0.50 per search-plus-one-application journey; $0.25 per further application |
 
 The local and a hosted installation keep **separate ledgers**. Before switching paid execution on in a hosted copy,

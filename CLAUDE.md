@@ -19,7 +19,7 @@
   - The LIVE Preparer saved `resume-v1`, which rendered to 2 pages, and `cover_letter-v1`, which rendered to 1. It tried to queue (event 25) and was refused by Python because the posting had not been read (event 26). It then chose `read_posting` (event 27) and queued the same versions (events 29–30).
   - **Do not rerun this scenario live.**
 - **Still SCRIPTED only (with real tool execution):** the 3 → 1 page revision, the Preparer → Scout return, refusal of an unsupported credential claim, and every non-success stop path.
-- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 647 tests, OK (1 skipped outside a Git checkout; `test_reservations` two-thread race can rarely report the equally valid "already queued" refusal under load).
+- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 654 tests, OK (1 skipped outside a Git checkout; `test_reservations` two-thread race can rarely report the equally valid "already queued" refusal under load).
 - **Traces:** `runs/` holds routine output and is gitignored. Curated traces are copied into `evidence/`, byte-identical, with provenance and redaction notes. Do not edit earlier traces. New traces record `requested_model`, `api_reported_model`, and `cached_input_tokens`, with `null` meaning unknown.
 - **M2, the independent judge and revision cycle, is complete and pushed.** It has three commits: the policy commit `5a821c0`, the judge commit `36d4982`, and an evidence/docs commit on top of them.
   - Judge entry point: `aiapply/judge.py::review_pair`, made by `make_reviewer`, reachable only through the Preparer tool `request_review`. It is a separate call with its own instructions, fresh input (posting, the 12 evidence records with refs, the exact pair as passages), and strict JSON output.
@@ -459,6 +459,14 @@
       renders report a sparse last page (fact only). Comparison panel states it evaluated the offered versions.
     - LIVE `prep-20261130T185117Z-1fd7fd` (Jordan, Relativity Space): queued, Judge CLEAR first review, comparison
       AI Apply for both. **Do not rerun.** Ledger $4.620031; remaining authorization $8.982051.
+  - **Output-limit fix (2026-12-01, INC-014; $0.50 limit, $0.390678 spent; report
+    `docs/review/output_limit_fix_2026-12-01.md`, evidence `evidence/workspace/LIVE-output-limit-fix-20261201/`):**
+    Sathya's first clean-start Samwise search (`search-20261201T000746Z-3ebb34`, 9 requests, $0.073944) stopped when
+    request 9 used the full 4,000-token discovery output allowance. Now a cut-off response is recorded
+    (`incomplete_response`, never executed) and, in discovery, the Scout chooses again once with 6,000 tokens; a second
+    cut-off in a row or a third per session stops with earlier decisions kept. Plain wording in Jobs/Scout. Live: two
+    normal searches for a fresh Samwise in `demo-test` (2 + 2 recommended, top-up without duplicates); no cut-off
+    occurred live, so the retry is verified offline only. **Do not rerun.** Ledger $5.084652.
   - Gaps: a real hosted URL and HTTPS (package ready, not deployed); hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.

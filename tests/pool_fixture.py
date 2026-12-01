@@ -9,7 +9,8 @@ Set ``PLAN`` to control the script: {"batches": n, "recommend_every": k, "finish
 "read_per_batch": n (only the first n rows of each batch are read; the rest stay offered, not assessed) and
 "undecided_last": true (one more posting is read and never decided), "unsupported_first": true (the first posting's SQL item quotes a record that does not show SQL, twice, so it is
 held for support), "hold_first": true (the first posting is
-recommended twice with a required item missing, so it is recorded as held).
+recommended twice with a required item missing, so it is recorded as held), "cut_off_at": i (the response
+assessing the i-th posting of a batch is cut off at the output cap once; "cut_off_twice": true, twice in a row).
 """
 
 from __future__ import annotations
@@ -115,6 +116,17 @@ def pool_script(pool: Any, pv: str, decided: set[str], plan: dict[str, Any], tar
                 steps.append(_s("recommend_posting", "SCRIPTED: the same claim after the reminder.", **bad))
                 decided = decided | {c.identity}
                 continue
+            if plan.get("cut_off_at") == i and i % plan["recommend_every"] == 0 and recs < target:
+                # the observed live condition (2026-12-01): the response carrying this assessment stops at the output
+                # cap, so its recommend_posting call is partial; "cut_off_twice" repeats it and the search stops
+                cut = dict(_s("recommend_posting", "SCRIPTED: cut off at the output cap.", posting_id=c.identity,
+                              requirements=met, unresolved_gaps=[], fit_reason="SCRIPTED: cut off mid-assessment",
+                              material_gap="", fit_strength="moderate"),
+                           status="incomplete", incomplete_reason="max_output_tokens",
+                           usage={"input_tokens": 20000, "output_tokens": 4000})
+                steps.extend([cut] * (2 if plan.get("cut_off_twice") else 1))
+                if plan.get("cut_off_twice"):
+                    return [{"agent": "scout", **s} for s in steps]
             if i % plan["recommend_every"] == 0 and recs < target:
                 recs += 1
                 steps.append(_s("recommend_posting", "SCRIPTED: hard requirements met.", posting_id=c.identity,

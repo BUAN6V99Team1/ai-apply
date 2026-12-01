@@ -217,4 +217,35 @@ Course requirement: the final project needs at least four genuine **induced** en
     dimension. A proposed correction of the Scout's "met" to not_established (the job would become held) is
     documented in `docs/review/evidence_review_reliability_2026-11-27.md` and is not applied.
 
-**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009, INC-010, INC-011, INC-012, INC-013.
+### INC-014: A fresh-start Samwise search stopped on a response cut off at the output cap
+- Date: 2026-12-01
+- Milestone: M4 live workspace (after the final closeout pass)
+- Discovered or induced: **Discovered** by Sathya on the first clean-start Samwise search in the normal app (run
+  `search-20261201T000746Z-3ebb34`, one "Find more jobs — up to $0.25" click after clearing the profile's activity).
+  Nothing was injected. The run's files are kept unchanged.
+- Expected result: a search that keeps assessing postings within its $0.25 share.
+- Actual result: 9 requests, $0.073944 known, $0 uncertain; 0 matches, 1 saved question (Databricks AI Engineer,
+  travel). Request 8 asked that question; request 9 cost $0.019888, which equals the full 4,000-token output allowance
+  (4,000 x $4.50/M = $0.018) plus about $0.0019 of mostly cached input. Its status was `incomplete`
+  (`max_output_tokens`); the loop never executed the partial call and ended the whole search. The previous single
+  assessment (Databricks, 8 required items with quoted support) had taken 2,133 output tokens (496 reasoning); the
+  open finalists were Stripe AI Engineer (17 stated required items) and a DoorDash role (6). The partial output, its
+  reasoning-token count and the tool it was writing were not saved (only completed tool calls were written to the
+  timeline), so which posting it was assessing is inferred, not recorded. The UI said "the response was incomplete
+  (max output tokens); no tool call was executed", which read as if nothing had happened in the search.
+- Covered before? No. The output-limit stop had one unit test (stop at once); the clean-start browser checks used
+  SCRIPTED doubles, which never produce long outputs; earlier live searches never reached the cap.
+- What changed: in a discovery session, a response cut off at the output cap is recorded (usage, reasoning tokens,
+  the partial tool name and text, `executed: false`) and never executed; the Scout is told so and chooses again once
+  with a 6,000-token allowance (that request's reservation +$0.009, still authorized by the ledger within the same
+  search share); the next request returns to 4,000. A second cut-off in a row, or a third in one session, stops the
+  search, with earlier decisions kept. The support explanation is asked for in one sentence. Wording: "The assistant's
+  response was cut short at its length limit, so the search stopped there ... not a spending limit or a lack of
+  suitable jobs: click Find more jobs to continue." Fit standards are unchanged.
+- How the change was verified: `tests/test_output_limit.py` (the observed condition: a partial `recommend_posting`
+  at the cap; one retry, then a stop; the service path with earlier decisions kept and the Jobs message); live, two
+  normal searches for a fresh Samwise in the `demo-test` account ($0.390678): see
+  `docs/review/output_limit_fix_2026-12-01.md`. No response reached the cap in those runs, so the retry itself is
+  verified offline only.
+
+**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009, INC-010, INC-011, INC-012, INC-013, INC-014.

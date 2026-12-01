@@ -1270,6 +1270,7 @@ def handle_pending() -> None:
                    "model_finished": "the Scout decided the remaining jobs weren't worth checking now.",
                    "model_judged_rest_irrelevant": "the Scout decided the remaining jobs weren't worth checking now.",
                    "model_finished_low_budget": "the Scout judged the remaining budget too small for another step.",
+                   "output_limit": sy.OUTPUT_LIMIT_STOP,
                    }.get(r.get("stop_category") or "") or sy.plain_stop(r.get("detail"), r.get("stop_reason"))
             spent = ((r.get("spent") or {}).get("phases") or [{}])[0].get("charged_usd")
             ss.msg = ("success" if after > before else "warning",

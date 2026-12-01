@@ -43,6 +43,14 @@ DEFAULT_MAX_OUTPUT_TOKENS = 1500  # largest observed live Scout output: 898 incl
 # 500 allowed), so 1,500 would cut it off. 4,000 leaves about 50% headroom. It is reserved in full before every
 # request (aiapply/scout/budget.py), and an incomplete response is still never acted on.
 DISCOVERY_MAX_OUTPUT_TOKENS = 4000
+# Output-limit recovery (live 2026-12-01, search-20261201T000746Z-3ebb34): a fresh Samwise search used all 4,000
+# output tokens on the step after a Databricks assessment that alone took 2,133 (8 required items, 496 reasoning); the
+# next finalist (Stripe AI Engineer) states 17. The cut-off response is never executed. In a discovery session the
+# Scout is told what happened and may choose again once with a larger allowance; a second cut-off in a row stops the
+# search. The larger allowance raises only that one request's reservation (+2,000 output tokens = +$0.009 at
+# gpt-5.4-mini's $4.50/M), still authorized by the ledger like every other request.
+DISCOVERY_RECOVERY_MAX_OUTPUT_TOKENS = 6000
+MAX_OUTPUT_RECOVERIES = 2  # per session; consecutive cut-offs never retry
 MAX_CONSECUTIVE_INVALID = 3
 MAX_CONVERGING_INVALID = 6  # refused attempts in a row when each one has fewer problems (live 2026-11-30)
 SCENARIO_DIR = REPO_ROOT / "data" / "scout" / "scenarios"
@@ -361,6 +369,7 @@ def run_scout(
 
     consecutive_invalid = 0
     converging_invalid, last_problem_count = 0, None
+    recoveries, cut_off_last, next_output_cap = 0, False, max_output_tokens
     last_refusal = None  # (tool, arguments without "why", refusal): a repeat of it can only be refused again
     for _ in range(max_steps):
         if not steps.take():
@@ -373,7 +382,7 @@ def run_scout(
             "tools": tool_defs,
             "tool_choice": "required",
             "parallel_tool_calls": False,
-            "max_output_tokens": max_output_tokens,
+            "max_output_tokens": next_output_cap,
             "reasoning": {"effort": "low"},
             "store": False,
         }
@@ -400,7 +409,35 @@ def run_scout(
             reason = getattr(response.incomplete_details, "reason", None)
             record["model_action_not_executed"] = [c.name for c in calls]
             trace["steps"].append(record)
-            return finish("stopped", "output_limit", f"the response was incomplete ({reason}); no tool call was executed")
+            cap_used = next_output_cap
+            # the cut-off response is recorded (usage, the partial call's name and text) but never executed
+            events.append({"actor": "scout model", "kind": "incomplete_response", "selected_by": selected_by,
+                           "session": session_label, "agent_step": step, "at": now(), "tool_set": ts_id,
+                           "preceding_event": session.last_seen_event, "reason": reason,
+                           "max_output_tokens": cap_used, "executed": False,
+                           "partial_tools": [c.name for c in calls],
+                           "partial_arguments": [c.arguments for c in calls],
+                           "response_id": getattr(response, "id", None), "cost": turn.cost})
+            if reason == "max_output_tokens" and world.discovery and not cut_off_last                     and recoveries < MAX_OUTPUT_RECOVERIES:
+                recoveries, cut_off_last = recoveries + 1, True
+                next_output_cap = max(max_output_tokens, DISCOVERY_RECOVERY_MAX_OUTPUT_TOKENS)
+                what = f" while writing a {calls[0].name} call" if calls else ""
+                note = (f"Your previous response was cut off at its output limit ({cap_used} tokens){what}. Nothing "
+                        "from it was executed or recorded; the decisions already recorded in this session stand. "
+                        "Choose your next action again with a shorter response: one sentence per explanation and "
+                        "support passages of only the words that establish each requirement. Your next response may "
+                        f"use up to {next_output_cap} output tokens; if it is cut off again, the search stops.")
+                input_items.append({"role": "user", "content": note})
+                events.append({"actor": "workflow", "kind": "model_input", "agent": "scout", "session": session_label,
+                               "at": now(), "content": note, "recovery": "output_limit"})
+                session.last_seen_event = len(events)
+                continue
+            again = " again after one retry" if cut_off_last else ""
+            return finish("stopped", "output_limit",
+                          f"the assistant's response was cut off at its length limit ({cap_used} output tokens){again}, "
+                          "so the search stopped; that response was not used, and decisions recorded earlier in the "
+                          "search are kept")
+        cut_off_last, next_output_cap = False, max_output_tokens
         if not calls:
             trace["steps"].append(record)
             incomplete = getattr(response.incomplete_details, "reason", None)
