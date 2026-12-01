@@ -47,6 +47,28 @@ class Renderer(Protocol):
     def render(self, document: str, draft: dict[str, Any], context: dict[str, Any]) -> RenderOutput: ...
 
 
+def page_use(pdf_bytes: bytes, page: int = 0) -> float | None:
+    """The share of one page's height between its first and last line of text (0-1), read from the PDF itself
+    (INC-021: a one-page résumé left half its page empty while relevant records were unused)."""
+    import io
+    from pypdf import PdfReader
+    try:
+        p = PdfReader(io.BytesIO(pdf_bytes)).pages[page]
+    except Exception:  # noqa: BLE001 - a measurement only
+        return None
+    ys: list[float] = []
+
+    def visit(text, cm, tm, font_dict, font_size):
+        if text and text.strip():  # the text's position on the page: text matrix applied through the page transform
+            ys.append(tm[4] * cm[1] + tm[5] * cm[3] + cm[5])
+    p.extract_text(visitor_text=visit)
+    if not ys:
+        return None
+    height = float(p.mediabox.height)
+    usable = height - 2 * 54  # the renderer's top and bottom margins are about 0.75 inch
+    return max(0.0, min(1.0, (max(ys) - min(ys)) / usable)) if usable > 0 else None
+
+
 def measure_pdf(pdf_bytes: bytes) -> tuple[int, list[str]]:
     from pypdf import PdfReader
 

@@ -193,8 +193,12 @@ class AccountSpace:
                               (cand.profile.version, _now(), cand.candidate_id))
 
     def profiles(self) -> list[dict[str, Any]]:
+        """Every profile, the canonical Samwise demo first (by its bundled ID and kind, never by name), then the
+        existing order."""
         with self.conn() as c:
-            return [dict(r) for r in c.execute("SELECT * FROM profiles ORDER BY kind DESC, created_at, name")]
+            rows = [dict(r) for r in c.execute("SELECT * FROM profiles ORDER BY kind DESC, created_at, name")]
+        first = [r for r in rows if r["profile_id"] == self.BUILTIN_DEMO and r["kind"] == "synthetic"]
+        return first + [r for r in rows if r not in first]
 
     def profile_row(self, profile_id: str) -> dict[str, Any] | None:
         with self.conn() as c:
@@ -243,9 +247,14 @@ class AccountSpace:
             hit = c.execute("SELECT profile_id FROM profile_versions WHERE content_sha256=? ORDER BY created_at",
                             (content_sha(text),)).fetchone()
             if hit is None and res.original_text is not None:  # the very same uploaded file, converted earlier
-                hit = c.execute("SELECT s.profile_id FROM upload_sources s JOIN profiles p ON p.profile_id=s.profile_id "
-                                "WHERE s.original_sha256=? ORDER BY s.created_at", (content_sha(res.original_text),)
-                                ).fetchone()
+                row = c.execute("SELECT s.profile_id, v.text FROM upload_sources s JOIN profiles p "
+                                "ON p.profile_id=s.profile_id JOIN profile_versions v ON v.profile_id=s.profile_id "
+                                "AND v.content_sha256=s.content_sha256 WHERE s.original_sha256=? ORDER BY s.created_at",
+                                (content_sha(res.original_text),)).fetchone()
+                # identical only when it still converts to the same evidence: an improved converter (INC-021) offers
+                # the better conversion as new content, to update the existing profile or create one
+                if row is not None and _without_converter_version(row["text"]) == _without_converter_version(text):
+                    hit = row
             if hit is None:  # the same evidence converted by an earlier converter version (INC-020)
                 norm = _without_converter_version(text)
                 hit = next((r for r in c.execute("SELECT profile_id, text FROM profile_versions ORDER BY created_at")
@@ -525,7 +534,8 @@ class AccountSpace:
         with self.conn() as c:
             c.execute("BEGIN IMMEDIATE")
             try:
-                for t in ("upload_sources", "profile_versions", "discovery_requests", "prep_tasks", "profiles"):
+                for t in ("upload_sources", "profile_versions", "discovery_requests", "prep_tasks", "discovery_locks",
+                          "profiles"):
                     if c.execute("SELECT 1 FROM sqlite_master WHERE name=?", (t,)).fetchone():
                         removed[t] = c.execute(f"DELETE FROM {t} WHERE profile_id=?", (profile_id,)).rowcount
                 if row["kind"] == "synthetic":
@@ -535,6 +545,41 @@ class AccountSpace:
                 c.execute("ROLLBACK")
                 raise
         return {"status": "deleted", "profile_id": profile_id, "name": row["name"], "removed": removed}
+
+    def reset_builtin_content(self, profile_id: str) -> bool:
+        """Return a bundled demo profile to its original bundled content (current version, name); versions the user
+        added are removed with their uploaded sources. True when anything changed."""
+        cand = next((c for c in list_candidates() if c.candidate_id == profile_id), None)
+        row = self.profile_row(profile_id)
+        if cand is None or row is None or row["kind"] != "synthetic":
+            return False
+        text = (REPO_ROOT / cand.source).read_text(encoding="utf-8")
+        sha = content_sha(text)
+        changed = False
+        with self.conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            try:
+                if c.execute("SELECT 1 FROM profile_versions WHERE profile_id=? AND content_sha256=?",
+                             (profile_id, sha)).fetchone() is None:
+                    c.execute("INSERT INTO profile_versions VALUES (?,?,?,?,?,?,?)",
+                              (profile_id, cand.profile.version, sha, text, cand.source, _now(), "synthetic profile"))
+                    changed = True
+                changed |= c.execute("DELETE FROM profile_versions WHERE profile_id=? AND content_sha256!=?",
+                                     (profile_id, sha)).rowcount > 0
+                changed |= c.execute("DELETE FROM upload_sources WHERE profile_id=?", (profile_id,)).rowcount > 0
+                key = name_key(cand.name)
+                taken = c.execute("SELECT 1 FROM profiles WHERE name_key=? AND profile_id!=?",
+                                  (key, profile_id)).fetchone()
+                name = f"{cand.name} (synthetic)" if taken else cand.name
+                if row["current_version"] != cand.profile.version or row["name"] != name:
+                    c.execute("UPDATE profiles SET current_version=?, name=?, name_key=?, updated_at=? WHERE profile_id=?",
+                              (cand.profile.version, name, name_key(name), _now(), profile_id))
+                    changed = True
+                c.execute("COMMIT")
+            except Exception:
+                c.execute("ROLLBACK")
+                raise
+        return changed
 
     def restore_builtin(self, profile_id: str = BUILTIN_DEMO) -> dict[str, Any]:
         """Bring back a bundled demonstration profile (profile only: no jobs, answers or history). Identified by its
@@ -612,8 +657,8 @@ class AccountSpace:
                         for t in self.HISTORY_TABLES:
                             col = dict(self.RESET_TABLES)[t]
                             removed[t] = c.execute(f"DELETE FROM {t} WHERE {col}=?", (profile_id,)).rowcount
-                        removed["discovery_locks"] = c.execute("DELETE FROM discovery_locks WHERE profile_id=?",
-                                                               (profile_id,)).rowcount
+                        # the profile's lock is NOT removed here: the clearing action that called purge holds it
+                        # and releases it by token, so no search can start for this profile mid-way (INC-021)
                         # background preparation records of this profile (only ended ones can exist here: a running
                         # preparation holds a live reservation, which blocks clearing)
                         if c.execute("SELECT 1 FROM sqlite_master WHERE name='prep_tasks'").fetchone():

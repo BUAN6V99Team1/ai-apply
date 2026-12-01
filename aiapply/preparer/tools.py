@@ -115,8 +115,11 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             "properties": {"evidence_ref": {"type": "string"},
                            "decision": {"type": "string", "enum": ["include", "condense", "omit"]},
                            "priority": {"type": "integer", "description": "1 (most important) to 5"},
-                           "reason": {"type": "string", "description": "One sentence, specific to this job."}},
-            "required": ["evidence_ref", "decision", "priority", "reason"], "additionalProperties": False}},
+                           "reason": {"type": "string", "description": "One sentence, specific to this job."},
+                           "use_in": {"type": "array", "items": {"type": "string", "enum": ["resume", "cover_letter"]},
+                                      "description": "Where an include or condense item appears: the résumé, the "
+                                                     "cover letter, or both. [] for omit."}},
+            "required": ["evidence_ref", "decision", "priority", "reason", "use_in"], "additionalProperties": False}},
          "change_note": {"type": "string", "description": "What changed from your previous plan and why; empty for the first plan."}}),
     _fn("render_draft", "Render one exact draft version to PDF and report its measured page count.", {"version": _VERSION}),
     _fn("inspect_render", "Return the extracted text of one page of a rendered version.",
@@ -320,6 +323,15 @@ class PreparerWorld:
                     "entries there, each under its own title")
         return [msg]
 
+    def _entry_without_bullets(self, ent: dict[str, Any]) -> bool:
+        """INC-021: an education or certification entry is complete with its degree, institution and date/status;
+        requiring a bullet produced filler ("Completed a mechanical engineering degree relevant to...")."""
+        try:
+            rec = self.profile.resolve(str(ent.get("source_ref", "")))
+        except (KeyError, LookupError, ValueError):
+            return False
+        return getattr(rec, "section", None) in ("education", "certification")
+
     def _validate(self, document: str, content: dict[str, Any]) -> list[str]:
         p: list[str] = []
         if document == "resume":
@@ -334,8 +346,9 @@ class PreparerWorld:
                     lab = f"sections[{i}].entries[{j}] ({ent.get('heading', '?')!r})"
                     p += self._ref_problems([ent.get("source_ref", "")], f"{lab}.source_ref")
                     p += self._heading_problem(sec, ent, lab)
-                    if not ent.get("bullets"):
-                        p.append(f"{lab}: needs at least one bullet")
+                    if not ent.get("bullets") and not self._entry_without_bullets(ent):
+                        p.append(f"{lab}: needs at least one bullet (education and certification entries may have "
+                                 "none: their heading and subheading carry the degree, institution and date)")
                     for k, b in enumerate(ent.get("bullets", [])):
                         if not str(b.get("text", "")).strip():
                             p.append(f"{lab}.bullets[{k}]: text must not be blank")
@@ -537,8 +550,14 @@ class PreparerWorld:
                 problems.append(f"{label}: give a short job-specific reason")
             elif len(reason) > 240:
                 problems.append(f"{label}: keep the reason to one short sentence (240 characters at most)")
-            clean.append({"evidence_ref": ref, "decision": it.get("decision"), "priority": it.get("priority"),
-                          "reason": reason})
+            use_in = [u for u in (it.get("use_in") or []) if u in ("resume", "cover_letter")]
+            if it.get("decision") in ("include", "condense") and "use_in" in it and not use_in:
+                problems.append(f"{label}: say where it is used (use_in: resume, cover_letter, or both)")
+            row = {"evidence_ref": ref, "decision": it.get("decision"), "priority": it.get("priority"),
+                   "reason": reason}
+            if "use_in" in it:
+                row["use_in"] = sorted(set(use_in)) if it.get("decision") != "omit" else []
+            clean.append(row)
         if not clean:
             problems.append("list at least one evidence ref")
         prev = self.evidence_plans[-1] if self.evidence_plans else None
@@ -575,6 +594,36 @@ class PreparerWorld:
                                            "no decision; they are recorded as omitted. Revise the plan to include any "
                                            "you need."}
         return ToolResult(True, out, artifacts=[self.rel("evidence_plans.json")])
+
+    def _planned_but_absent(self, resume_version: str) -> list[str]:
+        """Plan items marked for the résumé (include/condense, use_in résumé) that the résumé cites nowhere: by its
+        own ref, by its record, or (for a record) by any of its lines. Plans without use_in are not checked. A
+        citation is necessary, not sufficient: the reviewer and the UI show what the cited text actually says."""
+        if not self.evidence_plans:
+            return []
+        d = self.drafts.get(resume_version)
+        if d is None or d.document != "resume":
+            return []
+        cited = set(_refs_in("resume", d.content))
+        for sec in d.content.get("sections", []):
+            for ent in sec.get("entries", []):
+                if ent.get("source_ref"):
+                    cited.add(ent["source_ref"])
+        out = []
+        for x in self.evidence_plans[-1]["items"]:
+            if x.get("decision") not in ("include", "condense") or "resume" not in (x.get("use_in") or []):
+                continue
+            ref = x["evidence_ref"]
+            record = re.sub(r"\.\d+$", "", ref)
+            if ref in cited or record in cited or any(c.startswith(ref + ".") for c in cited):
+                continue
+            title = ""
+            try:
+                title = self.profile.resolve(record).title
+            except (KeyError, LookupError, ValueError):
+                pass
+            out.append(f"{ref} ({title[:60]})" if title else ref)
+        return out
 
     def _plan_problems(self, resume_version: str, letter_version: str) -> list[str]:
         """The latest plan must exist (when required) and agree with the exact documents' citations."""
@@ -647,6 +696,11 @@ class PreparerWorld:
                         repeated.append(r)
             if repeated:
                 problems.append(f"the documents repeat {sorted(repeated)}, which your latest plan marks omit")
+        absent = PreparerWorld._planned_but_absent(self, resume_version)  # also for checks run on a saved world
+        if absent:
+            problems.append("your latest plan uses these in the résumé, but the résumé does not cite them: "
+                            + "; ".join(absent) + ". Add them to the résumé (paraphrase is fine), or revise the plan "
+                            "(use_in cover_letter, or omit) with a reason")
         if omitted:
             problems.append(f"the documents cite {omitted}, which your latest plan ({self.evidence_plans[-1]['version']}) "
                             "marks omit; update the plan or the documents")
@@ -673,13 +727,42 @@ class PreparerWorld:
         within = lo <= out.pages <= hi
         texts = [scrub(t, self.profile.contact) for t in out.page_texts]
         self.renders[version] = RenderRecord(version, d.content_hash, True, out.pages, within, None, pdf, texts)
+        unused = self._unused_profile_records(d) if d.document == "resume" else {}
+        from aiapply.preparer.render import page_use
+        use = page_use(out.pdf_bytes) if d.document == "resume" and out.pages == 1 else None
+        extra: dict[str, Any] = {}
+        if use is not None and use < 0.65 and unused:
+            extra["page_use"] = (f"the résumé uses about {round(use * 100)}% of its one page while these profile "
+                                 "records are not in it. Include those relevant to this job (completed and expected "
+                                 "degrees labelled as such, relevant skills, relevant projects); leave out what is not "
+                                 "relevant. Do not add filler or repeat content to fill the page; a concise one-page "
+                                 "résumé is fine when it represents the candidate well.")
+            extra["not_in_resume"] = unused
         return ToolResult(True, {
+            **extra,
             "version": version, "content_hash": d.content_hash, "renderer": self.renderer.name,
             "measured_pages": out.pages, "page_limit": f"{lo}-{hi}" if lo != hi else str(hi), "within_limit": within,
             "pages": [{"page": i + 1, "characters": len(t), "last_line": (t.strip().splitlines() or [""])[-1][:120]}
                       for i, t in enumerate(texts)],
             **self._page_fill(texts),
         }, artifacts=[self.rel(f"renders/{version}.pdf")])
+
+    def _unused_profile_records(self, d: Any) -> dict[str, list[str]]:
+        """Profile records (by section) that the résumé cites nowhere, with degree status: facts for the Preparer."""
+        cited = {re.sub(r"\.\d+$", "", r) for r in _refs_in("resume", d.content)}
+        for sec in d.content.get("sections", []):
+            for ent in sec.get("entries", []):
+                if ent.get("source_ref"):
+                    cited.add(re.sub(r"\.\d+$", "", ent["source_ref"]))
+        from aiapply.dates import experience_facts
+        status = {x["ref"]: x["status"] for x in experience_facts(self.profile, self.as_of)["degrees"]}
+        out: dict[str, list[str]] = {}
+        for r in self.profile.records:
+            ref = str(self.profile.ref(r.evidence_id))
+            if ref in cited or r.section == "other":
+                continue
+            out.setdefault(r.section, []).append(f"{ref} {r.title[:70]}" + (f" ({status[ref]})" if ref in status else ""))
+        return out
 
     @staticmethod
     def _page_fill(texts: list[str]) -> dict[str, Any]:

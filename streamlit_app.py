@@ -463,11 +463,13 @@ def profile_actions() -> None:
     row.button("Delete candidate", key="btn-delete-candidate", icon=":material/person_remove:", type="tertiary",
                on_click=lambda: ss.update(confirm_delete_candidate=ss.profile_id, show_profile=False,
                                           show_upload=False))
-    restore_button("row", row)
+    reset_demos_button("row", row)
     if PROFILE["kind"] != "uploaded":
         row.markdown('<span class="muted">Synthetic demonstration profile</span>', unsafe_allow_html=True)
     if ss.get("confirm_delete_candidate") == ss.profile_id:
         delete_candidate_panel()
+    if ss.get("confirm_reset_demos"):
+        reset_demos_panel()
     if ss.show_profile:
         with st.container(border=True):
             show_profile(cand)
@@ -484,6 +486,54 @@ def profile_actions() -> None:
                         st.error(str(exc))
     if ss.show_upload:
         upload_panel()
+
+
+def reset_demos_button(where: str, container=None) -> None:
+    (container or st).button("Reset all demo candidates", key=f"btn-reset-demos-{where}",
+                             icon=":material/settings_backup_restore:", type="tertiary",
+                             on_click=lambda: ss.update(confirm_reset_demos=True, confirm_delete_candidate=None,
+                                                        show_profile=False, show_upload=False),
+                             help="Brings every built-in demonstration candidate back to a fresh start. Your uploaded "
+                                  "candidates are not touched.")
+
+
+def reset_demos_panel() -> None:
+    """One confirmation for resetting every bundled demo candidate (uploaded candidates are never included)."""
+    pre = W.demo_reset_preview()
+    with st.container(border=True, key="reset-demos"):
+        st.markdown("**Reset all demo candidates?**")
+        lines = []
+        for d in pre["demos"]:
+            r = d["rows"] or {}
+            lines.append(f"- {E(d['name'])}: " + (f"{sy.plural(r.get('jobs', 0), 'job')}, {sy.plural(r.get('runs', 0), 'run')}, "
+                                                   f"{sy.plural(r.get('clarifications', 0), 'question')}, "
+                                                   f"{sy.plural(r.get('queue', 0), 'application')} will be cleared"
+                                                   if d["present"] else "deleted; it will be restored"))
+        st.markdown("Every built-in demonstration candidate goes back to its original profile with no activity: "
+                    "jobs, exclusions, searches, assessments, questions and answers, applications, documents, reviews, "
+                    "comparisons and history are cleared, and deleted demos are restored.  " + chr(10) + chr(10).join(lines),
+                    unsafe_allow_html=True)
+        muted("Kept: your uploaded candidates and all their activity, other accounts, every spending record and limit, "
+              "and the spending counter. Demo candidates are recognised by their built-in identity, so an uploaded "
+              "candidate with the same name is not affected. No model call; nothing is refunded.")
+        if pre["blocked"]:
+            st.info("Not available right now: " + "; ".join(pre["blocked"]) + ". Try again when that has finished.")
+            st.button("Cancel", key="reset-demos-cancel", on_click=lambda: ss.update(confirm_reset_demos=False))
+            return
+        a, b = st.columns(2)
+        if a.button("Reset all demo candidates", key="reset-demos-go", type="primary",
+                    icon=":material/settings_backup_restore:"):
+            res = W.reset_all_demos(request_id=_request_id("reset-all-demos"))
+            ss.pop(f"req_reset-all-demos_{ss.profile_id}", None)
+            ss.confirm_reset_demos = False
+            if res["status"] == "reset":
+                reset_selection()
+                ss.profile_id, ss.pick_sync = res["selected"], True
+                ss.msg = ("success", "All demo candidates are ready for a fresh start. Samwise Gamgee is selected.")
+            else:
+                ss.msg = ("warning", res.get("detail", "Nothing was changed."))
+            st.rerun()
+        b.button("Cancel", key="reset-demos-cancel", on_click=lambda: ss.update(confirm_reset_demos=False))
 
 
 def restore_button(where: str, container=None) -> None:
@@ -520,7 +570,7 @@ def delete_candidate_panel() -> None:
                     f"and {sy.plural(pre['files'], 'saved file')}. It can't be undone.", unsafe_allow_html=True)
         muted("Kept: your other candidates, your account settings, every spending record and limit, and the "
               "spending counter. Nothing is refunded." + (" A built-in demonstration profile can be brought back "
-                                                          "with “Restore Samwise Gamgee demo profile”."
+                                                          "with “Reset all demo candidates”."
                                                           if PROFILE["kind"] != "uploaded" else ""))
         if pre["blocked"] and "search for this profile is running" not in pre["blocked"]:
             st.info(pre["blocked"][:1].upper() + pre["blocked"][1:] + "; the candidate can be deleted when it has "
@@ -2312,6 +2362,55 @@ def _where(docs: set[str]) -> str:
     return "Résumé and cover letter" if len(docs) > 1 else DOC_LABEL[next(iter(docs))]
 
 
+def plan_vs_documents(latest: dict, uses: dict, prof) -> None:
+    """INC-021: the plan's intended use next to what each document actually cites, per profile record; omissions with
+    whose decision they were. A citation shows the record is used; the passages below show what is actually said."""
+    def rec_of(ref: str) -> str:
+        return ref.split(":")[-1].split(".")[0]
+    in_doc = {"resume": set(), "cover_letter": set()}
+    for ref, u in uses.items():
+        for doc in u["docs"]:
+            in_doc[doc].add(rec_of(ref))
+    planned: dict[str, dict] = {}
+    for x in latest["items"]:
+        if x["evidence_ref"].startswith("ae:"):
+            continue
+        r = rec_of(x["evidence_ref"])
+        e = planned.setdefault(r, {"use": set(), "decisions": set(), "reasons": [], "software": False,
+                                   "use_known": False})
+        e["decisions"].add(x["decision"])
+        if "use_in" in x:
+            e["use_known"] = True
+            e["use"] |= set(x.get("use_in") or [])
+        if x.get("decided_by") == "software" or x.get("reason") == UNDECIDED_LINE_REASON:
+            e["software"] = True
+        elif x["decision"] == "omit" and x.get("reason"):
+            e["reasons"].append(x["reason"])
+    titles = {r.evidence_id: r.title for r in prof.records}
+    rows = []
+    for r in prof.records:
+        if r.section == "other":
+            continue
+        k = r.evidence_id
+        e = planned.get(k)
+        chosen = e and (e["decisions"] & {"include", "condense"})
+        plan_cell = ("Not considered" if e is None else
+                     ("For " + " and ".join({"resume": "résumé", "cover_letter": "cover letter"}[u] for u in sorted(e["use"]))
+                      if e["use"] else "Selected (document not stated)") if chosen else
+                     "Left out" + (" (software default)" if e["software"] and not e["reasons"] else ""))
+        why = "; ".join(e["reasons"])[:160] if e and not chosen else ""
+        res, let = k in in_doc["resume"], k in in_doc["cover_letter"]
+        gap = chosen and "resume" in e["use"] and not res
+        rows.append([E(titles[k][:70]), E(plan_cell) + (f'<br><span class="muted">{E(why)}</span>' if why else ""),
+                     chip("Yes", "ok") if res else (chip("No: planned", "warn") if gap else "No"),
+                     chip("Yes", "ok") if let else "No"])
+    st.markdown("**Plan and documents, record by record**")
+    st.markdown(table(["Profile record", "Plan", "In the résumé", "In the cover letter"], rows),
+                unsafe_allow_html=True)
+    muted("“In” means the document cites that record; the passages below show exactly what it says. A record can be "
+          "relevant to one document and not the other. “Not considered” means the plan never mentioned it.")
+
+
 def evidence_selection_section(prep: dict) -> None:
     """What the selected document versions actually refer to, grouped by entry, with the Preparer's own recorded
     reason where it recorded one for that exact item. Nothing is reconstructed or inferred."""
@@ -2339,6 +2438,8 @@ def evidence_selection_section(prep: dict) -> None:
           + (". Whether each claim is fully supported is checked by the Judge's review, not by this list."))
     if not plans:
         muted("The Preparer's reasons weren't recorded for this run; it began recording them on Nov 28, 2026.")
+    else:
+        plan_vs_documents(plans[-1], uses, prof)
     groups: dict[str, list[str]] = {}
     for ref in uses:
         key = "answers" if ref.startswith("ae:") else ref.split(":")[-1].split(".")[0]
@@ -2959,11 +3060,15 @@ def page_judge() -> None:
             for i, it in enumerate(rd["items"]):
                 finding_chain(it, titles, f"j{rd['n']}-{i}")
             if rd["status"] == "clear" and not rd["items"]:
-                muted("No claim needed changing.")
+                muted("No claim needed changing." if rd["n"] == 1 else
+                      "This review requested no further changes to these versions.")
             if rd["response"] is not None and rd["status"] != "clear":
                 st.markdown(f"**What the Preparer did next:** {E(sy.action(rd['response'].get('tool')))}"
                             + (f" — “{E(sy.humanize(rd['response'].get('why')))}”" if rd['response'].get('why') else ""),
                             unsafe_allow_html=True)
+                if rd["status"] == "invalid" and str(rd["response"].get("tool", "")).startswith("save_"):
+                    muted("This was the Preparer's own revision. The review above was invalid and not used, so it was "
+                          "not a correction requested by the Judge.")
             with tech():
                 rv = e.get("reviewed") or {}
                 cv = e.get("code_validation") or {}
@@ -3678,7 +3783,9 @@ if EMPTY:
     st.markdown("### Add a candidate")
     st.markdown("This account has no candidate profile. Upload a résumé, or restore the built-in demonstration "
                 "profile.")
-    restore_button("empty")
+    reset_demos_button("empty")
+    if ss.get("confirm_reset_demos"):
+        reset_demos_panel()
     upload_panel()
     st.stop()
 prep_banner()

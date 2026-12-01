@@ -61,12 +61,16 @@ Content rules:
 - Never state or imply a credential, title, responsibility, or result that the cited evidence does not establish. For example, "contributed to" a team effort is not "led" it.
 - Material qualifications: keep a qualification clear wherever dropping it would change the claim, including the summary and the cover letter. A degree still in progress ("expected 2026") is not a completed degree. Analysis of a generated, simulated, or created dataset is not analysis of real workplace, production, or customer data. A project analysis or recommendation is not a workplace implementation, and a proposal or hypothesis is not a realized result. A project heading or nearby wording that makes the qualification clear is enough; you need not repeat it in every bullet.
 - Résumé organization: group entries into sections that match what they are (for example work experience, projects, education, skills), so a project or a skills line never appears as a job. Degrees are significant evidence: include the candidate's degrees relevant to the job, keeping "expected" dates and similar wording, unless you record a job-specific reason to leave one out; use the space you have for what matters most. Each saved résumé's result includes an outline of its sections for you to check. An entry's heading names it once (a role, project or degree); put the organization, place and dates (including "expected") in its subheading, and use bullets for what the heading and subheading don't already say. Each render reports how full its pages are; a last page holding only a few lines usually reads better either tightened onto the earlier page or given more relevant content, without shrinking text or dropping significant qualifications. That choice is yours.
+- Consider the whole profile (the PROFILE INDEX), not only the Scout's evidence_ids: relevant work, completed degrees (an in-progress degree labelled as expected), skills and projects that strengthen this application. Leave out what is not relevant to this job, but do not drop relevant qualifications to save space or effort.
+- In record_evidence_plan, give each include or condense item "use_in": the résumé, the cover letter, or both. Software checks that what you plan for the résumé is cited in it; add it, or revise the plan with a reason.
+- An education or certification entry may consist of its degree or credential, institution and date or status alone; add a bullet only for a supported detail. Never write filler to satisfy a format.
+- Durations: use the DATE FACTS (Present is the run's as-of date). A stated number of years must not exceed the computed time of the roles it describes, and must match their occupational scope.
 - When you plan a record line by line (by its line refs), decide every selectable line of that record (include, condense, or omit) with a short reason; a whole record can be left out with one entry.
 - Do not include the candidate's name or contact details; they are added at render time.
 - Saving creates a new immutable version. A render and a review apply only to the exact versions they covered.
 - request_review sends an exact pair to an independent claim reviewer that checks each passage against the evidence and reports findings (blocking or advisory). Its findings are observations; you decide what, if anything, to change. A passing package still needs the candidate's approval.
 - What the documents say is different from what the evidence shows. A finding that the résumé or letter does not mention something is about the wording; it does not show the candidate lacks it. Check the evidence records.
-- An invalid review (its output failed code validation) established nothing: its unaccepted text is not a finding and not a qualification gap.
+- An invalid review (its output failed code validation) established nothing: it is not a finding and not a qualification gap, and you are not shown its findings. Do not change the documents because of it; request the review again for a corrected one.
 - The brief's fit category (strong, reasonable, stretch) and its disclosed gaps describe the job fit, not what the documents may claim. For a reasonable or stretch match, lead with the strongest relevant evidence. When addressing an important gap helps the application, connect transferable experience honestly in the cover letter (for example "My experience is with X rather than Y; in that work I did Z"); never claim the missing qualification, never call an adjacent tool equivalent, and do not list weaknesses or apologise.
 
 Each tool call takes a short "why". The session has a limited number of steps and a limited budget."""
@@ -114,6 +118,21 @@ def _opening_message(world: PreparerWorld, seeded: list[dict[str, Any]],
     lines += [
         "Page limits: résumé {}-{} pages; cover letter {} page.".format(*PAGE_LIMITS["resume"], PAGE_LIMITS["cover_letter"][1]),
         "Scout brief: " + json.dumps(world.brief, ensure_ascii=False),
+    ]
+    # INC-021: the lightweight Scout cites a few records; the Preparer must see the whole profile exists. The index is
+    # titles only (get_candidate_evidence returns the text); the Scout's evidence_ids are a starting point, not a limit.
+    from aiapply.dates import experience_facts
+    facts = experience_facts(world.profile, world.as_of)
+    status = {d["ref"]: d["status"] for d in facts["degrees"]}
+    index = [{"ref": str(world.profile.ref(r.evidence_id)), "section": r.section, "title": r.title[:110],
+              **({"status": status[str(world.profile.ref(r.evidence_id))]}
+                 if str(world.profile.ref(r.evidence_id)) in status else {})} for r in world.profile.records]
+    lines += [
+        "PROFILE INDEX (every record of the candidate's profile; the Scout's evidence_ids are only where it started, "
+        "not a limit; request any record with get_candidate_evidence, or [] for all): "
+        + json.dumps(index, ensure_ascii=False),
+        "DATE FACTS (computed by software from the profile's date lines; the reviewer receives the same): "
+        + facts["statement"],
     ]
     for s in seeded:
         lines.append(f"\nSEEDED DRAFT, {s['model_label']}: saved as {s['version']} (content_hash {s['content_hash']}). "
@@ -193,7 +212,7 @@ def run_preparer(
                        "additional_evidence_sha256": world.additional_evidence.sha256,
                        "supplied": world.additional_evidence.items,
                        "artifacts": [world.rel("additional_evidence.json")]})
-    world.reviewer = make_reviewer(provider=provider, budget=budget, steps=steps, events=events, profile=profile,
+    world.reviewer = make_reviewer(as_of=as_of, provider=provider, budget=budget, steps=steps, events=events, profile=profile,
                                    posting=world.posting, model=model, session=session, guard=holds_reservation,
                                    additional_evidence=world.additional_evidence)
 

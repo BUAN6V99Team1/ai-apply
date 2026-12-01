@@ -347,6 +347,67 @@ class Workspace:
         finally:
             release_discovery_lock(space, profile_id, token)
 
+    def demo_reset_preview(self) -> dict[str, Any]:
+        """What "Reset all demo candidates" would do, and whether active work blocks it (no change)."""
+        from aiapply.candidates import list_candidates
+        space = self._space()
+        here = {p["profile_id"]: p for p in space.profiles() if p["kind"] == "synthetic"}
+        demos = []
+        for c in list_candidates():
+            row = here.get(c.candidate_id)
+            pre = self.reset_preview(c.candidate_id) if row else None
+            demos.append({"profile_id": c.candidate_id, "name": c.name, "present": row is not None,
+                          "blocked": (pre or {}).get("blocked") or "",
+                          "rows": (pre or {}).get("rows"), "files": (pre or {}).get("files", 0)})
+        blocked = [f"{d['name']}: {d['blocked']}" for d in demos if d["blocked"]]
+        return {"demos": demos, "blocked": blocked}
+
+    def reset_all_demos(self, *, request_id: str) -> dict[str, Any]:
+        """Return every bundled demo candidate to a fresh start: restore deleted ones, return the others to their
+        original content, and clear all their activity. Uploaded candidates, other accounts, spending records, limits
+        and the counter baseline are untouched. Refused as a whole while any demo has active work; every demo's lock
+        is held during the reset, so nothing new starts for them meanwhile. Repeat-safe."""
+        from aiapply.accountspace import acquire_discovery_lock, release_discovery_lock
+        from aiapply.candidates import list_candidates
+        space = self._space()
+        pre = self.demo_reset_preview()
+        if any(d["blocked"] and "search for this profile is running" not in d["blocked"] for d in pre["demos"]):
+            return {"status": "refused", "detail": "Not reset; nothing was changed: " + "; ".join(pre["blocked"])}
+        held: list[tuple[str, str]] = []
+        try:
+            for d in pre["demos"]:
+                if not d["present"]:
+                    continue
+                tok = acquire_discovery_lock(space, d["profile_id"], "reset_all_demos")
+                if tok is None:
+                    return {"status": "refused", "detail": f"A search for {d['name']} is running; nothing was changed."}
+                held.append((d["profile_id"], tok))
+            for d in pre["demos"]:  # re-check with every lock held: no new work can have started since
+                if d["present"]:
+                    p2 = self.reset_preview(d["profile_id"])
+                    if p2["blocked"] and "search for this profile is running" not in p2["blocked"]:
+                        return {"status": "refused", "detail": f"{d['name']}: {p2['blocked']}; nothing was changed."}
+            done = []
+            for c in list_candidates():
+                pid = c.candidate_id
+                if space.profile_row(pid) is None:
+                    space.restore_builtin(pid)
+                    done.append({"profile_id": pid, "name": c.name, "action": "restored"})
+                    continue
+                cur = self._current_session(space, pid)
+                if cur["journey"] is not None and cur["closed"] is None:
+                    self._close_locked(space, pid, cur["journey"]["journey_id"],
+                                       "closed by Reset all demo candidates", f"{request_id}-{pid}")
+                space.purge(pid, "all", request_id=f"{request_id}-{pid}", by=self.account().username,
+                            closed_journeys=[])
+                changed = space.reset_builtin_content(pid)
+                done.append({"profile_id": pid, "name": c.name,
+                             "action": "reset" + (" and returned to its original content" if changed else "")})
+            return {"status": "reset", "demos": done, "selected": space.BUILTIN_DEMO}
+        finally:
+            for pid, tok in held:
+                release_discovery_lock(space, pid, tok)
+
     def restore_demo_profile(self) -> dict[str, Any]:
         """Restore the bundled Samwise Gamgee demonstration profile into this account (profile only; no model call)."""
         return self._space().restore_builtin()
@@ -1701,7 +1762,8 @@ class Workspace:
                             self.ledger.available(space.account.account_id, run["journey_id"], "preparation"))}
             correction = prev.get("problems") if prev and prev.get("status") == "invalid" else None
             rec = cmp.run(provider=provider, budget=budget, model=DEFAULT_MODEL, posting=posting, profile=cand.profile,
-                          snapshot=snap, agentic=agentic, baseline=base, versions=versions, correction=correction)
+                          snapshot=snap, agentic=agentic, baseline=base, versions=versions, correction=correction,
+                          as_of=(run.get("started_at") or "")[:10] or None)  # the run's own date context
             n = len(list(d.glob("comparison-attempt-*.json"))) + 1
             if prev is not None:
                 (d / f"comparison-attempt-{n}.json").write_text(json.dumps(prev, indent=2, ensure_ascii=False) + "\n",

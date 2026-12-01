@@ -180,7 +180,8 @@ class TestJourney(AppBase):
                       "jobs were not a match", text)
         self.assertIn("decided so far (each job counted once)", text)
         self.assertNotIn("jobs checked across", text)
-        self.assertNotIn("candidates", self.main_text(at))
+        # internal search jargon ("candidates" in the pool) never shows; the requested button label is allowed
+        self.assertNotIn("candidates", self.main_text(at).replace("Reset all demo candidates", ""))
         labels = [t.label for t in at.tabs]
         for lab in ("Matches (23)", "Needs your answer (1)", "Ready to recheck (0)", "Needs attention (0)", "Prepared (0)",
                     "Dismissed (0)"):

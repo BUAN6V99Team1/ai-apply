@@ -155,6 +155,30 @@ class TestClassificationAndParsing(unittest.TestCase):
         self.assertEqual(text.count("ALEX RIVERWOOD"), 1)
 
 
+class TestWrappedRoleLine(unittest.TestCase):
+    def test_a_role_line_wrapped_after_its_start_date_keeps_its_end_date(self):
+        """INC-021: "… | June 2nd 2016 –" wrapped before "May 30th 2023 | 40 Hours/Week"; the title lost its end date
+        and every review then failed on quotes of the full range."""
+        from reportlab.lib.pagesizes import letter
+        from reportlab.pdfgen import canvas
+        buf = io.BytesIO()
+        c = canvas.Canvas(buf, pagesize=letter)
+        lines = ["ALEX RIVERWOOD", "PROFESSIONAL EXPERIENCE",
+                 "Harbor Mills | Springfield, OH | Process Engineer & Systems Administrator | June 2nd 2016 –",
+                 "May 30th 2023 | 40 Hours/Week",
+                 "• Built weekly downtime reports from machine logs using SQL and Excel.",
+                 "EDUCATION", "Bachelor of Science – Mechanical Engineering", "Northfield College | 2016 |"]
+        for i, line in enumerate(lines):
+            c.drawString(40, 740 - 16 * i, line)
+        c.save()
+        text, problem = pdf_text(buf.getvalue())
+        self.assertIsNone(problem)
+        prof = parse_profile(ingest(text).canonical_text)
+        job = next(r for r in prof.records if r.section == "work")
+        self.assertIn("June 2nd 2016 – May 30th 2023", job.title)
+        self.assertEqual(len([r for r in prof.records if r.section == "education"]), 1)
+
+
 class Lifecycle(unittest.TestCase):
     def setUp(self):
         env = {k: v for k, v in os.environ.items() if not k.startswith("AIAPPLY_") and k != "OPENAI_API_KEY"}

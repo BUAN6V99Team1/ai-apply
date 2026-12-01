@@ -882,7 +882,8 @@ def _baseline_for(out: Path, profile: Any, snapshot: Any, posting: Any, renderer
 
 
 def _compare(prep: Any, baseline: dict[str, Any] | None, out_dir: Path, provider: ModelProvider, budget: Budget,
-             model: str, posting: Any, profile: Any, snapshot: Any, seed: int | None) -> dict[str, Any]:
+             model: str, posting: Any, profile: Any, snapshot: Any, seed: int | None,
+             as_of: Any = None) -> dict[str, Any]:
     """At most one blinded comparison request, only when both final pairs exist. Recorded in comparison.json."""
     from aiapply import comparison
     agentic = None
@@ -903,7 +904,8 @@ def _compare(prep: Any, baseline: dict[str, Any] | None, out_dir: Path, provider
                                 "resume_hash": baseline["documents"]["resume"]["content_hash"],
                                 "cover_letter_hash": baseline["documents"]["cover_letter"]["content_hash"]}
     record = comparison.run(provider=provider, budget=budget, model=model, posting=posting, profile=profile,
-                            snapshot=snapshot, agentic=agentic, baseline=base, versions=versions, seed=seed)
+                            snapshot=snapshot, agentic=agentic, baseline=base, versions=versions, seed=seed,
+                            as_of=as_of or getattr(getattr(prep, "world", None), "as_of", None))
     if agentic is None:
         record["agentic_outcome"] = prep.status
     _write_json(out_dir / "comparison.json", record)

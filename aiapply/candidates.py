@@ -73,8 +73,11 @@ def pdf_text(data: bytes) -> tuple[str | None, str | None]:
         # line starts no new item (not a bullet, heading or "role | employer | dates" line). At a page break the
         # previous line's width says little; a lower-case start after an unfinished bullet is its continuation.
         unfinished = bool(out and out[-1].strip() and not _re.search(r"[.;:!?]$", out[-1].rstrip()))
-        continues = (not (is_bullet or heading or role) and line and out and out[-1].strip()
-                     and (len(prev_raw) >= 0.8 * width or (page_start and unfinished and line[:1].islower())))
+        # INC-021: a line ending in a connector ("June 1st 2015 –") is unfinished whatever follows: its next line
+        # ("August 1st 2022 | 40 Hours/Week") continues it, even when that line looks like a "role | dates" line
+        dangling = bool(out and _re.search(r"(?:\s[-–—]|\bto)\s*$", out[-1]) and not is_bullet and line)
+        continues = dangling or (not (is_bullet or heading or role) and line and out and out[-1].strip()
+                                 and (len(prev_raw) >= 0.8 * width or (page_start and unfinished and line[:1].islower())))
         if continues:
             out[-1] = out[-1].rstrip() + " " + line
         else:

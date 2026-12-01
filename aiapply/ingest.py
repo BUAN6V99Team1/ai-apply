@@ -505,7 +505,8 @@ def _entries(body: list[tuple[int, str]], sec: str):
         head = e["head"] or [sec]
         title = re.sub(r"^#+\s*", "", head[0]).strip()
         title = re.sub(r"\s+", " ", title)
-        if len(title) > 120:  # a one-line entry: the whole line stays in the body
+        if len(title) > 180:  # a one-line entry: the whole line stays in the body (a "role | employer | dates"
+            # line with its hours can exceed 120 characters, INC-021)
             yield f"{sec} entry", head + e["body"], e["src"]
             continue
         yield title, [h for h in head[1:]] + e["body"], e["src"]

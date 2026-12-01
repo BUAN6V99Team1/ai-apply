@@ -112,7 +112,7 @@ class TestComparisonOutcomes(Prep):
     def test_each_document_gets_its_own_verdict_reasons_and_examples(self):
         r, c = self.outcome("A/tie", "1")
         self.assertEqual(c["preferences"], {"resume": "agentic", "cover_letter": "tie"})
-        self.assertEqual((c["rubric_version"], c["output_format"]), ("compare-2026-11-29", "per-document-2026-11-29"))
+        self.assertEqual((c["rubric_version"], c["output_format"]), (comparison.COMPARISON_RUBRIC_VERSION, "per-document-2026-11-29"))
         for doc in ("resume", "cover_letter"):
             self.assertTrue(c["reasons"][doc])
             self.assertTrue(c["examples"][doc] and c["examples"][doc][0]["approach"] in ("agentic", "baseline"))

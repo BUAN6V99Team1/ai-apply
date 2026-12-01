@@ -342,4 +342,25 @@ Course requirement: the final project needs at least four genuine **induced** en
   Restore Samwise Gamgee demo profile were added in the same change.
   Details: `docs/review/resume_upload_and_profiles_2026-12-01.md`.
 
-**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009, INC-010, INC-011, INC-012, INC-013, INC-014, INC-015, INC-016, INC-017, INC-018, INC-019, INC-020.
+### INC-021: An underfilled résumé, a supported duration challenged, and a rejected review acted on
+- Date: 2026-12-01
+- Milestone: M4 live workspace
+- Discovered or induced: **Discovered** by Sathya (an uploaded-profile Zipline preparation; Priya Raman, Sila
+  Nanotechnologies). Nothing was injected.
+- Expected result:
+  - the résumé uses the candidate's relevant qualifications;
+  - durations are judged against the run date;
+  - a rejected review never changes the documents.
+- Actual result:
+  - the Preparer saw only the Scout's four references (no profile index), so it never used the master's degrees,
+    the skills or the projects;
+  - an education entry was refused for lacking a bullet, so filler was written;
+  - the Judge and the comparison had no as-of date, so "June 2020 – Present" didn't establish six years;
+  - an invalid review's findings reached the Preparer, which removed a supported claim.
+  - The real verification then found a parsing defect: a wrapped role line lost its end date.
+- What changed: a profile index; document-specific plans with reconciliation; education entries without bullets;
+  page-use feedback; shared date facts and date context; invalid findings withheld; comparison omission criteria;
+  wrapped role lines; Reset all demo candidates; Samwise first.
+  Details: `docs/review/evidence_dates_demos_2026-12-01.md`.
+
+**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009, INC-010, INC-011, INC-012, INC-013, INC-014, INC-015, INC-016, INC-017, INC-018, INC-019, INC-020, INC-021.
