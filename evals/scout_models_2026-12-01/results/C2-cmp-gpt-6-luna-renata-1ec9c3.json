@@ -1,0 +1,186 @@
+{
+ "group": "renata",
+ "model": "gpt-6-luna",
+ "seconds": 12.8,
+ "status": "search_finished",
+ "stop_reason": "search_finished",
+ "detail": "All surfaced postings have been decided and the prospect feed reports no remaining postings.",
+ "budget": {
+  "limit_usd": 0.12,
+  "known_spend_usd": 0.001709,
+  "uncertain_spend_upper_bound_usd": 0.0,
+  "requests_sent": 5,
+  "cost_is_certain": true,
+  "pricing_source": {
+   "verified_on": "2026-11-15",
+   "urls": [
+    "https://developers.openai.com/api/docs/pricing",
+    "https://developers.openai.com/api/docs/models/gpt-5.4-mini"
+   ],
+   "tier": "Standard",
+   "gpt-5.6-luna": {
+    "verified_on": "2026-11-27",
+    "urls": [
+     "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+     "https://developers.openai.com/api/docs/pricing"
+    ]
+   },
+   "gpt-6-luna": {
+    "verified_on": "2026-12-01",
+    "urls": [
+     "https://developers.openai.com/api/docs/models/gpt-6-luna",
+     "https://developers.openai.com/api/docs/pricing"
+    ]
+   }
+  },
+  "per_request": [
+   {
+    "status": "known",
+    "usd": 0.000174,
+    "upper_bound_usd": 0.005409
+   },
+   {
+    "status": "known",
+    "usd": 0.000822,
+    "upper_bound_usd": 0.006227
+   },
+   {
+    "status": "known",
+    "usd": 0.00023,
+    "upper_bound_usd": 0.005061
+   },
+   {
+    "status": "known",
+    "usd": 0.000319,
+    "upper_bound_usd": 0.004671
+   },
+   {
+    "status": "known",
+    "usd": 0.000165,
+    "upper_bound_usd": 0.003867
+   }
+  ]
+ },
+ "decisions": {
+  "greenhouse:doordashusa:8324659": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "Your distribution leadership and owned outbound labour/trailer planning are relevant to physical capacity constraints, and the transportation analysis background adds network perspective [job-01, job-03]. However, the record does not show 7+ years of experience or ownership of a network capacity model/site launch strategy.",
+   "gaps": [
+    "7+ years supply chain/operations",
+    "owned standing capacity/network model",
+    "site launch strategy",
+    "senior cross-functional capital-adjacent negotiation"
+   ],
+   "evidence_ids": [
+    "job-01",
+    "job-03"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:relativity:8960541002": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "The candidate has relevant inventory control and WMS experience, but this role explicitly requires experience in a regulated manufacturing environment such as aerospace, defense, or medical device; the record shows retail distribution and freight, not regulated manufacturing.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:xometry:5266526007": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "The supply-chain degree, analytics skills, and CSCP are relevant, but the central requirement is 7+ years of hands-on demand, supply, production, or materials planning with forecast/production-plan ownership and S&OP; the record documents outbound distribution planning and transportation analysis rather than that planning specialty.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:andurilindustries:5270133007": {
+   "disposition": "needs_answer",
+   "fit": "reasonable",
+   "reason": "The inventory-control leadership, cycle-count improvement, WMS use, Excel analysis, and procedure-writing experience closely align with the core inventory accuracy and team leadership duties [job-02, skill-02, skill-03]. The record does not show manufacturing, government-property/DFARS compliance, or ERP power-user work, and the required U.S.-Person condition will be asked automatically.",
+   "gaps": [
+    "manufacturing inventory environment",
+    "ERP platform ownership",
+    "DFARS/government property compliance",
+    "inventory valuation and E&O"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "skill-02",
+    "skill-03"
+   ],
+   "questions": [
+    "This job states: “Must be a U.S. Person due to required access to U.S. export controlled information or facilities.” Does this apply to you as stated?"
+   ],
+   "asked_by_software": true
+  },
+  "greenhouse:andurilindustries:5312121007": {
+   "disposition": "needs_answer",
+   "fit": "stretch",
+   "reason": "The supply-chain degree, distribution operations ownership, labour/capacity planning, and SQL/analytics skills provide a transferable foundation for S&OP coordination and capacity analysis [edu-01, job-01, skill-01, skill-03]. The posting centers on manufacturing program S&OP, hardware processes, ERP/CRM, and Python/Palantir tooling, none of which are shown in the record.",
+   "gaps": [
+    "manufacturing/production role",
+    "complex assemblies and technical documentation",
+    "ERP and CRM systems",
+    "Python and Palantir Foundry"
+   ],
+   "evidence_ids": [
+    "edu-01",
+    "job-01",
+    "skill-01",
+    "skill-03"
+   ],
+   "questions": [
+    "This job states: “Ability to travel up to 10% of the time.” Are you willing and able to travel as stated?"
+   ],
+   "asked_by_software": true
+  },
+  "greenhouse:reddit:6960833": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "This is a production machine-learning engineering role requiring deployed ML systems, programming, and ML frameworks; the candidate record shows supply-chain analytics tools and coursework, not software engineering or machine-learning experience.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:stripe:8138044": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "This is an enterprise technical-sales role requiring extensive sales experience and ownership of complex sales cycles; the candidate’s record is in distribution operations, inventory control, and transportation analysis, with no sales experience shown.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:flyzipline:7861528003": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "This materials failure-analysis engineering role requires hands-on materials characterization and hardware failure investigation; the candidate’s supply-chain and warehouse background does not show engineering or laboratory failure-analysis experience.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  }
+ },
+ "cutoffs": 0,
+ "refusals": 0,
+ "score": {
+  "cases": 8,
+  "decided": 8,
+  "correct": 7,
+  "useful_surfaced": 2,
+  "plausible_excluded": 1,
+  "unrelated_recommended": 0,
+  "eligibility_missed": 0,
+  "travel_handled": 1,
+  "travel_cases": 1,
+  "undecided": 0
+ },
+ "run_id": "cmp-gpt-6-luna-renata-1ec9c3",
+ "journey_id": "jrn-a02e046af028",
+ "ledger_usd": 0.00171
+}

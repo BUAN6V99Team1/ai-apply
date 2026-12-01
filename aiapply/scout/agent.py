@@ -114,7 +114,7 @@ Evidence rules:
 - Assess every hard requirement the posting states (sections such as "Requirements", "You should have", "Minimum qualifications"); keep preferred or "bonus" items separate (required=false).
 - Requirement status: "met" = cited evidence establishes it; "not_established" = the evidence is silent; "contradicted" = cited evidence states something incompatible; "candidate_confirmed" = the candidate's saved answer (additional evidence) establishes it (cite its "ae:" ref). An answer establishes what its question and answer state, nothing broader: a "yes" to a driver's license question shows the license, not willingness to travel or schedule availability; record such items not_established (travel stays to confirm) rather than stretching the answer, and never read an unanswered question as a no. Cite the records that actually show the ability (for example, written reports and summaries the candidate authored for leadership show written English communication); residence, education, or employment location alone never establishes language ability, citizenship, work authorization, or export-control status. Adjacent evidence for a specific requirement (for example, invoice reconciliation for "carrier rate-card economics") is not "met".
 - Use the posting's own wording for each requirement. Record every hard requirement truthfully: an unmet or unestablished one stays not_established or contradicted and, in a reasonable or stretch recommendation, is a disclosed gap (never marked met to recommend). Weigh gaps by importance: seven relevant years against eight requested, or a missing named tool beside relevant transferable experience, is a gap to disclose; a missing central specialist background with no credible connection justifies a skip.
-- Legal or licensing prerequisites (citizenship, U.S.-person status, security clearance, work authorization, export control, a legally required licence) are not ordinary gaps: when unknown, ask (the question attaches to an existing one if it is already waiting); when contradicted, skip. Ordinary certifications and employer preferences are not legal prerequisites. Unknown travel is pending, not absent: recommend with it left to confirm (it is shown to the candidate as "to confirm"); travel needs no question.
+- Legal or licensing prerequisites (citizenship, U.S.-person status, security clearance, work authorization, export control, a legally required licence) are not ordinary gaps: when unknown, ask (the question attaches to an existing one if it is already waiting); when contradicted, skip. Ordinary certifications and employer preferences are not legal prerequisites. Unknown travel is pending, not absent: when a required line states travel and no saved answer covers that scope, ask a clear travel question that states the frequency or percentage; never infer willingness from an unrelated fact such as a driver's license.
 - Never state or imply that the candidate has a credential, title, or experience the evidence does not establish. An expected degree is in progress: describe it as expected, never as completed, and keep it separate from completed degrees.
 
 Screening policy:
@@ -170,6 +170,34 @@ How to work:
 """ + FIT_AND_EVIDENCE_RULES
 
 SCRIPTED_MODE = "SCRIPTED offline test double: these actions were written by a test, not chosen by a model"
+
+
+def _compact_light(input_items: list[dict[str, Any]], world: Any, events: list[dict[str, Any]], label: str) -> None:
+    """Decided postings leave the conversation: their compact views in earlier next_prospects results are replaced by
+    their IDs (the decisions stay in the record_decisions calls), so later requests do not resend them."""
+    before = after = 0
+    for item in input_items:
+        if item.get("type") != "function_call_output":
+            continue
+        try:
+            out = json.loads(item.get("output") or "")
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(out, dict) or not isinstance(out.get("prospects"), list):
+            continue
+        keep = [p for p in out["prospects"] if p.get("posting_id") not in world.dispositions]
+        gone = [p.get("posting_id") for p in out["prospects"] if p.get("posting_id") in world.dispositions]
+        if not gone:
+            continue
+        before += len(item["output"])
+        out["prospects"] = keep
+        out["decided_and_removed"] = (out.get("decided_and_removed") or []) + gone
+        out.pop("budget", None)
+        item["output"] = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
+        after += len(item["output"])
+    if before:
+        events.append({"actor": "workflow", "kind": "context_compaction", "agent": "scout", "session": label,
+                       "at": now(), "prospect_characters_before": before, "prospect_characters_after": after})
 
 
 def _repeats(text: str, size: int = 24, times: int = 5) -> bool:
@@ -240,6 +268,12 @@ def build_world(scenario: dict[str, Any], run_id: str, sources: Any = None, prof
 
 
 def instructions_for(world: ScoutWorld) -> tuple[str, list[dict[str, Any]]]:
+    if world.discovery and getattr(world, "light", False):
+        from aiapply.scout.light import LIGHT_INSTRUCTIONS, LIGHT_TOOL_DEFINITIONS
+        keep = {"get_candidate_evidence", "read_posting"} | ({"finish_search"} if world.pool is not None else set())
+        extra = [t for t in DISCOVERY_TOOL_DEFINITIONS if t["name"] in keep]
+        light = [t for t in LIGHT_TOOL_DEFINITIONS if world.pool is not None or t["name"] != "next_prospects"]
+        return LIGHT_INSTRUCTIONS.format(max_results=world.max_results), light + extra
     if world.discovery and world.pool is not None:
         return POOL_DISCOVERY_INSTRUCTIONS.format(max_results=world.max_results), DISCOVERY_TOOL_DEFINITIONS
     if world.discovery and world.us_only:
@@ -512,6 +546,8 @@ def run_scout(
             return finish("stopped", "invalid_action", f"{consecutive_invalid} consecutive invalid actions")
 
         input_items.extend([call_item, output_item])
+        if getattr(world, "light", False) and result.ok and call.name == "record_decisions":
+            _compact_light(input_items, world, events, session_label)
         if world.discovery and result.ok and call.name in ("recommend_posting", "skip_posting", "ask_candidate"):
             _compact(input_items, events, _safe_json(call.arguments), session_label)
             _compact_decision(input_items, events, _safe_json(call.arguments), world, session_label)

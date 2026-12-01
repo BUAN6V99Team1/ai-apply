@@ -170,4 +170,5 @@ def provider(phase: str, context: dict[str, Any]) -> ScriptedProvider:
     prof = get_candidate(pid).profile
     p = ScriptedProvider(with_support(prof, plan_for(context["pool"], prof.version, PLAN)))
     CALLS.append({"phase": phase, "provider": p, "pool": context["pool"]})
+    p.discovery_mode = "detailed"  # these plans script the detailed (pre-2026-12-01) discovery tools
     return p

@@ -1,0 +1,221 @@
+{
+ "group": "renata",
+ "model": "gpt-5.6-luna",
+ "seconds": 25.7,
+ "status": "search_finished",
+ "stop_reason": "search_finished",
+ "detail": "All promising postings have been reviewed and decided, so discovery is complete.",
+ "budget": {
+  "limit_usd": 0.12,
+  "known_spend_usd": 0.004083,
+  "uncertain_spend_upper_bound_usd": 0.0,
+  "requests_sent": 5,
+  "cost_is_certain": true,
+  "pricing_source": {
+   "verified_on": "2026-11-15",
+   "urls": [
+    "https://developers.openai.com/api/docs/pricing",
+    "https://developers.openai.com/api/docs/models/gpt-5.4-mini"
+   ],
+   "tier": "Standard",
+   "gpt-5.6-luna": {
+    "verified_on": "2026-11-27",
+    "urls": [
+     "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+     "https://developers.openai.com/api/docs/pricing"
+    ]
+   },
+   "gpt-6-luna": {
+    "verified_on": "2026-12-01",
+    "urls": [
+     "https://developers.openai.com/api/docs/models/gpt-6-luna",
+     "https://developers.openai.com/api/docs/pricing"
+    ]
+   }
+  },
+  "per_request": [
+   {
+    "status": "known",
+    "usd": 0.000124,
+    "upper_bound_usd": 0.011617
+   },
+   {
+    "status": "known",
+    "usd": 0.002317,
+    "upper_bound_usd": 0.013265
+   },
+   {
+    "status": "known",
+    "usd": 0.000544,
+    "upper_bound_usd": 0.01187
+   },
+   {
+    "status": "known",
+    "usd": 0.000759,
+    "upper_bound_usd": 0.010301
+   },
+   {
+    "status": "known",
+    "usd": 0.000339,
+    "upper_bound_usd": 0.008833
+   }
+  ]
+ },
+ "decisions": {
+  "greenhouse:doordashusa:8324659": {
+   "disposition": "recommended",
+   "fit": "stretch",
+   "reason": "The candidate brings deep physical distribution operations, labor/trailer planning, throughput improvement, transportation analysis, and executive-facing variance reporting, which are credible foundations for capacity planning. The posting nevertheless calls for 7+ years and direct ownership of a multi-site capacity or launch model, senior cross-functional negotiation, and network-level judgment not shown in the record.",
+   "gaps": [
+    "7+ years in supply chain/network strategy/operations",
+    "standing multi-site capacity or forecasting model",
+    "network-level bottleneck judgment",
+    "senior capital-adjacent negotiation",
+    "explicit executive trade-off communication"
+   ],
+   "evidence_ids": [
+    "job-01",
+    "job-03",
+    "skill-01",
+    "skill-03",
+    "proj-02"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:relativity:8960541002": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "The candidate has more than five years across inventory control and warehouse operations, supervised an inventory team, ran ABC cycle counts, improved accuracy, uses WMS tools, and wrote a procedure adopted across distribution sites. The main uncertainty is the required regulated aerospace/medical-style environment and formal quality-management-system SOP experience.",
+   "gaps": [
+    "regulated manufacturing/aerospace/defense/medical-device environment",
+    "ERP such as Infor LN/SAP/Oracle",
+    "AS9100 or ISO 9001 quality-system SOPs",
+    "explicit locator/bin management"
+   ],
+   "evidence_ids": [
+    "job-01",
+    "job-02",
+    "skill-01",
+    "skill-02",
+    "proj-03"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:xometry:5266526007": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "The candidate has the required supply-chain degree, strong quantitative tools including SQL, Excel, and Power BI, CSCP certification, transportation and labor modeling, and experience owning operational plans and presenting analysis to leadership. The record does not show seven years of demand/supply/production/materials planning, manufacturing, S&OP, or supplier/contract-manufacturer work.",
+   "gaps": [
+    "7+ years in demand/supply/production/materials planning",
+    "manufacturing environment",
+    "ownership of forecast or supply/production plan",
+    "S&OP or supply-and-demand review",
+    "supplier/contract-manufacturer capacity coordination"
+   ],
+   "evidence_ids": [
+    "edu-01",
+    "skill-03",
+    "cert-01",
+    "job-01",
+    "job-03",
+    "proj-02"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:andurilindustries:5270133007": {
+   "disposition": "needs_answer",
+   "fit": "reasonable",
+   "reason": "This is closely aligned with the candidate’s inventory-control supervision, cycle-count program redesign, variance investigations, WMS experience, advanced Excel/large-data analysis, and process-improvement work. The principal gaps are manufacturing, defense-property compliance, and the specific ERP and audit/QMS context.",
+   "gaps": [
+    "manufacturing inventory environment",
+    "ERP platform experience",
+    "DFARS/government-property accountability",
+    "multi-business-line cost allocation",
+    "formal financial inventory valuation/E&O"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "job-01",
+    "skill-02",
+    "skill-03",
+    "proj-03"
+   ],
+   "questions": [
+    "This job states: “Must be a U.S. Person due to required access to U.S. export controlled information or facilities.” Does this apply to you as stated?"
+   ],
+   "asked_by_software": true
+  },
+  "greenhouse:andurilindustries:5312121007": {
+   "disposition": "needs_answer",
+   "fit": "stretch",
+   "reason": "The candidate has a supply-chain degree, distribution planning ownership, labor and capacity modeling, inventory analysis, SQL/Power BI, and leadership-facing reporting that transfer to S&OP work. However, the posting centers on complex hardware manufacturing, formal monthly S&OP ownership, ERP/CRM data, technical documentation, Python/Foundry automation, and production-program planning not shown in the record.",
+   "gaps": [
+    "3+ years in complex-assembly manufacturing",
+    "formal monthly S&OP cycle",
+    "ERP and Salesforce/CRM experience",
+    "technical hardware-manufacturing documentation",
+    "Python and Palantir Foundry",
+    "production-program launch/ramp planning"
+   ],
+   "evidence_ids": [
+    "edu-01",
+    "job-01",
+    "job-02",
+    "skill-03",
+    "skill-04",
+    "proj-02"
+   ],
+   "questions": [
+    "This job states: “Ability to travel up to 10% of the time.” Are you willing and able to travel as stated?"
+   ],
+   "asked_by_software": true
+  },
+  "greenhouse:reddit:6960833": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "The role requires production machine-learning engineering, software development, ML frameworks, scalable model pipelines, and deployed ML systems; the record shows supply-chain analytics and Power BI/SQL but no central ML engineering background.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:stripe:8138044": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "The role is centered on enterprise technical sales, account ownership, revenue expansion, complex negotiations, and an 8+ year sales track record; the record shows distribution and transportation operations rather than sales or enterprise account management.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:flyzipline:7861528003": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "The posting requires hands-on materials failure analysis, microscopy and materials-characterization methods, and engineering expertise in physical failure mechanisms; the candidate’s experience is in logistics, inventory, transportation, and warehouse operations, without a credible central materials-engineering connection.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  }
+ },
+ "cutoffs": 0,
+ "refusals": 0,
+ "score": {
+  "cases": 8,
+  "decided": 8,
+  "correct": 8,
+  "useful_surfaced": 4,
+  "plausible_excluded": 0,
+  "unrelated_recommended": 0,
+  "eligibility_missed": 0,
+  "travel_handled": 1,
+  "travel_cases": 1,
+  "undecided": 0
+ },
+ "run_id": "cmp-gpt-5.6-luna-renata-cd1a95",
+ "journey_id": "jrn-f5e49b993b8b",
+ "ledger_usd": 0.004083
+}

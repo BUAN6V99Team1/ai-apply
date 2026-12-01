@@ -1,0 +1,927 @@
+{
+ "L1": {
+  "label": "Samwise fresh start (before the variety and label fixes)",
+  "spend_usd": 0.009105,
+  "task_spent_total_usd": 0.121632,
+  "open_reservations_after": 0,
+  "seconds": 67.9,
+  "model": "gpt-5.6-luna",
+  "fresh_start": {
+   "rows": 0,
+   "runs": 0,
+   "memory": 0,
+   "dismissed": 0,
+   "spending_kept": true
+  },
+  "search": {
+   "status": "search_complete",
+   "run_id": "search-20261201T054752Z-f083c1",
+   "stop_category": "target_reached"
+  },
+  "requests": 6,
+  "jobs": [
+   {
+    "employer": "Lyft",
+    "title": "Data Scientist, Algorithms - Dynamic Pricing",
+    "now": "recommended",
+    "fit": "strong",
+    "gaps": 4,
+    "active": true
+   },
+   {
+    "employer": "Lyft",
+    "title": "Data Scientist, Algorithms - Pricing - Rider Engagement",
+    "now": "recommended",
+    "fit": "strong",
+    "gaps": 4,
+    "active": true
+   },
+   {
+    "employer": "Stripe",
+    "title": "Data Scientist",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": true
+   },
+   {
+    "employer": "Zoox",
+    "title": "Data Scientist - Perception Verification and Validation",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": true
+   },
+   {
+    "employer": "Zoox",
+    "title": "Data Scientist, Fleet Orchestration Algorithms",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Relativity Space",
+    "title": "Senior Manufacturing Engineer, Mechanical Fluids Assemblies",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Zoox",
+    "title": "Contract Student Worker - Data Scientist (20 hrs wk)",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": true
+   },
+   {
+    "employer": "Relativity Space",
+    "title": "Manufacturing Engineer II, Mechanical Fluids Assemblies",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": true
+   },
+   {
+    "employer": "Waymo",
+    "title": "Data Scientist",
+    "now": "recommended",
+    "fit": "stretch",
+    "gaps": 4,
+    "active": true
+   },
+   {
+    "employer": "Zoox",
+    "title": "Data Scientist - Behavior Evaluation",
+    "now": "recommended",
+    "fit": "stretch",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Databricks",
+    "title": "Sr Production Engineer- Public Sector",
+    "now": "needs_answer",
+    "fit": "stretch",
+    "gaps": 5,
+    "active": false
+   },
+   {
+    "employer": "Zipline",
+    "title": "Lead Mechanical Engineer, Production Equipment",
+    "now": "needs_answer",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": false
+   },
+   {
+    "employer": "Anduril Industries",
+    "title": "Manufacturing Test Engineer, Electrical/Mechanical",
+    "now": "needs_answer",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": false
+   },
+   {
+    "employer": "Anduril Industries",
+    "title": "Senior Mechanical Engineer, Manufacturing Automation",
+    "now": "needs_answer",
+    "fit": "stretch",
+    "gaps": 5,
+    "active": false
+   },
+   {
+    "employer": "Cloudflare",
+    "title": "Data Scientist",
+    "now": "skipped",
+    "fit": null,
+    "gaps": 0,
+    "active": false
+   },
+   {
+    "employer": "Anduril Industries",
+    "title": "Senior Production Engineer",
+    "now": "skipped",
+    "fit": null,
+    "gaps": 0,
+    "active": false
+   },
+   {
+    "employer": "Lucid Motors",
+    "title": "Production Engineer, AD / ADAS",
+    "now": "skipped",
+    "fit": null,
+    "gaps": 0,
+    "active": false
+   }
+  ]
+ },
+ "L1b": {
+  "label": "Samwise fresh start (occupation share, superseded)",
+  "spend_usd": 0.009373,
+  "task_spent_total_usd": 0.131005,
+  "open_reservations_after": 0,
+  "seconds": 58.9,
+  "model": "gpt-5.6-luna",
+  "fresh_start": {
+   "rows": 0,
+   "runs": 0,
+   "memory": 0,
+   "dismissed": 0,
+   "spending_kept": true
+  },
+  "search": {
+   "status": "search_complete",
+   "run_id": "search-20261201T055009Z-4d1e3b",
+   "stop_category": "target_reached"
+  },
+  "requests": 6,
+  "jobs": [
+   {
+    "employer": "Waymo",
+    "title": "Data Scientist",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 3,
+    "active": true
+   },
+   {
+    "employer": "Cloudflare",
+    "title": "Data Scientist",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": true
+   },
+   {
+    "employer": "Relativity Space",
+    "title": "Senior Manufacturing Engineer, Mechanical Fluids Assemblies",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "DoorDash",
+    "title": "Associate Manager, New Verticals - Affordability Strategy & Operations",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 3,
+    "active": true
+   },
+   {
+    "employer": "Zoox",
+    "title": "Data Scientist - Behavior Evaluation",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Stripe",
+    "title": "Data Scientist",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Redwood Materials",
+    "title": "Reliability Engineer, Energy Storage",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Zoox",
+    "title": "Data Scientist - Perception Verification and Validation",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": true
+   },
+   {
+    "employer": "Zoox",
+    "title": "Data Scientist, Fleet Orchestration Algorithms",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Figure AI",
+    "title": "Mechanical Engineer, Softgoods/Plastics",
+    "now": "recommended",
+    "fit": "stretch",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Databricks",
+    "title": "Sr Production Engineer- Public Sector",
+    "now": "needs_answer",
+    "fit": "stretch",
+    "gaps": 5,
+    "active": false
+   },
+   {
+    "employer": "Anduril Industries",
+    "title": "Senior Production Engineer",
+    "now": "needs_answer",
+    "fit": "stretch",
+    "gaps": 6,
+    "active": false
+   },
+   {
+    "employer": "Zipline",
+    "title": "Lead Mechanical Engineer, Production Equipment",
+    "now": "needs_answer",
+    "fit": "reasonable",
+    "gaps": 6,
+    "active": false
+   },
+   {
+    "employer": "Anduril Industries",
+    "title": "Supplier Quality Data Analytics Engineer",
+    "now": "needs_answer",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": false
+   },
+   {
+    "employer": "Lucid Motors",
+    "title": "Production Engineer, AD / ADAS",
+    "now": "skipped",
+    "fit": null,
+    "gaps": 0,
+    "active": false
+   }
+  ]
+ },
+ "L1c": {
+  "label": "Samwise fresh start (final selection)",
+  "spend_usd": 0.005502,
+  "task_spent_total_usd": 0.136507,
+  "open_reservations_after": 0,
+  "seconds": 40.9,
+  "model": "gpt-5.6-luna",
+  "fresh_start": {
+   "rows": 0,
+   "runs": 0,
+   "memory": 0,
+   "dismissed": 0,
+   "spending_kept": true
+  },
+  "search": {
+   "status": "search_complete",
+   "run_id": "search-20261201T055217Z-93b8c6",
+   "stop_category": "target_reached"
+  },
+  "requests": 4,
+  "jobs": [
+   {
+    "employer": "Waymo",
+    "title": "Data Scientist",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 3,
+    "active": true
+   },
+   {
+    "employer": "DoorDash",
+    "title": "Associate Manager, New Verticals - Affordability Strategy & Operations",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 3,
+    "active": true
+   },
+   {
+    "employer": "Redwood Materials",
+    "title": "Reliability Engineer, Energy Storage",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Cloudflare",
+    "title": "Data Scientist",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": true
+   },
+   {
+    "employer": "Relativity Space",
+    "title": "Senior Manufacturing Engineer, Mechanical Fluids Assemblies",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Zipline",
+    "title": "Hardware Reliability Engineer",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Reddit",
+    "title": "Analytics Engineer",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Zipline",
+    "title": "Senior IT Systems Engineer",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Figure AI",
+    "title": "Mechanical Engineer, Softgoods/Plastics",
+    "now": "recommended",
+    "fit": "stretch",
+    "gaps": 6,
+    "active": true
+   },
+   {
+    "employer": "DoorDash",
+    "title": "Mechanical Engineer - Engineer, Chassis & Vehicle Dynamic",
+    "now": "recommended",
+    "fit": "stretch",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Databricks",
+    "title": "Sr Production Engineer- Public Sector",
+    "now": "needs_answer",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": false
+   },
+   {
+    "employer": "Anduril Industries",
+    "title": "Supplier Quality Data Analytics Engineer",
+    "now": "needs_answer",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": false
+   }
+  ]
+ },
+ "L2": {
+  "label": "Renata fresh start",
+  "spend_usd": 0.006128,
+  "task_spent_total_usd": 0.142635,
+  "open_reservations_after": 0,
+  "seconds": 43.2,
+  "model": "gpt-5.6-luna",
+  "fresh_start": {
+   "rows": 0,
+   "runs": 0,
+   "memory": 0,
+   "dismissed": 0,
+   "spending_kept": true
+  },
+  "search": {
+   "status": "search_complete",
+   "run_id": "search-20261201T055259Z-2139df",
+   "stop_category": "target_reached"
+  },
+  "requests": 4,
+  "jobs": [
+   {
+    "employer": "Anduril Industries",
+    "title": "Inventory Control Supervisor, Materials",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 3,
+    "active": true
+   },
+   {
+    "employer": "DoorDash",
+    "title": "Manager, Dasher & Logistics - Capacity Planning",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": true
+   },
+   {
+    "employer": "Anduril Industries",
+    "title": "Material Manager,  Warehouse (Technical Hardware)",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": true
+   },
+   {
+    "employer": "Zipline",
+    "title": "Business Operations Manager, Supply Chain",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Relativity Space",
+    "title": "Supervisor, Logistics Inventory First Shift",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": true
+   },
+   {
+    "employer": "DoorDash",
+    "title": "Regional Operations Manager - Drive (Parcel)",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 3,
+    "active": true
+   },
+   {
+    "employer": "Anduril Industries",
+    "title": "Senior Materials Manager, Warehouse (Technical Hardware)",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": true
+   },
+   {
+    "employer": "Lucid Motors",
+    "title": "Assistant Manager - Logistics Operations",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": true
+   },
+   {
+    "employer": "Relativity Space",
+    "title": "Manager, Materials Management",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": true
+   },
+   {
+    "employer": "Faire",
+    "title": "Warehouse GM",
+    "now": "recommended",
+    "fit": "stretch",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Anduril Industries",
+    "title": "Inventory Control Supervisor",
+    "now": "needs_answer",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": false
+   }
+  ]
+ },
+ "L3": {
+  "label": "Samwise: dismiss 3, one refill click",
+  "spend_usd": 0.006035,
+  "task_spent_total_usd": 0.14867,
+  "open_reservations_after": 0,
+  "seconds": 46.2,
+  "model": null,
+  "fresh_start": null,
+  "search": {
+   "status": "search_complete",
+   "run_id": "search-20261201T055401Z-4c178f",
+   "stop_category": "target_reached"
+  },
+  "requests": 0,
+  "jobs": [
+   {
+    "employer": "Waymo",
+    "title": "Data Scientist",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 3,
+    "active": true
+   },
+   {
+    "employer": "DoorDash",
+    "title": "Associate Manager, New Verticals - Affordability Strategy & Operations",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 3,
+    "active": true
+   },
+   {
+    "employer": "Redwood Materials",
+    "title": "Reliability Engineer, Energy Storage",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Cloudflare",
+    "title": "Data Scientist",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": true
+   },
+   {
+    "employer": "Relativity Space",
+    "title": "Senior Manufacturing Engineer, Mechanical Fluids Assemblies",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Zipline",
+    "title": "Hardware Reliability Engineer",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Reddit",
+    "title": "Analytics Engineer",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Zipline",
+    "title": "Senior IT Systems Engineer",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": false
+   },
+   {
+    "employer": "Figure AI",
+    "title": "Mechanical Engineer, Softgoods/Plastics",
+    "now": "recommended",
+    "fit": "stretch",
+    "gaps": 6,
+    "active": false
+   },
+   {
+    "employer": "DoorDash",
+    "title": "Mechanical Engineer - Engineer, Chassis & Vehicle Dynamic",
+    "now": "recommended",
+    "fit": "stretch",
+    "gaps": 5,
+    "active": false
+   },
+   {
+    "employer": "Databricks",
+    "title": "Sr Production Engineer- Public Sector",
+    "now": "needs_answer",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": false
+   },
+   {
+    "employer": "Anduril Industries",
+    "title": "Supplier Quality Data Analytics Engineer",
+    "now": "needs_answer",
+    "fit": "reasonable",
+    "gaps": 4,
+    "active": false
+   },
+   {
+    "employer": "Relativity Space",
+    "title": "Manufacturing Engineer II, Mechanical Fluids Assemblies",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 3,
+    "active": true
+   },
+   {
+    "employer": "Figure AI",
+    "title": "Mechanical Engineer, Structures - Robot Hands",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Formlabs",
+    "title": "R&D Reliability/Test Engineer - Entry Level",
+    "now": "recommended",
+    "fit": "reasonable",
+    "gaps": 5,
+    "active": true
+   },
+   {
+    "employer": "Anduril Industries",
+    "title": "Quality Engineer, Analytics",
+    "now": "needs_answer",
+    "fit": "reasonable",
+    "gaps": 3,
+    "active": false
+   },
+   {
+    "employer": "Zoox",
+    "title": "Data Scientist - Behavior Evaluation",
+    "now": "skipped",
+    "fit": null,
+    "gaps": 0,
+    "active": false
+   },
+   {
+    "employer": "DoorDash",
+    "title": "Associate Manager, New Verticals - In-Store AI Platform Strategy & Operations",
+    "now": "skipped",
+    "fit": null,
+    "gaps": 0,
+    "active": false
+   },
+   {
+    "employer": "Zipline",
+    "title": "Supplier Quality Engineer",
+    "now": "skipped",
+    "fit": null,
+    "gaps": 0,
+    "active": false
+   },
+   {
+    "employer": "Stripe",
+    "title": "Data Scientist",
+    "now": "skipped",
+    "fit": null,
+    "gaps": 0,
+    "active": false
+   },
+   {
+    "employer": "Anduril Industries",
+    "title": "Senior Production Engineer",
+    "now": "skipped",
+    "fit": null,
+    "gaps": 0,
+    "active": false
+   }
+  ],
+  "active_before": 7,
+  "active_after": 10,
+  "duplicates_in_list": 0,
+  "decided_again": [],
+  "dismissed": [
+   "Senior IT Systems Engineer",
+   "Mechanical Engineer, Softgoods/Plastics",
+   "Mechanical Engineer - Engineer, Chassis & Vehicle Dynamic"
+  ],
+  "dismissed_rediscovered": [],
+  "new_decisions": [
+   [
+    "greenhouse:relativity:8936583002",
+    "Manufacturing Engineer II, Mechanical Fluids Assemblies",
+    "recommended"
+   ],
+   [
+    "greenhouse:figureai:4679601006",
+    "Mechanical Engineer, Structures - Robot Hands",
+    "recommended"
+   ],
+   [
+    "greenhouse:formlabs:8241461",
+    "R&D Reliability/Test Engineer - Entry Level",
+    "recommended"
+   ],
+   [
+    "greenhouse:andurilindustries:5278364007",
+    "Quality Engineer, Analytics",
+    "needs_answer"
+   ],
+   [
+    "lever:zoox:acaafc9a-486d-4045-80d7-12b09e39330e",
+    "Data Scientist - Behavior Evaluation",
+    "skipped"
+   ],
+   [
+    "greenhouse:doordashusa:8350225",
+    "Associate Manager, New Verticals - In-Store AI Platform Strategy & Operations",
+    "skipped"
+   ],
+   [
+    "greenhouse:flyzipline:8039201003",
+    "Supplier Quality Engineer",
+    "skipped"
+   ],
+   [
+    "greenhouse:stripe:5601879",
+    "Data Scientist",
+    "skipped"
+   ],
+   [
+    "greenhouse:andurilindustries:5150350007",
+    "Senior Production Engineer",
+    "skipped"
+   ]
+  ]
+ },
+ "L4": {
+  "label": "Samwise: synthetic travel answer applied",
+  "spend_usd": 0.0,
+  "task_spent_total_usd": 0.14867,
+  "open_reservations_after": 0,
+  "seconds": 0.07,
+  "model": null,
+  "fresh_start": null,
+  "question": "This job states: “Ability to travel up to 10% of the time.” Are you willing and able to travel as stated?",
+  "recheck": {
+   "status": "resolved",
+   "mechanism": "answer applied without a model call",
+   "requests": 0,
+   "explanation": "Your answer confirmed the saved condition (“This job states: “Ability to travel up to 10% of the time.” Are you willing and able to travel as stated?” → “TEST ANSWER (synthetic, written by Claude Code for verification in the demo-test account only): Yes”). The job is now a reasonable match; gaps disclosed: Palantir Foundry; Tableau/Looker/Power BI experience; supplier-quality metrics such as PPM, DPMO, SCAR."
+  },
+  "charged_by_recheck": 0.0,
+  "now": {
+   "current_disposition": "recommended",
+   "fit_strength": "reasonable",
+   "fit_gaps": [
+    "Palantir Foundry",
+    "Tableau/Looker/Power BI experience",
+    "supplier-quality metrics such as PPM, DPMO, SCAR",
+    "ERP/QMS analytics at scale"
+   ],
+   "assessment_level": "discovery"
+  },
+  "active": true,
+  "correction_source": "answer applied (no model call)"
+ },
+ "L5": {
+  "label": "Preparation attempt 1 (stopped)",
+  "spend_usd": 0.116582,
+  "task_spent_total_usd": 0.265252,
+  "open_reservations_after": 0,
+  "seconds": 81.5,
+  "model": null,
+  "fresh_start": null,
+  "selected": {
+   "posting_id": "greenhouse:doordashusa:8092065",
+   "title": "Associate Manager, New Verticals - Affordability Strategy & Operations",
+   "employer": "DoorDash",
+   "fit_strength": "reasonable",
+   "fit_gaps": [
+    "investment banking, FP&A, consulting, or corporate-strategy background",
+    "formal people-management scope",
+    "large-scale marketplace or affordability strategy"
+   ],
+   "assessment_level": "discovery"
+  },
+  "prepare": {
+   "status": "stopped",
+   "run_id": "prep-20261201T055513Z-8e889c",
+   "detail": "no terminal action within 16 steps"
+  },
+  "outcome": {
+   "stop_reason": "max_steps",
+   "requests": 19,
+   "preparer_requests": 16,
+   "judge_requests": 3,
+   "review_states": [
+    "invalid",
+    "invalid",
+    "clear"
+   ]
+  },
+  "comparison": {
+   "status": "not_run_missing_documents",
+   "preferences": null
+  },
+  "package_files": null,
+  "rule_based": [
+   "baseline\\cover_letter.pdf",
+   "baseline\\resume.pdf"
+  ],
+  "handoff_level": "discovery",
+  "reviews": [
+   {
+    "status": "invalid",
+    "blocking": []
+   },
+   {
+    "status": "invalid",
+    "blocking": []
+   },
+   {
+    "status": "clear",
+    "blocking": []
+   }
+  ]
+ },
+ "L5b": {
+  "label": "Preparation attempt 2 (queued)",
+  "spend_usd": 0.097409,
+  "task_spent_total_usd": 0.362661,
+  "open_reservations_after": 0,
+  "seconds": 57.2,
+  "model": null,
+  "fresh_start": null,
+  "selected": {
+   "posting_id": "greenhouse:doordashusa:8092065",
+   "title": "Associate Manager, New Verticals - Affordability Strategy & Operations",
+   "employer": "DoorDash",
+   "fit_strength": "reasonable",
+   "fit_gaps": [
+    "investment banking, FP&A, consulting, or corporate-strategy background",
+    "formal people-management scope",
+    "large-scale marketplace or affordability strategy"
+   ],
+   "assessment_level": "discovery"
+  },
+  "prepare": {
+   "status": "queued",
+   "run_id": "prep-20261201T055958Z-f77730",
+   "detail": "I have a clear review and successful renders for the exact résumé and cover-letter pair, so I can queue the draft package."
+  },
+  "outcome": {
+   "stop_reason": "queued",
+   "requests": 14,
+   "preparer_requests": 12,
+   "judge_requests": 1,
+   "review_states": [
+    "clear"
+   ]
+  },
+  "comparison": {
+   "status": "invalid",
+   "preferences": null
+  },
+  "package_files": [
+   "additional_evidence.json",
+   "cover_letter.json",
+   "cover_letter.pdf",
+   "evidence_brief.md",
+   "manifest.json",
+   "posting.md",
+   "resume.json",
+   "resume.pdf"
+  ],
+  "rule_based": [
+   "baseline\\cover_letter.pdf",
+   "baseline\\resume.pdf"
+  ],
+  "handoff_level": "discovery",
+  "reviews": [
+   {
+    "status": "clear",
+    "blocking": []
+   }
+  ]
+ }
+}

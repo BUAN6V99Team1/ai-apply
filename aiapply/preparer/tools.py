@@ -738,6 +738,14 @@ class PreparerWorld:
         # The deterministic plan/citation checks that release applies run first: a review is never bought for a
         # pair already known to fail them (no Judge call, no review counted).
         known = self._plan_problems(resume_version, cover_letter_version)
+        # live 2026-12-01 (prep-20261201T055513Z-8e889c): an unrendered résumé was reviewed CLEAR, then could not be
+        # queued and the attempt ran out of steps; the render conditions release applies are checked first too
+        for version, document in ((resume_version, "resume"), (cover_letter_version, "cover_letter")):
+            rendered_before = any(d_.document == document for v_, d_ in self.drafts.items() if v_ in self.renders)
+            if rendered_before and (version not in self.renders or self.renders[version].content_hash
+                                    != self.drafts[version].content_hash):
+                known.append(f"{version} has not been rendered since it was saved; render this exact version before "
+                             "asking for a review (a review of an unrendered version cannot be released)")
         if known:
             return _error("review not requested: this pair fails the plan and citation checks that release applies; "
                           "no review was purchased", known)

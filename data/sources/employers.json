@@ -1,6 +1,6 @@
 {
  "description": "Employer job boards the Scout may search. 'live' boards are fetched read-only from the documented public endpoints. 'fixture' boards are fictional and served from data/sources/fixtures/responses.json (SIMULATED). Each live board records the employer's careers page and the evidence connecting the employer to the board (a link on the careers page, the Greenhouse board name, job URLs on the employer's domain, or Lever postings naming the employer), with its verification time. Add a board only with such evidence. 'excluded' boards are kept with the reason they are not searched.",
- "verified_on": "2026-11-29",
+ "verified_on": "2026-12-01",
  "employers": [
   {
    "employer": "Flexport",
@@ -601,6 +601,86 @@
    "relevance": "autonomous vehicle manufacturing; verified board with 246 postings at verification time (244 U.S. or unknown location; 46 passed the Samwise rule screen: data science / machine learning 21, manufacturing / production 10, mechanical engineering 4, operations analysis 2).",
    "ownership_evidence": "careers page https://zoox.com/careers (HTTP 200) requests the board's API: https://api.lever.co/v0/postings/zoox?limit=999; careers page https://zoox.com/careers links to the board: https://jobs.lever.co/zoox/8befaec7-bb9f-4cf3-a48c-46b5e3886bf3 (careers pages checked read-only; job-list pages rendered in a headless browser where the list is built by JavaScript).",
    "verified_at": "2026-11-29T23:10:09+00:00"
+  },
+  {
+   "employer": "Waymo",
+   "provider": "greenhouse",
+   "board": "waymo",
+   "mode": "live",
+   "industry": "autonomous vehicles (business operations, analytics, quality, supply chain)",
+   "careers_url": "https://waymo.com/careers/",
+   "useful_for": [
+    "samwise",
+    "renata",
+    "dana"
+   ],
+   "relevance": "autonomous vehicles (business operations, analytics, quality, supply chain); added 2026-12-01 for catalog coverage gaps (IT, analytics, business operations and non-defense manufacturing/quality/supply chain). Verified board with 353 postings (296 U.S. or unknown location; non-intern U.S. titles by family: IT / systems admin 1, data / analytics 12, business operations / strategy 34, supply chain / logistics / inventory 8, manufacturing / production / industrial 2, quality 9).",
+   "ownership_evidence": "Greenhouse board API GET /v1/boards/waymo returns name 'Waymo'; job absolute_url hosts on the employer's domain: careers.withwaymo.com (read-only checks, 2026-12-01).",
+   "verified_at": "2026-12-01T05:38:18+00:00"
+  },
+  {
+   "employer": "Okta",
+   "provider": "greenhouse",
+   "board": "okta",
+   "mode": "live",
+   "industry": "identity software (IT and business systems, analytics, quality)",
+   "careers_url": "https://www.okta.com/company/careers/",
+   "useful_for": [
+    "samwise",
+    "renata",
+    "dana"
+   ],
+   "relevance": "identity software (IT and business systems, analytics, quality); added 2026-12-01 for catalog coverage gaps (IT, analytics, business operations and non-defense manufacturing/quality/supply chain). Verified board with 361 postings (146 U.S. or unknown location; non-intern U.S. titles by family: IT / systems admin 7, data / analytics 7, business operations / strategy 6, supply chain / logistics / inventory 7, quality 9).",
+   "ownership_evidence": "Greenhouse board API GET /v1/boards/okta returns name 'Okta'; job absolute_url hosts on the employer's domain: www.okta.com (read-only checks, 2026-12-01).",
+   "verified_at": "2026-12-01T05:38:16+00:00"
+  },
+  {
+   "employer": "Airbnb",
+   "provider": "greenhouse",
+   "board": "airbnb",
+   "mode": "live",
+   "industry": "travel marketplace (analytics, business operations)",
+   "careers_url": "https://careers.airbnb.com/",
+   "useful_for": [
+    "samwise",
+    "renata",
+    "dana"
+   ],
+   "relevance": "travel marketplace (analytics, business operations); added 2026-12-01 for catalog coverage gaps (IT, analytics, business operations and non-defense manufacturing/quality/supply chain). Verified board with 192 postings (90 U.S. or unknown location; non-intern U.S. titles by family: IT / systems admin 1, data / analytics 11, business operations / strategy 10, supply chain / logistics / inventory 1, quality 4).",
+   "ownership_evidence": "Greenhouse board API GET /v1/boards/airbnb returns name 'Airbnb'; job absolute_url hosts on the employer's domain: careers.airbnb.com (read-only checks, 2026-12-01).",
+   "verified_at": "2026-12-01T05:38:15+00:00"
+  },
+  {
+   "employer": "Sila Nanotechnologies",
+   "provider": "greenhouse",
+   "board": "silananotechnologies",
+   "mode": "live",
+   "industry": "battery materials manufacturing (manufacturing, supply chain)",
+   "careers_url": "https://www.silanano.com/careers",
+   "useful_for": [
+    "samwise",
+    "renata",
+    "dana"
+   ],
+   "relevance": "battery materials manufacturing (manufacturing, supply chain); added 2026-12-01 for catalog coverage gaps (IT, analytics, business operations and non-defense manufacturing/quality/supply chain). Verified board with 34 postings (33 U.S. or unknown location; non-intern U.S. titles by family: business operations / strategy 2, supply chain / logistics / inventory 2, manufacturing / production / industrial 5, quality 1).",
+   "ownership_evidence": "careers page https://www.silanano.com/careers (HTTP 200) links to the Greenhouse board 'silananotechnologies'; Greenhouse board API GET /v1/boards/silananotechnologies returns name 'Sila' (read-only checks, 2026-12-01).",
+   "verified_at": "2026-12-01T05:38:18+00:00"
+  },
+  {
+   "employer": "Mercury",
+   "provider": "greenhouse",
+   "board": "mercury",
+   "mode": "live",
+   "industry": "fintech (analytics, business operations)",
+   "careers_url": "https://mercury.com/jobs",
+   "useful_for": [
+    "samwise",
+    "renata",
+    "dana"
+   ],
+   "relevance": "fintech (analytics, business operations); added 2026-12-01 for catalog coverage gaps (IT, analytics, business operations and non-defense manufacturing/quality/supply chain). Verified board with 66 postings (66 U.S. or unknown location; non-intern U.S. titles by family: data / analytics 6, business operations / strategy 5, quality 2).",
+   "ownership_evidence": "careers page https://mercury.com/jobs (HTTP 200) links to the Greenhouse board 'mercury'; Greenhouse board API GET /v1/boards/mercury returns name 'Mercury' (read-only checks, 2026-12-01).",
+   "verified_at": "2026-12-01T05:38:18+00:00"
   }
  ]
 }

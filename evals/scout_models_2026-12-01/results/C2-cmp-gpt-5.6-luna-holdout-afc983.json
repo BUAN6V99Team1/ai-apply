@@ -1,0 +1,188 @@
+{
+ "group": "holdout",
+ "model": "gpt-5.6-luna",
+ "seconds": 18.8,
+ "status": "search_finished",
+ "stop_reason": "search_finished",
+ "detail": "The prospect queue is empty, so conclude discovery without forcing the recommendation target.",
+ "budget": {
+  "limit_usd": 0.12,
+  "known_spend_usd": 0.002907,
+  "uncertain_spend_upper_bound_usd": 0.0,
+  "requests_sent": 3,
+  "cost_is_certain": true,
+  "pricing_source": {
+   "verified_on": "2026-11-15",
+   "urls": [
+    "https://developers.openai.com/api/docs/pricing",
+    "https://developers.openai.com/api/docs/models/gpt-5.4-mini"
+   ],
+   "tier": "Standard",
+   "gpt-5.6-luna": {
+    "verified_on": "2026-11-27",
+    "urls": [
+     "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+     "https://developers.openai.com/api/docs/pricing"
+    ]
+   },
+   "gpt-6-luna": {
+    "verified_on": "2026-12-01",
+    "urls": [
+     "https://developers.openai.com/api/docs/models/gpt-6-luna",
+     "https://developers.openai.com/api/docs/pricing"
+    ]
+   }
+  },
+  "per_request": [
+   {
+    "status": "known",
+    "usd": 0.000127,
+    "upper_bound_usd": 0.012222
+   },
+   {
+    "status": "known",
+    "usd": 0.002189,
+    "upper_bound_usd": 0.012597
+   },
+   {
+    "status": "known",
+    "usd": 0.00059,
+    "upper_bound_usd": 0.011801
+   }
+  ]
+ },
+ "decisions": {
+  "greenhouse:pinterest:8213988": {
+   "disposition": "recommended",
+   "fit": "strong",
+   "reason": "The current Data Scientist role directly shows SQL/Python/R analysis, data standardization, quality validation, reproducible pipelines, and stakeholder reporting, while the candidate also has AI-assisted development and retrieval experience. This is a strong adjacent match for analytics engineering, with some infrastructure-scale requirements to verify.",
+   "gaps": [
+    "2+ years explicitly titled analytics engineering or data solutions",
+    "nested data, window functions, query optimization, and partitioning",
+    "workflow orchestration and DAG dependencies",
+    "formal AI-assisted work verification examples"
+   ],
+   "evidence_ids": [
+    "job-01",
+    "skill-01",
+    "skill-05",
+    "skill-06",
+    "skill-07",
+    "skill-09"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:flyzipline:7811811003": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "The candidate has a mechanical engineering degree and HVAC design, equipment-selection, field-verification, and engineering-analysis experience, providing a credible foundation for hardware reliability work. The posting’s safety-critical delivery and formal reliability-testing expectations are not shown and should be verified before applying.",
+   "gaps": [
+    "hands-on safety-critical electromechanical systems delivered to customers",
+    "DfR/Physics-of-Failure ownership",
+    "DFMEA and accelerated life testing",
+    "formal failure analysis and flight-readiness signoff"
+   ],
+   "evidence_ids": [
+    "job-03",
+    "edu-03",
+    "skill-02",
+    "proj-01",
+    "proj-02"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:andurilindustries:5261730007": {
+   "disposition": "needs_answer",
+   "fit": "strong",
+   "reason": "The production-engineering role shows roughly seven years in manufacturing/operations, production-line layout and design, supplier coordination, inventory reporting, workflow improvement, and data-driven demand/reorder work; the mechanical engineering degree supports the technical manufacturing requirements. The main gaps are electronics/complex assembly exposure, named simulation software, and the posting’s travel/relocation requirements.",
+   "gaps": [
+    "electronics/PCBA and electromechanical manufacturing processes",
+    "Siemens Plant Simulation, Visual Components, or similar",
+    "formal value-stream mapping, line balancing, and time-study methods",
+    "Costa Mesa onsite relocation"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "edu-03",
+    "skill-02",
+    "skill-07",
+    "proj-09",
+    "proj-10"
+   ],
+   "questions": [
+    "This job states: “Ability to travel up to 25% of the time.” Are you willing and able to travel as stated?"
+   ],
+   "asked_by_software": true
+  },
+  "greenhouse:cloudflare:8278383": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "The candidate’s business analytics, manufacturing operations, supplier/inventory work, forecasting, Excel/SQL, scenario modeling, data reconciliation, and workflow documentation align well with this infrastructure business-operations role. Direct infrastructure finance, capacity economics, procurement-to-invoicing, and executive operating-review experience are not shown.",
+   "gaps": [
+    "infrastructure budgets, forecasts, and investment tracking",
+    "cloud/infrastructure capacity and unit economics",
+    "product/deal margin analysis",
+    "executive-level operating materials",
+    "GCP or comparable analytics database familiarity"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "skill-01",
+    "skill-07",
+    "skill-08",
+    "skill-09",
+    "proj-09",
+    "proj-10"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:faire:8959089002": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "The posting’s central requirement is senior product-security software engineering, including OWASP web-application security and cloud security; the record does not show that security background or the required software-engineering degree/equivalent experience.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:flyzipline:8015065003": {
+   "disposition": "recommended",
+   "fit": "strong",
+   "reason": "The IT Administrator role demonstrates seven years of systems administration and operations experience, including Microsoft 365 administration, provisioning, permissions, domains/DNS, business-system integrations, troubleshooting-oriented workflow documentation, and staff training. macOS/endpoint management, SSO/SAML/SCIM, compliance frameworks, and the required five-day onsite schedule are not shown.",
+   "gaps": [
+    "macOS support",
+    "endpoint management and device deployment",
+    "SSO, SAML, and SCIM",
+    "Linux, A/V, and compliance frameworks",
+    "globally distributed workforce support"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "skill-08",
+    "skill-09"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  }
+ },
+ "cutoffs": 0,
+ "refusals": 0,
+ "score": {
+  "cases": 6,
+  "decided": 6,
+  "correct": 6,
+  "useful_surfaced": 5,
+  "plausible_excluded": 0,
+  "unrelated_recommended": 0,
+  "eligibility_missed": 0,
+  "travel_handled": 1,
+  "travel_cases": 1,
+  "undecided": 0
+ },
+ "run_id": "cmp-gpt-5.6-luna-holdout-afc983",
+ "journey_id": "jrn-59082a361f0b",
+ "ledger_usd": 0.002906
+}

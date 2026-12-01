@@ -147,6 +147,21 @@ def _prior_requirements(prior: dict[str, Any] | None) -> list[dict[str, Any]]:
     return []
 
 
+def _light_note(row: dict[str, Any]) -> str:
+    """The saved discovery decision a light recheck starts from (the Scout's fit, gaps and pending conditions)."""
+    if row.get("assessment_level") != "discovery" or not row.get("brief_file"):
+        return ""
+    f = Path(row["search_dir"]) / row["brief_file"]
+    if not f.exists():
+        return ""
+    from aiapply.scout.light import LIGHT_RECHECK_NOTE
+    b = json.loads(f.read_text(encoding="utf-8")).get("brief") or {}
+    return (chr(10) + LIGHT_RECHECK_NOTE + chr(10) + f"SAVED DISCOVERY DECISION: fit {b.get('fit_strength')}; reason: "
+            f"{b.get('fit_reason')}; apparent gaps: {'; '.join(b.get('gaps') or []) or 'none listed'}; conditions "
+            "asked: " + "; ".join(c.get("condition", "") for c in b.get("conditions_pending") or [])
+            + (f"; other blockers: {'; '.join(b.get('other_blockers'))}" if b.get("other_blockers") else ""))
+
+
 def _prior_note(prior: dict[str, Any] | None) -> str:
     """The saved assessment a targeted recheck starts from (live 2026-12-01: a recheck rebuilt the whole assessment
     from three items and changed unrelated conclusions without saying why)."""
@@ -163,6 +178,20 @@ def _prior_note(prior: dict[str, Any] | None) -> str:
 def recheck_explanation(disp: dict[str, Any], recs: list[dict[str, Any]], prior: dict[str, Any] | None) -> str:
     """Plain words for a recorded recheck: what the answer confirmed, what changed, and what still stands in the way
     (built from the recorded decision only)."""
+    level = (disp.get("brief") or disp.get("question") or disp.get("skip") or {}).get("assessment_level")
+    if level == "discovery":  # a light recheck: the Scout's one decision, in its own words
+        qa = "; ".join(f"“{r['question']}” → “{r.get('answer')}”" for r in recs if r.get("status") == "answered")
+        kind = disp.get("disposition")
+        b_ = disp.get("brief") or {}
+        if kind == "recommended":
+            gaps = b_.get("gaps") or []
+            return (f"The Scout rechecked the job with your answer ({qa}). It is now a {b_.get('fit_strength')} match"
+                    + (f"; gaps disclosed: {'; '.join(gaps[:3])}." if gaps else "."))
+        if kind == "skipped":
+            return (f"The Scout rechecked the job with your answer ({qa}) and did not recommend it: "
+                    f"{(disp.get('skip') or {}).get('reason')}")
+        q = disp.get("question") or {}
+        return f"The Scout rechecked the job with your answer ({qa}); it still needs your answer to: {q.get('question')}"
     rec = disp.get("brief") or disp.get("skip") or disp.get("question") or {}
     reqs = [r for r in rec.get("requirements") or [] if isinstance(r, dict)]
     ids = {r["clar_id"] for r in recs if r.get("status") == "answered"}
@@ -682,8 +711,13 @@ class Workspace:
             jid = focus["journey_id"]
         provider = make_provider("discovery", {"profile_id": profile_id, "focus": focus, "run_id": run_id, "pool": pool,
                                                "profile_version": cand.profile.version})
+        # light discovery (aiapply/scout/light.py) is the normal mode; a scripted test double may declare the older
+        # detailed mode its plan was written for. The light Scout's model is the one the 2026-12-01 comparison chose.
+        light = (getattr(provider, "discovery_mode", None) or self.app.setting("discovery_mode", "light")) == "light"
+        from aiapply.scout.light import SCOUT_MODEL
+        scout_model = self.app.setting("scout_model", SCOUT_MODEL) if light else DEFAULT_MODEL
         budget = make_budget(self.ledger, account_id=acct.account_id, journey_id=jid, run_id=run_id, phase="discovery",
-                             phase_cap=discovery_cap, mode=provider.mode, model=DEFAULT_MODEL, run_cap=run_cap)
+                             phase_cap=discovery_cap, mode=provider.mode, model=scout_model, run_cap=run_cap)
         if budget is None:
             raise ConfigProblem("No balance is available for a search: "
                                 + json.dumps(self.ledger.available(acct.account_id, jid, "discovery", discovery_cap)))
@@ -694,10 +728,11 @@ class Workspace:
             extra.update(opening_note=focus["note"])
         kind = "search" if new_session else ("continuation" if continuation else "reassessment")
         res = run_discovery(cand, provider, store=space.store(profile_id), sources=sources, employers=employers,
+                            model=scout_model,
                             out_root=space.runs_root, max_results=1 if focus and not continuation else target,
                             max_steps=REASSESS_MAX_STEPS if focus and not continuation else DISCOVERY_MAX_STEPS,
                             on_event=on_event, budget=budget, us_only=True,
-                            hooks={**self._hooks(space, cand, "scout", run_id),
+                            hooks={**self._hooks(space, cand, "scout", run_id), "light": light,
                                    **({"prior_snapshots": focus.get("prior_snapshots") or {},
                                        "prior_assessments": focus.get("prior_assessments") or {},
                                        "saved_prospects": list(focus.get("saved_prospects") or [])}
@@ -970,9 +1005,15 @@ class Workspace:
         if r.get("brief_file") and (Path(search_dir) / r["brief_file"]).exists():
             entry = json.loads((Path(search_dir) / r["brief_file"]).read_text(encoding="utf-8"))
             brief = entry.get("brief") or {}
+            if brief.get("assessment_level") == "discovery":
+                Workspace._apply_discovery_state(space, profile_id, r, brief)
+                return
             brief_flags = {"requirements_not_identified": brief.get("requirements_not_identified")}
             reqs, unassessed = brief.get("requirements") or [], brief.get("unassessed_requirements") or []
             text = (entry.get("posting_snapshot") or {}).get("text")  # re-read with the walk the display uses
+        elif r.get("assessment_level") == "discovery":  # a light skip: nothing to re-read
+            Workspace._apply_discovery_state(space, profile_id, r, {})
+            return
         reqs = _without_deleted_answers(space, profile_id, reqs)
         st = current_state(r["disposition"], reqs, unassessed, space.corrections(profile_id, r["posting_id"]), text)
         if brief_flags.get("requirements_not_identified") and st["current_disposition"] == "recommended":
@@ -986,6 +1027,30 @@ class Workspace:
         r["review_lines"] = st["review"]
         r["fit_gaps"] = st["gaps"]
         r["to_confirm"] = st["to_confirm"]
+
+    @staticmethod
+    def _apply_discovery_state(space: AccountSpace, profile_id: str, r: dict[str, Any], brief: dict[str, Any]) -> None:
+        """A light discovery result (discovery-2026-12-01): its current state is the Scout's decision plus recorded
+        disposition corrections (including an answer applied to a saved condition); requirements were not checked one
+        by one, so none are listed as met or unresolved here. Preparation does the detailed check."""
+        corr = space.corrections(profile_id, r["posting_id"])
+        disp = [c for c in corr if c["kind"] == "disposition"]
+        current = disp[-1]["disposition"] if disp else r["disposition"]
+        others = list(brief.get("other_blockers") or [])
+        if current == "recommended" and others:
+            current = "held"
+        r["current_disposition"] = current
+        r["unresolved_mandatory"] = others if current == "held" else []
+        r["effective_requirements"] = None
+        r["corrections"] = corr
+        r["review_lines"] = []
+        r["fit_gaps"] = list(brief.get("gaps") or [])
+        r["to_confirm"] = list(brief.get("to_confirm") or [])
+        if brief.get("fit_strength") and not r.get("fit_strength"):
+            r["fit_strength"] = brief["fit_strength"]
+        r["assessment_level"] = "discovery"
+        r["conditions_resolved"] = [c for c in brief.get("conditions_resolved") or []] + [
+            {"by": c.get("source"), "note": c.get("note")} for c in disp if c.get("source", "").startswith("answer")]
 
     def posting(self, profile_id: str, search_run_id: str, posting_id: str) -> dict[str, Any] | None:
         """The full normalized posting text the Scout read (saved snapshot). No network, no model."""
@@ -1239,9 +1304,11 @@ class Workspace:
         store = space.store(profile_id)
         search = load_search(sd)
         row = next((r for r in search["results"]["results"] if r["posting_id"] == posting_id), None)
-        if row is None or row.get("disposition") != "recommended":
-            return {"status": "refused", "detail": "this job is not a current recommendation", "requests": 0}
         cur = next((r for r in self.rows(profile_id)["rows"] if r["posting_id"] == posting_id), None) or row
+        answered = bool(row and row.get("disposition") == "needs_answer" and row.get("brief_file")
+                        and cur.get("current_disposition") == "recommended")  # a light question since answered
+        if row is None or (row.get("disposition") != "recommended" and not answered):
+            return {"status": "refused", "detail": "this job is not a current recommendation", "requests": 0}
         if "current_disposition" not in cur:
             self._apply_current_state(space, profile_id, cur, sd)
         if cur["current_disposition"] != "recommended":
@@ -1288,6 +1355,7 @@ class Workspace:
             _reg, client = make_sources([entry["brief"]["employer"]])
         res = prepare_selected(sd, posting_id, cand, provider, store=store, budget=budget,
                                effective_requirements=cur.get("effective_requirements"), preserve_search_files=True,
+                               current_disposition=cur.get("current_disposition"),
                                hooks=self._hooks(space, cand, "preparer", run_id), max_reviews=MAX_REVIEWS,
                                availability_client=client, on_event=on_event, new_version=new_version, run_id=run_id,
                                context={"account_journey": journey["journey_id"], "journey_kind": jkind,
@@ -1365,6 +1433,9 @@ class Workspace:
             return {"status": "refused", "detail": "this job is not in the current search; run Find jobs again"}
         if last["asked_by"] == "preparer" and row["disposition"] == "recommended":
             return self.prepare(profile_id, row["search_dir"], posting_id, on_event=on_event)
+        applied = self._apply_answers_without_model(space, profile_id, row, recs)
+        if applied is not None:
+            return applied
         base = data["search"]
         cur = self._current_session(space, profile_id)
         journey = cur["journey"]
@@ -1406,7 +1477,7 @@ class Workspace:
                 f"the citable ae: reference):\n{qa}\n"
                 "Read the question and the answer together: a plain yes accepts what the question states (for example "
                 "the travel frequency it names). The answer establishes that and nothing more."
-                + _prior_note(prior)
+                + _prior_note(prior) + _light_note(row)
                 + (f"\nSAVED POSTING TEXT (supplied by the workflow; it counts as read):\n{json.dumps({k: snap.get(k) for k in ('posting_id', 'title', 'employer', 'location', 'text') if snap.get(k)}, ensure_ascii=False)}"
                    if snap else "\nThe posting changed since it was saved; read it again with read_posting."))
         res = self.find_jobs(profile_id, on_event, focus={
@@ -1418,6 +1489,55 @@ class Workspace:
         if isinstance(res, dict) and res.get("run_id"):
             res["explanation"] = self._recheck_explanation(res["run_id"], posting_id, recs, prior)
         return res
+
+    def _apply_answers_without_model(self, space: AccountSpace, profile_id: str, row: dict[str, Any],
+                                     recs: list[dict[str, Any]]) -> dict[str, Any] | None:
+        """A light-discovery job paused only on saved conditions: when every condition has an unambiguous yes that
+        covers it as the posting states it, the saved fit stands and the job becomes a match without a model call
+        (recorded as a disposition correction whose source names this mechanism). Anything that needs interpretation
+        (a hedge, a limit, a different scope, a no) returns None, and the Scout rechecks it."""
+        from aiapply.scout import light
+        if row.get("assessment_level") != "discovery" or row.get("disposition") != "needs_answer" \
+                or not row.get("brief_file"):
+            return None
+        f = Path(row["search_dir"]) / row["brief_file"]
+        if not f.exists():
+            return None
+        brief = json.loads(f.read_text(encoding="utf-8")).get("brief") or {}
+        pending = brief.get("conditions_pending") or []
+        if not pending:
+            return None
+        answered = [r for r in recs if r["status"] == "answered"]
+        used = []
+        for c in pending:
+            match = next((r for r in answered if (r["question"].strip() == (c.get("question") or "").strip()
+                                                  or (c.get("condition") or "")[:60].lower() in r["question"].lower())), None)
+            cond = {"kind": c.get("kind") or "other", "line": c.get("condition") or ""}
+            if match is None:
+                return None
+            ok = light.unambiguous_yes(match.get("answer"), match.get("restriction")) and (
+                cond["kind"] == "other" or light.answer_covers(cond, match["question"], match.get("answer") or "",
+                                                               match.get("restriction")))
+            if not ok:
+                return None
+            used.append(match)
+        others = brief.get("other_blockers") or []
+        q = "; ".join(f"“{m['question']}” → “{m['answer']}”" for m in used)
+        if others:
+            note = (f"answer applied without a model call: {q}. Still in the way: " + "; ".join(others))
+            space.add_correction(profile_id, row["posting_id"], kind="disposition", disposition="held", note=note,
+                                 source="answer applied (no model call)")
+            text = (f"Your answer confirmed the saved condition ({q}). This job still needs: {'; '.join(others)}.")
+        else:
+            note = f"answer applied without a model call: {q}; the Scout's saved discovery fit stands"
+            space.add_correction(profile_id, row["posting_id"], kind="disposition", disposition="recommended",
+                                 note=note, source="answer applied (no model call)")
+            gaps = brief.get("gaps") or []
+            text = (f"Your answer confirmed the saved condition ({q}). The job is now a "
+                    f"{brief.get('fit_strength') or 'stretch'} match" + (f"; gaps disclosed: {'; '.join(gaps[:3])}."
+                                                                          if gaps else "."))
+        return {"status": "resolved", "mechanism": "answer applied without a model call", "requests": 0,
+                "counts": {"assessed": 1}, "explanation": text, "posting_id": row["posting_id"]}
 
     def _recheck_explanation(self, run_id: str, posting_id: str, recs: list[dict[str, Any]],
                              prior: dict[str, Any] | None) -> str | None:

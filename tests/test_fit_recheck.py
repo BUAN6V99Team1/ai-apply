@@ -116,15 +116,19 @@ class TestZiplineRecheck(unittest.TestCase):
 
 
 class TestQuestionsAndTravel(unittest.TestCase):
-    def test_a_travel_question_is_refused_and_the_job_can_be_recommended_with_travel_to_confirm(self):
+    def test_a_travel_question_is_asked_unless_a_saved_answer_covers_its_scope(self):
+        # 2026-12-01 (later the same day): the blanket "travel needs no question" rule was reversed at Sathya's request
         w = world()
         out = call(w, "ask_candidate", question="Are you willing to travel up to 15%?",
                    blocking_requirement=TEST_REQS[4], requirements=SAVED)
-        self.assertFalse(out.ok)
-        self.assertIn("'to confirm'", json.dumps(out.output))
-        rec = call(w, "recommend_posting", requirements=[])  # the assessment sent with the question is kept
-        self.assertTrue(rec.ok, rec.output)
-        self.assertEqual(w.dispositions["fx:z"]["brief"]["to_confirm"], [TEST_REQS[4]])
+        self.assertTrue(out.ok, out.output)
+        w2 = world()
+        w2.answer_items["ae:m1@v1"] = {"question": "Are you willing to travel to other sites as needed?",
+                                       "answer": "Yes", "ref": "ae:m1@v1", "status": "answered"}
+        again = call(w2, "ask_candidate", question="Are you willing to travel?", blocking_requirement=TEST_REQS[4],
+                     requirements=SAVED)
+        self.assertFalse(again.ok)
+        self.assertIn("already covers this travel condition", json.dumps(again.output))
 
 
 class TestCheaperCorrections(unittest.TestCase):
@@ -280,7 +284,7 @@ class TestOnePolicy(unittest.TestCase):
             self.assertNotIn("Skip clear minimum-qualification mismatches", text)
             self.assertNotIn("never cite them as refs", text)
         self.assertIn("not a reason to skip", agent.FIT_AND_EVIDENCE_RULES)
-        self.assertIn("travel needs no question", agent.FIT_AND_EVIDENCE_RULES)
+        self.assertIn("ask a clear travel question that states the frequency or percentage", agent.FIT_AND_EVIDENCE_RULES)
         self.assertIn("expected, never as completed", agent.FIT_AND_EVIDENCE_RULES)
 
     def test_a_targeted_recheck_without_a_pool_gets_the_live_text(self):

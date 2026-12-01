@@ -19,7 +19,7 @@
   - The LIVE Preparer saved `resume-v1`, which rendered to 2 pages, and `cover_letter-v1`, which rendered to 1. It tried to queue (event 25) and was refused by Python because the posting had not been read (event 26). It then chose `read_posting` (event 27) and queued the same versions (events 29–30).
   - **Do not rerun this scenario live.**
 - **Still SCRIPTED only (with real tool execution):** the 3 → 1 page revision, the Preparer → Scout return, refusal of an unsupported credential claim, and every non-success stop path.
-- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 691 tests, OK (1 skipped outside a Git checkout; `test_reservations` two-thread race can rarely report the equally valid "already queued" refusal under load).
+- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 711 tests, OK (1 skipped outside a Git checkout; `test_reservations` two-thread race can rarely report the equally valid "already queued" refusal under load).
 - **Traces:** `runs/` holds routine output and is gitignored. Curated traces are copied into `evidence/`, byte-identical, with provenance and redaction notes. Do not edit earlier traces. New traces record `requested_model`, `api_reported_model`, and `cached_input_tokens`, with `null` meaning unknown.
 - **M2, the independent judge and revision cycle, is complete and pushed.** It has three commits: the policy commit `5a821c0`, the judge commit `36d4982`, and an evidence/docs commit on top of them.
   - Judge entry point: `aiapply/judge.py::review_pair`, made by `make_reviewer`, reachable only through the Preparer tool `request_review`. It is a separate call with its own instructions, fresh input (posting, the 12 evidence records with refs, the exact pair as passages), and strict JSON output.
@@ -476,6 +476,29 @@
     (`aiapply/sources/retrieval.py`); Jobs -> All checked, Why this result?, decision history, specific refusal lines.
     Live fresh-start clicks: 1, +3, +6 (10 active), final-code fresh click 5; refusals 36% -> 6%. One click does not
     reach 10 (about 6 requests per match). **Do not rerun.** Ledger $6.515421.
+  - **Discovery architecture (2026-12-01, `discovery-2026-12-01`; $2.00 limit, $0.362661 spent, $0 uncertain; ledger
+    $6.515421 -> $6.878082; report `docs/review/light_discovery_2026-12-01.md`, evidence
+    `evidence/workspace/LIVE-light-discovery-20261201/`, comparison `evals/scout_models_2026-12-01/`):**
+    - Find first, verify at preparation. Light discovery (`aiapply/scout/light.py`): `next_prospects` (up to 6 read
+      postings as compact views, round-robin across occupation groups via `light.varied`) and batched
+      `record_decisions`.
+    - Briefs are `assessment_level: "discovery"` with no requirement items and nothing "met". "Strong" with apparent
+      gaps is recorded as "reasonable".
+    - Travel and legal conditions are found by software in required lines and asked in the posting's words.
+    - A scoped unambiguous "Yes" is applied without a model call (`Workspace._apply_answers_without_model`,
+      correction source "answer applied (no model call)").
+    - The detailed workflow stays behind `discovery_mode=detailed` (scripted fixtures).
+    - Scout model `gpt-5.6-luna` (setting `scout_model`; matched all 59 labelled decisions). Preparer and Judge stay on
+      `gpt-5.4-mini`.
+    - Live (demo-test):
+      - fresh Samwise and Renata clicks each reached 10 in 4 requests (about $0.006, about 45 s);
+      - a refill click added 3 with no repeats;
+      - a synthetic travel "Yes" was applied in 0 requests;
+      - preparation from a discovery match QUEUED (Judge CLEAR) after INC-016 was fixed (review of an unrendered
+        revision refused).
+    - INC-017 fixed: baseline `baseline-rules-2026-12-01` never renders condition answers or labelled test answers.
+    - Coverage: +5 verified boards (49).
+    - Browser 12/12 desktop + 7/7 phone on a data copy. **Do not rerun.**
   - Gaps: a real hosted URL and HTTPS (package ready, not deployed); hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.

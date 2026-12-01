@@ -386,3 +386,19 @@ class TestDevelopmentCases(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestNoReviewOfAnUnrenderedRevision(unittest.TestCase):
+    """Live 2026-12-01 (prep-20261201T055513Z-8e889c): résumé v2 was reviewed CLEAR without a render, then could not be
+    queued and the attempt ran out of steps. A revision of a document already rendered is rendered before a review."""
+
+    def test_the_review_is_refused_without_a_judge_call_until_the_revision_is_rendered(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            w, provider, _ = world_with_judge(tmp)
+            ready(w)
+            call(w, "save_resume_draft", **COMPACT_RESUME)  # resume-v2, not rendered
+            out = call(w, "request_review", resume_version="resume-v2", cover_letter_version="cover_letter-v1")
+            self.assertFalse(out.ok)
+            self.assertIn("resume-v2 has not been rendered since it was saved", json.dumps(out.output))
+            self.assertEqual(len(provider.requests), 0)  # no review was bought
+            self.assertEqual(w.review_calls, 0)

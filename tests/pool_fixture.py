@@ -159,6 +159,7 @@ def provider(phase: str, context: dict[str, Any]) -> ScriptedProvider:
     p = ScriptedProvider(with_support(get_candidate(pid).profile,
                                       pool_script(context["pool"], pv, set(focus.get("decided", ())), PLAN, target)))
     CALLS.append({"phase": phase, "provider": p})
+    p.discovery_mode = "detailed"  # these plans script the detailed (pre-2026-12-01) discovery tools
     return p
 
 

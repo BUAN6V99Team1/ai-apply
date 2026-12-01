@@ -174,6 +174,10 @@ SCOUT_POLICY_VERSION = "scout-policy-2026-11-30-fit"  # progress.FIT_POLICY_SCOU
 def _results(world: Any, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     seq_of: dict[tuple[str, str], int] = {}
     for e in events:
+        if e.get("kind") == "observation" and e.get("tool") == "record_decisions" and e.get("ok"):
+            for x in (e.get("result") or {}).get("results") or []:
+                if x.get("accepted") and x.get("posting_id"):
+                    seq_of[(x["posting_id"], "record_decisions")] = e["seq"]
         if e.get("kind") == "observation" and e.get("ok") and e.get("tool") in ("recommend_posting", "skip_posting",
                                                                                   "ask_candidate"):
             res = e.get("result") or {}
@@ -219,6 +223,13 @@ def _results(world: Any, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
         else:
             row.update(question=d["question"]["question"], blocking_requirement=d["question"]["blocking_requirement"],
                        decided_at_event=seq_of.get((pid, "ask_candidate")))
+            if d.get("brief"):  # light discovery: the Scout's fit, kept for when the question is answered
+                row.update(brief_file=f"briefs/{safe_name(pid)}.json", fit_reason=d["brief"].get("fit_reason"),
+                           material_gap=d["brief"].get("material_gap"), provisional_fit=d["brief"].get("fit_strength"))
+        level = ((d.get("brief") or d.get("skip") or d.get("question") or {}).get("assessment_level"))
+        row["assessment_level"] = level or "detailed"
+        if level == "discovery":
+            row["decided_at_event"] = seq_of.get((pid, "record_decisions"))
         rows.append(row)
     order = {"recommended": 0, "needs_answer": 1, "skipped": 2}
     strength = {"strong": 0, "reasonable": 1, "moderate": 1, "stretch": 2, "partial": 2}
@@ -441,8 +452,8 @@ def run_discovery(candidate: Any, provider: ModelProvider, *, store: Any = None,
                 r["already_prepared"] = {"run_id": q["run_id"], "queued_at": q["queued_at"],
                                          "package_dir": q["package_dir"]}
     for r in results:
-        if r["disposition"] != "recommended":
-            continue
+        if not world.dispositions[r["posting_id"]].get("brief"):  # recommendations, and light-discovery questions
+            continue                                              # (their provisional brief, used once answered)
         brief = world.dispositions[r["posting_id"]]["brief"]
         snap = world.posting_snapshots.get(r["posting_id"], {})
         _write_json(out_dir / r["brief_file"], {
@@ -470,6 +481,13 @@ def run_discovery(candidate: Any, provider: ModelProvider, *, store: Any = None,
         outcome["screening"] = screening_counts(world, pool, results)
         outcome["board_status"] = [vars(b) for b in board_status or []]
     outcome["stop_category"] = _stop_category(scout, outcome, max_results)
+    if getattr(world, "light", False):
+        from aiapply.scout.light import DISCOVERY_POLICY
+        outcome["discovery_policy"] = DISCOVERY_POLICY
+        outcome["light"] = {"shown_already_read": len(world.light_shown | world.supplied_read),
+                            "decided": len(world.dispositions),
+                            "asked_by_software": sum(1 for d in world.dispositions.values()
+                                                     if (d.get("question") or {}).get("asked_by_software"))}
     if getattr(world, "listing_verdicts", None):  # listing-level screening (not job decisions), reused later
         from aiapply.sources.pool import SCREENING_VERSION
         _write_json(out_dir / "listing_screening.json", {
@@ -583,7 +601,7 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
                      effective_requirements: list[dict[str, Any]] | None = None,
                      preserve_search_files: bool = False, compare: bool = False,
                      baseline_cache: Path | None = None, comparison_seed: int | None = None,
-                     comparator: bool = True) -> PreparationResult:
+                     comparator: bool = True, current_disposition: str | None = None) -> PreparationResult:
     """Prepare the one posting the candidate selected, from its saved Scout brief.
 
     Reuse comes first: a usable package for the same candidate, profile version, and posting text is returned
@@ -599,9 +617,11 @@ def prepare_selected(search_dir: Path, posting_id: str, candidate: Any, provider
     row = next((r for r in search["results"]["results"] if r["posting_id"] == posting_id), None)
     if row is None:
         return PreparationResult("refused", "this posting is not among the search results")
-    if row["disposition"] == "needs_answer":
+    # a light-discovery question answered since (its saved condition applied): the job's current state decides
+    answered = current_disposition == "recommended" and row.get("brief_file") and row["disposition"] == "needs_answer"
+    if row["disposition"] == "needs_answer" and not answered:
         return PreparationResult("needs_answer", f"the Scout's question must be answered first: {row['question']}")
-    if row["disposition"] != "recommended":
+    if row["disposition"] != "recommended" and not answered:
         return PreparationResult("refused", f"the Scout did not recommend this posting ({row.get('reason', '')})")
     entry = json.loads((Path(search_dir) / row["brief_file"]).read_text(encoding="utf-8"))
     brief = entry["brief"]

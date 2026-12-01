@@ -784,6 +784,9 @@ def job_status(r: dict) -> tuple[str, str]:
     return sy.DISPOSITION.get(d, str(d)), ""
 
 
+DISCOVERY_NOTE = ("Discovery assessment: an estimate of relevance from the posting's requirement and duty lines and "
+                  "your profile. Requirements weren't checked one by one; preparing the application checks every claim "
+                  "in your documents, and the Judge reviews them.")
 ALL_FILTERS = ["All", "Matches", "Waiting or on hold", "Not a match", "Prepared", "Dismissed"]
 
 
@@ -814,6 +817,8 @@ def all_checked_tab(data: dict, L: dict) -> None:
                 reason = r.get("reason") if label == "Not a match" else r.get("material_gap") or r.get("fit_reason")
                 if reason:
                     muted(sy.humanize(reason)[:220])
+                muted("Discovery assessment (an estimate; requirements are checked when you prepare)"
+                      if r.get("assessment_level") == "discovery" else "Detailed assessment (requirements checked one by one)")
             why_button(b, r, "all")
 
 
@@ -979,10 +984,14 @@ def match_detail(data: dict, row: dict) -> None:
                                                  "further_application" else f"what is left of the {money(JOURNEY_CAP_USD)} "
                                                  "allowance for the search that found it plus one application")
                                               + "). Nothing is ever submitted.") + "</span>", unsafe_allow_html=True)
-        st.markdown(f"**Why it fits:** {E(row.get('fit_reason', ''))}", unsafe_allow_html=True)
+        st.markdown(f"**Why it may fit:** {E(row.get('fit_reason', ''))}", unsafe_allow_html=True)
+        if row.get("assessment_level") == "discovery":
+            muted(DISCOVERY_NOTE)
         if row.get("fit_gaps"):
-            st.markdown("**Gaps to know about** (the posting lists these as required; your profile doesn't show "
-                        "them): " + "; ".join(E(g) for g in row["fit_gaps"]), unsafe_allow_html=True)
+            st.markdown(("**Apparent gaps** (what the posting asks that your profile doesn't show, as the Scout read "
+                         "it): " if row.get("assessment_level") == "discovery" else
+                         "**Gaps to know about** (the posting lists these as required; your profile doesn't show "
+                         "them): ") + "; ".join(E(g) for g in row["fit_gaps"]), unsafe_allow_html=True)
         if row.get("to_confirm"):
             st.markdown("**To confirm before applying:** " + "; ".join(E(g) for g in row["to_confirm"]),
                         unsafe_allow_html=True)
@@ -1402,6 +1411,8 @@ def handle_pending() -> None:
                 done = (r.get("counts") or {}).get("assessed")
                 ss.msg = (("success", sy.humanize(r.get("explanation") or "The Scout rechecked the job with your "
                                                   "answer and recorded its decision.")
+                           + (" Your answer was applied without a model call; nothing was spent."
+                              if r.get("mechanism") == "answer applied without a model call" else "")
                            + " “Why this result?” on the job shows the full assessment.") if done else
                           ("warning", "The recheck stopped before a decision was recorded: "
                            + sy.plain_stop(r.get("detail"), r.get("stop_reason")) + " The job is unchanged."))
@@ -1789,10 +1800,11 @@ def decision_history(posting_id: str, shown_run: str) -> None:
                     if x.get("posting_id") == posting_id), None)
         if hit:
             hist.append((r, hit))
-    if len(hist) < 2:
+    cur = next((x for x in W.rows(ss.profile_id)["rows"] if x["posting_id"] == posting_id), None)
+    # one run is enough when a later correction changed the job (e.g. an answer applied without a model call)
+    if not hist or (len(hist) < 2 and not (cur or {}).get("corrections")):
         return
     lines = []
-    cur = next((x for x in W.rows(ss.profile_id)["rows"] if x["posting_id"] == posting_id), None)
     for i, (r, hit) in enumerate(hist):
         tag = " (shown below)" if r["run_id"] == shown_run else ""
         now = " — the latest decision" if i == len(hist) - 1 else ""
@@ -1801,7 +1813,9 @@ def decision_history(posting_id: str, shown_run: str) -> None:
     if cur is not None:  # what the job shows now, including later recorded corrections and your own actions
         label, _k = job_status(cur)
         corr = len(cur.get("corrections") or [])
-        lines.append(f"- Now: {label}" + (f" (after {sy.plural(corr, 'recorded correction')})" if corr else ""))
+        last = (cur.get("corrections") or [{}])[-1].get("source") or ""
+        lines.append(f"- Now: {label}" + (f" (after {sy.plural(corr, 'recorded correction')}" + (f"; latest: {last}" if last else "") + ")"
+                                          if corr else ""))
     with st.container(border=True, key=f"dechist-{posting_id}"):
         st.markdown("**Decisions about this job over time**  \n" + "\n".join(E(x) for x in lines))
         muted("Earlier decisions stay as history; choose that run above to see it.")

@@ -1,0 +1,173 @@
+{
+ "group": "holdout",
+ "model": "gpt-5.4-mini",
+ "seconds": 13.3,
+ "status": "search_finished",
+ "stop_reason": "search_finished",
+ "detail": "The posting queue is exhausted, so I’m closing discovery with the decisions already recorded.",
+ "budget": {
+  "limit_usd": 0.12,
+  "known_spend_usd": 0.01093,
+  "uncertain_spend_upper_bound_usd": 0.0,
+  "requests_sent": 3,
+  "cost_is_certain": true,
+  "pricing_source": {
+   "verified_on": "2026-11-15",
+   "urls": [
+    "https://developers.openai.com/api/docs/pricing",
+    "https://developers.openai.com/api/docs/models/gpt-5.4-mini"
+   ],
+   "tier": "Standard",
+   "gpt-5.6-luna": {
+    "verified_on": "2026-11-27",
+    "urls": [
+     "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+     "https://developers.openai.com/api/docs/pricing"
+    ]
+   },
+   "gpt-6-luna": {
+    "verified_on": "2026-12-01",
+    "urls": [
+     "https://developers.openai.com/api/docs/models/gpt-6-luna",
+     "https://developers.openai.com/api/docs/pricing"
+    ]
+   }
+  },
+  "per_request": [
+   {
+    "status": "known",
+    "usd": 0.000534,
+    "upper_bound_usd": 0.029133
+   },
+   {
+    "status": "known",
+    "usd": 0.008327,
+    "upper_bound_usd": 0.029648
+   },
+   {
+    "status": "known",
+    "usd": 0.002069,
+    "upper_bound_usd": 0.027682
+   }
+  ]
+ },
+ "decisions": {
+  "greenhouse:pinterest:8213988": {
+   "disposition": "recommended",
+   "fit": "strong",
+   "reason": "The candidate has directly relevant data/analytics experience from job-01, including SQL, Python/R/SAS analysis, reproducible pipelines, and translating results for stakeholders, which aligns closely with the role’s analytics engineering and cross-functional work. Their current role also shows AI-assisted workflow use and verification-oriented analytical practice.",
+   "gaps": [
+    "analytics engineering title not shown",
+    "large-scale workflow orchestration not explicitly shown",
+    "query optimization / partitioning not explicitly shown"
+   ],
+   "evidence_ids": [
+    "job-01",
+    "skill-01",
+    "skill-04",
+    "skill-06"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:flyzipline:7811811003": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "The candidate’s mechanical engineering degree and HVAC/mechanical design experience in job-03, plus hands-on systems design and validation work, give a credible base for reliability engineering on hardware. Their production engineering work in job-02 adds practical exposure to electromechanical systems and field issue resolution.",
+   "gaps": [
+    "direct reliability engineering experience not shown",
+    "DFMEA / ALT / root-cause reliability methods not shown",
+    "safety-critical delivery to customers not explicitly shown"
+   ],
+   "evidence_ids": [
+    "job-03",
+    "edu-03",
+    "job-02",
+    "skill-02"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:andurilindustries:5261730007": {
+   "disposition": "needs_answer",
+   "fit": "reasonable",
+   "reason": "Job-02 maps well to manufacturing process engineering through production-line design, inventory and supplier coordination, process documentation, and data-driven operations improvements, and the mechanical engineering degree supports the technical foundation. The role’s emphasis on material flow, KPIs, and line balancing fits their facility/layout and operations background.",
+   "gaps": [
+    "3+ years in a high-rate manufacturing environment not explicit as such",
+    "electronics / PCBA manufacturing exposure not shown",
+    "CAD/drawing reading is implied but not detailed in this role"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "edu-03",
+    "skill-08",
+    "skill-09"
+   ],
+   "questions": [
+    "This job states: “Ability to travel up to 25% of the time.” Are you willing and able to travel as stated?"
+   ],
+   "asked_by_software": true
+  },
+  "greenhouse:cloudflare:8278383": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "The candidate has strong analytical and operations-system experience from job-02, including scenario-style inventory work, reporting, process improvement, and cross-functional documentation, which lines up with the role’s business-ops and decision-support focus. Their current analytics role and quantitative education further support the forecasting, modeling, and stakeholder-facing aspects.",
+   "gaps": [
+    "infrastructure budgets / cloud economics not shown",
+    "finance or deal-margin experience not shown",
+    "GCP familiarity not shown"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "job-01",
+    "skill-04",
+    "skill-07"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:faire:8959089002": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "This is centered on product security engineering, web application security, OWASP, and code review in a software security context, which the candidate’s record does not show as a central background. Their profile is analytics, operations, and mechanical/IT work rather than security engineering.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:flyzipline:8015065003": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "Job-02 shows several years of IT administration and user-support-adjacent work: Microsoft 365 administration, provisioning, permissions, email setup, domain/DNS management, and workflow/training support. That is a credible match for IT operations and access management, even though the role is broader than the record explicitly shows.",
+   "gaps": [
+    "macOS and Windows support not explicitly shown as support work",
+    "endpoint management and device deployment not shown",
+    "SSO/SAML/SCIM not shown"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "skill-08",
+    "skill-09"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  }
+ },
+ "cutoffs": 0,
+ "refusals": 0,
+ "score": {
+  "cases": 6,
+  "decided": 6,
+  "correct": 6,
+  "useful_surfaced": 5,
+  "plausible_excluded": 0,
+  "unrelated_recommended": 0,
+  "eligibility_missed": 0,
+  "travel_handled": 1,
+  "travel_cases": 1,
+  "undecided": 0
+ },
+ "run_id": "cmp-gpt-5.4-mini-holdout-13da63",
+ "journey_id": "jrn-2e219acf4d90",
+ "ledger_usd": 0.01093
+}

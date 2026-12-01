@@ -375,4 +375,5 @@ def provider(phase: str, context: dict[str, Any]) -> ScriptedProvider:
     else:
         p = ScriptedProvider(preparation_script(context["posting_id"], pv))
     CALLS.append({"phase": phase, "provider": p, "profile_id": pid})
+    p.discovery_mode = "detailed"  # these plans script the detailed (pre-2026-12-01) discovery tools
     return p

@@ -476,4 +476,5 @@ def provider(phase: str, context: dict[str, Any]) -> ScriptedProvider:
                                                 invalid=os.environ.get("AIAPPLY_FIXTURE_JUDGE") == "invalid",
                                                 revise=os.environ.get("AIAPPLY_FIXTURE_JUDGE") == "revise"))
     CALLS.append({"phase": phase, "provider": p, **{k: v for k, v in context.items() if k != "focus"}})
+    p.discovery_mode = "detailed"  # these plans script the detailed (pre-2026-12-01) discovery tools
     return p

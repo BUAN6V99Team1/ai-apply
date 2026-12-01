@@ -2,7 +2,9 @@
 
 Implementation is frozen for deployment. Nothing is hosted yet. The fresh-start search blocker of 2026-12-01 (a
 response cut off at the output limit) is fixed: `docs/review/output_limit_fix_2026-12-01.md`. Discovery, fit policy and
-answered-job rechecks were reworked the same day: `docs/review/fit_retrieval_recheck_2026-12-01.md` (what one click finds,
+answered-job rechecks were reworked the same day: `docs/review/fit_retrieval_recheck_2026-12-01.md`. Discovery now finds first
+and verifies at preparation (light discovery, Scout on gpt-5.6-luna; one fresh click reached 10 matches):
+`docs/review/light_discovery_2026-12-01.md` (what one click finds,
 where every job's decision is shown: Jobs → All checked → Why this result?). Details: `docs/deployment.md`; test results and the
 acceptance table: `docs/review/final_closeout_2026-11-30.md`.
 
@@ -64,10 +66,10 @@ Dana in the `sathya` account unless you mean to.
 | Limit | Value |
 |---|---|
 | Provider (OpenAI) credit | not visible to the app or to Claude Code; check it on the provider's billing page |
-| Remaining shared task authorization | $7.086661 (of the $10 given at the start of the closeout) |
-| Application-wide allowance (local) | $13.602082 total, $6.515421 used, **$7.086661 left**; binds all accounts together |
+| Remaining task authorization | none open: the 2026-12-01 discovery-architecture task spent $0.362661 of its $2.00 (unused part not carried over) |
+| Application-wide allowance (local) | $13.602082 total, $6.878082 used, **$6.724 left**; binds all accounts together |
 | `sathya` account | $10 lifetime allowance, $4.275157 used, about $5.72 left (the lower limit, intentional) |
-| `demo-test` account | $10 lifetime allowance, $2.240264 used, about $7.76 left (also holds Samwise and Renata searches from the 2026-12-01 checks) |
+| `demo-test` account | $10 lifetime allowance, $2.602924 used, about $7.40 left (also holds Samwise and Renata searches from the 2026-12-01 checks) |
 | Per search / per application | $0.25 discovery share per search; $0.50 per search-plus-one-application journey; $0.25 per further application |
 
 The local and a hosted installation keep **separate ledgers**. Before switching paid execution on in a hosted copy,

@@ -153,4 +153,5 @@ def provider(phase: str, context: dict[str, Any]) -> ScriptedProvider:
     else:
         raise AssertionError("preparation is not part of this fixture")
     CALLS.append({"phase": phase, "provider": p, "focus_posting": focus.get("posting_id")})
+    p.discovery_mode = "detailed"  # these plans script the detailed (pre-2026-12-01) discovery tools
     return p

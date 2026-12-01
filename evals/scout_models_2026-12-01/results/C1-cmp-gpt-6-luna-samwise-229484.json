@@ -1,0 +1,268 @@
+{
+ "group": "samwise",
+ "model": "gpt-6-luna",
+ "seconds": 22.2,
+ "status": "search_finished",
+ "stop_reason": "search_finished",
+ "detail": "All available postings have been evaluated; no further promising prospects remain.",
+ "budget": {
+  "limit_usd": 0.12,
+  "known_spend_usd": 0.003096,
+  "uncertain_spend_upper_bound_usd": 0.0,
+  "requests_sent": 7,
+  "cost_is_certain": true,
+  "pricing_source": {
+   "verified_on": "2026-11-15",
+   "urls": [
+    "https://developers.openai.com/api/docs/pricing",
+    "https://developers.openai.com/api/docs/models/gpt-5.4-mini"
+   ],
+   "tier": "Standard",
+   "gpt-5.6-luna": {
+    "verified_on": "2026-11-27",
+    "urls": [
+     "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+     "https://developers.openai.com/api/docs/pricing"
+    ]
+   },
+   "gpt-6-luna": {
+    "verified_on": "2026-12-01",
+    "urls": [
+     "https://developers.openai.com/api/docs/models/gpt-6-luna",
+     "https://developers.openai.com/api/docs/pricing"
+    ]
+   }
+  },
+  "per_request": [
+   {
+    "status": "known",
+    "usd": 0.000316,
+    "upper_bound_usd": 0.005711
+   },
+   {
+    "status": "known",
+    "usd": 0.000792,
+    "upper_bound_usd": 0.005888
+   },
+   {
+    "status": "known",
+    "usd": 0.000219,
+    "upper_bound_usd": 0.004875
+   },
+   {
+    "status": "known",
+    "usd": 0.000897,
+    "upper_bound_usd": 0.007131
+   },
+   {
+    "status": "known",
+    "usd": 0.000234,
+    "upper_bound_usd": 0.005402
+   },
+   {
+    "status": "known",
+    "usd": 0.000449,
+    "upper_bound_usd": 0.005502
+   },
+   {
+    "status": "known",
+    "usd": 0.00019,
+    "upper_bound_usd": 0.004488
+   }
+  ]
+ },
+ "decisions": {
+  "greenhouse:stripe:5601879": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "The required minimum is 6 years of data-science or quantitative-modeling experience with a graduate degree; the record shows a current data-science role beginning in 2026 and quantitative/mechanical experience, but not that required duration.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "lever:zoox:acaafc9a-486d-4045-80d7-12b09e39330e": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "The central requirement is 8+ years as a Data Scientist, which the record does not show; it also asks for distributed computing and reinforcement-learning expertise not evidenced here.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:databricks:8829047002": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "The candidate’s seven years administering Microsoft 365 and integrating business systems, plus documented workflows, inventory reconciliation, and operations automation, align well with multi-system IT automation and asset-data quality work [job-02, skill-08, proj-11]. Confirm scripting/automation depth and whether the candidate can work from one of the listed locations.",
+   "gaps": [
+    "enterprise ITAM/SaaS management platforms",
+    "automation engineering project outcomes at enterprise scale",
+    "ITIL/ITSM"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "skill-08",
+    "proj-11",
+    "skill-06"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:flyzipline:8040742003": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "Although the candidate has a mechanical engineering degree and production-line design experience, this role centrally requires 5+ years designing production equipment plus 3D CAD, GD&T, hands-on commissioning, and industrial automation details not shown in the record.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:flexport:8337256": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "Seven years of Microsoft 365 administration, account/permission management, website/domain operations, workflow documentation, and staff training connect directly to SaaS administration, lifecycle support, vendor evaluation, and operating procedures [job-02, skill-08, skill-09]. Confirm endpoint-management, scripting, security, and Tier 3 support experience, which the profile does not detail.",
+   "gaps": [
+    "Jamf/Intune endpoint management",
+    "PowerShell or comparable admin automation",
+    "SSO and endpoint security compliance",
+    "Tier 3 IT support"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "skill-08",
+    "skill-09",
+    "skill-06"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:stripe:8430938": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "The central requirement is 5+ years specifically in analytics engineering or data analysis; the candidate has a current analytics/data-science role and relevant projects, but the profile does not show that duration or production ETL/data-modeling and BI-platform experience.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:doordashusa:8273901": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "The candidate has hands-on inventory/reorder and supplier work, advanced SQL and analytical reporting, business systems experience, and AI-assisted workflow skills—relevant to supply-chain profitability and process improvement [job-02, skill-01, skill-07, skill-06, proj-09, proj-10]. Confirm visualization platform depth and whether a listed office location works.",
+   "gaps": [
+    "Sigma/Mode/Tableau experience",
+    "direct strategy or profitability ownership"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "skill-01",
+    "skill-07",
+    "skill-06",
+    "proj-09",
+    "proj-10"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:flyzipline:8084054003": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "Seven years in production and business systems include inventory/reorder planning, supplier purchasing, QuickBooks/SOS Inventory integration, workflow documentation, and data-quality monitoring, closely matching the manufacturing supply-chain systems and MRP process remit [job-02, skill-08, proj-09, proj-11]. Confirm direct MRP/BOM/master-part-data experience and integrations/configuration depth.",
+   "gaps": [
+    "explicit MRP system ownership",
+    "BOM/master part data and change-control routines",
+    "EDI/API supplier integrations",
+    "QMS and CapEx workflows"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "skill-08",
+    "proj-09",
+    "proj-11",
+    "skill-07"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:andurilindustries:5280134007": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "The role requires mechanical manufacturing engineering with GD&T, 3D CAD tooling, hands-on fabrication, and prototype-to-repeatable-production ownership; the profile shows HVAC mechanical design and bottling-line layout, but not these central manufacturing engineering qualifications [job-02, job-03, skill-02].",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:databricks:8517577002": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "The posting requires an active TS/SCI clearance, which is a specific eligibility condition the profile does not establish; its cloud SRE/production-engineering core also is not shown in the record.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:flyzipline:8040734003": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "The role centers on owning multiple production test equipment programs and hands-on instrumentation/electrical test integration, which the candidate’s manufacturing-line and mechanical design record does not show [job-02, job-03, skill-02].",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:nuro:8187498": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "This position requires electro-mechanical hardware design across prototype and mass-production pipelines, broad manufacturing-process experience, and FEA/reliability validation; the record instead documents HVAC design and production-line layout without those central product-design qualifications [job-03, job-02, skill-02].",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:stripe:8138044": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "This position is fundamentally enterprise sales leadership, and the candidate’s record does not show a sales career, quota attainment, complex sales-cycle ownership, or commercial negotiation experience.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:reddit:8148089": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "The central qualifications are a JD, active bar membership, and 10+ years of online advertising legal practice; none are evidenced by the candidate’s engineering, IT, and analytics background.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:pinterest:8249279": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "This is a senior product-design role requiring a track record shipping digital advertising products and B2B UX design; analytics reporting and e-commerce work do not establish that core design background.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  }
+ },
+ "cutoffs": 0,
+ "refusals": 0,
+ "score": {
+  "cases": 15,
+  "decided": 15,
+  "correct": 11,
+  "useful_surfaced": 4,
+  "plausible_excluded": 1,
+  "unrelated_recommended": 0,
+  "eligibility_missed": 0,
+  "travel_handled": 0,
+  "travel_cases": 2,
+  "undecided": 0
+ },
+ "run_id": "cmp-gpt-6-luna-samwise-229484",
+ "journey_id": "jrn-39dfa2da026d",
+ "ledger_usd": 0.003097
+}

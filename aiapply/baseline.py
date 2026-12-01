@@ -46,8 +46,14 @@ from typing import Any
 
 from aiapply.preparer.render import PAGE_LIMITS, RenderError
 
-BASELINE_VERSION = "baseline-rules-2026-11-30b"  # b: an education/certification record's dated first line is kept
-BASELINE_HISTORY = ("baseline-rules-2026-11-30", "baseline-rules-2026-11-29", "baseline-rules-2026-11-28")
+BASELINE_VERSION = "baseline-rules-2026-12-01"  # answers to travel/eligibility questions and labelled test answers
+#                                                    are never rendered (live 2026-12-01: a labelled synthetic "Yes"
+#                                                    reached a rule-based résumé)
+BASELINE_HISTORY = ("baseline-rules-2026-11-30b", "baseline-rules-2026-11-30", "baseline-rules-2026-11-29",
+                    "baseline-rules-2026-11-28")
+_CONDITION_Q = re.compile(r"\btravel|\bcitizen|\bu\.?s\.? person|\bclearance|\bitar\b|\bexport[- ]control|"
+                          r"\bauthori[sz]ed to work|\bsponsorship|\bwork authori[sz]ation|\brelocat|\bon-?site", re.I)
+_TEST_LABEL = re.compile(r"^\s*(?:test answer|synthetic|fictional)\b[^:]*:\s*", re.I)
 _NEG = re.compile(r"\b(?:no|not|never|none|nobody|neither|nor|without|cannot|unable)\b|n't\b|n’t\b", re.IGNORECASE)
 _HEDGE = re.compile(r"\b(?:maybe|perhaps|probably|possibly|partly|partially|somewhat|some|sort of|kind of|i think|"
                     r"i believe|not sure|unsure|limited|occasionally|a little)\b", re.IGNORECASE)
@@ -61,7 +67,7 @@ def answer_verdict(answer: str) -> tuple[str | None, str]:
     """(statement, "") when a saved answer can be rendered on its own, else (None, why not). Conservative: only an
     affirmative, self-contained statement (after dropping a leading "Yes") of six or more words with no negation and
     no hedge. A bare "yes" means only what its question asked, so it is never rendered without the question."""
-    a = (answer or "").strip()
+    a = _TEST_LABEL.sub("", (answer or "").strip())  # a labelled test answer is judged on its own words
     if re.match(r"^\s*(?:no|nope)\b", a, re.IGNORECASE):
         return None, "a negative answer is not a qualification statement"
     rest = _YESNO.sub("", a).strip()
@@ -175,6 +181,8 @@ def rank_evidence(profile: Any, snapshot: Any, posting: Any) -> list[dict[str, A
             continue
         raw, hit = _score(item["question"] + " " + item["answer"], terms)
         stmt, why = answer_verdict(item["answer"])
+        if _CONDITION_Q.search(item["question"] or ""):
+            stmt, why = None, "an answer to a travel or eligibility question is a condition, not résumé content"
         out.append({"ref": item["ref"], "section": "answer", "title": item["question"], "score": round(raw * 0.6, 3),
                     "matched_terms": hit[:12], "usable": stmt is not None and bool(hit),
                     "answer_note": why or ("" if hit else "shares no posting term")})

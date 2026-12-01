@@ -1,0 +1,186 @@
+{
+ "group": "renata",
+ "model": "gpt-5.6-luna",
+ "seconds": 19.7,
+ "status": "search_finished",
+ "stop_reason": "search_finished",
+ "detail": "End discovery because the prospect queue is empty and all surfaced postings have been decided.",
+ "budget": {
+  "limit_usd": 0.12,
+  "known_spend_usd": 0.003268,
+  "uncertain_spend_upper_bound_usd": 0.0,
+  "requests_sent": 3,
+  "cost_is_certain": true,
+  "pricing_source": {
+   "verified_on": "2026-11-15",
+   "urls": [
+    "https://developers.openai.com/api/docs/pricing",
+    "https://developers.openai.com/api/docs/models/gpt-5.4-mini"
+   ],
+   "tier": "Standard",
+   "gpt-5.6-luna": {
+    "verified_on": "2026-11-27",
+    "urls": [
+     "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+     "https://developers.openai.com/api/docs/pricing"
+    ]
+   },
+   "gpt-6-luna": {
+    "verified_on": "2026-12-01",
+    "urls": [
+     "https://developers.openai.com/api/docs/models/gpt-6-luna",
+     "https://developers.openai.com/api/docs/pricing"
+    ]
+   }
+  },
+  "per_request": [
+   {
+    "status": "known",
+    "usd": 0.000356,
+    "upper_bound_usd": 0.011617
+   },
+   {
+    "status": "known",
+    "usd": 0.002315,
+    "upper_bound_usd": 0.01326
+   },
+   {
+    "status": "known",
+    "usd": 0.000597,
+    "upper_bound_usd": 0.011688
+   }
+  ]
+ },
+ "decisions": {
+  "greenhouse:doordashusa:8324659": {
+   "disposition": "recommended",
+   "fit": "stretch",
+   "reason": "The candidate has substantial physical distribution leadership and labor, trailer, throughput, and outbound planning experience, including a dock scheduling pilot and labor model (job-01, skill-01, proj-01, proj-02). The posting’s 7+ years and network-scale capacity-model ownership are not clearly shown, so this is a stretch rather than a direct match.",
+   "gaps": [
+    "7+ years in supply chain/network strategy or operations",
+    "standing multi-site capacity or forecasting model",
+    "senior cross-functional capital-adjacent negotiation",
+    "large multi-site network bottleneck judgment"
+   ],
+   "evidence_ids": [
+    "job-01",
+    "skill-01",
+    "proj-01",
+    "proj-02"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:relativity:8960541002": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "The candidate directly matches the inventory-control supervision, cycle-count improvement, WMS, and warehouse-layout elements through the inventory supervisor role and distribution operations work (job-01, job-02, skill-02, proj-03). The main uncertainty is the required regulated manufacturing and quality-management-system experience.",
+   "gaps": [
+    "regulated aerospace/defense/medical-device or similar manufacturing environment",
+    "SOPs within AS9100 or ISO 9001 quality system",
+    "Infor LN or comparable ERP"
+   ],
+   "evidence_ids": [
+    "job-01",
+    "job-02",
+    "skill-02",
+    "proj-03"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:xometry:5266526007": {
+   "disposition": "recommended",
+   "fit": "stretch",
+   "reason": "The candidate has the degree, CSCP, strong Excel/SQL/Power BI capability, transportation and distribution analysis, and ownership of operational labor and outbound plans (edu-01, cert-01, skill-03, job-01, job-03). The record does not show seven years of demand/supply/production planning or S&OP ownership, making the fit meaningfully incomplete but still transferable.",
+   "gaps": [
+    "7+ years demand, supply, production, or materials planning",
+    "forecast or supply-plan accountability",
+    "S&OP or supply-and-demand review ownership",
+    "supplier or contract-manufacturer capacity work",
+    "manufacturing planning environment"
+   ],
+   "evidence_ids": [
+    "edu-01",
+    "cert-01",
+    "skill-03",
+    "job-01",
+    "job-03"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:andurilindustries:5270133007": {
+   "disposition": "needs_answer",
+   "fit": "reasonable",
+   "reason": "This is a close match to the candidate’s inventory-control supervision, cycle-count program, reconciliation, WMS use, Excel analysis, SOP/process improvement, and dashboard experience (job-02, job-01, skill-02, skill-03). The principal gaps are manufacturing/government-property compliance and the specific ERP environment, which should be disclosed and verified before applying.",
+   "gaps": [
+    "manufacturing-environment inventory control",
+    "ERP platform such as NetSuite, SAP, or Oracle",
+    "DFARS/government-property accountability",
+    "inventory valuation and E&O management",
+    "multi-business-line material tracking"
+   ],
+   "evidence_ids": [
+    "job-01",
+    "job-02",
+    "skill-02",
+    "skill-03"
+   ],
+   "questions": [
+    "This job states: “Must be a U.S. Person due to required access to U.S. export controlled information or facilities.” Does this apply to you as stated?"
+   ],
+   "asked_by_software": true
+  },
+  "greenhouse:andurilindustries:5312121007": {
+   "disposition": "needs_answer",
+   "fit": "stretch",
+   "reason": "The candidate brings supply-chain education, analytics, labor/capacity modeling, inventory knowledge, and operational planning experience (edu-01, skill-03, proj-02, job-01, job-02). However, the posting centers on manufacturing S&OP, complex assemblies, ERP/CRM ownership, and Python/SQL automation in a production system, none of which is fully established in the record.",
+   "gaps": [
+    "3+ years in fast-paced manufacturing production",
+    "complete ownership of a complex manufacturing value chain",
+    "technical documentation and hardware manufacturing knowledge",
+    "Oracle/NetSuite and Salesforce",
+    "Python and Palantir Foundry",
+    "formal monthly S&OP cycle"
+   ],
+   "evidence_ids": [
+    "edu-01",
+    "skill-03",
+    "proj-02",
+    "job-01",
+    "job-02"
+   ],
+   "questions": [
+    "This job states: “Ability to travel up to 10% of the time.” Are you willing and able to travel as stated?"
+   ],
+   "asked_by_software": true
+  },
+  "greenhouse:reddit:6960833": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "The posting’s central requirement is production machine-learning engineering, including deployed ML systems, software programming, ML frameworks, and model-serving infrastructure; the candidate’s record is in logistics and distribution operations and does not show that technical background.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  }
+ },
+ "cutoffs": 0,
+ "refusals": 0,
+ "score": {
+  "cases": 8,
+  "decided": 6,
+  "correct": 6,
+  "useful_surfaced": 4,
+  "plausible_excluded": 0,
+  "unrelated_recommended": 0,
+  "eligibility_missed": 0,
+  "travel_handled": 1,
+  "travel_cases": 1,
+  "undecided": 2
+ },
+ "run_id": "cmp-gpt-5.6-luna-renata-f75273",
+ "journey_id": "jrn-871524c478f6",
+ "ledger_usd": 0.003268
+}

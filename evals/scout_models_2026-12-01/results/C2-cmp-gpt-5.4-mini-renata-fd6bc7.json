@@ -1,0 +1,180 @@
+{
+ "group": "renata",
+ "model": "gpt-5.4-mini",
+ "seconds": 11.5,
+ "status": "search_finished",
+ "stop_reason": "search_finished",
+ "detail": "All remaining postings have been evaluated, and there are no additional relevant candidates to read.",
+ "budget": {
+  "limit_usd": 0.12,
+  "known_spend_usd": 0.013977,
+  "uncertain_spend_upper_bound_usd": 0.0,
+  "requests_sent": 4,
+  "cost_is_certain": true,
+  "pricing_source": {
+   "verified_on": "2026-11-15",
+   "urls": [
+    "https://developers.openai.com/api/docs/pricing",
+    "https://developers.openai.com/api/docs/models/gpt-5.4-mini"
+   ],
+   "tier": "Standard",
+   "gpt-5.6-luna": {
+    "verified_on": "2026-11-27",
+    "urls": [
+     "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+     "https://developers.openai.com/api/docs/pricing"
+    ]
+   },
+   "gpt-6-luna": {
+    "verified_on": "2026-12-01",
+    "urls": [
+     "https://developers.openai.com/api/docs/models/gpt-6-luna",
+     "https://developers.openai.com/api/docs/pricing"
+    ]
+   }
+  },
+  "per_request": [
+   {
+    "status": "known",
+    "usd": 0.001906,
+    "upper_bound_usd": 0.028226
+   },
+   {
+    "status": "known",
+    "usd": 0.007451,
+    "upper_bound_usd": 0.030647
+   },
+   {
+    "status": "known",
+    "usd": 0.001768,
+    "upper_bound_usd": 0.027703
+   },
+   {
+    "status": "known",
+    "usd": 0.002851,
+    "upper_bound_usd": 0.02611
+   }
+  ]
+ },
+ "decisions": {
+  "greenhouse:doordashusa:8324659": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "The posting centers on network strategy/capacity planning at large multi-site scale, and the candidate record shows physical distribution, transportation analysis, and outbound operations rather than ownership of network-level capacity planning or launch strategy.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:relativity:8960541002": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "The candidate matches the core inventory-control and supervision background with 5+ years across inventory control and warehouse operations, plus team leadership, cycle counts, WMS use, and layout/reorganization work from job-02 and job-01. The main gap is regulated manufacturing/aerospace-specific experience and explicit QMS SOP ownership, but the operational fit is strong enough to warrant applying.",
+   "gaps": [
+    "regulated manufacturing environment",
+    "AS9100/ISO 9001 SOP work",
+    "specific ERP brand exposure"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "job-01",
+    "skill-02",
+    "skill-04",
+    "proj-03"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:xometry:5266526007": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "The candidate has the required supply chain degree, advanced Excel/Power BI/SQL skills, CSCP certification, and prior analytics work in transportation plus planning-adjacent projects and outbound labor modeling. The largest gaps are direct demand/supply/production planning ownership and manufacturing environment experience, but the analytical and planning foundation is credible.",
+   "gaps": [
+    "7+ years direct demand/supply/production planning",
+    "manufacturing environment",
+    "formal S&OP ownership"
+   ],
+   "evidence_ids": [
+    "edu-01",
+    "cert-01",
+    "skill-03",
+    "job-03",
+    "proj-02",
+    "proj-04"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:andurilindustries:5270133007": {
+   "disposition": "needs_answer",
+   "fit": "reasonable",
+   "reason": "This aligns closely with the candidate's inventory control leadership: cycle counts, accuracy improvement, supervision, WMS use, Excel analysis, and process improvement are all directly evidenced in job-02, job-01, and skill-02/skill-03. The key gap is a manufacturing/defense environment and explicit DFARS/government-property exposure, but the functional match is strong.",
+   "gaps": [
+    "manufacturing environment",
+    "DFARS/government property experience",
+    "specific ERP/WMS brand experience"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "job-01",
+    "skill-02",
+    "skill-03",
+    "skill-04"
+   ],
+   "questions": [
+    "This job states: “Must be a U.S. Person due to required access to U.S. export controlled information or facilities.” Does this apply to you as stated?"
+   ],
+   "asked_by_software": true
+  },
+  "greenhouse:andurilindustries:5312121007": {
+   "disposition": "needs_answer",
+   "fit": "stretch",
+   "reason": "The role is planning-heavy, but the candidate has a supply chain degree, CSCP, strong analytics, and experience building recurring operational planning outputs such as labour planning, carrier scorecards, and store-delivery window analysis from job-01, job-03, and the listed projects. Direct manufacturing S&OP and ERP ownership are not shown, so this is a stretch, but it is a credible adjacent move.",
+   "gaps": [
+    "direct manufacturing S&OP ownership",
+    "hardware manufacturing process knowledge",
+    "ERP/CRM system exposure"
+   ],
+   "evidence_ids": [
+    "edu-01",
+    "cert-01",
+    "job-01",
+    "job-03",
+    "proj-01",
+    "proj-02",
+    "proj-04",
+    "skill-03"
+   ],
+   "questions": [
+    "This job states: “Ability to travel up to 10% of the time.” Are you willing and able to travel as stated?"
+   ],
+   "asked_by_software": true
+  },
+  "greenhouse:reddit:6960833": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "This is a senior machine learning engineering role, and the candidate record does not show production ML systems, software engineering depth in ML stacks, or hands-on framework experience. The background is in supply chain and logistics analytics, not ML engineering.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  }
+ },
+ "cutoffs": 0,
+ "refusals": 0,
+ "score": {
+  "cases": 8,
+  "decided": 6,
+  "correct": 5,
+  "useful_surfaced": 3,
+  "plausible_excluded": 1,
+  "unrelated_recommended": 0,
+  "eligibility_missed": 0,
+  "travel_handled": 1,
+  "travel_cases": 1,
+  "undecided": 2
+ },
+ "run_id": "cmp-gpt-5.4-mini-renata-fd6bc7",
+ "journey_id": "jrn-083c77c2054d",
+ "ledger_usd": 0.013976
+}

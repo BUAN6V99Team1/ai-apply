@@ -20,6 +20,8 @@ ACTIONS = {
     "list_employers": "Listed the employers",
     "search_postings": "Searched an employer's postings",
     "next_candidates": "Asked for the next batch of candidates",
+    "next_prospects": "Read the next promising postings",
+    "record_decisions": "Recorded decisions on several jobs",
     "read_posting": "Read a posting",
     "get_candidate_evidence": "Reviewed your experience",
     "check_history": "Checked earlier decisions",
@@ -48,6 +50,8 @@ OPTIONS = {
     "list_employers": "List the employers",
     "search_postings": "Search an employer's postings",
     "next_candidates": "Get the next batch of postings",
+    "next_prospects": "Read the next promising postings",
+    "record_decisions": "Record decisions on the jobs shown",
     "read_posting": "Read the posting",
     "get_candidate_evidence": "Review your experience",
     "check_history": "Check earlier decisions",
@@ -449,6 +453,18 @@ def result_text(tool: str | None, r: Any, ok: bool = True, names: dict[str, str]
         n = r.get("result_count", len(r.get("results") or []))
         new = r.get("not_previously_reviewed_count")
         return f"{r.get('employer')}: {plural(n, 'matching posting')}" + (f", {new} not reviewed before" if new is not None else "") + "."
+    if tool == "next_prospects":
+        ps = r.get("prospects") or []
+        n_gone = len(r.get("decided_and_removed") or [])
+        return f"Received {plural(len(ps) + n_gone, 'posting')}, already read, ranked against your profile."
+    if tool == "record_decisions":
+        res = r.get("results") or []
+        kinds: dict[str, int] = {}
+        for x in res:
+            if x.get("accepted"):
+                kinds[x.get("recorded")] = kinds.get(x.get("recorded"), 0) + 1
+        parts = [f"{n} {DISPOSITION.get(k, k).lower()}" for k, n in kinds.items()]
+        return "Recorded: " + (", ".join(parts) or "nothing") + "."
     if tool == "next_candidates":
         c = r.get("candidates") or []
         emps = sorted({x.get("employer") for x in c if isinstance(x, dict) and x.get("employer")})
@@ -961,7 +977,15 @@ def search_stages(outcome: dict[str, Any], started_at: str | None = None) -> lis
              "**Filtered by rules (no model charge):** "
              + (f"{outside:,} outside the U.S. were set aside; " if outside else "")
              + f"location and job-title rules checked {sc['rule_screened']:,} and kept {sc['rule_passed']:,}."]
-    if sc.get("model_screened"):
+    lt = outcome.get("light")
+    if lt:  # light discovery (discovery-2026-12-01): no title screening; postings are handed over already read
+        lines.append(f"**Ranked against your whole profile (no model charge):** title rules plus the posting text; "
+                     "the most promising were handed to the Scout already read.")
+        lines.append(f"**Decided by the Scout (model requests):** {lt['shown_already_read']} postings shown, "
+                     f"{lt['decided']} decided, several per request, as discovery estimates (requirements are checked "
+                     "when you prepare)." + (f" {plural(lt['asked_by_software'], 'question')} came from conditions in "
+                                             "a posting's required lines." if lt.get("asked_by_software") else ""))
+    elif sc.get("model_screened"):
         lines.append(f"**Titles screened by the Scout (model requests):** {sc['model_screened']} titles: "
                      f"{v.get('investigate_first', 0) + v.get('investigate', 0)} to look into first, "
                      f"{v.get('potentially_relevant', 0) + v.get('possible', 0)} potentially relevant, "
@@ -969,10 +993,11 @@ def search_stages(outcome: dict[str, Any], started_at: str | None = None) -> lis
     else:
         lines.append("**Titles screened by the Scout:** none in this run; the postings it read came from earlier "
                      "shortlists or saved jobs.")
-    lines.append(f"**Read in full (model requests):** {sc['read_in_full']} postings.")
-    quick = (sc.get("screening_skips") or {}).get("clear_gap", 0)
-    lines.append(f"**Decided:** {sc['assessed']} jobs, {sc['full_assessments']} with a requirement-by-requirement check"
-                 + (f" and {quick} quick skips for a clear gap" if quick else "") + ".")
+    if not lt:
+        lines.append(f"**Read in full (model requests):** {sc['read_in_full']} postings.")
+        quick = (sc.get("screening_skips") or {}).get("clear_gap", 0)
+        lines.append(f"**Decided:** {sc['assessed']} jobs, {sc['full_assessments']} with a requirement-by-requirement "
+                     "check" + (f" and {quick} quick skips for a clear gap" if quick else "") + ".")
     rem = outcome.get("remaining_candidates")
     if rem is not None:
         other = sc["rule_passed"] - rem
@@ -1017,6 +1042,15 @@ def job_decision(events: list[dict[str, Any]], posting_id: str | None) -> dict[s
         if e.get("tool") in ("recommend_posting", "skip_posting", "ask_candidate", "handoff_to_preparer") \
                 and rec.get("posting_id") == posting_id:
             hit = (e, rec)
+        if e.get("tool") == "record_decisions":  # light discovery: one decision among several in the request
+            res = next((x for x in r.get("results") or [] if x.get("posting_id") == posting_id and x.get("accepted")), None)
+            if res is not None:
+                call = next((c for c in reversed(events) if c.get("kind") == "tool_call" and c.get("tool") == "record_decisions"
+                             and c.get("seq", 0) < e.get("seq", 0)), None)
+                d = next((x for x in ((call or {}).get("arguments") or {}).get("decisions") or []
+                          if x.get("posting_id") == posting_id), {})
+                hit = (e, {**d, "posting_id": posting_id, "recorded": res.get("recorded"),
+                           "questions": res.get("questions"), "light": True})
         if e.get("tool") == "screen_postings" and any(x.get("posting_id") == posting_id and x.get("recorded") == "skipped"
                                                        for x in (e.get("result") or {}).get("results") or []):
             call = next((c for c in reversed(events) if c.get("kind") == "tool_call" and c.get("tool") == "screen_postings"
@@ -1037,9 +1071,14 @@ def job_decision(events: list[dict[str, Any]], posting_id: str | None) -> dict[s
     read = next((x for x in reversed(events) if x.get("kind") == "observation" and x.get("agent") == "scout"
                  and x.get("tool") in ("read_posting", "read_postings") and x.get("ok") and x.get("seq", 0) < e["seq"]
                  and read_it(x)), None)
-    verb = {"recommend_posting": "recommended", "skip_posting": "skipped", "ask_candidate": "paused to ask about",
-            "handoff_to_preparer": "handed over", "screen_postings": "skipped"}[e["tool"]]
-    q = rec.get("question")
+    if e["tool"] == "record_decisions":
+        verb = {"recommended": "recommended", "skipped": "skipped", "needs_answer": "paused to ask about"}.get(
+            rec.get("recorded"), "decided")
+        read = read or True  # next_prospects hands the Scout each posting already read
+    else:
+        verb = {"recommend_posting": "recommended", "skip_posting": "skipped", "ask_candidate": "paused to ask about",
+                "handoff_to_preparer": "handed over", "screen_postings": "skipped"}[e["tool"]]
+    q = rec.get("question") or ((rec.get("questions") or [None])[0] if rec.get("light") else None)
     return {"event": e, "record": rec, "tool": e["tool"], "verb": verb, "read": read,
             "reason": rec.get("fit_reason") or rec.get("reason") or (q.get("question") if isinstance(q, dict) else q)}
 
@@ -1049,6 +1088,15 @@ def scout_basis(job: dict[str, Any] | None, requirements: list[dict[str, Any]]) 
     if not job:
         return None
     req = [q for q in requirements if q.get("required")]
+    if job["tool"] == "record_decisions":
+        out = ("It read the posting's requirement and duty lines and made a discovery decision: an estimate of "
+               "relevance, with requirements not checked one by one (preparing the application checks every claim).")
+        rec_ = job["record"] or {}
+        if rec_.get("recorded") == "needs_answer":
+            out += (" It asked about a condition only you can answer." if rec_.get("decision") == "ask" else
+                    " The software found a condition in the posting's required lines that no saved answer covers, so "
+                    "it asked you in the posting's own words.")
+        return out
     if job["tool"] == "screen_postings":
         return ("It read the posting and skipped this job at screening: one required item it quoted from the posting "
                 "is not shown in your experience." if req else "It read the posting and skipped it at screening as "

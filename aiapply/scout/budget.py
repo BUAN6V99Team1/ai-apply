@@ -36,12 +36,19 @@ RUN_CEILING_USD = 0.50
 # https://developers.openai.com/api/docs/pricing: input $0.20, cached input $0.02, output $1.20 (Standard). The model
 # page adds "Cache writes are billed at 1.25x the uncached input token rate" and the pricing page lists a 12h cache
 # write at $0.50. Usage does not report cache-write tokens, so uncached input is *charged* at the 1.25x write rate
-# ($0.25, conservative) and *reserved* at the 12h write rate ($0.50). Development comparison only; not a production
-# model (the production model stays gpt-5.4-mini).
+# ($0.25, conservative) and *reserved* at the 12h write rate ($0.50). Since 2026-12-01 it is the light-discovery Scout
+# model (aiapply/scout/light.py::SCOUT_MODEL); the Preparer and Judge stay on gpt-5.4-mini.
+#
+# gpt-6-luna: verified 2026-12-01 from https://developers.openai.com/api/docs/models/gpt-6-luna and
+# https://developers.openai.com/api/docs/pricing: input $0.10, cached input $0.01, cache writes $0.125 ("Cache writes
+# are billed at 1.25x the uncached input token rate"), output $0.50 (Standard, <= 272K input). Uncached input is charged
+# at the cache-write rate (conservative) and reserved at twice that ($0.25, the >272K long-prompt input rate).
 PRICING_USD_PER_MTOK = {
     "gpt-5.4-mini": {"input": 0.75, "cached_input": 0.075, "output": 4.50},
     "gpt-5.6-luna": {"input": 0.20, "cached_input": 0.02, "output": 1.20,
                      "uncached_input_charged": 0.25, "input_reserve": 0.50},
+    "gpt-6-luna": {"input": 0.10, "cached_input": 0.01, "output": 0.50,
+                   "uncached_input_charged": 0.125, "input_reserve": 0.25},
 }
 PRICING_SOURCE = {
     "verified_on": "2026-11-15",
@@ -53,6 +60,9 @@ PRICING_SOURCE = {
     "gpt-5.6-luna": {"verified_on": "2026-11-27",
                      "urls": ["https://developers.openai.com/api/docs/models/gpt-5.6-luna",
                               "https://developers.openai.com/api/docs/pricing"]},
+    "gpt-6-luna": {"verified_on": "2026-12-01",
+                   "urls": ["https://developers.openai.com/api/docs/models/gpt-6-luna",
+                            "https://developers.openai.com/api/docs/pricing"]},
 }
 
 _BYTE_INFLATION = 1.10

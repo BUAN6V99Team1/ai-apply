@@ -368,6 +368,8 @@ class ScoutWorld:
     # recheck of a saved assessment, may restate only the items it changes; the others are kept (live cost review
     # 2026-12-01: each refusal re-sent a whole ~2,000-token assessment).
     drafts: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
+    light: bool = False  # light discovery (aiapply/scout/light.py): next_prospects + record_decisions
+    light_shown: set[str] = field(default_factory=set)  # postings shown by next_prospects (or supplied) this session
     contract_warned: set[str] = field(default_factory=set)  # postings already told about support-contract problems
     skip_warned: set[str] = field(default_factory=set)  # postings already reminded that met items show a connection
 
@@ -410,6 +412,8 @@ class ScoutWorld:
 
     def execute(self, name: str, raw_arguments: str) -> ToolResult:
         names = DISCOVERY_TOOL_NAMES if self.discovery else TOOL_NAMES
+        if self.discovery and self.light:  # light discovery: its own decision tools plus the observation tools
+            names = ("next_prospects", "record_decisions", "get_candidate_evidence", "read_posting", "finish_search")
         if name not in names:
             return _error(f"unknown tool {name!r}; available tools: {list(names)}")
         try:
@@ -1267,6 +1271,260 @@ class ScoutWorld:
         self.drafts[posting_id] = new
         return new
 
+    # --- light discovery (aiapply/scout/light.py) ----------------------------------------------------------------
+
+    def _tool_next_prospects(self) -> ToolResult:
+        from aiapply.scout import light
+        if self.pool is None:
+            return _error("next_prospects needs the candidate pool of a search")
+        undecided = [p for p in self.light_shown if p not in self.dispositions]
+        if undecided:  # decide what was shown before more is read (each posting gets a decision)
+            return _error(f"{len(undecided)} posting(s) shown earlier have no decision yet ({sorted(undecided)[:6]}); "
+                          "record them with record_decisions first")
+        decided = set(self.dispositions) | self.pool_decided | set(self.listing_verdicts) | self.light_shown
+        ids: list[str] = [p for p in self.saved_prospects if p not in decided][:light.PROSPECTS_PER_REQUEST]
+        if len(ids) < light.PROSPECTS_PER_REQUEST:
+            # at most two per occupation group in a batch (live 2026-12-01: 7 of the first 10 matches were data-science
+            # roles, so the candidate's IT, analytics and operations fields never came up)
+            # coverage across the candidate's fields (live 2026-12-01: 6-7 of the first 10 matches were data-science
+            # roles while 7 years of IT roles never came up): round-robin across occupation groups among the best-ranked
+            # prospects, rank deciding within each group; postings with no group follow by rank
+            picked = light.varied(self.pool.remaining(decided), light.PROSPECTS_PER_REQUEST - len(ids), set(ids))
+            if hasattr(self.pool, "offered"):
+                self.pool.offered += [c.identity for c in picked]
+            if hasattr(self.pool, "batches"):
+                self.pool.batches.append({"postings": [c.identity for c in picked], "light": True})
+            ids += [c.identity for c in picked]
+        if not ids:
+            return ToolResult(True, {"prospects": [], "remaining": 0, "note": "no promising postings remain"})
+        from aiapply.sources.adapters import to_posting
+        views, problems = [], []
+        facts_by = {c.identity: c for c in self.pool.candidates}
+        for pid in ids:
+            sp = self.sources.postings.get(pid) if self.sources is not None else None
+            if sp is not None and pid not in self.postings:
+                self.postings[pid] = to_posting(sp)
+            _p, err = self._fetch_for_read(pid)
+            if err:
+                problems.append(f"{pid}: {err}")
+                self.light_shown.add(pid)
+                self.dispositions[pid] = {"disposition": "skipped", "skip": {
+                    "posting_id": pid, "profile_version": self.profile.version, "requirements": [],
+                    "reason": "the posting could not be read (" + err[:120] + ")", "by": "software"}}
+                continue
+            self.read_postings.add(pid)
+            self.light_shown.add(pid)
+            snap = self.posting_snapshots[pid]
+            view = light.compact_view(snap)
+            c = facts_by.get(pid)
+            if c is not None:
+                view["why_ranked"] = c.summary().get("why_ranked")
+            conds = light.conditions(snap.get("text") or "")
+            if conds:
+                view["conditions_found"] = [f"{x['kind']}: {x['line'][:160]}" for x in conds]
+                covered = [x for x in conds if self._covering_answer(pid, x)]
+                if covered:
+                    view["already_answered"] = [f"{x['kind']}: covered by a saved answer" for x in covered]
+            views.append(view)
+        out: dict[str, Any] = {"prospects": views, "remaining": len(self.pool.remaining(
+            decided | set(ids))) if hasattr(self.pool, "remaining") else None,
+            "recommended_so_far": self._recommended_count(), "target": self.max_results}
+        if problems:
+            out["could_not_be_read"] = problems
+        if callable(self.budget_view):
+            out["budget"] = self.budget_view()
+        return ToolResult(True, out)
+
+    def _covering_answer(self, posting_id: str, cond: dict[str, str]) -> dict[str, Any] | None:
+        """A saved answered question (this job's or a profile-wide one) that covers the condition, or None."""
+        from aiapply.scout.light import answer_covers
+        items = list(self.answer_items.values())
+        if callable(self.memory):
+            try:
+                items += [m for m in self.memory(posting_id) or [] if isinstance(m, dict)]
+            except Exception:
+                pass
+        for m in items:
+            if (m.get("status") in (None, "answered", "active")) and answer_covers(
+                    cond, m.get("question") or "", m.get("answer") or "", m.get("restriction")):
+                return m
+        return None
+
+    def _tool_record_decisions(self, decisions: list) -> ToolResult:
+        from aiapply.scout import light
+        results, recorded = [], 0
+        for i, d in enumerate(decisions or []):
+            d = d if isinstance(d, dict) else {}
+            pid = d.get("posting_id")
+            probs = self._light_problems(d)
+            if probs:
+                results.append({"posting_id": pid, "accepted": False, "problems": probs})
+                continue
+            if d.get("decision") == "recommend" and self._recommended_count() >= self.max_results:
+                # the list is full: this job is not processed; it stays in the backlog for a later search
+                self.light_shown.discard(pid)
+                results.append({"posting_id": pid, "accepted": False, "kept_for_later": True,
+                                "problems": [f"the target of {self.max_results} is already reached"]})
+                continue
+            out = self._light_record(d)
+            recorded += 1
+            results.append({"posting_id": pid, "accepted": True, **out})
+        rec = self._recommended_count()
+        payload: dict[str, Any] = {"results": results, "recommended_so_far": rec, "target": self.max_results}
+        if self.pool is not None:  # so the Scout knows the queue is not empty
+            payload["promising_postings_not_yet_shown"] = len(self.pool.remaining(
+                set(self.dispositions) | self.pool_decided | self.light_shown))
+        undecided = sorted(p for p in self.light_shown if p not in self.dispositions)
+        if undecided:
+            payload["shown_not_yet_decided"] = undecided
+        ok = recorded > 0
+        if ok and self.targeted and self.focus and all(p in self.dispositions for p in self.focus):
+            counts: dict[str, int] = {}
+            for x in self.dispositions.values():
+                counts[x["disposition"]] = counts.get(x["disposition"], 0) + 1
+            payload["search"] = {"summary": "Targeted recheck recorded its decision.", "counts": counts,
+                                 "reason": "reassessment_complete", "recommended": rec, "target": self.max_results}
+            return ToolResult(True, payload, terminal="search_finished")
+        if ok and rec >= self.max_results:
+            payload["note"] = f"result limit of {self.max_results} reached; the search ends here"
+            return ToolResult(True, payload, terminal="search_complete")
+        return ToolResult(ok, payload if ok else {"error": "no decision was recorded", **payload})
+
+    def _light_problems(self, d: dict[str, Any]) -> list[str]:
+        pid, kind = d.get("posting_id"), d.get("decision")
+        if pid in self.supplied_read and pid not in self.posting_snapshots and (self.prior_snapshots or {}).get(pid):
+            self.posting_snapshots[pid] = dict(self.prior_snapshots[pid])  # a recheck's saved posting counts as read
+        if not pid or pid not in (self.light_shown | self.supplied_read | set(self.focus)):
+            return [f"{pid!r} was not shown in this session (next_prospects shows postings to decide)"]
+        if pid not in self.posting_snapshots:
+            return [f"{pid!r} has no saved text in this session"]
+        if pid in self.dispositions and pid not in self.focus and pid not in self.returned:
+            return [f"{pid} already has a decision in this search ({self.dispositions[pid]['disposition']})"]
+        if self.targeted and self.focus and pid not in self.focus:
+            return [f"this is a targeted recheck; only {sorted(self.focus)} can be decided"]
+        if kind not in ("recommend", "skip", "ask"):
+            return ["decision must be recommend, skip or ask"]
+        if not (d.get("reason") or "").strip():
+            return ["give a short reason"]
+        probs = []
+        if kind == "recommend" and d.get("fit_strength") not in ("strong", "reasonable", "stretch"):
+            probs.append("fit_strength must be strong, reasonable or stretch")
+        if kind == "ask" and not ((d.get("question") or "").strip() and (d.get("condition") or "").strip()):
+            probs.append("ask needs the question and the posting's exact wording of the condition")
+        if kind == "recommend":
+            ids = self._light_ids(d.get("evidence_ids"))
+            if not ids:
+                probs.append("name at least one record ID the reason rests on (e.g. job-02)")
+        return probs
+
+    def _light_ids(self, raw: Any) -> list[str]:
+        valid = set(self.profile.ids())
+        out = []
+        for x in raw or []:
+            x = str(x).split(":")[-1].strip()
+            if x in valid and x not in out:
+                out.append(x)
+        return out
+
+    def _light_record(self, d: dict[str, Any]) -> dict[str, Any]:
+        """Record one checked decision. Conditions in the posting's required lines that no saved answer covers turn a
+        recommendation into a question in the posting's own words (the Scout's fit is kept for when it is answered)."""
+        from aiapply.scout import light
+        pid, kind = d["posting_id"], d["decision"]
+        posting = self.postings.get(pid)
+        snap = self.posting_snapshots.get(pid) or {}
+        if posting is None and snap:  # a recheck's supplied posting: the saved snapshot stands for it
+            from aiapply.postings import Posting
+            posting = Posting(pid, snap.get("title") or "", snap.get("employer") or "", snap.get("location") or "",
+                              snap.get("employment_type") or "", snap.get("posted_date") or "",
+                              snap.get("source_label") or "saved snapshot", snap.get("text") or "")
+        gaps = [str(g)[:200] for g in d.get("apparent_gaps") or [] if str(g).strip()][:8]
+        confirm = [str(g)[:200] for g in d.get("to_confirm") or [] if str(g).strip()][:6]
+        conds = light.conditions(snap.get("text") or "")
+        resolved, open_ = [], []
+        answered_here = []
+        if callable(self.memory):
+            try:
+                answered_here = [m for m in self.memory(pid) or [] if isinstance(m, dict) and m.get("status") == "answered"]
+            except Exception:
+                answered_here = []
+        for c in conds:
+            prior = next((m for m in answered_here if c["line"][:60].lower() in (m.get("question") or "").lower()), None)
+            if prior is not None and self._covering_answer(pid, c) is None:
+                # asked before and answered with a limit or condition: never asked again; the Scout's decision on this
+                # job stands, and the answer is shown with the posting's wording as a point to confirm
+                confirm.append(f"{c['kind']}: the posting states “{c['line'][:140]}”; your answer: “{prior.get('answer')}”")
+                continue
+            m = self._covering_answer(pid, c)
+            (resolved if m else open_).append({**c, **({"answer_ref": m.get("ref") or m.get("memory_id"),
+                                                         "answer": m.get("answer"),
+                                                         "question": m.get("question")} if m else {})})
+        title = getattr(posting, "title", None) or snap.get("title")
+        employer = getattr(posting, "employer", None) or snap.get("employer")
+        brief = {"brief_type": "opportunity_brief", "assessment_level": "discovery", "policy": light.DISCOVERY_POLICY,
+                 "run_id": self.run_id, "candidate_id": self.candidate_id, "posting_id": pid, "title": title,
+                 "employer": employer, "location": getattr(posting, "location", None) or snap.get("location"),
+                 "profile_version": self.profile.version, "requirements": [],
+                 "fit_strength": ("reasonable" if d.get("fit_strength") == "strong" and gaps else
+                                  d.get("fit_strength") or "stretch"), "fit_reason": d["reason"],
+                 "recommendation_reason": d["reason"], "evidence_ids": self._light_ids(d.get("evidence_ids")),
+                 "gaps": gaps, "unresolved_gaps": gaps, "material_gap": gaps[0] if gaps else "",
+                 "to_confirm": confirm, "conditions_resolved": resolved,
+                 "assessment_note": "Discovery assessment: an estimate of relevance from the posting's requirement "
+                                    "and duty lines and the candidate's record. Requirements were not checked one by "
+                                    "one; preparation verifies every claim in the documents.",
+                 "for": "Application Preparer (only if the candidate selects this posting)"}
+        source = self.source_of(pid) or snap.get("source")
+        if source:
+            brief["source"] = source
+        if self.us_only:
+            brief["us_location_eligibility"] = self.eligibility(pid)
+        if kind == "skip":
+            rec = {"posting_id": pid, "profile_version": self.profile.version, "requirements": [], "reason": d["reason"],
+                   "assessment_level": "discovery"}
+            self.dispositions[pid] = {"disposition": "skipped", "skip": rec}
+            self._record(pid, "rejected", d["reason"])
+            return {"recorded": "skipped"}
+        asks: list[tuple[str, str, str]] = []
+        if kind == "ask":
+            cond = d["condition"].strip()
+            ck = next((c["kind"] for c in conds if c["line"][:60].lower() in cond.lower()
+                       or cond.lower()[:60] in c["line"].lower()), "other")
+            asks.append((d["question"].strip(), cond, ck))
+        for c in open_:  # software-found conditions, asked in the posting's words
+            if not any(c["line"][:60].lower() in a[1].lower() or a[1].lower()[:60] in c["line"].lower() for a in asks):
+                asks.append((light.question_for(c), c["line"], c["kind"]))
+        others = [str(x)[:200] for x in d.get("other_blockers") or [] if str(x).strip()]
+        if not asks:
+            self.dispositions[pid] = {"disposition": "recommended", "brief": brief, "held": False}
+            self._record(pid, "recommended", d["reason"])
+            out = {"recorded": "recommended", "fit_strength": brief["fit_strength"]}
+            if resolved:
+                out["conditions_covered_by_saved_answers"] = [c["kind"] for c in resolved]
+            return out
+        memory_ids, questions = [], []
+        for q, cond, _k in asks[:2]:  # at most two distinct questions per candidate and job
+            if self.ask_hook is not None:
+                rec_m, _why = self.ask_hook(pid, q, cond, posting)
+                if rec_m is not None:
+                    memory_ids.append(rec_m["clar_id"])
+                    questions.append(rec_m["question"])
+                    continue
+            questions.append(q)
+        brief["conditions_pending"] = [{"question": questions[i] if i < len(questions) else q, "condition": c, "kind": k}
+                                       for i, (q, c, k) in enumerate(asks)]
+        brief["other_blockers"] = others
+        record = {"posting_id": pid, "title": title, "employer": employer, "profile_version": self.profile.version,
+                  "question": questions[0], "blocking_requirement": asks[0][1], "requirements": [],
+                  "questions": questions, "memory_ids": memory_ids, "other_blockers": others,
+                  "asked_by_software": kind != "ask", "assessment_level": "discovery"}
+        if memory_ids:
+            record["memory_id"] = memory_ids[0]
+        self.dispositions[pid] = {"disposition": "needs_answer", "question": record, "brief": brief}
+        self._record(pid, "clarification_requested", questions[0], {"blocking_requirement": asks[0][1]})
+        return {"recorded": "needs_answer", "questions": questions,
+                "note": ("asked by the software from the posting's required lines" if kind != "ask" else "asked")}
+
     def _open_work(self) -> dict[str, Any]:
         """Facts for the next step after a decision: finalists read but not yet decided (never a suggestion)."""
         open_ = sorted(p for p in self.finalists if p not in self.dispositions)
@@ -1576,12 +1834,11 @@ class ScoutWorld:
             problems.append("blocking_requirement must not be blank")
         from aiapply.scout.requirements import is_legal_prerequisite as _legal
         if not problems and re.search(r"\btravel", f"{blocking_requirement} {question}", re.IGNORECASE) \
-                and not _legal(blocking_requirement):
-            # fit policy 2026-12-01 (live: two travel questions paused otherwise assessable jobs and cost two paid
-            # rechecks): unknown travel is shown to the candidate as "to confirm"; it needs no question
-            problems.append("unknown travel is shown to the candidate as 'to confirm' in a recommendation; it does not "
-                            "pause a job or need a question. Record it not_established and decide with recommend_posting "
-                            "or skip_posting (the requirements you listed are kept; restate only what you change).")
+                and not _legal(blocking_requirement) \
+                and self._covering_answer(posting_id, {"kind": "travel", "line": blocking_requirement}):
+            # travel is asked when no saved answer covers the posting's stated scope (2026-12-01, reversed blanket rule)
+            problems.append("a saved answer already covers this travel condition at the posting's stated scope; "
+                            "do not ask again. Decide with recommend_posting or skip_posting.")
         if problems:
             return _rejected_action("ask_candidate", problems)
         contradicted = [r["requirement"] for r in requirements if r.get("required") and r.get("status") == "contradicted"]
@@ -1679,6 +1936,15 @@ class ScoutWorld:
                                                       f"search has {rec}. {len(self._remaining())} candidate(s) have not "
                                                       "been offered yet (next_candidates)."])
         remaining = len(self._remaining()) if self.pool is not None else None
+        if (self.light and remaining and rec < self.max_results and reason in ("other", "no_relevant_candidates_remain")
+                and not getattr(self, "_early_finish_reminded", False)):
+            # light discovery (live comparison 2026-12-01: two models ended "because the queue is empty" with promising
+            # postings unread): one reminder whatever the budget estimate; the Scout's second choice stands
+            self._early_finish_reminded = True
+            return _rejected_action("finish_search", [
+                f"{remaining} promising posting(s) ranked for this candidate have not been shown yet and {rec} of the "
+                f"{self.max_results} wanted matches are recorded. next_prospects shows them (already read). Finish "
+                "again if you still judge that stopping is right (your reason is recorded)."])
         if (reason == "other" and remaining and rec < self.max_results and budget is not None
                 and (budget.get("about_requests_left") or 0) >= LOW_BUDGET_REQUESTS
                 and not getattr(self, "_early_finish_reminded", False)):

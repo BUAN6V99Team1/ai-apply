@@ -1,0 +1,273 @@
+{
+ "group": "samwise",
+ "model": "gpt-5.4-mini",
+ "seconds": 24.6,
+ "status": "search_finished",
+ "stop_reason": "search_finished",
+ "detail": "No more prospects are available to read, so I’m closing the search with the recommendations already recorded.",
+ "budget": {
+  "limit_usd": 0.12,
+  "known_spend_usd": 0.026686,
+  "uncertain_spend_upper_bound_usd": 0.0,
+  "requests_sent": 5,
+  "cost_is_certain": true,
+  "pricing_source": {
+   "verified_on": "2026-11-15",
+   "urls": [
+    "https://developers.openai.com/api/docs/pricing",
+    "https://developers.openai.com/api/docs/models/gpt-5.4-mini"
+   ],
+   "tier": "Standard",
+   "gpt-5.6-luna": {
+    "verified_on": "2026-11-27",
+    "urls": [
+     "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
+     "https://developers.openai.com/api/docs/pricing"
+    ]
+   },
+   "gpt-6-luna": {
+    "verified_on": "2026-12-01",
+    "urls": [
+     "https://developers.openai.com/api/docs/models/gpt-6-luna",
+     "https://developers.openai.com/api/docs/pricing"
+    ]
+   }
+  },
+  "per_request": [
+   {
+    "status": "known",
+    "usd": 0.002017,
+    "upper_bound_usd": 0.029133
+   },
+   {
+    "status": "known",
+    "usd": 0.008701,
+    "upper_bound_usd": 0.029665
+   },
+   {
+    "status": "known",
+    "usd": 0.001819,
+    "upper_bound_usd": 0.027339
+   },
+   {
+    "status": "known",
+    "usd": 0.010051,
+    "upper_bound_usd": 0.033514
+   },
+   {
+    "status": "known",
+    "usd": 0.004097,
+    "upper_bound_usd": 0.029738
+   }
+  ]
+ },
+ "decisions": {
+  "greenhouse:stripe:5601879": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "The posting centers on 8+ years of data science or quantitative modeling experience, which the record does not show; the candidate has a newly started Data Scientist role and prior work is primarily IT/production, not a long data-science track. This makes it too far from the central requirement despite strong SQL/Python and analytics skills.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "lever:zoox:acaafc9a-486d-4045-80d7-12b09e39330e": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "This role asks for a master's or Ph.D. plus 8+ years as a Data Scientist and experience with large-scale distributed ML systems; the record does not show that level or an autonomous-driving background. The candidate’s strength is broader analytics and engineering, but this is too specialized and senior for a credible match.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:databricks:8829047002": {
+   "disposition": "recommended",
+   "fit": "strong",
+   "reason": "The candidate has 7 years in IT/business systems with substantial automation and systems work, including Microsoft 365 administration, workflow documentation, inventory/system reconciliation, and cross-functional process improvement, which maps well to complex IT automation ownership. Records job-02, skill-06, and skill-08 show a strong fit for building scalable automation across SaaS and asset workflows.",
+   "gaps": [
+    "direct IT asset management or SaaS management platform experience",
+    "specific no-code automation tools named in the posting"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "skill-06",
+    "skill-08"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:flyzipline:8040742003": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "The candidate has a B.S. in Mechanical Engineering, prior HVAC/mechanical design experience, and substantial hands-on production/equipment work in a bottling environment, including facility layout, line design, vendor sourcing, and operator/workflow training. That supports a credible mechanical production-equipment path, though the posting asks for deeper tooling and 5+ years of production-equipment design than the record shows.",
+   "gaps": [
+    "5+ years designing production equipment or automation",
+    "direct experience with GD&T, Siemens NX, pneumatics, and industrial electrical interfaces"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "job-03",
+    "edu-03",
+    "skill-02"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:flexport:8337256": {
+   "disposition": "recommended",
+   "fit": "strong",
+   "reason": "The candidate’s 7 years in IT/business systems include SaaS administration, Microsoft 365 support, workflow automation, inventory/system administration, and vendor coordination, all of which align closely with senior IT systems engineering. Records job-02, skill-06, and skill-08 support the required SaaS, endpoint, automation, and cross-functional operations scope.",
+   "gaps": [
+    "direct Jamf/Intune administration",
+    "explicit Okta Workflows or macOS/Windows endpoint management experience"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "skill-06",
+    "skill-08"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:stripe:8430938": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "The candidate brings SQL, data modeling-adjacent analytics work, reproducible pipelines, dashboards, and cross-functional reporting, plus recent exposure to AI-native development tools, which fits the analytical and communication parts of the role. The main gap is that the record does not show 5+ years in an analytics engineering or dedicated data analyst role or explicit blockchain/payments data experience.",
+   "gaps": [
+    "5+ years in analytics engineering or data analyst role",
+    "explicit payments or blockchain transaction-data experience",
+    "direct dbt/Snowflake/Looker stack evidence"
+   ],
+   "evidence_ids": [
+    "job-01",
+    "skill-01",
+    "skill-04",
+    "skill-06",
+    "skill-07"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:doordashusa:8273901": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "The candidate has strong SQL, analytics, process-improvement, and operations experience, plus AI-native workflow usage and business acumen from production and systems roles. Records job-02, job-01, skill-01, skill-06, and skill-07 map well to the role’s supply-chain strategy, data analysis, and undefined-process problem solving.",
+   "gaps": [
+    "direct supply chain strategy or profitability experience",
+    "dashboard/tooling named in the posting such as Sigma or Mode"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "job-01",
+    "skill-01",
+    "skill-06",
+    "skill-07"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:flyzipline:8084054003": {
+   "disposition": "recommended",
+   "fit": "reasonable",
+   "reason": "The candidate has direct manufacturing/operations systems experience, inventory and purchasing process ownership, workflow documentation, and strong hands-on exposure to supply and production data in a real operational environment. Records job-02, skill-07, and skill-08 support the systems-and-process side of MRP, master data, purchasing workflows, and automation, though the posting asks for more explicit supply-chain systems depth.",
+   "gaps": [
+    "explicit MRP ownership experience",
+    "specific supply-chain business systems platform experience"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "skill-07",
+    "skill-08"
+   ],
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:andurilindustries:5280134007": {
+   "disposition": "needs_answer",
+   "fit": "stretch",
+   "reason": "The candidate has a B.S. in Mechanical Engineering and prior HVAC/mechanical design plus production-equipment design and fabrication-adjacent work in a bottling facility, which is relevant to hardware manufacturing. Records job-02, job-03, edu-03, and skill-02 support the mechanical base, but the posting clearly wants more direct GD&T, fixture/tooling, and repeatable-production experience than shown.",
+   "gaps": [
+    "3+ years of hardware manufacturing/design experience",
+    "GD&T and tolerance stack-up depth",
+    "fixture/tooling design in Siemens NX"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "job-03",
+    "edu-03",
+    "skill-02"
+   ],
+   "questions": [
+    "This job states: “Eligible to obtain and maintain an active U.S. Secret security clearance.” Does this apply to you as stated?"
+   ],
+   "asked_by_software": true
+  },
+  "greenhouse:databricks:8517577002": {
+   "disposition": "skipped",
+   "fit": null,
+   "reason": "This role is centered on cloud production engineering with TS/SCI clearance, IaC, CI/CD, and high-availability security-critical services; the record does not show cloud infrastructure ownership or security-engineering depth. The candidate’s background is strong in analytics, IT administration, and operations, but not in the core production/cloud engineering domain.",
+   "gaps": null,
+   "evidence_ids": null,
+   "questions": null,
+   "asked_by_software": null
+  },
+  "greenhouse:flyzipline:8040734003": {
+   "disposition": "needs_answer",
+   "fit": "stretch",
+   "reason": "The candidate has substantial production and mechanical experience, plus Python and data-pipeline skills that could translate to production test systems work. Records job-02, job-03, skill-01, skill-02, and skill-09 suggest a credible hardware/debugging and documentation foundation, though explicit test-fixture/electro-mechanical tester ownership is not shown.",
+   "gaps": [
+    "2+ years building production test systems",
+    "hands-on electrical/instrumentation and PCBA debug experience",
+    "tester program ownership"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "job-03",
+    "skill-01",
+    "skill-02",
+    "skill-09"
+   ],
+   "questions": [
+    "This job states: “Location & logistics: role is based at Coop, Zipline’s South San Francisco manufacturing site (onsite-first with regular floor presence); travel to other Zipline sites or vendor locations may be required for launches and validations.” Are you willing and able to travel as stated?"
+   ],
+   "asked_by_software": true
+  },
+  "greenhouse:nuro:8187498": {
+   "disposition": "needs_answer",
+   "fit": "stretch",
+   "reason": "The candidate’s mechanical engineering degree, HVAC/mechanical design work, and production facility/assembly-line design experience provide a plausible base for electro-mechanical hardware roles. Records job-02, job-03, edu-03, and skill-02 support the mechanical and manufacturing exposure, but the posting asks for broader prototype-to-production hardware depth and specific manufacturing-process breadth that are not fully shown.",
+   "gaps": [
+    "hands-on prototype build and mass-production pipeline experience",
+    "broad manufacturing process exposure such as injection molding/casting",
+    "reliability testing and vendor DFM collaboration"
+   ],
+   "evidence_ids": [
+    "job-02",
+    "job-03",
+    "edu-03",
+    "skill-02"
+   ],
+   "questions": [
+    "This job states: “Willing and able to support infrequent domestic and international travel.” Are you willing and able to travel as stated?"
+   ],
+   "asked_by_software": true
+  }
+ },
+ "cutoffs": 0,
+ "refusals": 0,
+ "score": {
+  "cases": 15,
+  "decided": 12,
+  "correct": 12,
+  "useful_surfaced": 8,
+  "plausible_excluded": 0,
+  "unrelated_recommended": 0,
+  "eligibility_missed": 0,
+  "travel_handled": 2,
+  "travel_cases": 2,
+  "undecided": 3
+ },
+ "run_id": "cmp-gpt-5.4-mini-samwise-7f2a75",
+ "journey_id": "jrn-91eabfe18a8f",
+ "ledger_usd": 0.026685
+}

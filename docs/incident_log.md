@@ -266,4 +266,27 @@ Course requirement: the final project needs at least four genuine **induced** en
 - How the change was verified: `tests/test_fit_recheck.py` (the recorded structure); live in `demo-test` the same
   posting was recommended (reasonable) by a later search, and two answered jobs were rechecked with explanations.
 
-**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009, INC-010, INC-011, INC-012, INC-013, INC-014, INC-015.
+### INC-016: A résumé revision was reviewed before it was rendered, so the attempt could not be released
+- Date: 2026-12-01
+- Milestone: discovery architecture (light discovery)
+- Discovered or induced: **Discovered** in live verification (`prep-20261201T055513Z-8e889c`, demo-test). Nothing was injected.
+- Expected result: a revision is rendered (page limits measured) before a paid review, so a CLEAR review can be released.
+- Actual result: the Preparer saved `resume-v2` and asked for a review without rendering it. The Judge returned CLEAR,
+  `queue_for_review` refused the pair as unrendered, and the attempt ran out of its 16 steps ($0.116582, no package).
+- What changed: `request_review` refuses, with no Judge call, a revision of a document already rendered in the attempt
+  until that exact version is rendered (`tests/test_judge.py::TestNoReviewOfAnUnrenderedRevision`). The second attempt
+  queued.
+
+### INC-017: A labelled synthetic travel answer was printed in the rule-based résumé
+- Date: 2026-12-01
+- Milestone: discovery architecture (light discovery)
+- Discovered or induced: **Discovered** in live verification (`prep-20261201T055958Z-f77730`, demo-test). The answer was
+  a labelled test answer in the isolated account.
+- Expected result: the rule-based version never renders an answer to a travel or eligibility question, or a bare "Yes".
+- Actual result: the label made the answer longer than six words, so `answer_verdict` treated it as a statement. The
+  baseline printed it, and the A/B comparison came back invalid because its quotes did not match.
+- What changed: baseline rules `baseline-rules-2026-12-01` judge a labelled answer on its own words, and never render
+  answers to travel, citizenship, clearance, export-control, work-authorisation, relocation or on-site questions
+  (`tests/test_light_discovery.py::TestRuleBasedDocumentsKeepConditionsOut`).
+
+**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009, INC-010, INC-011, INC-012, INC-013, INC-014, INC-015, INC-016, INC-017.
