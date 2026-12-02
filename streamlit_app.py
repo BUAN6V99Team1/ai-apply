@@ -182,7 +182,7 @@ except AuthError as exc:
     st.stop()
 
 W = Workspace(APP, ss.token)
-for k, v in {"page": "Jobs", "profile_id": "dana-whitcombe", "sel": None, "page_no": 0, "view_run": None, "msg": None,
+for k, v in {"page": "Jobs", "profile_id": None, "sel": None, "page_no": 0, "view_run": None, "msg": None,
              "show_profile": False, "show_upload": False, "open_docs": None, "confirm_delete": None,
              "confirm_applied": None, "jobs_sub": "Matches", "ans_sel": None, "drafts": {}, "focus": {},
              "hist_sub": "History", "scroll": None, "scroll_n": 0}.items():
@@ -194,8 +194,15 @@ if EMPTY:
     ss.profile_id = None
     PROFILE = {"profile_id": None, "name": "No candidate yet", "kind": "uploaded"}
 else:
-    if ss.profile_id not in {p["profile_id"] for p in PROFILES}:
-        ss.profile_id = PROFILES[0]["profile_id"]
+    # The selected candidate: this session's choice; else the one named in the page address (kept through a refresh
+    # and the sign-in after it); else the first listed, which is the canonical Samwise demo when the account has it.
+    # A deleted candidate is never recreated here.
+    _valid = {p["profile_id"] for p in PROFILES}
+    if ss.profile_id not in _valid:
+        _asked = st.query_params.get("candidate")
+        ss.profile_id = _asked if _asked in _valid else PROFILES[0]["profile_id"]
+    if st.query_params.get("candidate") != ss.profile_id:
+        st.query_params["candidate"] = ss.profile_id
     PROFILE = next(p for p in PROFILES if p["profile_id"] == ss.profile_id)
 PROBLEMS = runtime_problems(APP)
 UNAVAILABLE = "Searching and preparing are switched off right now."

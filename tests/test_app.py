@@ -55,9 +55,14 @@ class AppBase(unittest.TestCase):
         app.add_account("bob", PW, "Bob")
         live_fixture.CALLS.clear()
 
-    def at(self):
+    def at(self, candidate="dana-whitcombe"):
+        # The scripted doubles are written for Dana, so these tests open her by the page address (as a refreshed page
+        # would); test_default_candidate checks the default without it.
         from streamlit.testing.v1 import AppTest
-        return AppTest.from_file(str(REPO_ROOT / "streamlit_app.py"), default_timeout=240)
+        at = AppTest.from_file(str(REPO_ROOT / "streamlit_app.py"), default_timeout=240)
+        if candidate:
+            at.query_params["candidate"] = candidate
+        return at
 
     @staticmethod
     def errors(at):
@@ -150,6 +155,33 @@ class TestSignIn(AppBase):
         bad = self.sign_in("alice", "wrong password!")
         self.assertTrue(any("Sign-in failed" in e.value for e in bad.error))
         self.assertFalse(bad.tabs)
+
+    def test_default_candidate_is_samwise_and_a_choice_survives_a_refresh(self):
+        at = self.at(candidate=None).run()
+        at.text_input(key="si_user").input("alice")
+        at.text_input(key="si_pw").input(PW)
+        next(b for b in at.button if b.label == "Sign in").click().run()
+        self.assertEqual(self.errors(at), [])
+        self.assertEqual(at.selectbox(key="profile_pick").options[0], "Samwise Gamgee")  # first in the list
+        self.assertEqual(at.selectbox(key="profile_pick").value, "Samwise Gamgee")  # and the default
+        self.assertEqual(at.query_params["candidate"], "samwise-gamgee")
+        at.selectbox(key="profile_pick").select("Renata Okafor").run()
+        self.assertEqual(at.query_params["candidate"], "renata-okafor")
+        for page in ("Scout", "Jobs"):  # navigation keeps the choice
+            self.nav(at, page)
+            self.assertEqual(at.selectbox(key="profile_pick").value, "Renata Okafor")
+        again = self.at(candidate="renata-okafor")  # a refreshed page keeps its address, then signs in again
+        again.run()
+        again.text_input(key="si_user").input("alice")
+        again.text_input(key="si_pw").input(PW)
+        next(b for b in again.button if b.label == "Sign in").click().run()
+        self.assertEqual(again.selectbox(key="profile_pick").value, "Renata Okafor")
+        gone = self.at(candidate="no-such-candidate")  # an unknown or deleted candidate falls back to the first listed
+        gone.run()
+        gone.text_input(key="si_user").input("alice")
+        gone.text_input(key="si_pw").input(PW)
+        next(b for b in gone.button if b.label == "Sign in").click().run()
+        self.assertEqual(gone.selectbox(key="profile_pick").value, "Samwise Gamgee")
 
     def test_compact_header_navigation_tabs_profile_actions_and_sign_out(self):
         at = self.sign_in()

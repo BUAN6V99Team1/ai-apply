@@ -1,5 +1,5 @@
 {
- "total": 792,
+ "total": 793,
  "groups": [
   {
    "group": "Profile parsing and document formats",
@@ -3961,16 +3961,21 @@
   },
   {
    "group": "Pages and navigation (Streamlit app tests)",
-   "count": 71,
+   "count": 72,
    "files": [
     {
      "file": "tests/test_app.py",
      "about": "The signed-in Streamlit app via streamlit.testing.v1.AppTest, with offline doubles (fixture boards, scripted model).",
-     "count": 12,
+     "count": 13,
      "tests": [
       {
        "id": "tests/test_app.py::TestSignIn::test_unauthenticated_visitors_see_only_the_sign_in_screen",
        "description": "Unauthenticated visitors see only the sign in screen",
+       "described_by": "test name"
+      },
+      {
+       "id": "tests/test_app.py::TestSignIn::test_default_candidate_is_samwise_and_a_choice_survives_a_refresh",
+       "description": "Default candidate is samwise and a choice survives a refresh",
        "described_by": "test name"
       },
       {

@@ -163,7 +163,9 @@ class TestScoutPage(unittest.TestCase):
 
     def page(self):
         from streamlit.testing.v1 import AppTest
-        at = AppTest.from_file(str(REPO_ROOT / "streamlit_app.py"), default_timeout=240).run()
+        at = AppTest.from_file(str(REPO_ROOT / "streamlit_app.py"), default_timeout=240)
+        at.query_params["candidate"] = "dana-whitcombe"  # the recorded fixture run is Dana's
+        at.run()
         at.text_input(key="si_user").input("alice")
         at.text_input(key="si_pw").input(PW)
         next(b for b in at.button if b.label == "Sign in").click().run()
