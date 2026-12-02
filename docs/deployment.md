@@ -1,6 +1,27 @@
 # Deployment
 
-Status (2026-12-02): **ready to deploy; nothing purchased, nothing published.** The recommended host is **Railway
+Status (2026-12-02): **deployed on Railway (Hobby)** at https://web-production-2f9d267c.up.railway.app from commit
+`a8f0e54` (project `ai-apply`, service `web`, volume at `/data`). Workspace hard usage limit $10, with an email alert
+at $6. Accounts: the owner (admin) and `grader`, $5.00 each; hosted application allowance $10.00; hosted paid
+execution ON after the acceptance test. Local paid execution OFF, with the local allowance lowered to what's already
+spent ($7.786631).
+
+Hosted checks:
+- HTTPS (HTTP redirects to it) and health;
+- paid execution OFF during setup;
+- the volume is owned by the app user, and the app runs as uid 10001;
+- a restart keeps accounts, allowances and settings;
+- a backup was downloaded and restored into an empty volume (locally);
+- Samwise is the first and default candidate in both accounts.
+
+Live acceptance test, owner account, Samwise; the account allowance was temporarily $0.25:
+- one search found 10 matches for $0.008817;
+- one preparation (Waymo Data Scientist) was queued after a clear Judge review;
+- the comparison preferred AI Apply for both documents;
+- the total was $0.149521, $0 uncertain, 0 open reservations;
+- separation held: 9 owner PDFs are valid, and the grader can open none of them and sees none of the owner's runs.
+
+Previously:  The recommended host is **Railway
 (Hobby plan)**, for about one month. The rest of this file covers the comparison, the configuration, the exact steps,
 and the checks.
 
