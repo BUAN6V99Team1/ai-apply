@@ -569,6 +569,13 @@
     (kept current by `tests/test_inventory_current.py`). The tab is now "Architecture and Deployment". The Evaluation
     page no longer shows a run's comparison (Judge page only). Intended hosted accounts: exactly two (Sathya and the
     teacher), not provisioned.
+  - **Deployment readiness (2026-12-02; no model calls):** host chosen: Railway Hobby (`railway.json`; comparison and
+    procedure in `docs/deployment.md`). `deploy/start.sh` now starts as root only to chown the mounted `/data` volume
+    to uid 10001, then drops privileges (`setpriv`); maintenance commands run through `deploy/as-app.sh`. Browser
+    error details are type-only in the container. Verified in the Linux image with scripted responses: root-owned
+    volume, two accounts kept apart, two simultaneous grader sessions, background preparation across navigation,
+    reload and restart, backup/restore, paid OFF by default. Hosted: two accounts only (owner admin + shared
+    `grader`); not yet deployed.
   - Gaps: a real hosted URL and HTTPS (package ready, not deployed); hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.

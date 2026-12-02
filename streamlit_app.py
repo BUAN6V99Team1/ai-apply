@@ -3698,21 +3698,21 @@ def page_deployment() -> None:
         "with its own empty ledger and paid calls off; this computer's ledger isn't copied.")
 
     sec("Deployment")
-    st.markdown("**Planned setup:** one small Linux machine on Fly.io running the Docker image, one persistent volume "
-                "for the databases and documents, and HTTPS from the host. There will be exactly two accounts, yours "
-                "and the teacher's, each with separate data and sessions. **Nothing is hosted yet, no hosting has "
+    st.markdown("**Planned setup:** one always-on Railway service running the Docker image, one persistent volume "
+                "for the databases and documents, and HTTPS from the host. There will be exactly two accounts: yours, "
+                "and one shared grader account for the teacher and TA, each with separate data. **Nothing is hosted yet, no hosting has "
                 "been purchased, and neither account has been created there.**")
     st.markdown(table(["Item", "Implemented", "Verified locally", "Planned for deployment", "Verified on the host"],
                       [[E(x) for x in r] for r in pp.DEPLOY_STATUS]), unsafe_allow_html=True)
     st.markdown(
-        "- **Start-up and health.** The container starts the app headless as a non-root user. The host checks a "
-        "health address every 30 seconds.\n"
+        "- **Start-up and health.** The container gives the mounted volume to an unprivileged user and runs the app "
+        "as that user. The host checks a health address before sending traffic to a new deployment.\n"
         "- **Paid calls** are off in every new installation until an administrator switches them on.\n"
         "- **Backups** copy the databases safely while the app runs. Restoring works only into an empty volume.\n"
-        "- **Sleep and restarts.** The planned configuration stops the machine when no one is connected and starts it "
-        "on the next visit; saved data stays on the volume. Background preparation runs inside the server process, so "
-        "a stop or restart interrupts it. The app then finds the missing heartbeat and reports the attempt as "
-        "interrupted, or as uncertain if a request's charge is still unknown. This was checked locally, not on a "
+        "- **Sleep and restarts.** The planned service stays on; it doesn't sleep when no one is connected. Saved data "
+        "stays on the volume. Background preparation runs inside the server process, so a redeploy or restart "
+        "interrupts it. The app then finds the missing heartbeat and reports the attempt as "
+        "interrupted, or as uncertain if a request's charge is still unknown. This was checked in the local container, not on a "
         "host.")
     with st.expander("Steps to deploy and the hosted smoke test"):
         st.markdown("\n".join(f"{i}. {E(s)}" for i, s in enumerate(pp.DEPLOY_STEPS, 1)))

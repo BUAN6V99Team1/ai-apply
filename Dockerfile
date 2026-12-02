@@ -20,7 +20,8 @@ COPY streamlit_app.py ./
 COPY deploy ./deploy
 
 RUN useradd --create-home --uid 10001 app && mkdir -p /data && chown app:app /data && chmod +x deploy/*.sh
-USER app
+# No USER line: deploy/start.sh starts as root only to give the mounted volume to the app user (uid 10001), then
+# runs the app as that user (setpriv). Maintenance commands go through deploy/as-app.sh for the same reason.
 
 EXPOSE 8501
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \

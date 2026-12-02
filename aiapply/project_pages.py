@@ -363,8 +363,7 @@ LIMITATIONS = [
      "independently labelled Judge cases with an agreement score, held-out Scout cases with answers written in "
      "advance, and testing across a broader set of candidates. The model comparisons used developer-written labels."),
     ("Deployment", "Verified only in a local Linux container. Background work runs in the server process, so a host "
-     "restart interrupts it (it's detected and reported). The planned host stops an idle machine, and sessions don't "
-     "survive a browser refresh."),
+     "restart or redeploy interrupts it (it's detected and reported). Sessions don't survive a browser refresh."),
 ]
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -466,31 +465,35 @@ TECH_STACK = [
     ("Background work", "A worker thread in the server process; progress and a heartbeat saved in the database"),
     ("Job boards", "Greenhouse and Lever public job-board APIs (read-only)"),
     ("Container", "Docker image on python:3.13-slim, running as a non-root user, with data only in /data"),
-    ("Planned host", "Fly.io: one machine with one persistent volume (example configuration only)"),
+    ("Planned host", "Railway (Hobby plan): one always-on service built from the Dockerfile, with one persistent "
+                     "volume at /data"),
 ]
 
 # (item, implemented, verified locally, planned for deployment, verified hosted)
 DEPLOY_STATUS = [
     ("Container image with tests inside", "Yes", "Yes (Nov 29–30)", "Same image", "No"),
-    ("Health check and start script", "Yes", "Yes", "Host health check every 30 s", "No"),
+    ("Health check and start script", "Yes", "Yes", "Host checks the health address before switching traffic", "No"),
     ("Paid calls off in a new installation", "Yes", "Yes", "Switch on only for a bounded test", "No"),
-    ("Two accounts kept apart", "Yes", "Yes", "Exactly two: yours and the teacher's", "No (not created)"),
-    ("Persistent volume for databases and documents", "Yes", "Yes (local Docker volume)", "One 1 GB volume", "No"),
+    ("Two accounts kept apart", "Yes", "Yes", "Exactly two: yours and a shared grader account", "No (not created)"),
+    ("Persistent volume for databases and documents", "Yes", "Yes (local Docker volume, also root-owned)",
+     "One volume mounted at /data", "No"),
     ("Backup and restore", "Yes", "Yes (into an empty volume)", "Backup on request, then download", "No"),
-    ("Background preparation", "Yes", "Yes on Windows; not yet in the container", "Same", "No"),
+    ("Background preparation", "Yes", "Yes, in the container (navigation, reload, restart recovery)", "Same", "No"),
     ("HTTPS address", "—", "—", "Provided by the host", "No"),
 ]
 
 DEPLOY_STEPS = [
     "Create the host account and add a payment card (Sathya's decision; nothing has been bought).",
-    "Copy the example configuration, name the app, create the 1 GB volume, and set the model key as a host secret.",
+    "Create the project from the repository's configuration, add a volume at /data, and set the model key as a "
+    "host variable.",
     "Deploy the image. Confirm the health check passes and paid calls are off.",
-    "Create exactly two accounts (yours and the teacher's) with the administrator command, and set their allowances.",
+    "Create exactly two accounts (yours and the shared grader account) with the administrator command, and set their "
+    "allowances.",
     "Smoke test with paid calls off: sign in, a wrong password refused, the PDF upload, every page opens, spending "
     "unchanged.",
     "A short paid window with a small overall allowance: one search, one preparation, both downloads. Then switch "
     "paid calls off.",
-    "Take a backup and download it. After presenting, switch paid calls off and scale the app to zero.",
+    "Take a backup and download it. After grading, switch paid calls off and delete the service and its volume.",
 ]
 
 

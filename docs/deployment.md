@@ -1,122 +1,152 @@
 # Deployment
 
-## Next action (Sathya)
-1. Create a Fly.io account at https://fly.io/app/sign-up, add a payment card (required for organizations), and
-   install `flyctl` (on Windows: `iwr https://fly.io/install.ps1 -useb | iex` in PowerShell).
-2. Run `fly auth login`. Then, from the repository root, follow "Shortest path to a hosted URL" below. Steps 1–5
-   create the app, the 1 GB volume and the `OPENAI_API_KEY` secret, and deploy. Steps 6–7 create the accounts and run
-   the hosted smoke test with paid execution off.
+Status (2026-12-02): **ready to deploy; nothing purchased, nothing published.** The recommended host is **Railway
+(Hobby plan)**, for about one month. The rest of this file covers the comparison, the configuration, the exact steps,
+and the checks.
 
-Nothing has been purchased or published.
+## What was verified locally (Linux image, isolated volume, scripted model responses, $0)
 
-Status (2026-11-30, closeout): the final code was checked in a Linux container built from this Dockerfile: full offline suite inside the image, health check, uid 10001, paid OFF in a fresh data root, two accounts kept apart (the second cannot read the first's profile), the fictional PDF imported, documents rendered with é/– glyphs, and a backup restored into an empty volume with accounts and profiles intact (`deploy/backup.py` now also handles an empty data root and uses the safe extraction filter). Nothing is hosted yet. Status (2026-11-30): the final MVP workflow (one search action, clearing controls, PDF upload) is in the image;
-the Linux container checks from 2026-11-29 still apply (no Dockerfile or dependency change). Status (2026-11-29): **deployment package ready and verified locally in Linux containers; nothing purchased, nothing
-published.** Paid model execution is OFF by default in every new data root.
+- **Image:** the build passes. The container is healthy on `/_stcore/health`, port `$PORT` (default 8501).
+- **Volume ownership:** the app runs as uid 10001, even with a root-owned volume, which is how hosts mount volumes.
+  `deploy/start.sh` hands `/data` to the app user, then drops privileges with `setpriv`.
+- **Secrets:** no key or `.env` is in the image. `OPENAI_API_KEY` arrives only from the environment.
+- **Paid execution:** a fresh data root starts with paid execution OFF.
+- **Two accounts:**
+  - an owner (admin) and a grader (user);
+  - the grader starts with clean activity, cannot open the owner's runs, and cannot resolve the owner's files;
+  - the grader sees no administrator controls;
+  - two simultaneous grader sessions, as for a teacher and a TA, stay signed in.
+- **Preparation:**
+  - a scripted search, then a preparation that keeps running while every page is visited and the browser is
+    reloaded;
+  - it finishes on its own, and both PDF downloads work;
+  - PDF text extraction works in the image.
+- **Restart in the middle of a preparation:**
+  - the saved application survives;
+  - the interrupted attempt is reported, and recovery releases the job, so no reservation is left permanently.
+- **Backup:** taken while running. It restores into an empty volume, and a non-empty volume is refused.
+- **Memory:** peak container memory was about 195 MiB, with three browser sessions and a preparation running.
+- **Browser error details:** the browser shows the exception type only (`--client.showErrorDetails type`). Tracebacks
+  go to the host's private logs.
 
-## What is in the package
-| File | Purpose |
+## Host comparison (official sources, read 2026-12-02; one always-on service, about 1 GB of storage)
+
+| | Railway Hobby | Fly.io | Render |
+|---|---|---|---|
+| Compute | Usage: RAM $10/GB-month, CPU $20/vCPU-month | shared-cpu-1x, 1 GB: $6.70/month while running | 512 MB instance: $7/month; 2 GB: $25/month |
+| Platform fee | $5/month, which includes $5 of usage | none | Hobby workspace: $0 + compute |
+| Storage | Volume: $0.15/GB-month | Volume: $0.15/GB-month (provisioned) | Disk: $0.25/GB-month |
+| Expected month for this app | **about $5** (estimated usage of about $3–4 sits inside the included $5) | about $6.85 (1 GB machine plus a 1 GB volume) | about $7.25 at 512 MB (tight), $25+ at 2 GB |
+| Sleep | Off by default on Hobby | Must turn auto-stop off (it would interrupt background work) | Paid instances don't sleep |
+| Spending protection | Hard usage limit (minimum $10) that takes the service offline | No hard cap | No hard cap |
+| Deploy, secrets and shell | CLI or GitHub; Variables tab; `railway ssh` | CLI; secrets; `fly ssh console` | GitHub; Environment tab; shell on paid plans |
+| Downtime on redeploy | A few seconds (volume attached) | A few seconds | A few seconds (disk attached) |
+
+Sources:
+
+- https://docs.railway.com/pricing/plans
+- https://docs.railway.com/volumes/reference
+- https://docs.railway.com/deployments/serverless
+- https://docs.railway.com/reference/usage-limits
+- https://docs.railway.com/cli/ssh
+- https://docs.fly.io/about/pricing
+- https://render.com/pricing
+- https://render.com/docs/disks
+
+**Choice: Railway Hobby.**
+
+- **Cheapest:** at this app's measured size it is the cheapest of the three, at about $5 for the month.
+- **Easiest to operate:** it is run from a dashboard, with a Variables tab for the key, logs and volume backups.
+- **Billing cap:** it is the only one of the three with a hard billing cap.
+- **Tradeoff:**
+  - Railway bills by usage, so the $5 is an estimate, not a fixed price.
+  - Set the hard limit at its $10 minimum so the bill cannot exceed that.
+  - Fly.io's price is more predictable at about $6.85, but it has no cap and is driven mostly from the CLI.
+- **Not included:** OpenAI API spending is separate and is limited by the app's own ledger (below).
+
+## Repository access
+
+None is needed. The service is deployed with the Railway CLI (`railway up`) from a clean checkout of the recorded
+commit, so Railway never needs access to the private organization repository. Connecting GitHub instead would mean
+installing the Railway GitHub App on BUAN6V99Team1 with access to `ai-apply` only. That is optional and not
+recommended for a one-month demo.
+
+## Configuration in the repository
+
+- **`railway.json`:** Dockerfile build, one replica, health check `/_stcore/health` (120 s), restart on failure.
+- **`Dockerfile`:** `python:3.13-slim` and the pinned requirements. Data lives only in `/data`
+  (`AIAPPLY_DATA_ROOT=/data`), and `.env` is never read (`AIAPPLY_NO_DOTENV=1`).
+- **`.dockerignore`:** keeps `.env`, `runs/`, private profiles, tests, docs and Git history out of the image.
+- **`deploy/start.sh`:** gives `/data` to uid 10001, then starts Streamlit on `$PORT`, headless, with XSRF protection,
+  no usage statistics and type-only error details.
+- **`deploy/as-app.sh`:** runs maintenance commands as the app user. Host shells open as root.
+- **`deploy/backup.py`:** consistent backups and restore into an empty data root.
+- **`deploy/fly.toml.example`:** the earlier Fly.io alternative, not used.
+
+Railway variables:
+
+| Variable | Value |
 |---|---|
-| `Dockerfile` | `python:3.13-slim`, pinned `requirements.txt`, non-root user (uid 10001), state only in `/data` (`AIAPPLY_DATA_ROOT`), `.env` never read (`AIAPPLY_NO_DOTENV=1`), container health check on `/_stcore/health`. |
-| `.dockerignore` | Keeps `.env`, `runs/`, private profiles, tests, docs and Git history out of the image. |
-| `deploy/start.sh` | Starts Streamlit on `0.0.0.0:$PORT`, headless, XSRF protection on, no usage statistics. |
-| `deploy/backup.py` | Consistent backup of the data root (SQLite online-backup API, safe while running) to a `.tar.gz`; `--restore` only into an empty data root, rejects unsafe archive paths. |
-| `deploy/fly.toml.example` | Example Fly.io config: one machine, one volume at `/data`, HTTPS forced, idle stop, health check. |
+| `OPENAI_API_KEY` | Typed by the owner in the Railway dashboard → service → Variables. Never in Git, the image or chat. |
+| `AIAPPLY_DATA_ROOT` | `/data` (already set in the image) |
+| `PORT` | Set by Railway |
+| Must NOT be set | `AIAPPLY_PROVIDER_FACTORY`, `AIAPPLY_SOURCES_FACTORY`, `AIAPPLY_REVIEW_WORKSPACE` |
 
-## Verified (2026-11-29, local Docker Desktop, Linux engine)
-- Full offline suite in a Linux container from the committed tree: **557 tests OK** (1 skipped: the `.gitignore`
-  check needs a Git checkout).
-- Image build; container healthy within ~6 s; runs as uid 10001; `/data` owned by the app user.
-- Fresh data root: `admin add-user` works; `admin paid status` → **OFF**.
-- Linux PDF rendering: baseline résumé 2 pages, letter 1 page; text extractable, `é`/`–` glyphs present
-  (ReportLab built-in fonts; no system packages needed).
-- Backup inside the running container, restore into a new empty volume, account list intact.
-- Not verified: a real hosted URL, HTTPS in front of the app, a paid call from a container.
+## Accounts (exactly two)
 
-## Secrets and configuration
-| Variable | Meaning |
-|---|---|
-| `OPENAI_API_KEY` | Set as a host secret (e.g. `fly secrets set OPENAI_API_KEY=...`). Never in the image or Git. |
-| `AIAPPLY_DATA_ROOT` | `/data` (the persistent volume). |
-| `PORT` | 8501. |
-| Must NOT be set in production | `AIAPPLY_PROVIDER_FACTORY`, `AIAPPLY_SOURCES_FACTORY` (test doubles), `AIAPPLY_REVIEW_WORKSPACE`. |
+1. **The owner:** Sathya, role `admin`.
+2. **`grader`:** role `user`, shared by the teacher and the TA.
 
-Authentication and isolation are the app's own: assigned accounts (Argon2id passwords, server-side sessions,
-throttling), one workspace per account. Spending is enforced server-side by the ledger (per-journey $0.50, discovery
-share $0.25, per-account and application allowances, paid switch).
+Passwords are typed by the owner into a hidden prompt over `railway ssh`. Only an Argon2id hash is stored. No public
+sign-up exists. Signing in never ends the account's other sessions, so the teacher and TA can both be signed in at
+once.
 
-## Recommended host: Fly.io (prices read 2026-11-29 from docs.fly.io/about/pricing)
-- `shared-cpu-1x`, 1 GB RAM: **$6.70/month** if always running; with `auto_stop_machines = "stop"` an idle machine
-  is not billed for CPU/RAM.
-- 1 GB volume: **$0.15/GB-month** (billed even when stopped).
-- HTTPS: first 10 single-hostname certificates free on `*.fly.dev`.
-- Account: $1 credit without a card; a card on file is required for organizations.
-- Estimated base configuration: about **$6.85/month** (one always-on 1 GB machine plus a 1 GB volume). This is an
-  estimate, not a maximum bill. Charges that can be added (docs.fly.io/about/pricing, read 2026-11-30):
-  - outbound data transfer: $0.02/GB in North America and Europe; inbound is free;
-  - a dedicated IPv4 address: $2/month, optional (the shared IPv4 and IPv6 addresses are free);
-  - volume snapshots: $0.08/GB-month above the first 10 GB each month;
-  - certificates beyond the first 10 single-hostname ones: $0.10/month each ($1/month for a wildcard);
-  - while a machine is stopped, its root file system: $0.15/GB-month; the volume is billed either way;
-  - optional support plans: from $29/month;
-  - applicable taxes.
-- Idle stop lowers the machine part. There is no platform fee. Model (OpenAI) spending is separate and capped by the
-  ledger.
-
-Why Fly: Docker-native (the verified image runs unchanged), cheap persistent volume for SQLite, HTTPS included, idle
-stop. Alternatives checked the same day: Render (cheapest paid instance $7/month with 512 MB, disk $0.25/GB-month;
-the free plan lists no persistent disk) and Hetzner Cloud (from €5.49/month excl. VAT; you run TLS, updates and
-backups yourself).
-
-Limits of this design: exactly one machine (SQLite on one volume); a browser refresh signs the user out (sessions
-are not stored in cookies by design); a cold start after idle stop takes a few seconds.
-
-## Shortest path to a hosted URL (needs Sathya's approval: account, card, publishing)
-1. `fly auth signup` / `fly auth login` (card on file).
-2. `cp deploy/fly.toml.example fly.toml`; set a unique `app` name.
-3. `fly launch --no-deploy --copy-config`, then `fly volumes create aiapply_data --size 1 --region ord` (the same region as `primary_region`).
-4. `fly secrets set OPENAI_API_KEY=...` (typed by Sathya; never committed).
-5. `fly deploy`.
-6. Create accounts: `fly ssh console -C "python -m aiapply.admin add-user USER --name 'Name' --password-stdin"`
-   (repeat for the professor and the TA; set allowances with `admin allowance`).
-7. Hosted smoke test with synthetic profiles and paid OFF; then `admin paid on` only for a bounded test window,
-   `admin paid off` afterwards.
-8. Backups: `fly ssh console -C "python deploy/backup.py /data/backups"` then `fly sftp get` the archive.
-9. After presenting: `admin paid off`; `fly scale count 0` or `fly apps destroy`.
-
-## Hosted data: start fresh (recommended)
-- The hosted data root starts **empty**: no local account database, runs, saved answers or uploads are copied.
-  The built-in fictional profiles (Dana, Priya, Marcus, Renata, Samwise) ship in the image; each account starts with
-  no history. Uploading `runs/app` from this computer needs Sathya's explicit approval and is **not** part of the plan.
-- Optional demonstration dataset: the tracked, sanitized evidence (`evidence/`) and the fictional PDF
-  `data/demo/jordan_ellery_fictional_resume.pdf` can be shown without importing any account data. If a pre-populated
-  demonstration account is wanted later, build it on the host from the built-in profiles (a normal search) rather than
-  copying local databases.
-- Persistent data lives on the volume at `/data` (account databases, runs, documents, ledger). Secrets: only
-  `OPENAI_API_KEY`, as a host secret. Paid execution is OFF in every new data root.
-
-## What the image contains (and what it never contains)
-- Contains: the code, the built-in fictional profiles, the tracked fictional evidence (`evidence/`) and the fictional
-  demo PDF (`data/demo/`).
-- Never contains (`.dockerignore`): `.env` and any key, `runs/` (local account databases, documents, saved answers,
-  uploads, backups, the `demo-test` account), private profiles, tests, docs, Git history. A hosted installation starts
-  with an empty `/data` volume and paid execution OFF.
-
-## Hosted smoke test (after `fly deploy`, paid OFF first)
-1. Open the URL over HTTPS; sign in with an assigned account; a wrong password is refused.
-2. Select Samwise; Jobs shows "Searching and preparing are switched off right now"; no paid button is enabled.
-3. Upload `data/demo/jordan_ellery_fictional_resume.pdf`; the profile is created as "Jordan Ellery"; View profile
-   shows the three roles, education and certifications; contact details are not evidence.
-4. Open every page (Scout, Preparer, Judge, History & Memory, Evaluation, Deployment): no errors, `admin spend`
-   unchanged.
-5. Bounded paid window: `admin global-allowance 1.00` (or lower), `admin paid on`; one "Find more jobs — up to $0.25"
-   for Samwise; prepare one match; check both downloads; then `admin paid off` and `admin spend`.
-6. Clearing: "Clear all jobs", "Delete all history", "Delete all memory" for that profile; the profile starts fresh.
-7. `python deploy/backup.py /data/backups`; confirm the archive downloads.
-
-## Local container run
 ```
-docker build -t ai-apply .
-docker volume create aiapply-data
-docker run -d -p 8501:8501 -v aiapply-data:/data -e OPENAI_API_KEY ai-apply
-docker exec -i <container> python -m aiapply.admin add-user USER --name "Name" --password-stdin
+railway ssh -- deploy/as-app.sh python -m aiapply.admin add-user OWNER_USERNAME --name "Owner Name" --admin --allowance 2.00
+railway ssh -- deploy/as-app.sh python -m aiapply.admin add-user grader --name "Grader (teacher and TA)" --allowance 1.00
 ```
+
+Each command asks for the password twice, without echo. Each account gets its own copies of the built-in fictional
+profiles and empty activity.
+
+## API spending: allocation, not new authorization
+
+- **Shared authorization:** the local application allowance is $13.602082, of which $7.786631 is spent (1,372
+  requests, $0 uncertain). That leaves **$5.815451**.
+- **Hosted ledger:** it starts empty with paid OFF and a default application allowance of $8.00. That default must be
+  lowered explicitly.
+- **Proposal, subject to confirmation:**
+  - hosted application allowance **$3.00**, split as owner $2.00 and grader $1.00;
+  - local paid execution **OFF**, with the local application allowance lowered to what's already spent, so the same
+    money can't be spent twice;
+  - the $2.815451 left stays unallocated.
+- **What these allowances buy:** one light search costs about $0.01 and one preparation about $0.06–0.14. Ordinary
+  limits stay in force: $0.25 per search, $0.50 for a search plus one application, $0.25 for each further
+  application.
+
+## Procedure once the owner has logged in and approved
+
+1. Run `railway init` (new project `ai-apply`), then `railway up` from a clean `git worktree` of the recorded commit.
+2. Add a volume at `/data` (dashboard → service → Volumes, or `railway volume add`), and generate the public domain
+   (`railway domain`).
+3. The owner pastes `OPENAI_API_KEY` in the Variables tab. Set the hard usage limit at $10 (Workspace → Usage).
+4. Check HTTPS and health, and confirm `deploy/as-app.sh python -m aiapply.admin paid status` reports OFF. Then set
+   the global allowance to the confirmed amount.
+5. Create the two accounts (above). Sign in to both, and check separation and two simultaneous grader sessions.
+6. Hosted checks with paid OFF: every page, downloads, a restart (data persists), and a backup.
+7. A short capped live check, only once its amount is authorized: paid ON, one search and one preparation in the
+   owner's account. Then leave paid ON or OFF as decided.
+
+## Backup, rollback and shutdown
+
+- **Backup:**
+  - run `railway ssh -- deploy/as-app.sh python deploy/backup.py /data/backups`;
+  - copy the archive out with `railway ssh -- cat /data/backups/<file> > <file>`;
+  - Railway volume backups can also be taken in the dashboard.
+- **Rollback:** use the dashboard's Deployments list ("Redeploy" an earlier deployment), or run `railway up` from an
+  earlier commit. Data stays on the volume.
+- **Shut down after grading:**
+  - switch paid execution off;
+  - take a final backup;
+  - delete the service and its volume (project → Settings → Delete);
+  - cancel or downgrade the Hobby plan to stop the $5 subscription.
