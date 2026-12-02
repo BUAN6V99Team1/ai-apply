@@ -16,7 +16,7 @@ ARCHITECTURE = ROOT / "data" / "architecture"
 
 # Current configuration, restated for display. tests/test_project_pages.py checks these against the code.
 MODELS = {"scout": "gpt-5.6-luna", "preparer": "gpt-5.4-mini", "judge": "gpt-5.4-mini", "comparison": "gpt-5.4-mini"}
-LATEST_FULL_SUITE = ("784 tests, all passed", "Dec 2, 2026", "4bb8ffc")
+LATEST_FULL_SUITE = ("784 tests, all passed",)
 
 
 def inventory() -> dict:
@@ -43,12 +43,12 @@ JOURNEYS = [
 ]
 
 FOUND_USER = "You"
-FIXED = "Fixed and tested by Claude"
+FIXED = "Fixed and tested"
 AWAITING = "Awaiting your confirmation"
 
 # (title, found by, what we tested, what went wrong, what changed, what verification showed, user follow-up, ref)
 USER_CASES = [
-    ("Discovery was too strict to find opportunities", "Authorized live searches (Nov 26–30)",
+    ("Discovery was too strict to find opportunities", "Authorized live searches",
      "Searching real job boards for the fictional candidates.",
      "The Scout had to prove every required qualification, with quotes, before showing a job. Whole sessions "
      "ended with nothing to show: one judged 170 titles and found 0 eligible jobs; another read 24 saved prospects "
@@ -56,7 +56,7 @@ USER_CASES = [
      "Fit became strong, reasonable or stretch, with gaps shown openly. Only an unknown legal or licensing "
      "requirement (citizenship, clearance) still blocks a job. Detailed checking moved to preparation.",
      "Samwise reached 13 active opportunities over four searches. Later, one click filled a fresh list to 10.",
-     AWAITING, "INC-010; discovery coverage sessions; fit-2026-11-30"),
+     AWAITING, "INC-010; discovery coverage sessions; fit policy"),
     ("A search and a recheck judged the same job by different rules", FOUND_USER,
      "Answering a travel question for a Zipline job, then letting the Scout recheck it.",
      "The recheck used an older, stricter instruction text, rebuilt the assessment from 3 of its 9 items, and "
@@ -80,15 +80,15 @@ USER_CASES = [
      "Each batch is a card, and each job has its own panel: what it was given, its decision, fit, reason, gaps, "
      "questions and what happened next. Steps are labelled Model or Automatic.",
      "Browser check 12/12 on desktop and 11/11 on phone, on a copy of the data.",
-     AWAITING, "scout_decisions_2026-12-01"),
+     AWAITING, "Scout decisions report"),
     ("A real résumé was rejected as a job posting", FOUND_USER,
      "Uploading a real text-based PDF résumé.",
      "The importer counted the word \"requirements\" three times and found no date ranges, because dates such as "
      "\"Month 2nd YYYY\" weren't recognised, so it called the file a posting.",
      "Wider date and heading recognition, weak versus strong posting signals, and a confirmation step for mixed "
      "documents.",
-     "Upload tests pass on fictional résumés. Your uploaded profile was then used for searches and saved answers.",
-     "Used again in your later runs", "INC-020"),
+     "Upload tests pass on fictional résumés. The uploaded profile was then used for searches and saved answers.",
+     "Used again in later runs", "INC-020"),
     ("Wrapped dates and unusual headings were misread", "You, and Claude's verification",
      "Importing résumés whose role lines wrap onto two lines or use unusual headings.",
      "A wrapped role line lost its end date, and some headings weren't recognised as sections.",
@@ -108,17 +108,17 @@ USER_CASES = [
      "Education and certification entries can stand without bullets.", "Offline tests pass.", AWAITING, "INC-021"),
     ("Expected degrees and experience durations were mishandled", "You, and Claude's live runs",
      "Checking dates on degrees and roles.",
-     "An expected degree was shown as completed, and the Judge missed it. Separately, \"June 2020 – Present\" wasn't "
+     "An expected degree was shown as completed, and the Judge missed it. Separately, a role running to the present wasn't "
      "accepted as six years, because the Judge had no date to measure against.",
      "Expected-degree qualifiers are kept, and every reviewer receives the same date facts with today's date.",
      "Offline tests pass. The real-model run on an isolated copy accepted the duration.", AWAITING,
-     "Samwise live runs (Nov 28); INC-021"),
+     "Samwise live runs; INC-021"),
     ("A rejected Judge review still changed the documents", FOUND_USER,
      "Watching how the Preparer reacted to an invalid review.",
      "A review that failed validation still passed its findings to the Preparer, which removed a supported claim.",
      "Findings from an invalid review are withheld. Only a corrected, valid review can change the documents.",
-     "Offline tests pass. In your later Formlabs run the invalid first review was withheld, and the valid second one "
-     "led to the revision.", "Seen working in your later run", "INC-021; INC-022"),
+     "Offline tests pass. In a later Formlabs run the invalid first review was withheld, and the valid second one "
+     "led to the revision.", "Seen working in a later run", "INC-021; INC-022"),
     ("A Judge finding needed two evidence records but could cite only one", FOUND_USER,
      "Reading why a review was marked invalid.",
      "The review format allowed one evidence reference per finding, so a claim resting on two records was written as "
@@ -141,12 +141,12 @@ USER_CASES = [
      "nothing to show.",
      "Preparation runs in the background with saved progress and a heartbeat. An interrupted attempt is detected and "
      "can be recovered.",
-     "Background tests pass, plus a browser check and a $0.08 real-model check. Later preparations of yours completed "
-     "in the background. Whether you switched tabs during them isn't recorded.",
-     "Used again in your later runs", "INC-019"),
+     "Background tests pass, plus a browser check and a $0.08 real-model check. Later preparations completed "
+     "in the background. Whether tabs were switched during them isn't recorded.",
+     "Used again in later runs", "INC-019"),
     ("A bot challenge blocked finished documents", FOUND_USER,
      "Saving reviewed documents for a Waymo posting.",
-     "The careers site answered with an automated \"are you a bot\" challenge. The app read this as \"can't confirm "
+     "The careers site answered with an automated bot-detection challenge. The app read this as \"can't confirm "
      "the job is open\" and refused to save documents that had already passed review.",
      "The availability check stays, but no longer blocks saving: an unconfirmed posting is a warning, and a closed one "
      "is labelled closed with the documents kept. \"Check posting again\" makes no model call.",
@@ -156,9 +156,9 @@ USER_CASES = [
      "Reading Memory to see how each answer was used.",
      "Being included in an agent's input was counted as use, some citations were missed, and answers applied by "
      "software weren't shown at all.",
-     "Memory now separates: requirement confirmed by your answer, cited in a decision or document, shared with an "
+     "Memory now separates: requirement confirmed by the answer, cited in a decision or document, shared with an "
      "agent, and saved but not yet shared. It never says an answer was ignored.",
-     "Tests and a browser check pass. The labels were renamed at your request.", AWAITING, "INC-022"),
+     "Tests and a browser check pass. The labels were later renamed for clarity.", AWAITING, "INC-022"),
     ("A search stopped because one response was cut off", FOUND_USER,
      "A clean-start search for Samwise.",
      "One response used its whole output allowance and was cut off. The search ended with no matches, and the message "
@@ -187,12 +187,10 @@ CHECK_KINDS = [
     ("Real-model acceptance runs", "A real model on real job boards, usually in a separate test account with a "
      "spending cap approved beforehand.", "Run sparingly; each one is recorded with its cost."),
     ("Local container checks", "The Linux image built locally: tests inside it, health, paid calls off, PDFs, two "
-     "accounts kept apart, backup and restore.", "Nov 29 and Nov 30."),
+     "accounts kept apart, backup and restore.", "After changes to the deployment setup."),
     ("Hosted checks", "The same checks on the real host over HTTPS.", "Pending: nothing is hosted yet."),
 ]
 
-SUITE_GROWTH = [("Nov 15", 94), ("Nov 15", 187), ("Nov 26", 242), ("Nov 26", 314), ("Nov 28", 458), ("Nov 29", 534),
-                ("Nov 29", 613), ("Nov 30", 647), ("Dec 1", 711), ("Dec 1", 765), ("Dec 2", 784)]
 
 # group title (must match data/evaluation/test_inventory.json) -> explanation
 TEST_GROUPS = {
@@ -292,23 +290,23 @@ COST_STEPS = [
     ("Several postings per request", "Software hands the Scout 6 postings at a time and it decides them all in one "
      "request."),
     ("Detailed checks only for the chosen job", "Evidence planning, citations and the Judge's claim-by-claim review "
-     "happen when you select a job to prepare."),
+     "happen when a job is selected for preparation."),
     ("A cheaper Scout model, chosen by comparison", "gpt-5.6-luna matched every developer-written label at about a "
      "quarter of gpt-5.4-mini's cost."),
 ]
-# (design, run, candidate and state, requests, cost, time, result)
+# (design, candidate and state, requests, cost, time, result)
 COST_RUNS = [
-    ("First live search (keyword search, results cut at 25)", "Nov 26", "Dana, fresh", "16", "$0.052", "—",
+    ("First live search (keyword search, results cut at 25)", "Dana, fresh", "16", "$0.052", "—",
      "3 recommended, then stopped early"),
-    ("Per-job requirement audits", "Nov 26", "Dana, continuing a search", "28", "$0.122", "—", "0 new"),
-    ("Same, with staged screening", "Nov 28", "Renata, fresh", "44", "$0.220", "—", "2 recommended (1 held)"),
-    ("Gaps disclosed instead of blocking", "Nov 29–30", "Samwise, existing list, 4 searches", "75", "$0.572", "—",
+    ("Per-job requirement audits", "Dana, continuing a search", "28", "$0.122", "—", "0 new"),
+    ("Same, with staged screening", "Renata, fresh", "44", "$0.220", "—", "2 recommended (1 held)"),
+    ("Gaps disclosed instead of blocking", "Samwise, existing list, 4 searches", "75", "$0.572", "—",
      "13 active"),
-    ("Detailed workflow after its last fixes", "Dec 1", "Samwise, fresh (test account)", "31", "$0.213", "159 s",
+    ("Detailed workflow after its last fixes", "Samwise, fresh (test account)", "31", "$0.213", "159 s",
      "5 matches"),
-    ("Light discovery, gpt-5.6-luna", "Dec 1", "Samwise, fresh (test account)", "4", "$0.006", "41 s", "10 matches"),
-    ("Light discovery, gpt-5.6-luna", "Dec 1", "Renata, fresh (test account)", "4", "$0.006", "43 s", "10 matches"),
-    ("Light discovery, refill", "Dec 1", "Samwise, after dismissing 3", "4", "$0.006", "46 s", "7 → 10, no repeats"),
+    ("Light discovery, gpt-5.6-luna", "Samwise, fresh (test account)", "4", "$0.006", "41 s", "10 matches"),
+    ("Light discovery, gpt-5.6-luna", "Renata, fresh (test account)", "4", "$0.006", "43 s", "10 matches"),
+    ("Light discovery, refill", "Samwise, after dismissing 3", "4", "$0.006", "46 s", "7 → 10, no repeats"),
 ]
 # (round, model, cases, requests, cost, time, matched labels)
 SCOUT_COMPARISON = [
@@ -348,15 +346,15 @@ DESIGN_CHANGES = [
 LIMITATIONS = [
     ("Scanned résumés", "Only text-based PDFs and Markdown are read. Image-only PDFs need OCR, which isn't "
      "implemented."),
-    ("Applying", "The app prepares documents. You review them and submit the application yourself on the employer's "
-     "site."),
+    ("Applying", "The app prepares documents. The candidate reviews them and submits the application on the "
+     "employer's site."),
     ("Coverage", "49 verified employer boards on Greenhouse and Lever. Other boards and employer sites aren't "
      "searched."),
     ("Ranking before the Scout", "Software ranking is rules plus BM25. It improved recall more than precision, and "
      "better ranking would mean fewer paid decisions on weak postings."),
     ("Batches, not the whole catalog", "The Scout looks at the best-ranked postings in batches until the list holds "
      "10. The first ten aren't the ten best jobs in the catalog."),
-    ("Your effort", "You review, dismiss and refill the list, and read every document before using it."),
+    ("User effort", "The candidate reviews, dismisses and refills the list, and reads every document before using it."),
     ("Models make mistakes", "Fit estimates can be wrong, and the Judge has missed claims it should have flagged "
      "in several documented cases. A comparison is a preference, not a fact check."),
     ("Rule-based reading", "Profile parsing and date reading are rules. Unusual layouts can still be misread, which "
@@ -494,3 +492,37 @@ DEPLOY_STEPS = [
     "paid calls off.",
     "Take a backup and download it. After presenting, switch paid calls off and scale the app to zero.",
 ]
+
+
+_MONTHS = (r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:tember)?|"
+           r"Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)")
+
+
+def no_dates(text: str) -> str:
+    """The text without calendar dates, years, timestamps or dated version suffixes (the Evaluation page shows none)."""
+    import re
+    t = text or ""
+    month = rf"(?i:\b{_MONTHS})\.?"
+    t = re.sub(rf"{month}\s+(?:19|20)\d\d\s+to\s+{month}\s+(?:19|20)\d\d", "a date range", t)
+    t = re.sub(rf"{month}\s+\d{{1,2}}(?:st|nd|rd|th)?,?(?:\s+(?:19|20)\d\d)?\b", "a date", t)  # a month needs a number
+    t = re.sub(r"[^\s()]*20\d{6}[^\s()]*", "", t)                     # run IDs and timestamps
+    t = re.sub(r"[-_]20\d\d-\d\d-\d\d[a-z]?(?=\W|$)", "", t)          # dated names: support-2026-11-28 -> support
+    t = re.sub(r"\b20\d\d-\d\d-\d\d\b", "", t)                       # ISO dates
+    t = re.sub(r"\b(?:19|20)\d\d\b", "", t)                          # remaining years
+    t = re.sub(r"\bof\s+(?=\()", "", t)
+    t = re.sub(r"\(\s*[,;]?\s*\)", "", t)
+    t = re.sub(r"\(\s*[,;]?\s*", "(", t)
+    t = re.sub(r"\s*[,;]\s*\)", ")", t)
+    t = re.sub(r"\s+([,.;:)])", r"\1", t)
+    t = re.sub(r"\s{2,}", " ", t).strip()
+    return t[:1].upper() + t[1:]
+
+
+
+
+def shown_test_id(test: str) -> str:
+    """A test's identifier for the Evaluation page: file::Class::method, or file::Class when the method's own name
+    contains a year (the page shows no dates)."""
+    import re
+    head, _, method = test.rpartition("::")
+    return head if re.search(r"(?:19|20)\d\d", method) else test

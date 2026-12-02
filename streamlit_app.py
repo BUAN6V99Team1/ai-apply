@@ -3469,7 +3469,7 @@ def examples_section() -> None:
     shown = [(label, rid, page, note) for label, rid, page, note in EXAMPLES if W.run(rid)[0] is not None]
     if not shown:
         return
-    with st.expander("Recorded runs you can open"):
+    with st.expander("Recorded runs to open"):
         for label, rid, page, note in shown:
             st.markdown(f"**{E(label)}**  \n{E(note)}")
             st.button(f"Open on the {page} page", key=f"ex-{page}-{rid}", icon=":material/open_in_new:",
@@ -3497,47 +3497,34 @@ def page_evaluation() -> None:
     m[0].metric("Automated tests", f"{inv['total']}", help="Distinct tests. The suite has been run many times; "
                 "that doesn't add tests.")
     m[1].metric("Problems logged", "22", help="18 found in use or review, 4 caused on purpose to test safeguards.")
-    m[2].metric("Real model spending", "$7.79", help="1,372 requests in the local spending ledger as of Dec 2, 2026, "
-                "with $0 uncertain. Tests and browsing cost nothing.")
-    m[3].metric("A fresh search of 10 jobs", "≈ $0.006", help="4 requests, about 45 seconds (Dec 1, test account). "
+    m[2].metric("Real model spending", "$7.79", help="1,372 requests in the local spending ledger, with $0 "
+                "uncertain. Tests and browsing cost nothing.")
+    m[3].metric("A fresh search of 10 jobs", "≈ $0.006", help="4 requests, about 45 seconds, in a test account. "
                 "The previous design needed about 6 requests and $0.04 per match.")
 
     # ---------------------------------------------------------------- 1. User testing
     sec("1. User testing")
-    muted("You used the app as a candidate would, on real job boards with real model calls, and reported what went "
-          "wrong. You tested by:")
+    muted("We used the app as a candidate would, on real job boards with real model calls, and recorded what went "
+          "wrong. We tested by:")
     st.markdown("\n".join(f"- {E(j)}" for j in pp.JOURNEYS))
-    st.markdown(table(["Problem", "Found by", "Status"], [
-        [E(c[0]), E(c[1]), chip(pp.FIXED, "ok") + " " + chip(c[6], "warn" if c[6] == pp.AWAITING else "ok")]
-        for c in pp.USER_CASES]), unsafe_allow_html=True)
-    muted("\"Fixed and tested by Claude\" means automated tests (and, where stated, a browser or real-model check) "
-          "passed after the fix. Your own retest is listed only where a later run of yours shows it.")
-    for title, found, tested, wrong, changed, verified, status, ref in pp.USER_CASES:
+    st.markdown(table(["Problem", "Status"], [[E(c[0]), chip(pp.FIXED, "ok")] for c in pp.USER_CASES]),
+                unsafe_allow_html=True)
+    for title, _found, tested, wrong, changed, verified, _status, ref in pp.USER_CASES:
         with st.expander(title):
             labelled([("What we tested:", tested), ("What went wrong:", wrong), ("What changed:", changed),
-                      ("What verification showed:", verified), ("Status:", f"{pp.FIXED}. {status}."),
-                      ("Found by:", found)])
+                      ("What verification showed:", verified), ("Status:", f"{pp.FIXED}.")])
             st.caption(f"Record: {ref}")
     examples_section()
 
     # ---------------------------------------------------------------- 2. Claude-assisted testing
     sec("2. Claude-assisted testing")
-    st.markdown("Alongside your testing, Claude Code wrote and ran automated tests from the shell on every change, "
+    st.markdown("Alongside our own testing, Claude Code wrote and ran automated tests from the shell on every change, "
                 "checked pages in a real browser, and ran a few capped real-model checks. Most of these tests don't "
                 "call a model: written responses play the model, while the tools, rules, database, PDF renderer and "
                 "spending ledger are the real code. That makes them free and repeatable, but it means they check how "
                 "the software behaves, not how good the model's judgement is.")
     st.markdown(table(["Kind of check", "What it does", "When"], [[E(a), E(b), E(c)] for a, b, c in pp.CHECK_KINDS]),
                 unsafe_allow_html=True)
-    st.markdown("**Focused tests and full runs.** While fixing something, Claude ran the tests for that area. Before "
-                f"committing a behaviour change, the whole suite ran again to catch side effects. The latest full run: "
-                f"**{pp.LATEST_FULL_SUITE[0]}** ({pp.LATEST_FULL_SUITE[1]}, commit {pp.LATEST_FULL_SUITE[2]}). "
-                "Small wording changes, including these pages, ran only the affected tests.")
-    with st.expander("How the suite grew (distinct tests at each recorded full run)"):
-        st.markdown(table(["Date", "Distinct tests"], [[E(d), str(n)] for d, n in pp.SUITE_GROWTH], stack=False),
-                    unsafe_allow_html=True)
-        muted("Counts from commit messages. Each is the number of different tests at that point, not how many times "
-              "tests were run.")
     st.markdown("**Tests by purpose**")
     for g in inv["groups"]:
         info = pp.TEST_GROUPS.get(g["group"], {})
@@ -3546,15 +3533,15 @@ def page_evaluation() -> None:
                       ("Failures it guards against:", info.get("caught", "")),
                       ("What it establishes:", info.get("shows", "")),
                       ("What it doesn't establish:", info.get("not_shows", "")),
-                      ("Latest result:", f"{pp.LATEST_FULL_SUITE[0]} in the full run of {pp.LATEST_FULL_SUITE[1]}.")])
+                      ("Latest result:", f"{pp.LATEST_FULL_SUITE[0]} in the latest full run.")])
 
     st.markdown("#### Making useful searches affordable")
     st.markdown("Early searches spent most of their money proving qualifications and still produced few jobs. "
                 "These changes, made one at a time and measured on real runs, brought a full list of 10 down to a few "
                 "requests:")
     st.markdown("\n".join(f"{i}. **{E(a)}**: {E(b)}" for i, (a, b) in enumerate(pp.COST_STEPS, 1)))
-    st.markdown(table(["Design", "Date", "Candidate and state", "Requests", "Cost", "Time", "Result"],
-                      [[f'<span class="nw">{E(x)}</span>' if i in (1, 3, 4, 5) else E(x) for i, x in enumerate(r)]
+    st.markdown(table(["Design", "Candidate and state", "Requests", "Cost", "Time", "Result"],
+                      [[f'<span class="nw">{E(x)}</span>' if i in (2, 3, 4) else E(x) for i, x in enumerate(r)]
                        for r in pp.COST_RUNS]), unsafe_allow_html=True)
     muted("These runs aren't a controlled experiment: the code, job boards, candidates and starting lists differ. "
           "Each design ran once or a few times, and elapsed time was recorded only for the last ones.")
@@ -3569,7 +3556,7 @@ def page_evaluation() -> None:
             "recorded requests, reservations totalled $48.37 while charges totalled $7.79, so a search can stop with "
             "a few cents of its allowance unused.\n"
             "- Not included in the $7.79: a $0.20 verification on an isolated copy of the data, and three early runs "
-            "from Nov 16 ($0.08 in total) made before the ledger existed.")
+            "($0.08 in total) made before the ledger existed.")
     st.markdown("**Choosing the Scout model.** Three models ran the same light-discovery workflow on the same frozen "
                 "postings and profiles, with the same instructions and settings. Only the model changed.")
     st.markdown(table(["Postings", "Model", "Requests", "Cost", "Time", "Matched the labels"],
@@ -3586,9 +3573,9 @@ def page_evaluation() -> None:
     st.markdown("#### Design choices we changed")
     for a, b in pp.DESIGN_CHANGES:
         st.markdown(f"- **{E(a)}.** {E(b)}")
-    st.markdown("Why allow reasonable and stretch jobs? Fit is a judgement you can make once the gaps are visible, "
-                "but what the documents say about you must be true. So discovery may suggest a stretch, while every "
-                "claim in a résumé or letter still has to cite your evidence and pass the Judge.")
+    st.markdown("Why allow reasonable and stretch jobs? Fit is a judgement the candidate can make once the gaps are "
+                "visible, but what the documents say about the candidate must be true. So discovery may suggest a stretch, while every "
+                "claim in a résumé or letter still has to cite the candidate's evidence and pass the Judge.")
 
     with st.expander(f"Full list of automated tests ({inv['total']})"):
         names = [g["group"] for g in inv["groups"]]
@@ -3597,17 +3584,18 @@ def page_evaluation() -> None:
             if g["group"] != pick:
                 continue
             for f in g["files"]:
-                st.markdown(f"**{E(f['about'] or f['file'])}** · {f['count']} tests")
+                st.markdown(f"**{E(pp.no_dates(f['about'] or f['file']))}** · {f['count']} tests")
                 st.markdown(table(["Test", "Identifier"], [
-                    [E(t["description"]) + ("" if t["described_by"] == "docstring"
-                                            else ' <span class="muted">(from its name)</span>'),
-                     f'<span class="muted">{E(t["id"])}</span>'] for t in f["tests"]]), unsafe_allow_html=True)
+                    [E(pp.no_dates(t["description"])) + ("" if t["described_by"] == "docstring"
+                                                         else ' <span class="muted">(from its name)</span>'),
+                     f'<span class="muted">{E(pp.shown_test_id(t["id"]))}</span>'] for t in f["tests"]]),
+                    unsafe_allow_html=True)
         muted(inv.get("note", ""))
 
     # ---------------------------------------------------------------- 3. Limitations
     sec("3. Limitations and future improvements")
     st.markdown("*You miss every shot you don't take.* AI Apply is built to surface plausible opportunities quickly, "
-                "be honest about the gaps, and let you decide which ones are worth pursuing, rather than wait for a "
+                "be honest about the gaps, and let the candidate decide which ones are worth pursuing, rather than wait for a "
                 "perfect match. That balance has limits:")
     st.markdown("\n".join(f"- **{E(a)}.** {E(b)}" for a, b in pp.LIMITATIONS))
 

@@ -1,5 +1,5 @@
 {
- "total": 790,
+ "total": 792,
  "groups": [
   {
    "group": "Profile parsing and document formats",
@@ -4371,7 +4371,7 @@
   },
   {
    "group": "Configuration and deployment",
-   "count": 8,
+   "count": 10,
    "files": [
     {
      "file": "tests/test_envfile.py",
@@ -4403,7 +4403,7 @@
     {
      "file": "tests/test_project_pages.py",
      "about": "The Evaluation and Architecture and Deployment pages state the current configuration (2026-12-02).",
-     "count": 4,
+     "count": 6,
      "tests": [
       {
        "id": "tests/test_project_pages.py::TestStatedConfiguration::test_models_match_the_code",
@@ -4423,6 +4423,16 @@
       {
        "id": "tests/test_project_pages.py::TestStatedConfiguration::test_no_claim_of_hosting",
        "description": "No claim of hosting",
+       "described_by": "test name"
+      },
+      {
+       "id": "tests/test_project_pages.py::TestEvaluationWording::test_no_dates_on_the_evaluation_page",
+       "description": "No dates on the evaluation page",
+       "described_by": "test name"
+      },
+      {
+       "id": "tests/test_project_pages.py::TestEvaluationWording::test_written_as_we_and_no_pending_confirmation",
+       "description": "Written as we and no pending confirmation",
        "described_by": "test name"
       }
      ]

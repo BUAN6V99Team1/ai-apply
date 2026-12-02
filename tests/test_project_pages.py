@@ -37,5 +37,48 @@ class TestStatedConfiguration(unittest.TestCase):
         self.assertTrue(all(v.startswith("No") for v in status.values()))
 
 
+DATE = re.compile(r"(?:19|20)\d\d|\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d|\bMay\s+\d")
+YOU = re.compile(r"\b(?:you|your|yours)\b", re.I)
+QUOTE = "You miss every shot you don't take"  # the one deliberate quotation
+
+
+def evaluation_texts():
+    """Every string the Evaluation page shows: its own source literals and the content it reads."""
+    import ast
+    from pathlib import Path
+    src = (Path(pp.__file__).resolve().parents[1] / "streamlit_app.py").read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    fns = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ("page_evaluation", "examples_section")]
+    out = [n.value for f in fns for n in ast.walk(f) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
+    out += [n.value for f in fns for n in ast.walk(f) if isinstance(n, ast.JoinedStr)
+            for n in n.values if isinstance(n, ast.Constant)]
+    cases = [(c[0],) + c[2:6] for c in pp.USER_CASES]  # found-by and status fields are not shown
+    for block in (pp.JOURNEYS, cases, pp.CHECK_KINDS, pp.COST_STEPS, pp.COST_RUNS, pp.SCOUT_COMPARISON,
+                  pp.DESIGN_CHANGES, pp.LIMITATIONS, [tuple(v.values()) for v in pp.TEST_GROUPS.values()],
+                  [pp.FIXED, pp.LATEST_FULL_SUITE[0]], [pp.no_dates(c[7]) for c in pp.USER_CASES]):
+        for item in block:
+            out += [item] if isinstance(item, str) else [x for x in item if isinstance(x, str)]
+    return out
+
+
+class TestEvaluationWording(unittest.TestCase):
+    def test_no_dates_on_the_evaluation_page(self):
+        found = [t for t in evaluation_texts() if DATE.search(t)]
+        self.assertEqual(found, [])
+        inv = json.loads(pp.INVENTORY.read_text(encoding="utf-8"))
+        for g in inv["groups"]:
+            for f in g["files"]:
+                self.assertIsNone(DATE.search(pp.no_dates(f["about"] or "")), f["about"])
+                for t in f["tests"]:
+                    self.assertIsNone(DATE.search(pp.no_dates(t["description"])), t["description"])
+                    self.assertIsNone(DATE.search(pp.shown_test_id(t["id"]).rpartition("::")[2]), t["id"])
+
+    def test_written_as_we_and_no_pending_confirmation(self):
+        texts = evaluation_texts()
+        self.assertEqual([t for t in texts if YOU.search(t.replace(QUOTE, ""))], [])
+        self.assertFalse([t for t in texts if "awaiting" in t.lower()])
+        self.assertEqual(pp.FIXED, "Fixed and tested")
+
+
 if __name__ == "__main__":
     unittest.main()
