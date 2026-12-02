@@ -63,7 +63,7 @@ class TestCodeValidationOfJudgeOutput(unittest.TestCase):
     def test_quote_must_occur_in_cited_record(self):
         status, _, problems, _ = validate(judge_text(finding(source_quote="The candidate led the cross-dock team")))
         self.assertEqual(status, "invalid")
-        self.assertIn("source_quote does not occur", problems[0])
+        self.assertIn("quote does not occur in", problems[0])
 
     def test_ref_must_resolve_in_this_profile_version(self):
         for ref in ("pv-0000000000000000:proj-01", f"{PV}:proj-99", "proj-01"):
@@ -90,7 +90,7 @@ class TestCodeValidationOfJudgeOutput(unittest.TestCase):
         status, _, problems, _ = validate(judge_text(finding(issue_type="unsupported_claim", evidence_ref="", source_quote="")))
         self.assertEqual((status, problems), ("blocked", []))
         status, _, problems, _ = validate(judge_text(finding(evidence_ref="", source_quote=QUOTE)))
-        self.assertIn("needs an evidence_ref", problems[0])
+        self.assertIn("a quote needs the ref", problems[0])
 
     def test_typography_is_normalized_and_location_is_corrected(self):
         curly = QUOTE.replace("five-person", "five–person") + "."

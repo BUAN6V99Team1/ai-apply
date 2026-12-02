@@ -37,8 +37,10 @@ class TestRunViews(unittest.TestCase):
         self.assertNotIn("INC-", SRC[SRC.index("TEST_MATRIX = ["):SRC.index("def page_evaluation")])
 
     def test_one_comparison_component_on_every_page(self):
-        self.assertEqual(SRC.count("comparison_view(prep, "), 3)  # Preparer, Judge, Evaluation
-        self.assertIn('comparison_view(prep, "pre")', fn("compare_section"))
+        self.assertEqual(SRC.count("comparison_view(prep, "), 2)  # Judge, Evaluation (moved off the Preparer page, 2026-12-02)
+        self.assertIn('comparison_view(prep, "judge")', fn("page_judge"))
+        self.assertNotIn("comparison_view(", fn("page_preparer"))  # the Preparer links to the Judge page instead
+        self.assertIn('go("Judge", view_run=', fn("review_link"))
 
     def test_comparison_view_reads_saved_records_only(self):
         src = fn("comparison_view")

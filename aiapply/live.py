@@ -89,8 +89,10 @@ _CITED_CACHE: dict[str, tuple[float, list[tuple[str, str]]]] = {}
 
 
 def _cited_answers(trace: Path) -> list[tuple[str, str]]:
-    """(memory id, posting id) for every accepted Scout decision in one recorded run that cites a saved answer as
-    candidate_confirmed. Read from the saved trace (cached by modification time)."""
+    """(memory id, posting id) for every accepted Scout decision in one recorded run that explicitly cites a saved
+    answer: a detailed assessment's requirement marked candidate_confirmed, or a discovery decision
+    (``record_decisions``) whose evidence_ids include the answer's ``ae:`` ref. Refused decisions are not counted.
+    Read from the saved trace (cached by modification time)."""
     import re as _re
     try:
         mtime = trace.stat().st_mtime
@@ -106,6 +108,16 @@ def _cited_answers(trace: Path) -> list[tuple[str, str]]:
         tl = []
     for i, e in enumerate(tl):
         if e.get("kind") != "tool_call" or not isinstance(e.get("arguments"), dict):
+            continue
+        if e.get("tool") == "record_decisions":  # light discovery: one request decides several jobs
+            obs = next((x for x in tl[i + 1:] if x.get("kind") == "observation" and x.get("tool") == "record_decisions"),
+                       {})
+            res = obs.get("result") if isinstance(obs.get("result"), dict) else {}
+            accepted = {r.get("posting_id") for r in res.get("results") or [] if isinstance(r, dict) and r.get("accepted")}
+            for d in e["arguments"].get("decisions") or []:
+                if isinstance(d, dict) and d.get("posting_id") in accepted:
+                    for mid in sorted(set(_re.findall(r"ae:(mem-[0-9a-f]+)", json.dumps(d.get("evidence_ids") or [])))):
+                        found.append((mid, d["posting_id"]))
             continue
         cited = [q for q in e["arguments"].get("requirements") or []
                  if isinstance(q, dict) and q.get("status") == "candidate_confirmed"]
@@ -1726,6 +1738,15 @@ class Workspace:
                     "baseline": {"baseline_version": bm["baseline_version"],
                                  "resume_hash": bm["documents"]["resume"]["content_hash"],
                                  "cover_letter_hash": bm["documents"]["cover_letter"]["content_hash"]}}
+        # The documents compared are exactly the recorded versions: the saved files must still hash to the manifests.
+        changed = [f"AI Apply {doc}" for doc in ("resume", "cover_letter")
+                   if cmp._sha(agentic[doc]) != m["documents"][doc]["content_hash"]]
+        changed += [f"rule-based {doc}" for doc in ("resume", "cover_letter")
+                    if cmp._sha(base[doc]) != bm["documents"][doc]["content_hash"]]
+        if changed:
+            return {"status": "refused", "requests": 0,
+                    "detail": "the saved files no longer match their recorded versions (" + ", ".join(changed)
+                              + "), so they are not compared"}
         lock = _COMPARE_LOCKS.setdefault(run_id, threading.Lock())
         if not lock.acquire(blocking=False):
             return {"status": "in_progress", "detail": "the comparison is already running"}
@@ -2023,12 +2044,13 @@ class Workspace:
         if others:
             note = (f"answer applied without a model call: {q}. Still in the way: " + "; ".join(others))
             space.add_correction(profile_id, row["posting_id"], kind="disposition", disposition="held", note=note,
-                                 source="answer applied (no model call)")
+                                 source="answer applied (no model call)", evidence_refs=[m["clar_id"] for m in used])
             text = (f"Your answer confirmed the saved condition ({q}). This job still needs: {'; '.join(others)}.")
         else:
             note = f"answer applied without a model call: {q}; the Scout's saved discovery fit stands"
             space.add_correction(profile_id, row["posting_id"], kind="disposition", disposition="recommended",
-                                 note=note, source="answer applied (no model call)")
+                                 note=note, source="answer applied (no model call)",
+                                 evidence_refs=[m["clar_id"] for m in used])
             gaps = brief.get("gaps") or []
             text = (f"Your answer confirmed the saved condition ({q}). The job is now a "
                     f"{brief.get('fit_strength') or 'stretch'} match" + (f"; gaps disclosed: {'; '.join(gaps[:3])}."
@@ -2135,6 +2157,9 @@ class Workspace:
             c = d / "comparison.json"
             if c.exists():
                 out["comparison"] = json.loads(c.read_text(encoding="utf-8"))
+            # earlier attempts, kept as recorded (each with its own A/B mapping, versions and problems)
+            out["attempts"] = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(
+                d.glob("comparison-attempt-*.json"), key=lambda f: int(f.stem.rsplit("-", 1)[1]))]
             plans = d / "preparer-1" / "evidence_plans.json"
             out["evidence_plans"] = json.loads(plans.read_text(encoding="utf-8")) if plans.exists() else []
         return out
@@ -2164,10 +2189,18 @@ class Workspace:
             if r["status"] == "answered" and not r["needs_confirmation"]:
                 ev = ("replaced" if r["replaced_by"] else "conflicting" if r["clar_id"] in clash else "active")
             uses = mem.uses(r["clar_id"])
+            shared: dict[str, set] = {}
+            for u in uses:
+                if u.get("run_id"):
+                    shared.setdefault(u["run_id"], set()).add(u.get("agent") or "agent")
             out.append({**r, "uses": uses, "revisions": mem.revisions(r["clar_id"]),
-                        "supplied_runs": len({u["run_id"] for u in uses if u.get("run_id")}),
-                        "relied_on_in": relied["assessments"].get(r["clar_id"], []),
-                        "in_documents": relied["documents"].get(r["clar_id"], []),
+                        "supplied_runs": len(shared),
+                        "shared_with": sorted({a for v in shared.values() for a in v}),
+                        "relied_on_in": [x["title"] for x in relied["assessments"].get(r["clar_id"], [])],
+                        "cited_jobs": relied["assessments"].get(r["clar_id"], []),
+                        "applied_automatically": relied["automatic"].get(r["clar_id"], []),
+                        "in_documents": [x["title"] for x in relied["documents"].get(r["clar_id"], [])],
+                        "document_items": relied["documents"].get(r["clar_id"], []),
                         "ref": make_ref(r["clar_id"], r["version"]) if r["status"] == "answered" else None,
                         "evidence_status": ev,
                         "conflicts_with": [x.split("@")[0][3:] for x in (clash.get(r["clar_id"]) or {}).get("conflicts_with", [])]})
@@ -2178,7 +2211,7 @@ class Workspace:
         current assessment cites it for a requirement (candidate_confirmed), and the current packages whose documents
         cite it (an ``ae:`` reference). Reads saved files only; nothing is inferred from a model having seen it."""
         import re as _re
-        out: dict[str, dict[str, list[str]]] = {"assessments": {}, "documents": {}}
+        out: dict[str, dict[str, list[dict[str, Any]]]] = {"assessments": {}, "documents": {}, "automatic": {}}
         try:
             rows = self.rows(profile_id)["rows"]
         except (OSError, ValueError, KeyError):
@@ -2193,9 +2226,23 @@ class Workspace:
             d = space.run_dir(run)
             for mid, pid in _cited_answers(d / "trace.json") if d is not None else []:
                 lst = out["assessments"].setdefault(mid, [])
-                t = titles.get(pid, pid)
-                if t not in lst:
-                    lst.append(t)
+                if pid not in {x["posting_id"] for x in lst}:
+                    lst.append({"posting_id": pid, "title": titles.get(pid, pid), "run_id": run["run_id"]})
+        # answers applied by software without a model call (a scoped, unambiguous yes to a saved condition): the
+        # correction names the answers (evidence_refs) or, for corrections recorded before 2026-12-02, quotes the
+        # question in its note
+        answers = {m["clar_id"]: m for m in MemoryStore(space).all(profile_id) if m.get("status") == "answered"}
+        for cr in space.corrections(profile_id):
+            if cr.get("source") != "answer applied (no model call)":
+                continue
+            refs = cr.get("evidence_refs")
+            refs = json.loads(refs) if isinstance(refs, str) else (refs or [])
+            mids = [x for x in refs if x in answers] or [
+                mid for mid, m in answers.items() if m.get("question") and f"“{m['question']}”" in (cr.get("note") or "")]
+            for mid in mids:
+                out["automatic"].setdefault(mid, []).append(
+                    {"posting_id": cr["posting_id"], "title": titles.get(cr["posting_id"], cr["posting_id"]),
+                     "disposition": cr.get("disposition"), "at": cr.get("created_at"), "correction_id": cr.get("id")})
         for p in space.store(profile_id).queued_packages():
             if not p.get("package_usable"):
                 continue
@@ -2205,8 +2252,8 @@ class Workspace:
                 if f.exists():
                     for mid in set(_re.findall(r"ae:(mem-[0-9a-f]+)", f.read_text(encoding="utf-8"))):
                         lst = out["documents"].setdefault(mid, [])
-                        if title not in lst:
-                            lst.append(title)
+                        if title not in {x["title"] for x in lst}:
+                            lst.append({"title": title, "identity": p["identity"]})
         return out
 
     def answer(self, profile_id: str, clar_id: str, text: str, restriction: str | None = None):

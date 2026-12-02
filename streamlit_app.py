@@ -38,7 +38,8 @@ from aiapply.accounts import AppStore, AuthError
 from aiapply.candidates import EXAMPLE, FORMAT_HELP, TEMPLATE
 from aiapply.evidence import REPO_ROOT
 from aiapply.ledger import ADDITIONAL_PREPARATION_CAP_USD, DISCOVERY_SHARE_USD, JOURNEY_CAP_USD
-from aiapply.live import PAGE_SIZE, ConfigProblem, Workspace, live_employers, runtime_problems, test_double_active
+from aiapply.live import (PAGE_SIZE, ConfigProblem, Workspace, is_active_match, live_employers, runtime_problems,
+                          test_double_active)
 from aiapply.sources.location import LABELS as ELIGIBILITY
 from aiapply.sources.pool import concise_location
 
@@ -2508,9 +2509,33 @@ def evidence_selection_section(prep: dict) -> None:
                                                                  for r in sorted(uses)), unsafe_allow_html=True)
 
 
-def compare_section(prep: dict) -> None:
-    sec("Compared with the rule-based version")
-    comparison_view(prep, "pre")
+def review_link(prep: dict, story: dict) -> None:
+    """Preparer: one line about the Judge's reviews and the comparison, and a link to the Judge page, which shows them
+    in full (2026-12-02: the review summary, final checks and comparison were shown on both pages)."""
+    sec("Review and comparison")
+    reviews = story["reviews"]
+    if reviews:
+        last = reviews[-1]
+        rvd = last.get("reviewed") or {}
+        line = (f"The Judge reviewed the documents {sy.plural(len(reviews), 'time')}. Last review "
+                f"({sy.pair(rvd.get('resume_version'), rvd.get('cover_letter_version'))}): "
+                f"**{sy.REVIEW.get(last.get('status'), last.get('status'))}**.")
+    else:
+        line = "The Judge didn't review anything in this run."
+    try:
+        c = (W.comparison(ss.profile_id, prep["run_id"]) or {}).get("comparison") or {}
+    except PermissionError:
+        c = {}
+    cmp_line = {"completed": "The comparison with the rule-based version completed.",
+                "invalid": "The comparison with the rule-based version didn't complete.",
+                "failed": "The comparison with the rule-based version didn't complete."}.get(
+        c.get("status"), "No comparison with the rule-based version is recorded." if not c else
+        "The comparison with the rule-based version wasn't run.")
+    st.markdown(E(line) + " " + E(cmp_line), unsafe_allow_html=True)
+    st.button("View review and comparison", key=f"to-judge-{prep['run_id']}", icon=":material/fact_check:",
+              on_click=lambda r=prep["run_id"]: go("Judge", view_run=r),
+              help="The Judge page for this same application: each review, what changed, the final checks, and the "
+                   "comparison with the rule-based version.")
 
 
 def _latest_drafts(prep: dict) -> list[tuple[str, Path, int | None]]:
@@ -2590,15 +2615,18 @@ def comparison_view(prep: dict, where: str) -> None:
             ss.setdefault("cmp_note", {})[prep["run_id"]] = (
                 ("success", "The comparison completed (one model request). Your documents and their review are "
                             "unchanged.") if out["status"] == "completed" else
-                ("warning", "The comparison didn't complete: " + sy.humanize(out.get("detail") or out["status"])))
+                ("warning", "The comparison didn't complete: " + (
+                    comparison_problem_text((out.get("comparison") or {}).get("problems") or [])
+                    if (out.get("comparison") or {}).get("problems") else sy.humanize(out.get("detail") or out["status"]))
+                 + ". Your documents and their review are unchanged."))
             st.rerun()
         muted("Running it again sends one model request within this application's remaining allowance."
               if not PROBLEMS else UNAVAILABLE)
     if c is None or status in NOT_COMPARED:
         st.info("These documents haven't been compared. " + NOT_COMPARED.get(status, "No comparison was recorded."))
     elif status != "completed":
-        why = {"invalid": "The comparison ran, but its answer broke the comparison's format rules ("
-                          + "; ".join(sy.humanize(x) for x in (c.get("problems") or [])[:3]) + "), so it wasn't used.",
+        why = {"invalid": "The comparison ran, but " + comparison_problem_text(c.get("problems") or [])
+                          + ", so it wasn't used (details under Technical details).",
                "failed": "The comparison request failed (" + sy.humanize(c.get("detail") or "no detail") + ")."}.get(
             status, "The comparison didn't produce a usable result.")
         st.warning(why + " It says nothing about either version; your documents and their review are unaffected.")
@@ -2644,6 +2672,11 @@ def comparison_view(prep: dict, where: str) -> None:
                             unsafe_allow_html=True)
                 for x in (c.get("unsupported") or {}).get(who) or []:
                     muted(f"“{x['excerpt']}” — {x['explanation']}")
+        if data.get("attempts"):
+            muted(f"Completed on attempt {len(data['attempts']) + 1}. The earlier "
+                  + ("attempt" if len(data["attempts"]) == 1 else "attempts")
+                  + " couldn't be used and " + ("is" if len(data["attempts"]) == 1 else "are")
+                  + " kept under Technical details.")
         cost = c.get("cost") or {}
         if revealed:
             muted("A preference isn't a factual approval: only the Judge's review and your own reading decide whether "
@@ -2659,6 +2692,15 @@ def comparison_view(prep: dict, where: str) -> None:
                 st.markdown("Recorded detail: " + E("; ".join(c.get("problems") or [c.get("detail") or ""]))[:600])
             if c.get("limit_detail"):
                 st.markdown(f"Spending detail: {E(c['limit_detail'])}")
+            for n, a in enumerate((data.get("attempts") or []) + [c], 1):
+                if not data.get("attempts"):
+                    break
+                v = (a.get("versions") or {}).get("agentic") or {}
+                st.markdown(f"Attempt {n}: `{a.get('status')}` · A = {APPROACH.get((a.get('order') or {}).get('A'), '?')}, "
+                            f"B = {APPROACH.get((a.get('order') or {}).get('B'), '?')} · compared "
+                            f"`{v.get('resume')}` (`{v.get('resume_hash')}`) + `{v.get('cover_letter')}` "
+                            f"(`{v.get('cover_letter_hash')}`)"
+                            + (f" · problems: {E('; '.join(a.get('problems') or []))[:500]}" if a.get("problems") else ""))
         if b is not None:
             st.markdown(f"Rule-based version: rules `{b['baseline_version']}`"
                         + (" (reused for identical inputs)" if b.get("reused") else "") + "; 0 model calls.")
@@ -2670,6 +2712,18 @@ def comparison_view(prep: dict, where: str) -> None:
                               caption="How the rule-based version chose (highest scores first)"), unsafe_allow_html=True)
             for f in data["selection"].get("fitting") or []:
                 muted(f"Removed to fit the page limit: {E(f.get('removed_line') or f.get('removed_entry') or f.get('removed_paragraph') or '')}")
+
+
+def comparison_problem_text(problems: list[str]) -> str:
+    """Why a comparison answer couldn't be used, in plain words (the recorded problems stay under Technical details)."""
+    t = " ".join(problems)
+    if problems and all("does not occur" in x or "is labelled side" in x for x in problems):
+        return "its example quotations didn't match the documents word for word"
+    if problems and all("examples must list" in x for x in problems):
+        return "it gave no examples from the documents"
+    if "incomplete output" in t:
+        return "its answer was cut off before it was complete"
+    return "its answer broke the comparison's format rules"
 
 
 def comparison_document(c: dict, doc: str) -> None:
@@ -2865,8 +2919,8 @@ def revision_block(v: dict, titles: dict[str, str], key: str, review_summary: st
                                    + E(sy.pair(rc["reviewed"]["resume_version"], rc["reviewed"]["cover_letter_version"]))
                                    if rc else "no later review is recorded."), unsafe_allow_html=True)
     with st.expander("Your experience and the full review"):
-        ev_line = (f"From your profile: {evidence_words([f['evidence_ref']], titles)} — “{f.get('source_quote')}”"
-                   if f.get("evidence_ref") else "The Judge found nothing in your profile that shows this wording.")
+        ev_line = (f"From your profile: {evidence_line(f, titles)}" if evidence_line(f, titles)
+                   else "The Judge found nothing in your profile that shows this wording.")
         st.markdown(ev_line)
         if v.get("original"):
             st.markdown(f"The original sentence was based on: {evidence_words(v['original']['refs'], titles) or 'nothing named'}.")
@@ -2930,44 +2984,7 @@ def page_preparer() -> None:
 
     evidence_selection_section(prep)
 
-    sec("Feedback and revision")
-    real = [v for v in story["revisions"] if v["revised_version"] and not v["unchanged"]]
-    reviews = story["reviews"]
-    if real:
-        st.markdown(E(sy.repair_explanation(story, ctx["live"])), unsafe_allow_html=True)
-        for i, v in enumerate(real):
-            with st.container(border=True):
-                revision_block(v, titles, f"prep-{i}", v["review"].get("summary"))
-    elif reviews:
-        for n, rv in enumerate(reviews):
-            rvd = rv.get("reviewed") or {}
-            nxt = reviews[n + 1]["seq"] if n + 1 < len(reviews) else 10 ** 9
-            saved = [str((e.get("result") or {}).get("saved")) for e in story["saves"] if rv["seq"] < e["seq"] < nxt]
-            what = {"invalid": " Its output broke the review rules, so it says nothing about the documents.",
-                    "not_completed": " " + sy.plain_stop(rv.get("detail"), rv.get("stop_reason"))}.get(rv.get("status"), "")
-            st.markdown(f"- The Judge's review of {E(sy.pair(rvd.get('resume_version'), rvd.get('cover_letter_version')))}: "
-                        f"**{E(sy.REVIEW.get(rv.get('status'), rv.get('status')))}**.{E(what)}"
-                        + (f" Afterwards the Preparer saved {E(', '.join(sy.doc_version(x) for x in saved))}." if saved else ""),
-                        unsafe_allow_html=True)
-        if all(rv.get("status") == "clear" for rv in reviews) and story["queued"]:
-            n_drafts = len(story.get("saves") or [])
-            muted("The Judge requested no changes." + (
-                " The earlier draft versions in this run were the Preparer's own revisions before it asked for a "
-                "review (for example after a software check refused a draft or a page count was over the limit)."
-                if n_drafts > 2 else ""))
-    else:
-        muted("The Judge didn't review anything in this run.")
-    fixes = [lp for lp in story["loops"] if lp["name"].startswith("Software check")
-             and "review didn't finish" not in lp["text"].lower() and "review not completed" not in lp["text"].lower()]
-    for lp in fixes:
-        muted("Also in this run, an automatic check stopped a step: " + lp["text"])
-    checks = [e for e in ev if e.get("kind") == "availability_check"]
-    if checks:
-        st.markdown("**Final checks**  \n" + "  \n".join(E(sy.availability_text(e)) for e in checks)
-                    + '  \n<span class="muted">An automatic check before saving.</span>',
-                    unsafe_allow_html=True)
-
-    compare_section(prep)
+    review_link(prep, story)
 
     sec("Explore the decisions")
     ds = [d for d in ctx["decisions"] if d.agent == "preparer"]
@@ -3035,9 +3052,11 @@ def page_judge() -> None:
     drafts = sy.draft_contents(ev, ctx["load_json"])
     revs = sy.revisions(ev, drafts)
     rounds = sy.judge_rounds(ev, revs)
+    story = sy.preparer_story(ev, prep.get("status"), drafts)
     sec("Reviews")
     if not rounds:
         st.info("The Judge didn't review anything in this run.")
+    feedback_overview(story, ctx)
     titles = record_titles(W.candidate(ss.profile_id, prep.get("profile_version")).profile)
     for rd in rounds:
         e = rd["event"]
@@ -3051,7 +3070,11 @@ def page_judge() -> None:
                 with tech("Spending details"):
                     st.markdown(E(e.get("detail") or ""))
             if rd["status"] == "invalid":
-                with tech("What the app found wrong with the review"):
+                rec = rd.get("recovery") or {}
+                if rec.get("text"):
+                    st.markdown((chip("Recovered", "ok") + " " if rec.get("status") == "recovered" else "")
+                                + E(rec["text"]), unsafe_allow_html=True)
+                with tech("Technical details: what the app found wrong with the review"):
                     st.markdown("\n".join(f"- {E(x)}" for x in rd["errors"]), unsafe_allow_html=True)
                 if rd["unaccepted"]:
                     with st.expander("What the review said (not used)"):
@@ -3083,10 +3106,43 @@ def page_judge() -> None:
                                 + json.dumps(e.get("correction_input") or {}, ensure_ascii=False))
     st.caption("A passed review is the Judge's verdict on these exact versions, not a guarantee that every claim is "
                "correct. You decide whether to use a document.")
+    checks = [e for e in ev if e.get("kind") == "availability_check"]
+    if checks:
+        sec("Final checks")
+        st.markdown("  \n".join(E(sy.availability_text(e)) for e in checks)
+                    + '  \n<span class="muted">An automatic check before saving, separate from the Judge\'s review.</span>',
+                    unsafe_allow_html=True)
     sec("Compared with the rule-based version")
     muted("This is a preference between two versions, separate from the factual reviews above. The preferred version "
           "isn't thereby accurate or approved for use.")
     comparison_view(prep, "judge")
+
+
+def feedback_overview(story: dict, ctx: dict) -> None:
+    """What the Judge's feedback changed, in one paragraph (moved from the Preparer page, 2026-12-02); each review's
+    own card below has the detail."""
+    expl = sy.repair_explanation(story, ctx["live"])
+    if expl:
+        st.markdown(E(expl), unsafe_allow_html=True)
+    elif story["reviews"] and all(rv.get("status") == "clear" for rv in story["reviews"]) and story["queued"] \
+            and len(story.get("saves") or []) > 2:
+        muted("The Judge requested no changes. The earlier draft versions in this run were the Preparer's own revisions "
+              "before it asked for a review (for example after a software check refused a draft or a page count was "
+              "over the limit).")
+    fixes = [lp for lp in story["loops"] if lp["name"].startswith("Software check")
+             and "review didn't finish" not in lp["text"].lower() and "review not completed" not in lp["text"].lower()]
+    for lp in fixes:
+        muted("Also in this run, an automatic check stopped a step: " + lp["text"])
+
+
+def evidence_line(f: dict, titles: dict[str, str]) -> str:
+    """Every record a finding cites, each with its own quote (one or several; earlier reviews cite one)."""
+    items = f.get("evidence") if isinstance(f.get("evidence"), list) else (
+        [{"ref": f.get("evidence_ref"), "quote": f.get("source_quote")}] if f.get("evidence_ref") else [])
+    items = [x for x in items if x.get("ref")]
+    if not items:
+        return ""
+    return "; ".join(f"{evidence_words([x['ref']], titles)}: “{x.get('quote') or ''}”" for x in items)
 
 
 def finding_chain(it: dict, titles: dict[str, str], key: str) -> None:
@@ -3101,8 +3157,7 @@ def finding_chain(it: dict, titles: dict[str, str], key: str) -> None:
                     unsafe_allow_html=True)
         st.markdown(f"**Claim:** “{E(f.get('excerpt') or '(whole document)')}” "
                     f'<span class="muted">{E(sy.doc_version(f.get("version")))}</span>', unsafe_allow_html=True)
-        st.markdown("**Your experience:** " + (E(f"{evidence_words([f['evidence_ref']], titles)}: “{f.get('source_quote')}”")
-                                               if f.get("evidence_ref") else "Nothing in your profile shows this."),
+        st.markdown("**Your experience:** " + (E(evidence_line(f, titles)) or "Nothing in your profile shows this."),
                     unsafe_allow_html=True)
         st.markdown(f"**Feedback:** {E(sy.humanize(f.get('explanation')))}", unsafe_allow_html=True)
         resp = ("No change to this claim is recorded." if f.get("severity") == "blocking"
@@ -3253,6 +3308,16 @@ def memory_tab() -> None:
                "profile only and are kept apart from the uploaded profile (View profile shows it unchanged). An answer "
                "in use can help with later jobs, but only within its question's meaning and any limit you gave. "
                "Changes apply to future runs; past runs and saved applications keep what they used.")
+    with st.expander("How saved answers are used"):
+        st.markdown(
+            "- **Shared with an agent:** the Scout receives your saved answers when it looks up your evidence or a "
+            "job's history during a search or recheck. The Preparer receives this job's own answers and the others "
+            "most related to the job (up to 12 per lookup). Not every answer reaches every run.\n"
+            "- **Cited:** an agent named the answer in a recorded decision, or a prepared document cites it.\n"
+            "- **Applied automatically:** software matched a plain yes to a job's saved travel or eligibility "
+            "condition and updated the job without a model call.\n\n"
+            "Being shared isn't the same as being relied on, and having no citation doesn't mean an answer was "
+            "ignored: only a recorded citation or an automatic application shows how it was used.")
     slot = st.container()  # always present, so a one-time message never shifts (and collapses) the panels below
     if ss.get("msg"):
         getattr(slot, ss.msg[0])(ss.msg[1])
@@ -3289,6 +3354,10 @@ def memory_tab() -> None:
                        on_click=lambda p=m.get("posting_id"): go_jobs("Needs your answer", ans_sel=p))
     if answered:
         st.markdown(f"#### Saved answers ({len(answered)})")
+        try:
+            ss["_mem_matches"] = {r["posting_id"] for r in W.rows(ss.profile_id)["rows"] if is_active_match(r)}
+        except Exception:
+            ss["_mem_matches"] = set()
         for m in answered:
             memory_card(m, editable=True)
     if skipped:
@@ -3300,6 +3369,24 @@ def memory_tab() -> None:
             for m in older:
                 st.markdown(f"- **{m.get('posting_title') or 'A job'}** · {MEM_STATUS.get(m['status'], m['status'])}: "
                             f"“{m['question']}”" + (f" — {sy.humanize(m['confirmation_note'])}" if m.get("confirmation_note") else ""))
+
+
+def memory_usage(m: dict) -> None:
+    matches = ss.get("_mem_matches") or set()
+    for n, (kind, text, link) in enumerate(sy.usage_lines(m)):
+        row = st.container(horizontal=True, vertical_alignment="center")
+        row.markdown(chip({"auto": "Applied automatically", "cited": "Cited", "shared": "Shared",
+                           "available": "Available"}[kind], "ok" if kind in ("auto", "cited") else "info")
+                     + f' <span class="muted">{E(text)}</span>', unsafe_allow_html=True)
+        if link and link.get("identity"):
+            row.button("Open documents", key=f"m-doc-{m['clar_id']}-{n}", type="tertiary", icon=":material/description:",
+                       on_click=lambda x=link["identity"]: go_jobs("Prepared", open_docs=x))
+        elif link and link.get("posting_id"):
+            pid = link["posting_id"]
+            row.button("Open job", key=f"m-job-{m['clar_id']}-{n}", type="tertiary", icon=":material/work:",
+                       on_click=(lambda p=pid: go_jobs("Matches", sel=p)) if pid in matches
+                       else (lambda: go_jobs("All checked")),
+                       help=None if pid in matches else "Jobs → All checked lists this job with its current status.")
 
 
 def memory_card(m: dict, editable: bool) -> None:
@@ -3321,18 +3408,7 @@ def memory_card(m: dict, editable: bool) -> None:
         st.markdown(chip(label, tone) + (chip(f"version {m['version']}", "info") if m.get("ref") else ""),
                     unsafe_allow_html=True)
         if m["status"] == "answered":
-            relied, docs = m.get("relied_on_in") or [], m.get("in_documents") or []
-            lines = []
-            if relied:
-                lines.append("Cited for a requirement in a recorded job decision: " + "; ".join(relied) + ".")
-            if docs:
-                lines.append("Cited in your prepared documents for " + "; ".join(docs) + ".")
-            if m.get("supplied_runs"):
-                lines.append(f"Given to an agent as context in {sy.plural(m['supplied_runs'], 'run')}. Every answered "
-                             "question is supplied to the agents in later runs for this profile; being supplied "
-                             "doesn't mean it was relied on.")
-            if lines:
-                muted(" ".join(lines))
+            memory_usage(m)
         if m["needs_confirmation"]:
             st.warning(sy.humanize(m["confirmation_note"]))
             st.button("Confirm it still holds", key=f"m-conf-{cid}", on_click=lambda x=cid: W.confirm_memory(ss.profile_id, x))

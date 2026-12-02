@@ -258,6 +258,20 @@ def comparison_text(outcome: str, request: dict | None = None) -> str:
         for doc in full:
             full[doc]["examples"] = []
         return json.dumps(full)
+    if outcome in ("quoted", "wrong_side", "invented"):
+        # live 2026-12-02 (Samwise / Waymo, retry): exact excerpts wrapped in literal quotation marks ("quoted"); an
+        # excerpt from the other side's document ("wrong_side"); text in neither document ("invented")
+        full = json.loads(comparison_text("B", request))
+        pairs = json.loads(request["input"][0]["content"])["pairs"]
+        for doc in full:
+            for e in full[doc]["examples"]:
+                if outcome == "quoted":
+                    e["excerpt"] = '"' + e["excerpt"] + '"'
+                elif outcome == "wrong_side":
+                    e["excerpt"] = pairs["A"][doc][0]["text"][:40]
+                else:
+                    e["excerpt"] = "Invented sentence that neither document contains"
+        return json.dumps(full)
     per = outcome.split("/") if "/" in outcome else [outcome, outcome]
     first = {"A": "", "B": ""}
     pairs = json.loads(request["input"][0]["content"])["pairs"] if request else {}
@@ -277,7 +291,8 @@ def comparison_text(outcome: str, request: dict | None = None) -> str:
         ex_side = "B" if pref == "B" else "A"
         out[doc] = {"A": a, "B": b, "preference": pref,
                     "reasons": [f"SCRIPTED comparison of the {doc.replace('_', ' ')}: {pref}."],
-                    "examples": [{"side": ex_side, "excerpt": first[ex_side][:40],
+                    "examples": [{"side": ex_side, "location": (pairs.get(ex_side, {}).get(doc) or [{"location": ""}])[0]
+                                  .get("location", ""), "excerpt": first[ex_side][:40],
                                   "point": "SCRIPTED: the opening passage."}]}
     return json.dumps(out)
 

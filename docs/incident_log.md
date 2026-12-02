@@ -363,4 +363,26 @@ Course requirement: the final project needs at least four genuine **induced** en
   wrapped role lines; Reset all demo candidates; Samwise first.
   Details: `docs/review/evidence_dates_demos_2026-12-01.md`.
 
-**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009, INC-010, INC-011, INC-012, INC-013, INC-014, INC-015, INC-016, INC-017, INC-018, INC-019, INC-020, INC-021.
+### INC-022: A Judge reference that joined two records, and a comparison rejected for quoted excerpts
+- Date: 2026-12-02
+- Milestone: M4 live workspace
+- Discovered or induced: **Discovered** by Sathya (Priya Raman, Formlabs; Samwise Gamgee, Waymo). Nothing was injected.
+- Expected result:
+  - a review citing two records is valid;
+  - a comparison whose excerpts are copied from the documents is accepted.
+- Actual result:
+  - the Judge's finding format had one evidence-ref string, so a claim resting on two records was cited as
+    "job-01; job-02" and the review was invalid (it recovered on correction);
+  - the Waymo comparison failed twice: first with no examples, then on the retry with six exact excerpts wrapped in
+    literal quotation marks. The retry's correction note only repeated "exact excerpt copied".
+- What changed:
+  - Judge findings cite an `evidence` list, one record per entry; joined refs are rejected with the fix;
+  - comparison matching ignores wrapping quotes and ellipses; wrong-side excerpts are reported, never relabelled;
+  - examples carry a passage location; correction notes are specific; per-attempt `sides` hashes; retries verify
+    the saved files;
+  - Memory shows automatic and cited use separately from being shared;
+  - the review content moved to the Judge page.
+  - The Waymo comparison was recovered with one comparison-only request ($0.014622).
+  - Details: `docs/review/review_reliability_2026-12-02.md`.
+
+**Induced incidents so far: 4 (INC-004, INC-005, INC-007, INC-008)**, meeting the course minimum of four. Discovered incidents: INC-001, INC-002, INC-003, INC-006, INC-009, INC-010, INC-011, INC-012, INC-013, INC-014, INC-015, INC-016, INC-017, INC-018, INC-019, INC-020, INC-021, INC-022.

@@ -344,6 +344,19 @@ def load_profile(path: Path | str = DEFAULT_PROFILE_PATH) -> CandidateProfile:
     return parse_profile(Path(path).read_text(encoding="utf-8-sig"))
 
 
+# Separators that join several record refs in one string ("job-01; job-02", "job-01, job-02", "job-01 and job-02").
+_JOINED_REF = re.compile(r"\s*(?:[;,|/&+]|\band\b)\s*|\s+(?=(?:pv-[0-9a-f]+:|ae:)?[a-z]+-\d)")
+
+
+def joined_ref_problem(ref: str) -> str | None:
+    """A ref string that names several records at once (e.g. "job-01; job-02"). Reported with the fix, never split:
+    which record supports which part of a claim is the reviewer's statement to make."""
+    parts = [x for x in _JOINED_REF.split(str(ref).strip()) if x and x.strip()]
+    if len(parts) > 1:
+        return f"{ref!r} names {len(parts)} records in one ref"
+    return None
+
+
 if __name__ == "__main__":
     profile = load_profile()
     print(f"profile version: {profile.version}")

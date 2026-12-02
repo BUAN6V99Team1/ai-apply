@@ -95,7 +95,7 @@ class TestValidityIsNotAFinding(Base):
         self.assertEqual(status(not_evidenced()), "clear")  # the corpus lacks it: valid, advisory
         self.assertEqual(status(not_evidenced(severity="blocking")), "invalid")
         self.assertEqual(status(not_evidenced(evidence_ref=f"{PV}:job-01")), "invalid")
-        for text in ("requirement_not_evidenced", "copy the relevant text into \"source_quote\"", "correction_request"):
+        for text in ("requirement_not_evidenced", "with its relevant text as the quote", "correction_request"):
             self.assertIn(text, JUDGE_INSTRUCTIONS)
         self.assertNotIn("English", JUDGE_INSTRUCTIONS)
         self.assertNotIn("Flexport", JUDGE_INSTRUCTIONS)

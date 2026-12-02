@@ -1234,11 +1234,66 @@ def group_requirements(reqs: list[dict[str, Any]], posting_text: str | None) -> 
 
 # --- the Judge's rounds -----------------------------------------------------------------------------------------
 
+_REF_IN_PROBLEM = re.compile(r"evidence[_ ]ref '([^']*)'|ref '([^']*)' (?:does not resolve|names)")
+
+
+def invalid_review_reason(problems: list[str]) -> str:
+    """Why a review couldn't be used, in plain words, from the recorded validation problems (raw text stays under
+    Technical details). The most specific shared cause is named; mixed causes get the general sentence."""
+    from aiapply.evidence import joined_ref_problem
+    probs = [str(p) for p in problems or []]
+    if not probs:
+        return "The review couldn't be used because its output broke the review rules."
+    kinds = set()
+    for p in probs:
+        m = _REF_IN_PROBLEM.search(p)
+        ref = (m.group(1) or m.group(2)) if m else None
+        if "names" in p and "records in one ref" in p or (ref and joined_ref_problem(ref)):
+            kinds.add("format")
+        elif ref is not None or "does not resolve" in p:
+            kinds.add("unknown_ref")
+        elif p.startswith("incomplete output"):
+            kinds.add("incomplete")
+        elif "does not occur" in p:
+            kinds.add("quote")
+        elif "coverage" in p:
+            kinds.add("coverage")
+        else:
+            kinds.add("other")
+    text = {
+        "format": "The review had an incorrectly formatted evidence reference (several records joined into one), so it "
+                  "couldn't be used.",
+        "unknown_ref": "The review cited a record that isn't in your profile, so it couldn't be used.",
+        "incomplete": "The review was cut off before it was complete, so it couldn't be used.",
+        "quote": "The review quoted text that isn't word for word in the documents or your profile, so it couldn't "
+                 "be used.",
+        "coverage": "The review didn't assess every passage of the documents as required, so it couldn't be used.",
+    }
+    if len(kinds) == 1 and next(iter(kinds)) in text:
+        return text[next(iter(kinds))]
+    return "The review couldn't be used because its output broke the review rules in more than one way."
+
+
 def judge_rounds(events: list[dict[str, Any]], revs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     reviews = [e for e in events if e.get("kind") == "review"]
+    numbers = {rv.get("review_id"): n for n, rv in enumerate(reviews, 1)}
     out = []
     for n, rv in enumerate(reviews, 1):
         invalid = rv.get("status") == "invalid"
+        recovery = None
+        if invalid:  # the bounded correction: a later review of the same pair that names this one
+            fix = next((x for x in reviews if x.get("correction_of") and x.get("correction_of") == rv.get("review_id")),
+                       None)
+            if fix is None:
+                recovery = {"status": None, "text": "No corrected review followed in this run."}
+            elif fix.get("status") in ("clear", "blocked"):
+                recovery = {"status": "recovered", "n": numbers.get(fix.get("review_id")),
+                            "text": f"A corrected review was requested. Recovery succeeded: Review "
+                                    f"{numbers.get(fix.get('review_id'))} was a valid review of the same documents."}
+            else:
+                recovery = {"status": fix.get("status"), "n": numbers.get(fix.get("review_id")),
+                            "text": f"A corrected review was requested (Review {numbers.get(fix.get('review_id'))}), "
+                                    f"but it {'couldn' + chr(39) + 't be used either' if fix.get('status') == 'invalid' else 'didn' + chr(39) + 't finish'}."}
         response = next((e for e in events if e.get("kind") == "tool_call" and str(e.get("actor", "")).startswith("preparer")
                          and e.get("seq", 0) > rv["seq"]), None)
         items = []
@@ -1249,8 +1304,10 @@ def judge_rounds(events: list[dict[str, Any]], revs: list[dict[str, Any]]) -> li
                     "pair": pair((rv.get("reviewed") or {}).get("resume_version"), (rv.get("reviewed") or {}).get("cover_letter_version")),
                     "summary": (plain_stop(rv.get("detail"), rv.get("stop_reason")) if rv.get("status") == "not_completed"
                                 else humanize(rv.get("summary")) if not invalid else
-                                "The Judge's output broke the review rules, so it can't be used and says nothing about "
-                                "the documents. It is not a finding about your qualifications."),
+                                invalid_review_reason((rv.get("code_validation") or {}).get("problems") or [])
+                                + " It says nothing about the documents. It is not a finding about your "
+                                  "qualifications."),
+                    "recovery": recovery,
                     "errors": [humanize(p) for p in (rv.get("code_validation") or {}).get("problems") or []],
                     "unaccepted": rv.get("unaccepted_findings") or (rv.get("findings") if invalid else []) or [],
                     "items": items, "response": response, "correction_of": rv.get("correction_of")})
@@ -1383,3 +1440,34 @@ def batch_title(b: dict[str, Any]) -> str:
     head = (f"Batch {b['number']}: {plural(n, 'job')}" + (" retrieved automatically" if b["fetch_call"] else
                                                            " (the job's saved posting, supplied for a recheck)"))
     return head + f" · decided in {plural(reqs, 'model request')}" + (": " + ", ".join(parts) if parts else "")
+
+
+# --- Memory: how one saved answer was used, from records only (INC-022) ----------------------------------------
+
+AGENT_NAME = {"scout": "the Scout", "preparer": "the Preparer"}
+AUTO_RESULT = {"recommended": "became a match", "held": "stayed on hold for another reason",
+               "needs_answer": "still waits for an answer", "skipped": "was set aside"}
+
+
+def usage_lines(m: dict) -> list[tuple[str, str, dict | None]]:
+    """(kind, sentence, link) for each recorded use of one saved answer, most specific first. Built only from records:
+    an automatic application (a correction made without a model call), an accepted decision that cites the answer, a
+    current document that cites it, and the runs whose agent input included it."""
+    out: list[tuple[str, str, dict | None]] = []
+    for a in m.get("applied_automatically") or []:
+        out.append(("auto", f"Applied automatically (no model call) on {day(a['at'])}: {a['title']} "
+                            f"{AUTO_RESULT.get(a.get('disposition'), 'was updated')}.", {"posting_id": a["posting_id"]}))
+    for c in m.get("cited_jobs") or []:
+        out.append(("cited", f"Cited by the Scout in its recorded decision for {c['title']}.",
+                    {"posting_id": c["posting_id"]}))
+    for d in m.get("document_items") or []:
+        out.append(("cited", f"Cited in your prepared documents for {d['title']}.", {"identity": d["identity"]}))
+    n = m.get("supplied_runs") or 0
+    if n:
+        who = " and ".join(AGENT_NAME.get(a, a) for a in m.get("shared_with") or []) or "an agent"
+        explicit = any(k == "cited" for k, _t, _l in out)
+        out.append(("shared", f"Shared with {who} in {plural(n, 'run')}."
+                    + ("" if explicit else " No explicit citation recorded."), None))
+    if not out:
+        out.append(("available", "Saved and available for this profile; not shared with an agent yet.", None))
+    return out

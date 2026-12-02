@@ -250,25 +250,22 @@ class TestJourney(AppBase):
         self.nav(at, "Preparer")
         self.assertEqual(self.errors(at), [])
         text = self.md(at)
-        for heading in ("Application result", "Feedback and revision", "Explore the decisions"):
+        for heading in ("Application result", "Review and comparison", "Explore the decisions"):
             self.assertIn(f'<div class="sec">{heading}</div>', text)
-        # main sections: result, evidence selection, feedback, approach comparison, decisions; drafts are secondary
-        self.assertEqual(text.count('<div class="sec">'), 5)
-        for title in ("Included in your documents", "Compared with the rule-based version"):
-            self.assertIn(f'<div class="sec">{title}</div>', text)
+        # main sections: result, evidence selection, a link to the review and comparison, decisions; drafts are
+        # secondary. The review summary, final checks and comparison are on the Judge page only (2026-12-02).
+        self.assertEqual(text.count('<div class="sec">'), 4)
+        self.assertIn('<div class="sec">Included in your documents</div>', text)
+        for moved in ("Feedback and revision", "Compared with the rule-based version", "Final checks"):
+            self.assertNotIn(moved, text)
+        self.assertNotIn('<div class="quote diff">', text)
+        self.assertFalse([d for d in at.get("download_button") if d.label.startswith("Rule-based")])
+        self.assertEqual(at.button(key=f"to-judge-{trace['workflow_run_id']}").label, "View review and comparison")
         self.assertTrue(any(e.label.startswith("Draft versions and page counts") for e in at.expander))
         self.assertIn("Passed automated review; awaiting your approval.", text)
         self.assertEqual(at.button(key="prep-open-app").label, "Open application")
         self.assertEqual(len(at.get("download_button")) >= 2, True)
-        # The loop, once: the exact saved sentences with the changed words highlighted, then the recheck.
-        a, rem, add, z = sy.word_diff(v1, v2)
-        self.assertIn(f'<div class="quote diff">{esc(a)} <del>{esc(rem)}</del> '
-                      f'<ins>{esc(add)}</ins> {esc(z)}</div>', text)
-        self.assertEqual(text.count('<div class="quote diff">'), 1)
-        self.assertIn("In this test run a script supplied the repair.", text)  # never "the model chose" for a script
-        self.assertNotIn("wasn't predefined", text)
         self.assertIn("Résumé v2 + cover letter v1", text)
-        self.assertIn("**Final checks**", text)
         # The selected decision is the response to the Judge; its options are the recorded tool set, as actions.
         resp = next(e for e in ev if e.get("kind") == "tool_call" and e["tool"] == "save_resume_draft"
                     and e["seq"] > next(r["seq"] for r in ev if r.get("kind") == "review"))
@@ -287,9 +284,20 @@ class TestJourney(AppBase):
         step.click().run()
         self.assertIn("**Decision 1 of", self.md(at))
 
-        self.nav(at, "Judge")
+        at.button(key=f"to-judge-{trace['workflow_run_id']}").click().run()  # the link keeps this application's run
+        self.assertEqual(at.session_state["page"], "Judge")
+        self.assertEqual(at.session_state["view_run"], trace["workflow_run_id"])
         text = self.md(at)
         self.assertIn("#### Review 1", text)
+        # The loop, once: the exact saved sentences with the changed words highlighted, then the recheck.
+        a, rem, add, z = sy.word_diff(v1, v2)
+        self.assertIn(f'<div class="quote diff">{esc(a)} <del>{esc(rem)}</del> '
+                      f'<ins>{esc(add)}</ins> {esc(z)}</div>', text)
+        self.assertEqual(text.count('<div class="quote diff">'), 1)
+        self.assertIn("In this test run a script supplied the repair.", text)  # never "the model chose" for a script
+        self.assertNotIn("wasn't predefined", text)
+        self.assertIn('<div class="sec">Final checks</div>', text)
+        self.assertEqual(text.count('<div class="sec">Compared with the rule-based version</div>'), 1)
         self.assertIn('<span class="chip bad">Needs revision</span>', text)
         self.assertIn('<span class="chip ok">Passed review</span>', text)
         self.assertIn("**The Judge's concern:**", text)  # Claim → evidence → feedback → response → recheck, stacked
@@ -436,13 +444,13 @@ class TestJourney(AppBase):
         self.assertFalse([b for b in at.button if b.key == "prep-open-app"])
         self.assertIn("they aren't an application", "\n".join(c.value for c in at.caption))
         labels = [d.label for d in at.get("download_button")]
-        self.assertEqual(sorted(x for x in labels if not x.startswith(("Rule-based", "Unreleased"))),
-                         ["Draft Cover letter v1 (PDF)", "Draft Résumé v1 (PDF)"])
-        # the comparison shows the run's latest drafts, labelled as never released
+        self.assertEqual(sorted(labels), ["Draft Cover letter v1 (PDF)", "Draft Résumé v1 (PDF)"])
+        self.assertNotIn("Next decision: Checked earlier decisions", self.md(at))  # a Scout step, not the Preparer's
+        self.nav(at, "Judge")  # the comparison (on Judge) shows the run's latest drafts, labelled as never released
+        labels = [d.label for d in at.get("download_button")]
         self.assertEqual(sorted(x for x in labels if x.startswith("Unreleased")),
                          ["Unreleased cover letter draft (v1)", "Unreleased résumé draft (v1)"])
         self.assertIn("Your application isn't ready yet.", self.md(at))  # nothing to compare against
-        self.assertNotIn("Next decision: Checked earlier decisions", self.md(at))  # a Scout step, not the Preparer's
         self.assertEqual(len(live_fixture.CALLS), calls)
 
     def test_an_invalid_review_is_not_a_finding_about_the_candidate(self):

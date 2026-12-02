@@ -19,7 +19,7 @@
   - The LIVE Preparer saved `resume-v1`, which rendered to 2 pages, and `cover_letter-v1`, which rendered to 1. It tried to queue (event 25) and was refused by Python because the posting had not been read (event 26). It then chose `read_posting` (event 27) and queued the same versions (events 29–30).
   - **Do not rerun this scenario live.**
 - **Still SCRIPTED only (with real tool execution):** the 3 → 1 page revision, the Preparer → Scout return, refusal of an unsupported credential claim, and every non-success stop path.
-- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 765 tests, OK (1 skipped outside a Git checkout; `test_reservations` two-thread race can rarely report the equally valid "already queued" refusal under load).
+- **Test command:** `pip install -r requirements.txt`, then `python -m unittest discover -s tests -t . -v` from the repo root (use `.venv/Scripts/python` on Windows or `.venv/bin/python` on Linux). Expect 784 tests, OK (1 skipped outside a Git checkout; `test_reservations` two-thread race can rarely report the equally valid "already queued" refusal under load).
 - **Traces:** `runs/` holds routine output and is gitignored. Curated traces are copied into `evidence/`, byte-identical, with provenance and redaction notes. Do not edit earlier traces. New traces record `requested_model`, `api_reported_model`, and `cached_input_tokens`, with `null` meaning unknown.
 - **M2, the independent judge and revision cycle, is complete and pushed.** It has three commits: the policy commit `5a821c0`, the judge commit `36d4982`, and an evidence/docs commit on top of them.
   - Judge entry point: `aiapply/judge.py::review_pair`, made by `make_reviewer`, reachable only through the Preparer tool `request_review`. It is a separate call with its own instructions, fresh input (posting, the 12 evidence records with refs, the exact pair as passages), and strict JSON output.
@@ -552,6 +552,16 @@
     - Plan-and-documents table in the UI.
     - Wrapped role lines are joined in the PDF reader.
     - `Workspace.reset_all_demos` ("Reset all demo candidates"); the canonical Samwise is listed first.
+  - **Review layout, Memory usage, Judge refs, comparison quotes (INC-022, 2026-12-02; $0.014622 real-model
+    comparison-only recovery; report `docs/review/review_reliability_2026-12-02.md`):**
+    - Judge findings: `evidence` = [{ref, quote}] (format `evidence-list-2026-12-02`; the old single-ref format is
+      still read); joined refs rejected (`evidence.joined_ref_problem`).
+    - Comparison: examples carry `location`; `clean_excerpt` ignores wrapping quotes and ellipses; wrong side
+      reported; `correction_notes`; per-attempt `sides` hashes; `retry_comparison` verifies the files' hashes.
+    - Judge page holds the feedback summary, Final checks and the comparison. The Preparer has a "View review and
+      comparison" link.
+    - Memory: `story.usage_lines` (applied automatically / cited / shared / available).
+    - Priya's Formlabs run is unchanged. The Waymo comparison was recovered on attempt 3.
   - Gaps: a real hosted URL and HTTPS (package ready, not deployed); hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
   - **Goal:** a hosted app where a user signs in with an **assigned account**, selects or uploads a candidate profile, finds **U.S.** jobs on real Greenhouse/Lever boards, previews a posting in full, chooses one, and generates a résumé and cover letter with **real model calls**. The professor and TA reach their own workspaces from their own computers through the hosted URL.
