@@ -299,7 +299,7 @@ class TestMemoryUsage(LiveBase):
         self.assertEqual((m["supplied_runs"], m["cited_jobs"]), (0, []))
         lines = sy.usage_lines(m)
         self.assertEqual(lines[0][0], "auto")
-        self.assertTrue(lines[0][1].startswith("Applied automatically (no model call)"))
+        self.assertTrue(lines[0][1].startswith("Requirement confirmed by your answer on "))
 
     def test_older_automatic_corrections_are_matched_by_the_quoted_question(self):
         cid = self.answered("greenhouse:x:2")
@@ -337,7 +337,11 @@ class TestUsageLabels(unittest.TestCase):
         auto = {**shared_only, "applied_automatically": [{"posting_id": "p", "title": "Engineer at Co",
                                                            "disposition": "recommended", "at": "2026-12-02T00:11:28+00:00"}]}
         texts = [t for _k, t, _l in app.usage_lines(auto)]
-        self.assertTrue(texts[0].startswith("Applied automatically (no model call)"))
+        self.assertTrue(texts[0].startswith("Requirement confirmed by your answer on "))
+        self.assertTrue(texts[0].endswith("Engineer at Co moved into Matches."))  # recorded disposition: recommended
+        held = {"applied_automatically": [{"posting_id": "p", "title": "Engineer at Co", "disposition": "held",
+                                           "at": "2026-12-02T00:11:28+00:00"}]}
+        self.assertNotIn("Matches", app.usage_lines(held)[0][1])  # only where the job actually moved into Matches
         self.assertIn("No explicit citation recorded.", texts[1])  # automatic use is not a model citation
         self.assertEqual([t for _k, t, _l in app.usage_lines({})],
                          ["Saved and available for this profile; not shared with an agent yet."])

@@ -3314,10 +3314,10 @@ def memory_tab() -> None:
             "job's history during a search or recheck. The Preparer receives this job's own answers and the others "
             "most related to the job (up to 12 per lookup). Not every answer reaches every run.\n"
             "- **Cited:** an agent named the answer in a recorded decision, or a prepared document cites it.\n"
-            "- **Applied automatically:** software matched a plain yes to a job's saved travel or eligibility "
-            "condition and updated the job without a model call.\n\n"
+            "- **Requirement confirmed by your answer:** The Scout identified a requirement that needed your input. "
+            "Your answer confirmed it, allowing this job to move into Matches.\n\n"
             "Being shared isn't the same as being relied on, and having no citation doesn't mean an answer was "
-            "ignored: only a recorded citation or an automatic application shows how it was used.")
+            "ignored: only a recorded citation or a confirmed requirement shows how it was used.")
     slot = st.container()  # always present, so a one-time message never shifts (and collapses) the panels below
     if ss.get("msg"):
         getattr(slot, ss.msg[0])(ss.msg[1])
@@ -3375,7 +3375,7 @@ def memory_usage(m: dict) -> None:
     matches = ss.get("_mem_matches") or set()
     for n, (kind, text, link) in enumerate(sy.usage_lines(m)):
         row = st.container(horizontal=True, vertical_alignment="center")
-        row.markdown(chip({"auto": "Applied automatically", "cited": "Cited", "shared": "Shared",
+        row.markdown(chip({"auto": "Requirement confirmed by your answer", "cited": "Cited", "shared": "Shared",
                            "available": "Available"}[kind], "ok" if kind in ("auto", "cited") else "info")
                      + f' <span class="muted">{E(text)}</span>', unsafe_allow_html=True)
         if link and link.get("identity"):

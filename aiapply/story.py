@@ -1445,7 +1445,7 @@ def batch_title(b: dict[str, Any]) -> str:
 # --- Memory: how one saved answer was used, from records only (INC-022) ----------------------------------------
 
 AGENT_NAME = {"scout": "the Scout", "preparer": "the Preparer"}
-AUTO_RESULT = {"recommended": "became a match", "held": "stayed on hold for another reason",
+AUTO_RESULT = {"recommended": "moved into Matches", "held": "stayed on hold for another reason",
                "needs_answer": "still waits for an answer", "skipped": "was set aside"}
 
 
@@ -1455,7 +1455,7 @@ def usage_lines(m: dict) -> list[tuple[str, str, dict | None]]:
     current document that cites it, and the runs whose agent input included it."""
     out: list[tuple[str, str, dict | None]] = []
     for a in m.get("applied_automatically") or []:
-        out.append(("auto", f"Applied automatically (no model call) on {day(a['at'])}: {a['title']} "
+        out.append(("auto", f"Requirement confirmed by your answer on {day(a['at'])}: {a['title']} "
                             f"{AUTO_RESULT.get(a.get('disposition'), 'was updated')}.", {"posting_id": a["posting_id"]}))
     for c in m.get("cited_jobs") or []:
         out.append(("cited", f"Cited by the Scout in its recorded decision for {c['title']}.",

@@ -88,8 +88,9 @@ A = rule-based, B = AI Apply. The validation text was the same passages that wer
 
 **The new labels** come from records only and are shown per answer, with links to the job or documents:
 
-- **Applied automatically (no model call):** from the `answer applied (no model call)` corrections. New ones record
-  the answer IDs; older ones are matched by the exact quoted question.
+- **Requirement confirmed by your answer** (shown as "Applied automatically" before the 2026-12-02 wording change):
+  from the `answer applied (no model call)` corrections. New ones record the answer IDs; older ones are matched by the
+  exact quoted question. "Moved into Matches" is shown only when the recorded disposition is `recommended`.
 - **Cited:** from accepted decisions that cite the answer (detailed or discovery) and from current documents that
   cite it.
 - **Shared:** "Shared with the Scout in 1 run." Without a citation it adds "No explicit citation recorded". It never
@@ -99,8 +100,8 @@ A = rule-based, B = AI Apply. The validation text was the same passages that wer
 **The uploaded profile's two saved answers:**
 
 - **A travel condition (Anduril):** cited by the Scout in its recheck decision.
-- **A required condition of a Databricks posting:** applied automatically. It was also shared with the Scout in 1
-  run, with no explicit citation.
+- **A required condition of a Databricks posting:** requirement confirmed by the answer. It was also shared with
+  the Scout in 1 run, with no explicit citation.
 
 ## 4. Layout
 

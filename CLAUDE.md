@@ -560,7 +560,7 @@
       reported; `correction_notes`; per-attempt `sides` hashes; `retry_comparison` verifies the files' hashes.
     - Judge page holds the feedback summary, Final checks and the comparison. The Preparer has a "View review and
       comparison" link.
-    - Memory: `story.usage_lines` (applied automatically / cited / shared / available).
+    - Memory: `story.usage_lines` (requirement confirmed by your answer / cited / shared / available).
     - Priya's Formlabs run is unchanged. The Waymo comparison was recovered on attempt 3.
   - Gaps: a real hosted URL and HTTPS (package ready, not deployed); hosted smoke test; the paid smoke test; formal evaluation; sessions do not survive a browser refresh (no cookie by design); the PDF preview is text only.
 - **Product direction (2026-11-26; implemented in the M4 live workspace except hosting):**
