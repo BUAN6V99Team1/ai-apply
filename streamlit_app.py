@@ -3540,8 +3540,8 @@ def page_evaluation() -> None:
                 "These changes, made one at a time and measured on real runs, brought a full list of 10 down to a few "
                 "requests:")
     st.markdown("\n".join(f"{i}. **{E(a)}**: {E(b)}" for i, (a, b) in enumerate(pp.COST_STEPS, 1)))
-    st.markdown(table(["Design", "Candidate and state", "Requests", "Cost", "Time", "Result"],
-                      [[f'<span class="nw">{E(x)}</span>' if i in (2, 3, 4) else E(x) for i, x in enumerate(r)]
+    st.markdown(table(["Design", "Requests", "Cost", "Time", "Result"],
+                      [[f'<span class="nw">{E(x)}</span>' if i in (1, 2, 3) else E(x) for i, x in enumerate(r)]
                        for r in pp.COST_RUNS]), unsafe_allow_html=True)
     muted("These runs aren't a controlled experiment: the code, job boards, candidates and starting lists differ. "
           "Each design ran once or a few times, and elapsed time was recorded only for the last ones.")

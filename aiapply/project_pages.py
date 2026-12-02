@@ -294,19 +294,19 @@ COST_STEPS = [
     ("A cheaper Scout model, chosen by comparison", "gpt-5.6-luna matched every developer-written label at about a "
      "quarter of gpt-5.4-mini's cost."),
 ]
-# (design, candidate and state, requests, cost, time, result)
+# (design, requests, cost, time, result)
 COST_RUNS = [
-    ("First live search (keyword search, results cut at 25)", "Dana, fresh", "16", "$0.052", "—",
+    ("First live search (keyword search, results cut at 25)", "16", "$0.052", "—",
      "3 recommended, then stopped early"),
-    ("Per-job requirement audits", "Dana, continuing a search", "28", "$0.122", "—", "0 new"),
-    ("Same, with staged screening", "Renata, fresh", "44", "$0.220", "—", "2 recommended (1 held)"),
-    ("Gaps disclosed instead of blocking", "Samwise, existing list, 4 searches", "75", "$0.572", "—",
+    ("Per-job requirement audits", "28", "$0.122", "—", "0 new"),
+    ("Same, with staged screening", "44", "$0.220", "—", "2 recommended (1 held)"),
+    ("Gaps disclosed instead of blocking", "75", "$0.572", "—",
      "13 active"),
-    ("Detailed workflow after its last fixes", "Samwise, fresh (test account)", "31", "$0.213", "159 s",
+    ("Detailed workflow after its last fixes", "31", "$0.213", "159 s",
      "5 matches"),
-    ("Light discovery, gpt-5.6-luna", "Samwise, fresh (test account)", "4", "$0.006", "41 s", "10 matches"),
-    ("Light discovery, gpt-5.6-luna", "Renata, fresh (test account)", "4", "$0.006", "43 s", "10 matches"),
-    ("Light discovery, refill", "Samwise, after dismissing 3", "4", "$0.006", "46 s", "7 → 10, no repeats"),
+    ("Light discovery, gpt-5.6-luna", "4", "$0.006", "41 s", "10 matches"),
+    ("Light discovery, gpt-5.6-luna", "4", "$0.006", "43 s", "10 matches"),
+    ("Light discovery, refill", "4", "$0.006", "46 s", "7 → 10, no repeats"),
 ]
 # (round, model, cases, requests, cost, time, matched labels)
 SCOUT_COMPARISON = [
