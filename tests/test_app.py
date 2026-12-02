@@ -27,7 +27,7 @@ PW = "correct horse battery"
 
 def esc(s: str) -> str:
     return html.escape(s, quote=False)
-PAGES = ["Jobs", "Scout", "Preparer", "Judge", "History & Memory", "Evaluation", "Deployment"]
+PAGES = ["Jobs", "Scout", "Preparer", "Judge", "History & Memory", "Evaluation", "Architecture and Deployment"]
 LEAKS = [re.compile(p) for p in (r"\bNone\b", r"\b(prep|search)-\d{8}T\d{6}Z-[0-9a-f]{6}\b", r"\b[0-9a-f]{16}\b",
                                  r"\bpv-[0-9a-f]{16}", r"returned_to_scout", r"\bqueued\b", r"\{'", r"deterministic",
                                  r"\b(resume|cover_letter)-v\d\b", r"needs_attention", r"\bacct-[0-9a-f]+",
@@ -319,7 +319,7 @@ class TestJourney(AppBase):
             self.assertNotIn(prep_only, main)  # no Preparer event is presented as a Scout step
         self.assertIn("Recommended a job", main)
         self.assert_no_leaks(at, "Scout")
-        for page in ("History & Memory", "Evaluation", "Deployment"):
+        for page in ("History & Memory", "Evaluation", "Architecture and Deployment"):
             self.nav(at, page)
             self.assertEqual(self.errors(at), [], page)
             self.assert_no_leaks(at, page)
@@ -485,7 +485,7 @@ class TestWithoutLiveConfiguration(AppBase):
         self.assertNotIn("OPENAI_API_KEY", shown)  # ordinary users never see configuration names
         self.assertNotIn("A search reads", shown)  # the empty state does not invite a disabled search
         self.assertNotIn("TEST DOUBLE", self.md(at))
-        self.nav(at, "Deployment")
+        self.nav(at, "Architecture and Deployment")
         self.assertNotIn("Model key on this server", self.md(at))
         AppStore(self.root).add_account("admin", PW, "Admin", role="admin")
         adm = self.sign_in("admin")

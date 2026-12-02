@@ -33,6 +33,7 @@ from aiapply.envfile import load_local_env
 load_local_env()  # <repo>/.env before any configuration is read; real environment variables win
 
 from aiapply import replay as rp  # noqa: E402
+from aiapply import project_pages as pp
 from aiapply import story as sy
 from aiapply.accounts import AppStore, AuthError
 from aiapply.candidates import EXAMPLE, FORMAT_HELP, TEMPLATE
@@ -61,6 +62,8 @@ st.markdown(
     .quote { border-left: 3px solid var(--line); padding: 4px 12px; margin: 6px 0 8px 0; }
     .diff del { background: var(--bad-soft); color: #82071e; }
     .diff ins { background: var(--ok-soft); color: #116329; text-decoration: none; }
+    table.tbl th.nw, .nw { white-space: nowrap; }
+    .figscroll { overflow-x: auto; margin: 4px 0 6px 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 6px; }
     table.tbl { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 2px 0 10px 0; }
     table.tbl th, table.tbl td { text-align: left; vertical-align: top; padding: 6px 8px; border-top: 1px solid var(--line);
             white-space: normal; overflow-wrap: anywhere; }
@@ -103,7 +106,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-PAGES = ["Jobs", "Scout", "Preparer", "Judge", "History & Memory", "Evaluation", "Deployment"]
+PAGES = ["Jobs", "Scout", "Preparer", "Judge", "History & Memory", "Evaluation", "Architecture and Deployment"]
 JOB_TABS = ["Matches", "Needs your answer", "Ready to recheck", "Needs attention", "Prepared", "Dismissed",
             "All checked"]
 ss = st.session_state
@@ -129,7 +132,8 @@ def money(x: float) -> str:
 
 def table(head: list[str], rows: list[list[str]], caption: str = "", stack: bool = True) -> str:
     """A wrapped HTML table (cells are already-escaped HTML). On phones a ``stack`` table shows one item per block."""
-    th = "".join(f"<th>{E(h)}</th>" for h in head)
+    nw = ' class="nw"'  # short headers never break mid-word
+    th = "".join(f"<th{nw if len(h) <= 12 else ''}>{E(h)}</th>" for h in head)
     body = "".join("<tr>" + "".join(f'<td data-l="{html.escape(h)}">{c}</td>' for h, c in zip(head, r)) + "</tr>" for r in rows)
     cap = f"<caption>{E(caption)}</caption>" if caption else ""
     return f'<table class="tbl{" stack" if stack else ""}">{cap}<thead><tr>{th}</tr></thead><tbody>{body}</tbody></table>'
@@ -3436,111 +3440,11 @@ def memory_card(m: dict, editable: bool) -> None:
 
 
 # =========================================================================================================
-# Evaluation and Deployment (project level; independent of the selected run)
+# Evaluation, and Architecture and Deployment (project level; independent of the selected run)
 # =========================================================================================================
 
-# How the product was tested. "Scripted" = written model responses with the real tools; "live model, fixture" = a
-# real model on fictional or seeded postings; "real postings" = a real model on employers' job boards. Sources are the
-# repository's tests and dated reports; nothing here is computed at run time.
-TEST_MATRIX = [
-    ("Search, refill and duplicate prevention",
-     "One confirmed click starts at most one search; the list fills to 10 active matches and then refuses with "
-     "\"Your list is full\"; dismissed jobs aren't found again until restored.",
-     "Offline tests (tests/test_clearing.py, test_sessions_open.py, test_discovery_pool.py) and a browser check on "
-     "isolated data with scripted responses (searches adding 3 at a time: 0 → 3 → 6 → 9 → 10, then full).",
-     "Passed (browser 37/37). Real postings (Jordan, fictional profile): ordinary searches went 0 → 3, a recheck added "
-     "a fourth, the next search reached 10; after dismissing 2 (7 left) one search refilled to 10 with no duplicates "
-     "and the dismissed jobs excluded; restoring one made 11, and searching was then offered nowhere.",
-     "One live sequence; the scripted check covers the combinations."),
-    ("Ordinary gaps and eligibility questions",
-     "An ordinary missing skill or year count is shown as a gap and doesn't block preparing; an unknown legal or "
-     "licensing prerequisite (citizenship, clearance) becomes a question.",
-     "Offline tests (test_fit_policy.py, test_assessment_support.py) and four real-posting searches for Samwise.",
-     "Samwise reached 13 active opportunities (6 strong, 7 reasonable) with gaps disclosed; eligibility items "
-     "became questions.",
-     "Some live decisions were wrong and were corrected afterwards (an unsupported \"met\" claim, a portfolio "
-     "instruction read as a requirement). Accuracy isn't measured."),
-    ("Saved answers, rechecks and evidence use",
-     "An answer is saved with its question, used only within its scope, cited when relied on, and never invented.",
-     "Offline end-to-end tests (test_recheck_answered.py, test_renata_selection.py, test_evidence_review.py, "
-     "test_answer_scope.py); two real rechecks (Samwise, Oscar Health; Jordan, Zipline).",
-     "Oscar: the recheck cited the answer and recorded a supported skip. Jordan (a fictional answer labelled test "
-     "input): the recheck cited the answer for the driver's-license requirement and recommended the job; Memory shows "
-     "it as cited in that decision. Neither answer was relevant to a document, so none appears in one.",
-     "The Jordan recheck also cited the license answer for \"travel between sites\", which it doesn't state. That "
-     "item is now recorded as to confirm (a correction; the original assessment is kept), and a cited answer is now "
-     "checked against what its question and answer say (offline only; no live recheck since). Answers are the "
-     "candidate's statements, not verified facts."),
-    ("Dismiss, restore, delete and reset",
-     "Each control names the profile, needs confirmation, is refused while a run is active, and runs once per click; "
-     "other profiles are untouched; spending records are kept.",
-     "Offline tests (test_clearing.py) and the browser check on isolated data.",
-     "Passed, including a fresh search after a full clear.", "Not exercised on real accounts (by design)."),
-    ("Profile and PDF import",
-     "A text PDF or Markdown résumé becomes a profile with roles, dates, education and certifications; contact "
-     "details are never evidence; scanned or protected PDFs are refused with a reason.",
-     "Offline tests (test_pdf_upload.py, test_ingest.py) with the fictional Jordan Ellery PDF; browser upload.",
-     "Passed, also live in the browser for the demo account and inside the Linux container; re-uploading the same "
-     "file, or a file identical to a built-in profile, is recognised.", "Text PDFs only (no scanning/OCR)."),
-    ("Document length, entry titles and qualifications",
-     "Résumé 1–2 pages and letter 1 page, measured on the real PDF; every entry carries its own title; "
-     "qualifiers such as \"expected\" or \"generated data\" are kept.",
-     "Release checks in code (tests/test_preparer.py incl. entry headings) and page-by-page inspection of real "
-     "packages.",
-     "All released packages met the limits. Samwise's package went through two corrections: project titles, then "
-     "section organization with the degrees included. The second took four failed attempts first (the same draft "
-     "resent, then rules about how finely evidence is cited); each led to a small fix before one more attempt. "
-     "Entries are now grouped by the kind of record they come from, and the result reports any move.",
-     "Wording quality is judged by people; the checks cover structure only. Minor layout points remain."),
-    ("Judge feedback and revision",
-     "The Judge flags an unsupported claim; the Preparer rewrites it; the exact new versions are reviewed again "
-     "before release.",
-     "Scripted tests, one live-model exercise with a planted claim on a fixture posting, and real-posting "
-     "preparations.",
-     "Observed live: Dana's application (Judge asked for a change, résumé v2 passed). Two documented misses: the "
-     "Judge passed claims it should have questioned.", "Agreement with independent human labels isn't measured."),
-    ("Account isolation and spending reservations",
-     "Each account sees only its own work; a model request is sent only after its worst-case cost is reserved; "
-     "simultaneous requests can't both use the same balance; one preparation per job at a time.",
-     "Offline tests: 8 simultaneous requests against $0.30 → exactly 3 accepted (test_accounts.py); 8 simultaneous "
-     "claims on one job → exactly 1 (test_reservations.py).",
-     "Passed; no uncertain cost in the ledger.", "One server with one database (no multi-machine setup)."),
-    ("Desktop, phone and deployment",
-     "The main flows work at desktop and phone widths; the container starts with paid execution off.",
-     "Browser checks (desktop and Chrome phone emulation); Linux container build with the full test suite, health "
-     "check, PDF rendering, and backup/restore.",
-     "Passed locally: browser 26/26 desktop and 17/17 phone on a copy of the real data (Nov 30); the image builds, "
-     "is healthy, starts paid off, keeps accounts apart, imports the PDF and renders documents; backup and restore "
-     "into an empty volume keep the accounts.",
-     "Phone checks were emulated, not a physical phone; no hosted address yet."),
-]
-REAL_USE = [
-    ("Dana (fictional profile), Nov 26–29", "Searches on real boards found Flexport roles; the first search stopped "
-     "early with results cut at 25 (fixed). Three preparation attempts: returned on stale notes, returned after an "
-     "unusable review, then a package after one Judge revision. A later retry produced a second package."),
-    ("Renata (fictional profile), Nov 28", "Two searches; one DoorDash application prepared and passed on its first "
-     "review. The second search's one recommendation credited requirements the profile didn't show, so it was held."),
-    ("Samwise (fictional profile), Nov 29–30", "12 searches, 1 continuation and 9 rechecks; for a long time no "
-     "eligible match, then 13 active opportunities under the gap policy. One DoorDash application prepared and "
-     "corrected twice (project titles, then sections and degrees); each version passed the Judge's review, and the "
-     "earlier versions are kept."),
-    ("Jordan (fictional PDF upload), Nov 30", "Uploaded as a PDF in a separate demo account. Three searches and one "
-     "recheck filled the list to 10 with reasonable and stretch opportunities; one saved answer was used in a "
-     "decision; a Fictiv Inventory Planning Manager application passed review. The blinded comparison preferred the "
-     "rule-based résumé and the AI Apply letter. A later fresh preparation on the final code (Relativity Space, "
-     "Manager, Materials Management) passed its first review; the comparison preferred AI Apply for both documents."),
-]
-COSTS = [
-    ("A fresh search", "up to $0.25", "$0.05–$0.22 per search (Samwise: $1.91 over 12 search budgets, which also "
-     "covered 1 continuation and 9 rechecks)"),
-    ("Continuing a search", "within the open search's budget", "$0.02–$0.12 per continuation"),
-    ("Rechecking one job after an answer", "within the open search's budget, or a new one", "$0.01–$0.04 per recheck"),
-    ("Preparing one application", "the rest of $0.50, or $0.25 for a further application",
-     "$0.06–$0.14 per finished application, including the Judge and the comparison; an attempt that doesn't finish "
-     "is still charged for its requests ($0.02–$0.13 recorded)"),
-    ("Browsing, downloads, answers, deleting", "no model request", "$0"),
-]
-
+# Content: aiapply/project_pages.py (sources in docs/evaluation/project_evidence_2026-12-02.md). These pages read
+# static content, the tracked test inventory and the architecture diagrams; they never call a model or change data.
 
 # Recorded runs worth opening during a demonstration. A button appears only when the run exists in the signed-in
 # account (accounts never see each other's runs). Labels say what the recorded events show; nothing is re-run.
@@ -3548,17 +3452,13 @@ EXAMPLES = [
     ("Judge feedback and a real revision", "prep-20261127T010203Z-d6de3b", "Judge",
      "Dana, Flexport Global Operations Associate (real posting, live model). The Judge flagged \"shipment "
      "execution\" as unsupported; the Preparer rewrote the résumé (v2); the Judge cleared the new pair. A later review "
-     "found a claim this Judge had missed; that notice is shown with the application (Jobs → Prepared and the "
-     "Preparer page). A real revision loop doesn't make the Judge infallible."),
-    ("The Preparer reacting to a tool result", "prep-20261127T010203Z-d6de3b", "Preparer",
-     "Same run: saving the application was refused because the posting hadn't been read; the Preparer read it and "
-     "saved the same reviewed pair (Explore the decisions)."),
+     "found a claim this Judge had missed; that notice is shown with the application."),
     ("The Preparer choosing evidence", "prep-20261130T140021Z-349c2d", "Preparer",
      "Samwise, DoorDash Restaurant Growth (real posting): the evidence it chose, with its reasons, and the Judge's "
      "review of the exact pair."),
     ("The Scout investigating, asking and recommending", "search-20261130T134137Z-68a313", "Scout",
-     "Jordan (fictional), first search: it screened titles, read postings, asked about U.S. Person status instead of "
-     "guessing, recovered from a refused recommendation by quoting its support, and asked about a driver's license."),
+     "Jordan (fictional), first search: it read postings, asked about U.S. Person status instead of guessing, and "
+     "recovered from a refused recommendation by quoting its support."),
     ("A saved answer used in a decision", "search-20261130T140407Z-e63fc8", "Scout",
      "Jordan (fictional; the answer is labelled test input): after the answer about a driver's license, the Scout "
      "rechecked the Zipline job and cited the answer for that requirement."),
@@ -3569,9 +3469,8 @@ def examples_section() -> None:
     shown = [(label, rid, page, note) for label, rid, page, note in EXAMPLES if W.run(rid)[0] is not None]
     if not shown:
         return
-    sec("Examples you can open")
-    for label, rid, page, note in shown:
-        with st.container(border=True):
+    with st.expander("Recorded runs you can open"):
+        for label, rid, page, note in shown:
             st.markdown(f"**{E(label)}**  \n{E(note)}")
             st.button(f"Open on the {page} page", key=f"ex-{page}-{rid}", icon=":material/open_in_new:",
                       on_click=lambda r=rid, pg=page: open_example(r, pg))
@@ -3585,187 +3484,255 @@ def open_example(run_id: str, page: str) -> None:
     ss.page = page
 
 
+def labelled(rows: list[tuple[str, str]]) -> None:
+    st.markdown("\n".join(f"- **{E(k)}** {E(v)}" for k, v in rows if v and v != "—"))
+
+
 def page_evaluation() -> None:
-    page_title("Evaluation", "How we tested the app, what happened in real use, what it costs, and what remains "
-               "unproven. Only the last section changes with the run you select.")
+    page_title("Evaluation", "How we tested AI Apply, what went wrong, what we changed, and what remains.")
+    st.markdown("This page evaluates **the product itself**. It is different from the Judge, which reviews the claims "
+                "in one application.")
+    inv = pp.inventory()
+    m = st.columns(4)
+    m[0].metric("Automated tests", f"{inv['total']}", help="Distinct tests. The suite has been run many times; "
+                "that doesn't add tests.")
+    m[1].metric("Problems logged", "22", help="18 found in use or review, 4 caused on purpose to test safeguards.")
+    m[2].metric("Real model spending", "$7.79", help="1,372 requests in the local spending ledger as of Dec 2, 2026, "
+                "with $0 uncertain. Tests and browsing cost nothing.")
+    m[3].metric("A fresh search of 10 jobs", "≈ $0.006", help="4 requests, about 45 seconds (Dec 1, test account). "
+                "The previous design needed about 6 requests and $0.04 per match.")
+
+    # ---------------------------------------------------------------- 1. User testing
+    sec("1. User testing")
+    muted("You used the app as a candidate would, on real job boards with real model calls, and reported what went "
+          "wrong. You tested by:")
+    st.markdown("\n".join(f"- {E(j)}" for j in pp.JOURNEYS))
+    st.markdown(table(["Problem", "Found by", "Status"], [
+        [E(c[0]), E(c[1]), chip(pp.FIXED, "ok") + " " + chip(c[6], "warn" if c[6] == pp.AWAITING else "ok")]
+        for c in pp.USER_CASES]), unsafe_allow_html=True)
+    muted("\"Fixed and tested by Claude\" means automated tests (and, where stated, a browser or real-model check) "
+          "passed after the fix. Your own retest is listed only where a later run of yours shows it.")
+    for title, found, tested, wrong, changed, verified, status, ref in pp.USER_CASES:
+        with st.expander(title):
+            labelled([("What we tested:", tested), ("What went wrong:", wrong), ("What changed:", changed),
+                      ("What verification showed:", verified), ("Status:", f"{pp.FIXED}. {status}."),
+                      ("Found by:", found)])
+            st.caption(f"Record: {ref}")
     examples_section()
-    sec("How we tested the app")
-    muted("Three kinds of evidence, labelled throughout: scripted responses (a written script plays the model, "
-          "the tools and checks are real), a live model on fictional or seeded postings, and real journeys on "
-          "employers' job boards with fictional profiles. Passing tests show the code behaves as specified; they "
-          "aren't an accuracy score.")
-    for area, expected, how, outcome, limit in TEST_MATRIX:
-        with st.expander(area):
-            st.markdown(f"**Expected:** {E(expected)}  \n**How it was checked:** {E(how)}  \n"
-                        f"**Recorded outcome:** {E(outcome)}  \n**Limitation:** {E(limit)}")
-    sec("What happened in real use")
-    for who, what in REAL_USE:
-        st.markdown(f"- **{E(who)}:** {E(what)}")
-    muted("Each prepared application was reviewed by the Judge before release and inspected page by page; nothing was "
-          "ever submitted to an employer.")
-    sec("What it costs to use")
-    st.markdown(table(["Activity", "Allowance (a maximum, not a charge)", "Recorded cost"],
-                      [[E(a), E(b), E(c)] for a, b, c in COSTS]), unsafe_allow_html=True)
-    muted("Costs are the model provider's usage charges, recorded per request by the ledger; hosting isn't included. "
-          "Model requests are what cost money; the local tools themselves (job-board downloads, filters, page "
-          "measurement, the rule-based version) send no model request. The $0.50 limit applies to one search plus one "
-          "application: every new search, and every further application, has its own allowance, so a profile that "
-          "searches many times spends more in total. All live use of this app so far: $3.60 over 626 model requests, "
-          "with $0 of uncertain cost (Nov 30, 2026, before the closeout); the closeout added $0.96 over 133 requests, again "
-          "with $0 uncertain, including $0.27 of attempts that stopped before a result; the final check added one "
-          "preparation, $0.06 over 11 requests.")
-    sec("What remains unproven")
-    st.markdown("- **Not measured yet:** Scout accuracy on held-out cases with answers written in advance, the "
-                "Judge's agreement with five independently hand-labelled cases, and any advantage of AI Apply over the "
-                "rule-based version. No accuracy or superiority is claimed.\n"
-                "- The blinded comparisons so far are a few examples (each preferred AI Apply for both documents), "
-                "not a measurement.\n"
-                "- Development cases were used to shape the instructions, so they can't serve as an accuracy "
-                "estimate.\n"
-                "- Known errors and their analysis are in the repository's development reports (docs/incident_log.md "
-                "and docs/review/), not on this page.")
-    sec("How the rule-based version works")
-    st.markdown(
-        "The rule-based version is built for every new application, before AI Apply starts writing, from the same job "
-        "posting, the same profile version and the same saved answers. It uses no model, so it has no model charge.\n\n"
-        "- **Matching.** It collects the posting's words and weights them by where they appear: required "
-        "qualifications count most, then the job title and preferred qualifications, then duties. Each entry in "
-        "your profile, and each saved answer in use, gets a score from the posting words it contains.\n"
-        "- **Choosing.** It keeps your three most recent jobs (and an older one only if it scores well), the two "
-        "best-scoring projects, your degrees, courses and certifications that share a posting term, and all skills. "
-        "From each job it keeps up to four of the best-matching lines, and from each project up to two. Dates, "
-        "locations and a degree's \"expected\" date go with the entry's heading, and a project's note that its "
-        "data was generated is kept among its selected lines.\n"
-        "- **Writing.** Every résumé bullet is one of your own lines, copied word for word. The summary names your two "
-        "most recent roles and the matching skills. The cover letter is a fixed template: an opening sentence, the "
-        "best-matching lines from your top two jobs or projects, the matching skills, and a closing. A saved answer is "
-        "used only when it is a clear, positive statement of at least six words (never a bare \"yes\").\n"
-        "- **Fitting the page limits.** While the résumé is over two pages it removes the lowest-scoring bullet, then "
-        "the last project or oldest job; while the letter is over one page it drops its last content paragraph.")
-    sec("How AI Apply writes its version")
-    st.markdown(
-        "The Preparer, a model that chooses its own next step, reads the posting and your experience, records which "
-        "entries and lines to include, shorten or leave out (with a short reason for each), and writes the résumé and "
-        "cover letter in its own words, tied to the entries it used. Each draft is saved as it is written. The "
-        "renderer measures the real page count, and the Judge, a separate model request, checks every claim against "
-        "your experience. When the Judge or the page count finds a problem, the Preparer decides how to revise. Only "
-        "the exact versions that pass both checks are released as your application. Each model request has a usage "
-        "charge; the tools it uses (saving, measuring, checking) don't charge separately.")
-    sec("The practical difference")
-    st.markdown(
-        "- The rule-based version copies your own lines, so it doesn't invent wording, but copying can still mislead: "
-        "a line taken without its context or qualifier (an expected degree, generated project data) can read as more "
-        "than it was. It also can't connect lines into an argument or tell a keyword match from a relevant "
-        "accomplishment.\n"
-        "- AI Apply can choose what matters for the job and write a connected case, but it can misstate or overstate "
-        "what you did, which is why its documents must pass the Judge's review before release, and why you should "
-        "still read them.\n"
-        "- You can download either version and decide for yourself. The comparison records, job by job, which version "
-        "a blinded reviewer preferred and why; it's a preference, not a factual check.")
-    sec("Recorded comparison for the selected run")
-    runs = profile_runs()
-    current = selected_run(runs)
-    prep = prep_run_for(runs, current) if current else None
-    if prep is None:
-        st.info("No application preparation is recorded for this profile, so there is no comparison to show.")
+
+    # ---------------------------------------------------------------- 2. Claude-assisted testing
+    sec("2. Claude-assisted testing")
+    st.markdown("Alongside your testing, Claude Code wrote and ran automated tests from the shell on every change, "
+                "checked pages in a real browser, and ran a few capped real-model checks. Most of these tests don't "
+                "call a model: written responses play the model, while the tools, rules, database, PDF renderer and "
+                "spending ledger are the real code. That makes them free and repeatable, but it means they check how "
+                "the software behaves, not how good the model's judgement is.")
+    st.markdown(table(["Kind of check", "What it does", "When"], [[E(a), E(b), E(c)] for a, b, c in pp.CHECK_KINDS]),
+                unsafe_allow_html=True)
+    st.markdown("**Focused tests and full runs.** While fixing something, Claude ran the tests for that area. Before "
+                f"committing a behaviour change, the whole suite ran again to catch side effects. The latest full run: "
+                f"**{pp.LATEST_FULL_SUITE[0]}** ({pp.LATEST_FULL_SUITE[1]}, commit {pp.LATEST_FULL_SUITE[2]}). "
+                "Small wording changes, including these pages, ran only the affected tests.")
+    with st.expander("How the suite grew (distinct tests at each recorded full run)"):
+        st.markdown(table(["Date", "Distinct tests"], [[E(d), str(n)] for d, n in pp.SUITE_GROWTH], stack=False),
+                    unsafe_allow_html=True)
+        muted("Counts from commit messages. Each is the number of different tests at that point, not how many times "
+              "tests were run.")
+    st.markdown("**Tests by purpose**")
+    for g in inv["groups"]:
+        info = pp.TEST_GROUPS.get(g["group"], {})
+        with st.expander(f"{g['group']} · {g['count']} tests"):
+            labelled([("Why it exists:", info.get("why", "")), ("Representative cases:", info.get("cases", "")),
+                      ("Failures it guards against:", info.get("caught", "")),
+                      ("What it establishes:", info.get("shows", "")),
+                      ("What it doesn't establish:", info.get("not_shows", "")),
+                      ("Latest result:", f"{pp.LATEST_FULL_SUITE[0]} in the full run of {pp.LATEST_FULL_SUITE[1]}.")])
+
+    st.markdown("#### Making useful searches affordable")
+    st.markdown("Early searches spent most of their money proving qualifications and still produced few jobs. "
+                "These changes, made one at a time and measured on real runs, brought a full list of 10 down to a few "
+                "requests:")
+    st.markdown("\n".join(f"{i}. **{E(a)}**: {E(b)}" for i, (a, b) in enumerate(pp.COST_STEPS, 1)))
+    st.markdown(table(["Design", "Date", "Candidate and state", "Requests", "Cost", "Time", "Result"],
+                      [[f'<span class="nw">{E(x)}</span>' if i in (1, 3, 4, 5) else E(x) for i, x in enumerate(r)]
+                       for r in pp.COST_RUNS]), unsafe_allow_html=True)
+    muted("These runs aren't a controlled experiment: the code, job boards, candidates and starting lists differ. "
+          "Each design ran once or a few times, and elapsed time was recorded only for the last ones.")
+    with st.expander("Charges, allowances and reservations"):
+        st.markdown(
+            "- **A charge** is what a request actually cost, as reported by the model provider and recorded in the "
+            "ledger.\n"
+            "- **An allowance** is a maximum, not a price: $0.25 per search, $0.50 for a search plus one application, "
+            "and $0.25 for each further application.\n"
+            "- **A reservation** is held just before a request: the most that request could possibly cost. Once the "
+            "real charge is known, the rest is released. A request that doesn't fit is never sent. Across the 1,372 "
+            "recorded requests, reservations totalled $48.37 while charges totalled $7.79, so a search can stop with "
+            "a few cents of its allowance unused.\n"
+            "- Not included in the $7.79: a $0.20 verification on an isolated copy of the data, and three early runs "
+            "from Nov 16 ($0.08 in total) made before the ledger existed.")
+    st.markdown("**Choosing the Scout model.** Three models ran the same light-discovery workflow on the same frozen "
+                "postings and profiles, with the same instructions and settings. Only the model changed.")
+    st.markdown(table(["Postings", "Model", "Requests", "Cost", "Time", "Matched the labels"],
+                      [[E(x) for x in r] for r in pp.SCOUT_COMPARISON]), unsafe_allow_html=True)
+    muted("Labels were written by Claude from each posting and profile before any run. They are developer labels, "
+          "not independent ones. gpt-5.6-luna matched all 59 labelled decisions across five runs (three identical "
+          "repeats and a holdout set), at about a quarter of gpt-5.4-mini's cost. gpt-6-luna was cheapest but skipped "
+          "plausible jobs for ordinary gaps and missed both travel jobs. gpt-5.4-mini twice stopped with postings "
+          "unread. This is a small check, not a measure of accuracy in general.")
+    st.markdown("**The Judge's model.** A 4-case development comparison (gpt-5.4-mini against gpt-5.6-luna, $0.036) "
+                "gave mixed results, so the Judge stayed on gpt-5.4-mini. Its agreement with independently labelled "
+                "cases isn't measured.")
+
+    st.markdown("#### Design choices we changed")
+    for a, b in pp.DESIGN_CHANGES:
+        st.markdown(f"- **{E(a)}.** {E(b)}")
+    st.markdown("Why allow reasonable and stretch jobs? Fit is a judgement you can make once the gaps are visible, "
+                "but what the documents say about you must be true. So discovery may suggest a stretch, while every "
+                "claim in a résumé or letter still has to cite your evidence and pass the Judge.")
+
+    with st.expander(f"Full list of automated tests ({inv['total']})"):
+        names = [g["group"] for g in inv["groups"]]
+        pick = st.selectbox("Purpose", names, key="inv-group") if names else None
+        for g in inv["groups"]:
+            if g["group"] != pick:
+                continue
+            for f in g["files"]:
+                st.markdown(f"**{E(f['about'] or f['file'])}** · {f['count']} tests")
+                st.markdown(table(["Test", "Identifier"], [
+                    [E(t["description"]) + ("" if t["described_by"] == "docstring"
+                                            else ' <span class="muted">(from its name)</span>'),
+                     f'<span class="muted">{E(t["id"])}</span>'] for t in f["tests"]]), unsafe_allow_html=True)
+        muted(inv.get("note", ""))
+
+    # ---------------------------------------------------------------- 3. Limitations
+    sec("3. Limitations and future improvements")
+    st.markdown("*You miss every shot you don't take.* AI Apply is built to surface plausible opportunities quickly, "
+                "be honest about the gaps, and let you decide which ones are worth pursuing, rather than wait for a "
+                "perfect match. That balance has limits:")
+    st.markdown("\n".join(f"- **{E(a)}.** {E(b)}" for a, b in pp.LIMITATIONS))
+
+
+def svg_figure(name: str, min_width: int) -> None:
+    """A tracked architecture diagram (data/architecture/<name>.svg): full width, scrolling sideways on a phone."""
+    import base64
+    try:
+        data = (pp.ARCHITECTURE / f"{name}.svg").read_bytes()
+    except OSError:
+        st.info("The diagram file is missing from this installation.")
         return
-    run_bar(runs, prep, "evaluation", kinds=("preparation",))
-    comparison_view(prep, "eval")
+    src = "data:image/svg+xml;base64," + base64.b64encode(data).decode()
+    st.markdown(f'<div class="figscroll"><img src="{src}" alt="{E(name)} diagram" '
+                f'style="width:100%;min-width:{min_width}px;height:auto"></div>', unsafe_allow_html=True)
 
 
-_STYLE = ('rankdir=LR; bgcolor="transparent"; node [shape=box, style="rounded,filled", fillcolor="#eef1f5", '
-          'color="#9aa0a6", fontname="Helvetica", fontsize=12, margin="0.15,0.08"]; '
-          'edge [color="#5f6368", fontname="Helvetica", fontsize=10];')
-DISCOVERY_DOT = "digraph D {" + _STYLE + """
-  profile [label="Profile evidence\\n(uploaded records)", fillcolor="#f3eefa"];
-  answers [label="Saved answers\\n(Memory)", fillcolor="#f3eefa"];
-  scout [label="Scout\\n(chooses its next tool)", fillcolor="#e8eef7"];
-  tools [label="Job-board tools\\n(listings, postings;\\nread-only)"];
-  user [label="You\\n(answer a question)"];
-  ledger [label="Spending control\\n(reserve before each call)", fillcolor="#e3f4e8"];
-  model [label="Model provider"];
-  jobs [label="Jobs list\\n(strong / reasonable /\\nstretch, with gaps)"];
-  profile -> scout; answers -> scout [label="applicable answers"];
-  scout -> tools [label="request listings\\nor a posting"]; tools -> scout [label="results"];
-  scout -> user [label="focused question", style=dashed]; user -> answers [label="saved", style=dashed];
-  answers -> scout [label="recheck with\\nthe answer", style=dashed];
-  scout -> ledger -> model; scout -> jobs [label="decision"];
-}"""
-PREPARATION_DOT = "digraph P {" + _STYLE + """
-  snap [label="Evidence snapshot\n(profile records + saved\nanswers, fixed per run)", fillcolor="#f3eefa"];
-  brief [label="Selected job\n(posting + Scout brief)"];
-  prep [label="Preparer\n(chooses its next tool)", fillcolor="#e8eef7"];
-  render [label="Renderer\n(PDF, page count)"];
-  judge [label="Judge\n(factual review only)", fillcolor="#fff4dc"];
-  pkg [label="Application package\n(exact reviewed versions)"];
-  base [label="Rule-based version\n(no model)"];
-  cmp [label="Blinded comparison\nreviewer (separate)", fillcolor="#fff4dc"];
-  {rank=same; render; judge}
-  brief -> prep; snap -> prep;
-  snap -> judge [label="same snapshot", style=dotted];
-  prep -> render [label="draft"]; render -> prep [label="pages\n(shorten if over)"];
-  prep -> judge [label="drafts"]; judge -> prep [label="findings\n(revise, review again)"];
-  prep -> pkg [label="clear review +\nin-limit renders"];
-  snap -> base [style=dotted]; pkg -> cmp; base -> cmp;
-}"""
+def diagram_downloads(name: str) -> None:
+    row = st.container(horizontal=True)
+    for ext, mime in (("svg", "image/svg+xml"), ("dot", "text/vnd.graphviz")):
+        p = pp.ARCHITECTURE / f"{name}.{ext}"
+        if p.exists():
+            row.download_button(f"{ext.upper()} ({'image' if ext == 'svg' else 'editable source'})", p.read_bytes(),
+                                file_name=f"ai-apply-{name}.{ext}", mime=mime, key=f"dl-{name}-{ext}",
+                                type="tertiary", icon=":material/download:")
+
+
+KIND_LABEL = {"model": "model", "software": "software", "storage": "stored data", "human": "you"}
 
 
 def page_deployment() -> None:
-    page_title("Deployment", "How the application is built, and what is still pending.")
-    sec("Architecture")
-    muted("Two loops, as implemented. Dashed arrows happen only when needed (a question and its answer). The revision "
-          "loops run only when a render is too long or the Judge has findings. Every model call (Scout, Preparer, Judge, "
-          "comparison) first reserves its maximum cost with the spending control.")
-    st.markdown("**1. Finding jobs: the Scout's loop**")
-    st.graphviz_chart(DISCOVERY_DOT, width="stretch")
-    st.markdown("**2. Preparing an application: the Preparer, the renderer and the Judge**")
-    st.graphviz_chart(PREPARATION_DOT, width="stretch")
-    muted("The Judge reviews; it never edits documents. The Preparer decides what to change. The blinded comparison "
-          "reviewer is a separate request after preparation and never changes the application. Scripted demonstration "
-          "runs are labelled as scripted wherever they appear.")
-    c1, c2 = st.columns(2)
-    with c1:
-        st.markdown("**Sign-in.** Accounts are assigned by the course operator; there is no public registration. "
-                    "Passwords are stored only as Argon2id hashes. Each sign-in creates a random session that the server "
-                    "checks before every action; signing out ends it, and repeated failures are slowed down.")
-        st.markdown("**Account isolation.** Every account has its own profiles, searches, documents, and answers. Two "
-                    "accounts using the same synthetic profile still see only their own work.")
-        st.markdown("**Storage.** Each account has its own database and folder on the server, outside the code "
-                    "repository. Deleting an application removes its files but keeps the spending record.")
-    with c2:
-        st.markdown("**API secrets.** For local setup the model key is read from a `.env` file in the project folder, "
-                    "which Git ignores (only `.env.example`, with placeholders, is tracked). On a server it comes from the "
-                    "server's environment. Either way the credentials stay on the server, outside Git; the app never shows "
-                    "them, writes them to other files, or sends them to the browser.")
-        st.markdown("**Evidence.** The Scout and the Preparer read your uploaded profile and, separately, the saved "
-                    "answers that apply to the job. Each preparation fixes an exact snapshot of those answers; the Judge "
-                    "reviews the drafts against the same snapshot, and the saved application keeps it.")
-        led = W.spending()
-        st.markdown(f"**Spending protection.** Before each model request, its worst-case cost is reserved against "
-                    f"several limits at once: {money(JOURNEY_CAP_USD)} per search plus one application (the search "
-                    f"itself up to {money(DISCOVERY_SHARE_USD)}), {money(ADDITIONAL_PREPARATION_CAP_USD)} for each further "
-                    f"application from a search, your account's allowance ({money(led['account_allowance'])}), and the "
-                    "whole application's allowance. A request that does not fit is never sent; uncertain costs stay "
-                    "charged.")
-    sec("Status")
-    a, b = st.columns(2)
-    with a:
-        st.markdown("**Implemented**")
-        st.markdown("- Assigned accounts, server-side sessions, account isolation\n- Real job boards (read-only) with "
-                    "U.S. filtering\n- Scout, Preparer, and Judge with spending protection\n- Additional evidence (saved "
-                    "answers) you can view and edit\n- Release-time posting availability check\n- Browsing, downloads, and history "
-                    "without model calls")
-    with b:
-        st.markdown("**Pending**")
-        st.markdown("- Hosted HTTPS address (not deployed yet; nothing purchased)\n- Hosted smoke test with synthetic "
-                    "data before presenting\n- Switch paid access off after presenting\n- Sessions that survive a browser "
-                    "refresh (not planned: no cookie by design)")
-        st.markdown("**Checked locally**")
-        st.markdown("- Linux container (Nov 29): image build, full offline test suite, health check, paid execution "
-                    "off in a new data root, PDF rendering, backup and restore\n- The hosted checks above are still "
-                    "pending")
+    page_title("Architecture and Deployment", "How AI Apply works, what each part is allowed to decide, and how it "
+               "will be hosted.")
+    sec("How it works")
+    st.markdown("Two stages. **Finding jobs**: software downloads and ranks real postings, and the Scout model "
+                "decides which are worth your time. **Preparing an application**: the Preparer model writes and "
+                "revises, the renderer measures, and the Judge model checks every claim. You choose the job, answer "
+                "questions, and decide what to send. Nothing is ever submitted for you.")
+    svg_figure("overview", 760)
+    muted("On a phone, scroll the diagram sideways or download it below. Blue: a model decides. Grey: ordinary software. Green: stored data. Yellow: you. Coloured arrows are the "
+          "feedback loops: 1, a question and your answer; 2, the Judge's findings and the Preparer's revision; 3, "
+          "measured pages back to the Preparer.")
+    diagram_downloads("overview")
+    with st.expander("Finding jobs, in detail"):
+        svg_figure("discovery", 600)
+        diagram_downloads("discovery")
+    with st.expander("Preparing an application, in detail"):
+        svg_figure("preparation", 700)
+        diagram_downloads("preparation")
+
+    sec("What each part does")
+    for name, kind, does, io, decides, control, mech, why in pp.COMPONENTS:
+        with st.expander(f"{name} · {KIND_LABEL[kind]}"):
+            labelled([("What it does:", does), ("Receives and produces:", io), ("Decides:", decides),
+                      ("Kept under software or your control:", control), ("Built with:", mech),
+                      ("Why this choice:", why)])
+
+    sec("Memory and history")
+    st.markdown(
+        "- **Your uploaded profile never changes.** Saved answers are kept separately, each with its full question, "
+        "the job it came from, and its scope.\n"
+        "- **An answer can** confirm a requirement (shown as \"Requirement confirmed by your answer\": software "
+        "applied a plain yes and the job moved into Matches), be **cited** in a decision or a document, or simply be "
+        "**shared** with an agent as background. Being available to a model is not the same as being used.\n"
+        "- **Changing or deleting an answer** affects future runs only. Each preparation keeps the exact snapshot it "
+        "used, and items that relied on a deleted answer become gaps again.\n"
+        "- **Dismissed jobs** stay out of later searches until you restore them or reset the profile's activity.\n"
+        "- **History** keeps every run: decisions, draft versions, renders, reviews, comparisons and outcomes. "
+        "Corrections are added alongside and never edit the original.\n"
+        "- **Deleting a candidate** removes the profile and all its activity. A built-in demo profile stays removed "
+        "until you choose \"Reset all demo candidates\".\n"
+        "- **Spending records are never deleted** by any clearing or reset.")
+    with st.expander("Lookup limits and record details"):
+        st.markdown(
+            "- The Scout sees saved answers only when it looks up your evidence or a job's history: at most 12 active "
+            "answers per lookup, that job's own first. Replaced and unconfirmed answers are left out.\n"
+            "- The Preparer and Judge get one fixed snapshot of the relevant answers for each preparation, and the "
+            "saved application records which snapshot it used.\n"
+            "- At most two questions are asked per job. A skipped or pending question is never treated as a fact.\n"
+            "- Technically, a confirmed requirement is an added assessment record with the source \"answer applied "
+            "(no model call)\"; the original assessment is kept.")
+
+    sec("Technology")
+    st.markdown(table(["Part", "Implementation"], [[E(a), E(b)] for a, b in pp.TECH_STACK]), unsafe_allow_html=True)
+
+    sec("Accounts, secrets and spending")
+    st.markdown(
+        "- **API key.** On this computer it comes from a local `.env` file that Git ignores. On a host it will be a "
+        "host secret. It's never in the code, the image, Git or the browser, and the app never displays it.\n"
+        "- **Passwords** are never stored. Only an Argon2id hash is kept, and sign-in compares against it. Repeated "
+        "failures are slowed down. Accounts are created by an administrator; there's no public sign-up.\n"
+        "- **Sessions** are random tokens checked on the server before every action, and the server stores only their "
+        "hash. They last up to 12 hours but live in the browser tab, so a refresh means signing in again.\n"
+        "- **Isolation.** Each account has its own database and folder of runs and documents; one account can't open "
+        "another's profiles, runs or downloads.\n"
+        "- **Saved versus temporary.** Profiles, answers, runs, documents and spending are saved on the server. The "
+        "selected page, filters and sign-in live only in the browser session.\n"
+        "- **Spending** is checked by the server before every model request, against the search and application "
+        "allowances, the account allowance, an overall allowance and an on/off switch. A hosted installation starts "
+        "with its own empty ledger and paid calls off; this computer's ledger isn't copied.")
+
+    sec("Deployment")
+    st.markdown("**Planned setup:** one small Linux machine on Fly.io running the Docker image, one persistent volume "
+                "for the databases and documents, and HTTPS from the host. There will be exactly two accounts, yours "
+                "and the teacher's, each with separate data and sessions. **Nothing is hosted yet, no hosting has "
+                "been purchased, and neither account has been created there.**")
+    st.markdown(table(["Item", "Implemented", "Verified locally", "Planned for deployment", "Verified on the host"],
+                      [[E(x) for x in r] for r in pp.DEPLOY_STATUS]), unsafe_allow_html=True)
+    st.markdown(
+        "- **Start-up and health.** The container starts the app headless as a non-root user. The host checks a "
+        "health address every 30 seconds.\n"
+        "- **Paid calls** are off in every new installation until an administrator switches them on.\n"
+        "- **Backups** copy the databases safely while the app runs. Restoring works only into an empty volume.\n"
+        "- **Sleep and restarts.** The planned configuration stops the machine when no one is connected and starts it "
+        "on the next visit; saved data stays on the volume. Background preparation runs inside the server process, so "
+        "a stop or restart interrupts it. The app then finds the missing heartbeat and reports the attempt as "
+        "interrupted, or as uncertain if a request's charge is still unknown. This was checked locally, not on a "
+        "host.")
+    with st.expander("Steps to deploy and the hosted smoke test"):
+        st.markdown("\n".join(f"{i}. {E(s)}" for i, s in enumerate(pp.DEPLOY_STEPS, 1)))
+        muted("Hosting prices change, so none are quoted here. Check the host's pricing page before buying.")
+
     if ACCOUNT.is_admin:  # administrators only, collapsed by default
         with st.expander("Administrator controls", expanded=False):
+            led = W.spending()
             on = APP.paid_enabled()
             st.markdown(table(["Item", "Status"], [
                 ["Paid execution switch", chip("On", "warn") if on else chip("Off", "ok")],
@@ -3870,4 +3837,5 @@ for _tab, _name in zip(TABS, PAGES):
     if _tab.open:
         with _tab:
             {"Jobs": page_jobs, "Scout": page_scout, "Preparer": page_preparer, "Judge": page_judge,
-             "History & Memory": page_history, "Evaluation": page_evaluation, "Deployment": page_deployment}[_name]()
+             "History & Memory": page_history, "Evaluation": page_evaluation,
+             "Architecture and Deployment": page_deployment}[_name]()

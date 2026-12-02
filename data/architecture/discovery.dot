@@ -1,0 +1,33 @@
+// AI Apply: the discovery loop in detail (light discovery, discovery-2026-12-01).
+//   dot -Tsvg data/architecture/discovery.dot -o data/architecture/discovery.svg
+digraph Discovery {
+  graph [rankdir=TB, bgcolor="white", fontname="Helvetica", nodesep=0.4, ranksep=0.45, pad=0.2];
+  node  [fontname="Helvetica", fontsize=12, shape=box, style="rounded,filled", fillcolor="#eef1f5", color="#8a939e",
+         margin="0.14,0.07", penwidth=1.2];
+  edge  [fontname="Helvetica", fontsize=10, color="#4f5862", fontcolor="#2f3a45", arrowsize=0.7, penwidth=1.1];
+
+  click   [label="You click\n\"Find more jobs\"", fillcolor="#fff1d6", color="#c98a12"];
+  pool    [label="Candidate pool\nU.S. filter, occupation and title rules,\nBM25 on requirement and duty text"];
+  next    [label="next_prospects (software)\npicks up to 6 by rank, varied across occupations,\nreads them, finds travel and legal conditions"];
+  ledger  [label="Spending protection\nreserves this request's\nworst-case cost", fillcolor="#e9f6ec", color="#4c9a63"];
+  scout   [label="Scout  (gpt-5.6-luna)\nrecord_decisions: for each posting\nrecommend (strong / reasonable / stretch),\nskip, or ask; reason, record IDs, gaps", fillcolor="#dde9f8", color="#2f66a8", penwidth=1.7];
+  check   [label="Software checks\nrecord IDs exist, conditions become questions,\n\"strong\" with gaps recorded as \"reasonable\""];
+  jobs    [label="Jobs list\n(stops at 10 active, or when\nthe $0.25 search share runs out)", shape=cylinder, fillcolor="#e3f1e6", color="#4c9a63"];
+  answer  [label="You answer\nthe question", fillcolor="#fff1d6", color="#c98a12"];
+  memory  [label="Saved answers", shape=cylinder, fillcolor="#e3f1e6", color="#4c9a63"];
+  resolve [label="Plain \"yes\" to the only open condition:\napplied by software, no model call.\nOtherwise: a Scout recheck of that job"];
+
+  click -> pool -> next;
+  next -> scout [label="6 compact postings"];
+  ledger -> scout [style=dotted, arrowhead=none, color="#4c9a63"];
+  scout -> check [label="decisions"];
+  check -> scout [label="problem with a decision:\nchoose again", color="#2f66a8", fontcolor="#1d4e89", penwidth=1.7];
+  check -> jobs [label="accepted"];
+  jobs -> next [label="fewer than 10:\nnext batch", style=dashed];
+  jobs -> answer [label="question", color="#c98a12", fontcolor="#8a5a00", penwidth=1.7];
+  answer -> memory [color="#c98a12", penwidth=1.7];
+  memory -> resolve [color="#c98a12", penwidth=1.7];
+  resolve -> jobs [label="requirement confirmed\n(job moves into Matches)", color="#c98a12", fontcolor="#8a5a00", penwidth=1.7];
+  {rank=same; scout; ledger}
+  {rank=same; jobs; answer}
+}

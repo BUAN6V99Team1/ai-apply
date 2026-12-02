@@ -1,0 +1,37 @@
+// AI Apply: the preparation loop in detail.
+//   dot -Tsvg data/architecture/preparation.dot -o data/architecture/preparation.svg
+digraph Preparation {
+  graph [rankdir=TB, bgcolor="white", fontname="Helvetica", nodesep=0.45, ranksep=0.5, pad=0.2];
+  node  [fontname="Helvetica", fontsize=12, shape=box, style="rounded,filled", fillcolor="#eef1f5", color="#8a939e",
+         margin="0.14,0.07", penwidth=1.2];
+  edge  [fontname="Helvetica", fontsize=10, color="#4f5862", fontcolor="#2f3a45", arrowsize=0.7, penwidth=1.1];
+
+  choose  [label="You choose a job\n(runs in the background)", fillcolor="#fff1d6", color="#c98a12"];
+  inputs  [label="Fixed inputs for this attempt\nposting, discovery brief, profile index,\nsaved-answer snapshot, date facts", shape=cylinder, fillcolor="#e3f1e6", color="#4c9a63"];
+  base    [label="Rule-based version\n(built first, no model)"];
+  prep    [label="Preparer  (gpt-5.4-mini)\nchooses its next tool: read posting, look up evidence,\nrecord evidence plan, save drafts, render, request review,\nsave, return the job, or ask one question", fillcolor="#dde9f8", color="#2f66a8", penwidth=1.7];
+  render  [label="Renderer (software)\nPDF, measured page count,\nlayout and plan checks"];
+  judge   [label="Factual Judge  (gpt-5.4-mini)\nchecks every passage against the cited\nrecords; findings must quote evidence", fillcolor="#dde9f8", color="#2f66a8", penwidth=1.7];
+  valid   [label="Software validates the review\n(refs resolve, quotes exist);\nan invalid review is not used;
+a corrected review is requested"];
+  release [label="Release check (software)\nclear review bound to the exact versions,\nrésumé 1–2 pages, letter 1 page;\nposting availability = warning only"];
+  pkg     [label="Reviewed downloads\n(saved for you; never sent)", shape=cylinder, fillcolor="#e3f1e6", color="#4c9a63"];
+  cmp     [label="Blinded comparison  (gpt-5.4-mini)\nA/B order hidden; verdict, examples,\nfactual concerns per document", fillcolor="#dde9f8", color="#2f66a8", penwidth=1.7];
+  you     [label="You read both versions,\nchoose one, and apply\non the employer's site", fillcolor="#fff1d6", color="#c98a12"];
+
+  choose -> inputs;
+  inputs -> prep;
+  inputs -> base [style=dashed];
+  prep -> render [label="draft version"];
+  render -> prep [label="pages over the limit,\nproblems to fix", color="#2f66a8", fontcolor="#1d4e89", penwidth=1.7];
+  prep -> judge [label="exact rendered pair\nand citations"];
+  judge -> valid;
+  valid -> prep [label="findings to correct\n(at most 3 Judge requests)", color="#2f66a8", fontcolor="#1d4e89", penwidth=1.7];
+  prep -> release [label="save the reviewed pair"];
+  release -> pkg;
+  pkg -> cmp; base -> cmp;
+  cmp -> you [label="preference with examples"];
+  pkg -> you [label="downloads"];
+  {rank=same; prep; judge}
+  {rank=same; render; valid}
+}

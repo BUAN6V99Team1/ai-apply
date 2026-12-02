@@ -28,16 +28,16 @@ class TestRunViews(unittest.TestCase):
     def test_scout_page_shows_only_the_recorded_stop_reason(self):
         self.assertNotIn("run_issue(", SRC)
 
-    def test_evaluation_is_static_plus_the_selected_runs_comparison(self):
+    def test_evaluation_is_static_and_shows_no_run(self):
+        # Since 2026-12-02 the Evaluation page evaluates the product (static content from aiapply/project_pages.py);
+        # the comparison of a selected run is on the Judge page only.
         src = fn("page_evaluation")
-        for gone in ("INC-", "INCIDENTS", "KNOWN_JUDGE_MISSES", "_safeguard_experiments"):
+        for gone in ("comparison_view(", "INCIDENTS", "KNOWN_JUDGE_MISSES", "_safeguard_experiments", "W.comparison("):
             self.assertNotIn(gone, src)
-        self.assertIn('comparison_view(prep, "eval")', src)
-        self.assertIn("No accuracy or superiority is", src)
-        self.assertNotIn("INC-", SRC[SRC.index("TEST_MATRIX = ["):SRC.index("def page_evaluation")])
+        self.assertIn("different from the Judge", src)
 
     def test_one_comparison_component_on_every_page(self):
-        self.assertEqual(SRC.count("comparison_view(prep, "), 2)  # Judge, Evaluation (moved off the Preparer page, 2026-12-02)
+        self.assertEqual(SRC.count("comparison_view(prep, "), 1)  # the Judge page only (2026-12-02)
         self.assertIn('comparison_view(prep, "judge")', fn("page_judge"))
         self.assertNotIn("comparison_view(", fn("page_preparer"))  # the Preparer links to the Judge page instead
         self.assertIn('go("Judge", view_run=', fn("review_link"))

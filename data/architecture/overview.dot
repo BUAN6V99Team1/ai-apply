@@ -1,0 +1,85 @@
+// AI Apply: implemented architecture (overview). Editable Graphviz source; render with
+//   dot -Tsvg data/architecture/overview.dot -o data/architecture/overview.svg
+// Styles: blue = model (agent or reviewer), grey = ordinary software, green cylinder = stored data,
+// amber = the person using the app. Coloured, numbered arrows are the feedback loops.
+digraph Overview {
+  graph [rankdir=TB, bgcolor="white", fontname="Helvetica", fontsize=13, nodesep=0.35, ranksep=0.42, pad=0.2,
+         compound=true];
+  node  [fontname="Helvetica", fontsize=12, shape=box, style="rounded,filled", fillcolor="#eef1f5", color="#8a939e",
+         margin="0.14,0.07", penwidth=1.2];
+  edge  [fontname="Helvetica", fontsize=10, color="#4f5862", fontcolor="#2f3a45", arrowsize=0.7, penwidth=1.1];
+
+  subgraph cluster_find {
+    label="1. Finding jobs"; labeljust=l; style="rounded"; color="#b8c2cc"; fontcolor="#2f3a45";
+    user    [label="You upload\na résumé", fillcolor="#fff1d6", color="#c98a12"];
+    parse   [label="Text extraction +\nprofile parsing\n(pypdf, rules)"];
+    profile [label="Candidate profile\n(kept unchanged)", shape=cylinder, fillcolor="#e3f1e6", color="#4c9a63"];
+    boards  [label="Employer job boards\n(Greenhouse, Lever)"];
+    cache   [label="Cached postings", shape=cylinder, fillcolor="#e3f1e6", color="#4c9a63"];
+    rank    [label="Ranking + retrieval\n(occupation rules +\nBM25 on posting text)"];
+    scout   [label="Scout\ngpt-5.6-luna", fillcolor="#dde9f8", color="#2f66a8", penwidth=1.7];
+    jobs    [label="Jobs list\nopportunities with\ngaps and questions", shape=cylinder, fillcolor="#e3f1e6", color="#4c9a63"];
+    answer  [label="You answer\na question", fillcolor="#fff1d6", color="#c98a12"];
+    memory  [label="Saved answers\n(Memory)", shape=cylinder, fillcolor="#e3f1e6", color="#4c9a63"];
+    resolve [label="Answer check\n(software, or a\nScout recheck)"];
+
+    user -> parse [label="résumé"];
+    parse -> profile [label="records"];
+    boards -> cache [label="postings"];
+    cache -> rank;
+    profile -> rank [label="whole profile", style=dashed];
+    rank -> scout [label="ranked postings,\n6 at a time"];
+    profile -> scout [label="profile evidence"];
+    memory -> scout [label="saved answers", style=dashed];
+    scout -> jobs [label="fit, reason, gaps"];
+    jobs -> answer [label="1  question", color="#c98a12", fontcolor="#8a5a00", penwidth=1.8];
+    answer -> memory [label="answer", color="#c98a12", fontcolor="#8a5a00", penwidth=1.8];
+    memory -> resolve [color="#c98a12", penwidth=1.8];
+    resolve -> jobs [label="requirement\nconfirmed", color="#c98a12", fontcolor="#8a5a00", penwidth=1.8];
+    {rank=same; user; boards}
+    {rank=same; parse; cache}
+    {rank=same; profile; rank}
+    {rank=same; jobs; answer}
+    {rank=same; memory; resolve}
+  }
+
+  subgraph cluster_prepare {
+    label="2. Preparing an application"; labeljust=l; style="rounded"; color="#b8c2cc"; fontcolor="#2f3a45";
+    choose  [label="You choose\na job", fillcolor="#fff1d6", color="#c98a12"];
+    prep    [label="Preparer\ngpt-5.4-mini", fillcolor="#dde9f8", color="#2f66a8", penwidth=1.7];
+    render  [label="PDF renderer\n(ReportLab;\npage count)"];
+    judge   [label="Factual Judge\ngpt-5.4-mini", fillcolor="#dde9f8", color="#2f66a8", penwidth=1.7];
+    base    [label="Rule-based\nversion\n(no model)"];
+    release [label="Release check\n(exact reviewed versions,\npage limits)"];
+    pkg     [label="Reviewed\ndownloads", shape=cylinder, fillcolor="#e3f1e6", color="#4c9a63"];
+    cmp     [label="Blinded comparison\ngpt-5.4-mini\n(a preference)", fillcolor="#dde9f8", color="#2f66a8", penwidth=1.7];
+    submit  [label="You review, choose\nand apply yourself", fillcolor="#fff1d6", color="#c98a12"];
+
+    choose -> prep [label="selected job, full\nprofile, answers"];
+    choose -> base [label="same inputs", style=dashed];
+    prep -> render [label="drafts"];
+    render -> prep [label="3  page counts", color="#2f66a8", fontcolor="#1d4e89", penwidth=1.8];
+    prep -> judge [label="drafts and\ncitations"];
+    judge -> prep [label="2  findings\nto correct", color="#2f66a8", fontcolor="#1d4e89", penwidth=1.8];
+    prep -> release [label="revised, reviewed\ndocuments"];
+    release -> pkg;
+    pkg -> cmp [label="A or B"];
+    base -> cmp [label="A or B"];
+    cmp -> submit [label="which reads better"];
+    pkg -> submit [label="downloads"];
+    {rank=same; prep; judge}
+    {rank=same; pkg; base}
+  }
+
+  choose -> jobs [dir=back, label="you pick"];
+  user -> choose [style=invis];
+
+  // supporting components, shown once and not wired to every node
+  ledger  [label="Spending protection\nreserves the worst-case cost\nbefore every model request", fillcolor="#e9f6ec", color="#4c9a63"];
+  history [label="History (per account)\nruns, decisions, versions,\noutcomes, spending records", shape=cylinder, fillcolor="#e3f1e6", color="#4c9a63"];
+  legend  [shape=plain, label=<<table border="0" cellborder="1" cellspacing="4" cellpadding="5" color="#8a939e">
+    <tr><td bgcolor="#dde9f8">model</td><td bgcolor="#eef1f5">software</td>
+        <td bgcolor="#e3f1e6">stored data</td><td bgcolor="#fff1d6">you</td></tr></table>>];
+  {rank=same; ledger; history; legend}
+  submit -> ledger [style=invis];
+}
