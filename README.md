@@ -77,8 +77,6 @@ writing happens.
 These separations prevent one step from anchoring the next. They let each check catch errors the others missed, and
 they keep every request's context small, which also keeps costs down.
 
-**Could one agent do both?** Yes; separate agents are not technically required. Specialization gives each agent a
-focused objective, the tools it needs, a suitable model and its own budget, and lets each be tested independently.
 
 ### The tools the agents choose from
 
