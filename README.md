@@ -39,7 +39,7 @@ before it is sent.
 
 ### Why two agents
 
-The Scout and the Preparer have different goals and different decision loops, not necessarily different tools.
+The Scout and the Preparer have different goals and different decision loops.
 
 | | Scout | Preparer |
 |---|---|---|
