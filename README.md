@@ -37,6 +37,29 @@ sign-up).
 Every model request runs with low reasoning effort. Every request's cost is reserved against the spending limits
 before it is sent.
 
+### Why two agents
+
+The Scout and the Preparer have different goals and different decision loops, not necessarily different tools.
+
+| | Scout | Preparer |
+|---|---|---|
+| **Goal** | Find opportunities worth considering | Create an application for one selected job |
+| **Scope** | Many postings, assessed in batches | One job, examined in detail |
+| **Decisions** | Recommend, skip, ask, investigate or keep searching | Select evidence, draft, render, request review and revise |
+| **Output** | A shortlist with reasons and gaps | A reviewed résumé and cover letter |
+| **Model** | `gpt-5.6-luna`, chosen in a side-by-side comparison for low-cost broad screening | `gpt-5.4-mini`, kept for detailed writing and revisions |
+
+**Shared tools, different purposes.** Both agents use `read_posting` and `get_candidate_evidence`, because both need
+the same underlying facts. The Scout reads the evidence to judge plausible fit. The Preparer reads it to
+substantiate specific claims in the documents.
+
+**The separation follows the workflow.** Discovery finishes, the candidate chooses a job (human in the loop), and
+preparation starts independently. The Scout's model and batching could therefore change without touching document
+preparation, which is exactly how the cost of searching was reduced.
+
+**Could one agent do both?** Yes; separate agents are not technically required. Specialization gives each agent a
+focused objective, the tools it needs, a suitable model and its own budget, and lets each be tested independently.
+
 ### The tools the agents choose from
 
 - **Scout:** `next_prospects` (the next ranked postings, as compact views), `record_decisions` (recommend, skip or
