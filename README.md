@@ -77,7 +77,6 @@ writing happens.
 These separations prevent one step from anchoring the next. They let each check catch errors the others missed, and
 they keep every request's context small, which also keeps costs down.
 
-
 ### The tools the agents choose from
 
 - **Scout:** `next_prospects` (the next ranked postings, as compact views), `record_decisions` (recommend, skip or
