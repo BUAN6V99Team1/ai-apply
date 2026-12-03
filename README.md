@@ -106,13 +106,8 @@ A person takes part at each point where the agents need information or a choice 
   [Memory](#enrichment-3-memory), and a plain "yes" moves the job into Matches. An answer needing interpretation goes
   back to the Scout, which rechecks the job and cites the answer. This is feedback loop 1.
 - **Choosing which job to prepare.** The Scout recommends; the candidate decides which opportunity to pursue.
-- **Reviewing and choosing documents.** The candidate reads the AI Apply and rule-based versions, with the Judge's
-  reviews and the comparison, and chooses which to use.
-- **Applying.** The candidate submits the application on the employer's site. The app never submits on anyone's
-  behalf.
 - **Curating the list and the memory.** The candidate can dismiss, restore and delete jobs, and edit or delete saved
   answers.
-- **Controlling spending.** An administrator sets the paid-execution switch and the account allowances.
 
 ### Enrichment 3: Memory
 
