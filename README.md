@@ -17,22 +17,22 @@ sign-up).
 2. **Find jobs.** The Scout works through postings from 49 verified Greenhouse and Lever employer boards and fills a
    list of up to ten opportunities. Each is labelled *strong*, *reasonable* or *stretch*, with the reason, the
    evidence behind it and any apparent gaps.
-3. **Answer questions.** When a posting has a condition only the candidate can settle (travel, work authorization,
-   clearance), a question is asked in the posting's own words. The answer is saved to Memory and moves the job
-   forward.
-4. **Prepare an application.** The Preparer runs in the background, so the candidate can keep using the app.
+3. **Answer questions (human in the loop).** When a posting has a condition only the candidate can settle (travel,
+   work authorization, clearance), the question is asked in the posting's own words. The answer is saved to
+   [Memory](#enrichment-3-memory) and moves the job forward.
+4. **Choose a job and prepare it (human in the loop).** The candidate picks which opportunity to pursue. The Preparer
+   then runs in the background, so the candidate can keep using the app.
 5. **Review.** Each application shows the evidence plan, every draft version, the Judge's reviews and the blinded
    comparison. The reviewed résumé and cover letter download as PDFs, alongside the rule-based version.
-6. **Decide and apply.** The candidate chooses which version to use and submits it on the employer's site.
+6. **Decide and apply (human in the loop).** The candidate chooses which version to use and submits it on the
+   employer's site.
 
 ## The agents and what they decide
 
 | Agent | Model | What it decides |
 |---|---|---|
 | **Opportunity Scout** | `gpt-5.6-luna` | Which postings to recommend, skip or ask about; the fit label (strong / reasonable / stretch); the reason and the cited profile records; the gaps to disclose; when to look up more evidence, read a posting in full, request the next batch or finish the search. It decides several postings per request. |
-| **Application Preparer** | `gpt-5.4-mini` | Its next tool at every step: read the posting, look up evidence, record an evidence plan per document, write and revise drafts, render and inspect pages, request a review, save the reviewed pair, return the job to the Scout, or ask the candidate one question. It also decides what to include, how to phrase it, and how to respond to each finding and page count. |
-| **Factual Judge** | `gpt-5.4-mini` | Whether each passage of the exact documents is supported by the cited records. It marks every passage as supported, as making no factual claim, or as a finding with quoted evidence. It reviews; it never edits. Findings must be addressed before the documents can be saved. |
-| **Comparison reviewer** | `gpt-5.4-mini` | Which version of each document reads better for this job, the AI Apply version or the rule-based one. It works from documents labelled A and B in a random order, and gives reasons, quoted examples and any factual concerns. This is a preference, separate from the Judge's factual approval. |
+| **Application Preparer** | `gpt-5.4-mini` | Its next tool at every step: read the posting, look up evidence, record an evidence plan per document, write and revise drafts, render and inspect pages, request a review, save the reviewed pair, return the job to the Scout, or ask the candidate one question (human in the loop). It also decides what to include, how to phrase it, and how to respond to each finding and page count. |
 
 Every model request runs with low reasoning effort. Every request's cost is reserved against the spending limits
 before it is sent.
@@ -47,10 +47,92 @@ before it is sent.
 
 Tools return facts. The model chooses what to do next.
 
+## Enrichments
+
+Three enrichments surround the two agents: an independent Judge, a human in the loop, and Memory.
+
+### Enrichment 1: Judge
+
+**Factual Judge** (`gpt-5.4-mini`):
+
+- It decides whether each passage of the exact résumé and cover letter is supported by the candidate's records.
+- Every passage is marked as supported, as making no factual claim, or as a finding with the evidence quoted.
+- It is a separate model request with its own instructions. It receives the posting, the evidence records, the
+  saved-answer snapshot, today's date and the exact documents.
+- It reviews and never edits; the Preparer decides how to respond to each finding.
+- A pair can be saved only with a clear review of those exact versions. Any edit needs a new review.
+- A review whose references or quotes do not check out is not used as findings. The Judge is asked for a corrected
+  one, with up to three Judge requests per preparation attempt.
+
+**Comparison reviewer** (`gpt-5.4-mini`), part of the judging enrichment:
+
+- After an application is saved, it compares the AI Apply version with the rule-based version for each document.
+- The two versions are shown as A and B in a random order, so it does not know which is which.
+- It returns a preferred version for each document, with reasons, quoted examples from each side and any factual
+  concerns.
+- Software checks that every quoted example really comes from the side it is attributed to.
+- Its verdict is a preference about quality and relevance, separate from the Judge's factual approval. It never
+  changes the application.
+
+### Enrichment 2: Human in the loop
+
+A person takes part at each point where the agents need information or a choice only the candidate can make:
+
+- **Answering the Scout's questions.** When a posting has a condition only the candidate can settle, the Scout's
+  decision becomes a question in the posting's own words. The answer is stored in
+  [Memory](#enrichment-3-memory), and a plain "yes" moves the job into Matches. An answer needing interpretation goes
+  back to the Scout, which rechecks the job and cites the answer. This is feedback loop 1.
+- **Answering the Preparer's question.** While preparing an application, the Preparer may pause and ask the
+  candidate one question about the retrieved job, at most one question per job, instead of guessing.
+- **Choosing which job to prepare.** The Scout recommends; the candidate decides which opportunity to pursue.
+- **Reviewing and choosing documents.** The candidate reads the AI Apply and rule-based versions, with the Judge's
+  reviews and the comparison, and chooses which to use.
+- **Applying.** The candidate submits the application on the employer's site. The app never submits on anyone's
+  behalf.
+- **Curating the list and the memory.** The candidate can dismiss, restore and delete jobs, and edit or delete saved
+  answers.
+- **Controlling spending.** An administrator sets the paid-execution switch and the account allowances.
+
+### Enrichment 3: Memory
+
+Memory holds the candidate's answers to the agents' questions. It is kept apart from the uploaded profile, which
+never changes.
+
+- **What is stored:** for each answer, the full question, the answer, the job and requirement it came from, any limit
+  the candidate adds (for example "up to 25% travel"), a version number and a status. The status is active,
+  replaced, conflicting or superseded. Memory belongs to one candidate in one account.
+- **When questions are asked:** at most two distinct questions per job. A skipped or pending question is never
+  treated as a fact.
+- **When it is used:**
+  - **Scout:** saved answers are looked up during searches and rechecks, up to 12 active answers per lookup, with
+    that job's own answers first. A plain "yes" to a condition found in a posting confirms the requirement directly.
+    A recheck reads the answer and cites it in its decision.
+  - **Preparer and Judge:** each application works from a fixed snapshot of the relevant answers, recorded with the
+    saved application. An answer used in a document is cited with its question.
+  - **Rule-based version:** an answer is used only when it is a clear, positive statement. Answers about travel or
+    eligibility are never printed in a document.
+- **How use is shown:** Memory labels each answer with what actually happened to it:
+  - "Requirement confirmed by your answer" (the app's wording);
+  - "Cited", in a decision or a document;
+  - "Shared", meaning it was included in an agent's input;
+  - "Saved and available".
+
+  Each label links to the job or the documents concerned.
+- **Editing:** changing an answer saves a new version, and a limit can be added. An answer can be confirmed again
+  after the profile is updated, and a conflicting answer can be replaced by the newer one.
+- **Clearing:**
+  - delete a single answer, or use "Delete all memory" for a candidate;
+  - "Reset this profile's activity" clears jobs, history and memory together;
+  - "Delete candidate" removes the profile and everything attached to it.
+
+  Each action asks for confirmation and is refused while work for that candidate is running.
+- **Effect of a change:** changes apply to future runs. Saved applications keep the snapshot they used, and a
+  requirement that relied on a deleted answer becomes a gap again.
+
 ## Feedback loops
 
-1. **Question → answer → decision.** The Scout's open condition becomes a question. The candidate's answer is
-   saved with its question and scope. A plain "yes" confirms the requirement directly; anything needing
+1. **Human in the loop: question → answer → decision.** The Scout's open condition becomes a question. The
+   candidate's answer is saved with its question and scope. A plain "yes" confirms the requirement directly; anything needing
    interpretation sends the job back to the Scout for a recheck that cites the answer.
 2. **Judge findings → Preparer revision → Judge review.** The Preparer receives each finding with its quoted
    evidence. It decides how to revise: remove, reword or support the claim. It then requests a fresh review of the
@@ -67,8 +149,8 @@ Tools return facts. The model chooses what to do next.
 
 ![AI Apply architecture overview](data/architecture/overview.svg)
 
-Blue: a model decides. Grey: supporting software. Green: stored data. Yellow: the candidate. The coloured, numbered
-arrows are feedback loops 1–3 above.
+Blue: a model decides. Grey: supporting software. Green: stored data. Yellow: the candidate, the human in the loop.
+The coloured, numbered arrows are feedback loops 1–3 above.
 
 ### Finding jobs
 
@@ -87,16 +169,60 @@ The diagrams are editable Graphviz sources (`data/architecture/*.dot`). To regen
 - **Profile import:** reads text from PDF (pypdf) or Markdown and builds a structured profile of roles, education,
   projects, skills and certifications, with stable record IDs. Contact details are kept apart and never used as
   evidence.
-- **Job boards and ranking:**
-  - downloads and caches the public Greenhouse and Lever boards;
-  - keeps U.S. postings;
-  - ranks them with occupation and title rules plus BM25 text matching of each posting's requirement and duty lines
-    against the whole profile;
-  - offers the best-ranked postings to the Scout, varied across occupations, and finds travel and legal conditions
-    in their required lines.
+- **Retrieval for the Scout.** The Scout's postings come from a retrieval step that runs before every batch:
+  1. **Collect.** The public Greenhouse and Lever boards of 49 verified employers are downloaded, with bounded
+     concurrency and retries, and cached for six hours. Each posting is identified by provider, board and posting
+     ID, so duplicates are dropped.
+  2. **Filter.** Postings clearly outside the U.S. are removed. An unknown location stays, labelled.
+  3. **Title and occupation scoring.** The candidate's own role titles, and a vocabulary of related occupation
+     phrases, give each listing a strong or weak occupation signal. A role the candidate has held scores higher; a
+     role noun the candidate has never held scores lower. Seniority is compared with the highest level the
+     candidate has held.
+  4. **BM25 text relevance.** Each posting's requirement and duty lines are scored with Okapi BM25 (k1 = 1.2,
+     b = 0.75) against a weighted query built from the whole profile. Role titles weigh 3; skills, degree titles and
+     certifications 2; projects 1.5; role descriptions 1; education details 0.5. A posting whose relevance passes 0.45
+     gains up to 1.5 points within its title band. A posting whose title has no signal can still enter the pool on
+     its text alone (up to 4 points). Term counts are cached per posting, and the profile query per profile version.
+  5. **Ordering.** Equal scores are interleaved across employers. Postings already decided, dismissed or shown
+     earlier are excluded.
+  6. **Batching.** `next_prospects` hands the Scout the next six postings from the top 90. It goes round-robin across
+     occupation groups, with at most two per employer, and earlier shortlisted prospects come first. Each posting
+     arrives as a compact view: its requirement and duty lines, word for word, plus the travel and legal conditions
+     found in its required lines.
+
+  Ranking only decides what the Scout sees first; the Scout makes every decision. A BGE-style embedding model was
+  considered and not added, because BM25 needs no model download and runs on a small server. LSA is not used.
 - **PDF renderer:** ReportLab renders each draft, and pypdf measures the real page count.
-- **Rule-based version:** a résumé and letter assembled by fixed scoring from the candidate's own lines, built from
-  the same job, profile and answers. It serves as the baseline in the comparison.
+- **Rule-based version (the baseline in the comparison).** A résumé and cover letter made with no model. The method
+  is weighted keyword overlap, not BM25, embeddings (BGE), LSA or TF-IDF.
+  1. **Posting terms.** Words of three or more letters from the posting, minus stop words, are weighted by where they
+     appear: 3 in required qualifications, 2 in the title, 2 in preferred qualifications, 1.5 in duties, 1
+     elsewhere. Words match on their first six letters, so "analysis" matches "analyst".
+  2. **Scoring the candidate's records.** Each profile record, and each active saved answer, scores the sum of the
+     weights of the distinct posting terms it contains. The sum is multiplied by a section factor: work 1.0, projects
+     0.9, certifications 0.8, education 0.7, skills and saved answers 0.6. The most recent job gains 20% and the
+     second 10%. Individual lines are scored the same way.
+  3. **Selection.**
+     - Work: the three most recent jobs, plus an older one only when it scores at least a quarter of the best job
+       (at most four in all).
+     - Projects: the two best-scoring.
+     - Education: all degrees; courses and training only when they share a required, preferred or title term.
+     - Certifications: only when they match the posting, or when the posting asks for a certification or licence.
+     - Skills: all skills.
+     - Lines: up to four per job and two per project.
+
+     Each record is recorded as included, condensed or omitted, with the rule that decided.
+  4. **Wording.**
+     - Every résumé bullet is one of the candidate's own lines, copied word for word.
+     - The summary names the two most recent roles ("role at organisation") and the matching skills.
+     - The cover letter is a fixed template around copied lines.
+     - A saved answer is used only when it is a clear, positive statement of at least six words that shares a
+       posting term. Answers about travel or eligibility are never printed.
+  5. **Page limits.** It uses the same renderer and limits as the Preparer (résumé 1–2 pages, letter 1 page). While a
+     document is too long, the lowest-scoring bullet is removed first, then the weakest project or older job.
+
+  It is built before the Preparer starts, from the same posting, profile and answer snapshot, and never sees the
+  Preparer's plan, drafts or reviews.
 - **Release check:** a draft pair is saved only with a clear Judge review bound to the exact versions and in-limit
   renders. Posting availability is checked and shown as a warning.
 - **Spending protection:** each model request's worst-case cost is reserved against the limits before sending, and
@@ -105,34 +231,23 @@ The diagrams are editable Graphviz sources (`data/architecture/*.dot`). To regen
 - **Background preparation:** a worker with saved progress and a heartbeat. Navigation, refreshes and closed tabs do
   not stop it, and an interrupted attempt is detected and can be recovered.
 
-## Memory and history
+## History
 
-- **The uploaded profile never changes.** Saved answers are kept separately, each with its full question, the job it
-  came from and its scope.
-- **How an answer can be used:**
-  - **Requirement confirmed by the answer:** it can move a job into Matches.
-  - **Cited:** named in an agent's decision or in a prepared document.
-  - **Shared:** included in an agent's input as background.
+- Every run is recorded: the agents' decisions, draft versions, renders, Judge reviews, comparisons and outcomes.
+  Corrections are added alongside, never edited in.
+- Dismissed jobs stay out of later searches until restored.
+- Clearing, resetting and deleting candidates are available per profile. Spending records are always kept.
+- Each account has its own candidates, history, [Memory](#enrichment-3-memory), documents and allowance.
 
-  Memory shows which of these happened for each answer.
-- **Snapshots:** each preparation works from a fixed snapshot of the relevant answers, recorded with the saved
-  application.
-- **Changing or deleting an answer:** affects future runs only.
-- **History:** every run's decisions, draft versions, renders, reviews, comparisons and outcomes. Corrections are
-  added alongside, never edited in.
-- **Jobs and candidates:** dismissed jobs stay out of later searches until restored. Clearing, resetting and
-  deleting candidates are available per profile, and spending records are always kept.
-- **Accounts:** each account has its own candidates, history, memory, documents and allowance.
+## Where the agents and the Judge decide
 
-## Where the agents decide
-
-| Agent | Decision point | Recorded runs |
+| Agent or enrichment | Decision point | Recorded runs |
 |---|---|---|
 | Opportunity Scout | `aiapply/scout/agent.py::run_scout` (`# >>> MODEL DECISION`) | [evidence/scout](evidence/scout/README.md), [evidence/workspace](evidence/workspace/README.md) |
 | Application Preparer | `aiapply/preparer/agent.py::run_preparer` (`# >>> MODEL DECISION`) | [evidence/workflow](evidence/workflow/README.md), [evidence/workspace](evidence/workspace/README.md) |
 | Scout → Preparer handoff | `aiapply/workflow.py::run_workflow`; in the app, `aiapply/live.py::Workspace.start_preparation` | [evidence/workflow](evidence/workflow/README.md) |
-| Factual Judge | `aiapply/judge.py::review_pair`, reached only through the Preparer's `request_review` | [evidence/workflow](evidence/workflow/README.md) |
-| Comparison reviewer | `aiapply/comparison.py` | [evidence/workspace](evidence/workspace/README.md) |
+| Factual Judge (enrichment) | `aiapply/judge.py::review_pair`, reached only through the Preparer's `request_review` | [evidence/workflow](evidence/workflow/README.md) |
+| Comparison reviewer (enrichment) | `aiapply/comparison.py` | [evidence/workspace](evidence/workspace/README.md) |
 
 In the app, the **Scout**, **Preparer** and **Judge** pages replay each recorded run step by step. Each step shows
 what the agent saw, the options it had, what it chose and what happened next, and model choices are labelled
