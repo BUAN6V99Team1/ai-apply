@@ -32,7 +32,7 @@ sign-up).
 | Agent | Model | What it decides |
 |---|---|---|
 | **Opportunity Scout** | `gpt-5.6-luna` | Which postings to recommend, skip or ask about; the fit label (strong / reasonable / stretch); the reason and the cited profile records; the gaps to disclose; when to look up more evidence, read a posting in full, request the next batch or finish the search. It decides several postings per request. |
-| **Application Preparer** | `gpt-5.4-mini` | Its next tool at every step: read the posting, look up evidence, record an evidence plan per document, write and revise drafts, render and inspect pages, request a review, save the reviewed pair, return the job to the Scout, or ask the candidate one question (human in the loop). It also decides what to include, how to phrase it, and how to respond to each finding and page count. |
+| **Application Preparer** | `gpt-5.4-mini` | Its next tool at every step: read the posting, look up evidence, record an evidence plan per document, write and revise drafts, render and inspect pages, request a review, save the reviewed pair, or return the job to the Scout. It also decides what to include, how to phrase it, and how to respond to each finding and page count. |
 
 Every model request runs with low reasoning effort. Every request's cost is reserved against the spending limits
 before it is sent.
@@ -105,8 +105,6 @@ A person takes part at each point where the agents need information or a choice 
   decision becomes a question in the posting's own words. The answer is stored in
   [Memory](#enrichment-3-memory), and a plain "yes" moves the job into Matches. An answer needing interpretation goes
   back to the Scout, which rechecks the job and cites the answer. This is feedback loop 1.
-- **Answering the Preparer's question.** While preparing an application, the Preparer may pause and ask the
-  candidate one question about the retrieved job, at most one question per job, instead of guessing.
 - **Choosing which job to prepare.** The Scout recommends; the candidate decides which opportunity to pursue.
 - **Reviewing and choosing documents.** The candidate reads the AI Apply and rule-based versions, with the Judge's
   reviews and the comparison, and chooses which to use.
