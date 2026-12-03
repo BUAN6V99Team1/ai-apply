@@ -157,8 +157,8 @@ it before each batch:
   this search or an earlier one, are left out of new batches. Each new search spends its requests on postings not
   yet seen.
 - **Completed jobs are not offered again.** A job whose application has been prepared and saved stays under
-  Prepared. The Scout never searches it again, and a second preparation of the same job is refused unless the
-  candidate asks for a new version.
+  Prepared. The Scout never searches it again. Preparing it again with unchanged inputs reopens the saved
+  application instead of paying for a new one.
 - **Refilling.** When the list holds fewer than ten active jobs, for example after dismissals, the next search tops
   it up with new postings only, with no duplicates.
 - **Clearing.** "Delete history" and "Reset this profile's activity" remove these records. After that, the
