@@ -145,6 +145,24 @@ never changes.
 - **Effect of a change:** changes apply to future runs. Saved applications keep the snapshot they used, and a
   requirement that relied on a deleted answer becomes a gap again.
 
+#### Job history: what the Scout does not search again
+
+Memory also covers what has already happened to each job. A per-candidate job history records every posting the
+Scout has decided, every job the candidate has dismissed or restored, and every saved application. Retrieval uses
+it before each batch:
+
+- **Dismissed jobs are excluded.** A job the candidate dismissed, including jobs moved out by "Clear all jobs", is
+  never offered to the Scout again. It stays excluded until the candidate restores it from the Dismissed tab.
+- **Decided jobs are not decided again.** Postings the Scout has already recommended, skipped or asked about, in
+  this search or an earlier one, are left out of new batches. Each new search spends its requests on postings not
+  yet seen.
+- **Prepared jobs are not offered again.** A job with a saved application stays under Prepared and does not
+  reappear in Matches.
+- **Refilling.** When the list holds fewer than ten active jobs, for example after dismissals, the next search tops
+  it up with new postings only, with no duplicates.
+- **Clearing.** "Delete history" and "Reset this profile's activity" remove these records. After that, the
+  candidate starts fresh and earlier postings can be found again.
+
 ## Feedback loops
 
 1. **Human in the loop: question → answer → decision.** The Scout's open condition becomes a question. The
