@@ -57,6 +57,26 @@ substantiate specific claims in the documents.
 preparation starts independently. The Scout's model and batching could therefore change without touching document
 preparation, which is exactly how the cost of searching was reduced.
 
+**Two models, lower cost.** Because the agents are separate, each runs on the model that suits its job. The Scout
+makes many quick decisions across batches of postings, so it uses `gpt-5.6-luna`. In a side-by-side test that model
+matched every labelled decision at about a quarter of `gpt-5.4-mini`'s cost. The Preparer keeps `gpt-5.4-mini` for
+detailed writing and revision of one application. On the hosted app, a full search for ten opportunities cost
+$0.009, while one complete application cost $0.141. Broad screening stays cheap, and the spending goes where the
+writing happens.
+
+**Separate contexts keep each judgement independent.**
+- **Scout and Preparer:** the Scout's long working context, with many postings and many decisions, is never carried
+  into preparation. The Preparer starts fresh, with only the selected posting and the Scout's short brief. It
+  re-examines the candidate's full profile itself, so it supports each claim from the evidence rather than trusting
+  the Scout's estimate.
+- **Judge:** it sees neither agent's reasoning, only the exact documents, the posting and the evidence. A claim
+  therefore stands or falls on the evidence, not on how persuasively it was argued.
+- **Comparison reviewer:** it does not know which version came from AI Apply.
+- **Rule-based version:** it never sees the Preparer's work.
+
+These separations prevent one step from anchoring the next. They let each check catch errors the others missed, and
+they keep every request's context small, which also keeps costs down.
+
 **Could one agent do both?** Yes; separate agents are not technically required. Specialization gives each agent a
 focused objective, the tools it needs, a suitable model and its own budget, and lets each be tested independently.
 
