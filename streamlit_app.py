@@ -3630,9 +3630,6 @@ def diagram_downloads(name: str) -> None:
                                 type="tertiary", icon=":material/download:")
 
 
-KIND_LABEL = {"model": "model", "software": "software", "storage": "stored data", "human": "you"}
-
-
 def page_deployment() -> None:
     page_title("Architecture and Deployment", "How AI Apply works, what each part is allowed to decide, and how it "
                "will be hosted.")
@@ -3652,38 +3649,6 @@ def page_deployment() -> None:
     with st.expander("Preparing an application, in detail"):
         svg_figure("preparation", 700)
         diagram_downloads("preparation")
-
-    sec("What each part does")
-    for name, kind, does, io, decides, control, mech, why in pp.COMPONENTS:
-        with st.expander(f"{name} · {KIND_LABEL[kind]}"):
-            labelled([("What it does:", does), ("Receives and produces:", io), ("Decides:", decides),
-                      ("Kept under software or your control:", control), ("Built with:", mech),
-                      ("Why this choice:", why)])
-
-    sec("Memory and history")
-    st.markdown(
-        "- **Your uploaded profile never changes.** Saved answers are kept separately, each with its full question, "
-        "the job it came from, and its scope.\n"
-        "- **An answer can** confirm a requirement (shown as \"Requirement confirmed by your answer\": software "
-        "applied a plain yes and the job moved into Matches), be **cited** in a decision or a document, or simply be "
-        "**shared** with an agent as background. Being available to a model is not the same as being used.\n"
-        "- **Changing or deleting an answer** affects future runs only. Each preparation keeps the exact snapshot it "
-        "used, and items that relied on a deleted answer become gaps again.\n"
-        "- **Dismissed jobs** stay out of later searches until you restore them or reset the profile's activity.\n"
-        "- **History** keeps every run: decisions, draft versions, renders, reviews, comparisons and outcomes. "
-        "Corrections are added alongside and never edit the original.\n"
-        "- **Deleting a candidate** removes the profile and all its activity. A built-in demo profile stays removed "
-        "until you choose \"Reset all demo candidates\".\n"
-        "- **Spending records are never deleted** by any clearing or reset.")
-    with st.expander("Lookup limits and record details"):
-        st.markdown(
-            "- The Scout sees saved answers only when it looks up your evidence or a job's history: at most 12 active "
-            "answers per lookup, that job's own first. Replaced and unconfirmed answers are left out.\n"
-            "- The Preparer and Judge get one fixed snapshot of the relevant answers for each preparation, and the "
-            "saved application records which snapshot it used.\n"
-            "- At most two questions are asked per job. A skipped or pending question is never treated as a fact.\n"
-            "- Technically, a confirmed requirement is an added assessment record with the source \"answer applied "
-            "(no model call)\"; the original assessment is kept.")
 
     sec("Technology")
     st.markdown(table(["Part", "Implementation"], [[E(a), E(b)] for a, b in pp.TECH_STACK]), unsafe_allow_html=True)
@@ -3705,25 +3670,21 @@ def page_deployment() -> None:
         "with its own empty ledger and paid calls off; this computer's ledger isn't copied.")
 
     sec("Deployment")
-    st.markdown("**Planned setup:** one always-on Railway service running the Docker image, one persistent volume "
-                "for the databases and documents, and HTTPS from the host. There will be exactly two accounts: yours, "
-                "and one shared grader account for the teacher and TA, each with separate data. **Nothing is hosted yet, no hosting has "
-                "been purchased, and neither account has been created there.**")
-    st.markdown(table(["Item", "Implemented", "Verified locally", "Planned for deployment", "Verified on the host"],
-                      [[E(x) for x in r] for r in pp.DEPLOY_STATUS]), unsafe_allow_html=True)
+    st.markdown(f"**Hosted on Railway** at [{pp.HOSTED_URL}]({pp.HOSTED_URL}): one always-on service running the "
+                "Docker image, one persistent volume for the databases and documents, and HTTPS from the host. There "
+                "are exactly two accounts: the owner's, and one shared grader account for the teacher and TA, each "
+                "with its own data and allowance.")
+    st.markdown(table(["Item", "On the host"], [[E(a), E(b)] for a, b in pp.DEPLOY_STATUS]), unsafe_allow_html=True)
     st.markdown(
         "- **Start-up and health.** The container gives the mounted volume to an unprivileged user and runs the app "
         "as that user. The host checks a health address before sending traffic to a new deployment.\n"
-        "- **Paid calls** are off in every new installation until an administrator switches them on.\n"
+        "- **Paid calls** start off in a new installation; an administrator switches them on and sets the "
+        "allowances.\n"
         "- **Backups** copy the databases safely while the app runs. Restoring works only into an empty volume.\n"
-        "- **Sleep and restarts.** The planned service stays on; it doesn't sleep when no one is connected. Saved data "
-        "stays on the volume. Background preparation runs inside the server process, so a redeploy or restart "
-        "interrupts it. The app then finds the missing heartbeat and reports the attempt as "
-        "interrupted, or as uncertain if a request's charge is still unknown. This was checked in the local container, not on a "
-        "host.")
-    with st.expander("Steps to deploy and the hosted smoke test"):
-        st.markdown("\n".join(f"{i}. {E(s)}" for i, s in enumerate(pp.DEPLOY_STEPS, 1)))
-        muted("Hosting prices change, so none are quoted here. Check the host's pricing page before buying.")
+        "- **Restarts.** The service stays on and doesn't sleep when no one is connected. Saved data stays on the "
+        "volume through restarts and redeploys. Background preparation runs inside the server process, so a redeploy "
+        "or restart interrupts it; the app then finds the missing heartbeat and reports the attempt as interrupted, "
+        "or as uncertain if a request's charge is still unknown.")
 
     if ACCOUNT.is_admin:  # administrators only, collapsed by default
         with st.expander("Administrator controls", expanded=False):

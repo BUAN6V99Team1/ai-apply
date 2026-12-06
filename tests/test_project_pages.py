@@ -32,9 +32,11 @@ class TestStatedConfiguration(unittest.TestCase):
         inv = json.loads(pp.INVENTORY.read_text(encoding="utf-8"))
         self.assertEqual({g["group"] for g in inv["groups"]}, set(pp.TEST_GROUPS))
 
-    def test_no_claim_of_hosting(self):
-        status = {row[0]: row[4] for row in pp.DEPLOY_STATUS}
-        self.assertTrue(all(v.startswith("No") for v in status.values()))
+    def test_deployment_facts_name_the_host_without_dates(self):
+        self.assertIn("Railway", dict(pp.TECH_STACK)["Host"])
+        self.assertNotIn("Planned host", dict(pp.TECH_STACK))
+        for item, status in pp.DEPLOY_STATUS:
+            self.assertIsNone(DATE.search(item + " " + status), (item, status))
 
 
 DATE = re.compile(r"(?:19|20)\d\d|\b(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d|\bMay\s+\d")

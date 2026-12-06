@@ -370,90 +370,6 @@ LIMITATIONS = [
 # Architecture and Deployment
 # ---------------------------------------------------------------------------------------------------------------
 
-# (name, kind, what it does, receives -> produces, decides, stays under software or human control, mechanism, why)
-COMPONENTS = [
-    ("Profile import", "software",
-     "Turns a résumé into a structured profile of roles, education, projects, skills and certifications.",
-     "A PDF or Markdown file → profile records with stable IDs. Contact details are kept apart and never used as "
-     "evidence.",
-     "Nothing: there is no model.", "Asks you to confirm a document that looks partly like a posting.",
-     "pypdf for text, plus a rule-based importer.",
-     "Free, fast and repeatable, and you can see exactly what was understood (View profile)."),
-    ("Job boards and ranking", "software",
-     "Downloads employers' public job boards and orders the postings for the Scout.",
-     "49 Greenhouse and Lever boards → a ranked pool of U.S. postings, cached for 6 hours.",
-     "Nothing about fit: ranking only decides what the Scout sees first.", "Everything.",
-     "U.S. location filter, title and occupation rules, and BM25 text matching of each posting's requirement and "
-     "duty lines against the whole profile.",
-     "BM25 needs no model download and runs on a small machine; an embedding model was considered and not added."),
-    ("Scout", "model",
-     "Finds plausible opportunities and says why.",
-     "6 postings at a time, plus the profile and any saved answers it looks up → for each posting: recommend "
-     "(strong, reasonable or stretch), skip, or ask, with a reason, cited records and apparent gaps.",
-     "Which offered postings to recommend, skip or ask about; the fit label; when to ask for more postings or finish.",
-     "Which postings are offered; travel and legal conditions (found by software and asked in the posting's own "
-     "words); the stop at 10 active jobs; the $0.25 search limit; and checks that refuse an invalid decision.",
-     f"{MODELS['scout']}, reasoning effort low.",
-     "In a side-by-side test it matched all 59 developer-labelled decisions at about a quarter of gpt-5.4-mini's "
-     "cost."),
-    ("Questions and answers", "software",
-     "Turns open conditions into questions, and answers into decisions.",
-     "A travel or eligibility condition in a posting's required lines → a question. Your answer → saved with its "
-     "question and scope.",
-     "A plain \"yes\" to the only open condition moves the job into Matches with no model call. Anything needing "
-     "interpretation goes to a Scout recheck.",
-     "You decide what to answer. At most two questions per job.", "Rules in the light-discovery module.",
-     "A plain yes needs no paid judgement, so it costs nothing."),
-    ("Preparer", "model",
-     "Writes a résumé and cover letter tailored to the chosen job.",
-     "The posting, the discovery brief, an index of the whole profile, a fixed snapshot of saved answers and today's "
-     "date → an evidence plan per document, drafts, rendered PDFs and a request for review.",
-     "Its next tool: read the posting, look up evidence, record the plan, save drafts, render, inspect a page, "
-     "request a review, save, return the job to the Scout, or ask one question. Also what to include, the wording, "
-     "and how to revise.",
-     "Page limits, plan and citation checks, release conditions and the step and spending limits. It runs in the "
-     "background, so navigation can't stop it.",
-     f"{MODELS['preparer']}, reasoning effort low, 16 steps.",
-     "The project's original model for writing. No other model was compared for this role."),
-    ("PDF renderer", "software",
-     "Produces the PDFs and measures them.",
-     "A draft version → a PDF, its measured page count and layout problems.",
-     "Nothing.", "Résumé 1–2 pages, letter 1 page, measured on the real file.",
-     "ReportLab to render; pypdf to count pages and read text back.",
-     "Pure Python, with no system packages, and the same output on Windows and Linux."),
-    ("Factual Judge", "model",
-     "Checks every passage of the exact documents against the candidate's evidence.",
-     "The rendered pair, the posting, the evidence records and the answer snapshot → for each passage: supported, "
-     "no factual claim, or a finding quoting the evidence.",
-     "Whether each claim is supported, and whether a finding must be fixed. It has no tools and cannot edit.",
-     "Software validates every reference and quote; an invalid review is never used. At most 3 Judge requests per "
-     "attempt. Only a clear review of the exact versions allows saving.",
-     f"{MODELS['judge']}, reasoning effort low.",
-     "Kept after a 4-case development comparison; its accuracy against independent labels isn't measured."),
-    ("Rule-based version", "software",
-     "Builds a comparison résumé and letter without a model.",
-     "The same job, profile and answers → documents made of your own lines, chosen by fixed scoring.",
-     "Nothing.", "Everything.",
-     "Weights the posting's words (required qualifications most), keeps recent roles and the best-matching lines "
-     "word for word, and fills a fixed letter template.",
-     "A baseline: it shows what simple keyword matching achieves without a model."),
-    ("Comparison", "model",
-     "Says which version reads better for this job, and why.",
-     "Both versions as A and B in a hidden, random order → for each document a preferred side, reasons, quoted "
-     "examples and any factual concerns.",
-     "Its preference.", "Software hides the order and checks every quoted example against the right document. The "
-     "result never changes the application, and a preference isn't factual approval.",
-     f"{MODELS['comparison']}, reasoning effort low.",
-     "Uses the same model as the writer. No other model was compared for this role."),
-    ("Spending protection", "software",
-     "Reserves each request's worst-case cost before sending it.",
-     "A request → allowed or refused; afterwards the actual charge is recorded and the rest released.",
-     "Nothing.",
-     "$0.25 per search, $0.50 per search plus one application, $0.25 per further application, an account allowance, "
-     "an overall allowance, and an off switch.",
-     "A SQLite ledger with atomic reservations.", "Limits are enforced by code, not by asking the model."),
-]
-
 TECH_STACK = [
     ("Interface", "Streamlit 1.67 (Python)"),
     ("Models", "OpenAI Responses API through the official SDK (openai 3.51); SDK retries off"),
@@ -465,35 +381,23 @@ TECH_STACK = [
     ("Background work", "A worker thread in the server process; progress and a heartbeat saved in the database"),
     ("Job boards", "Greenhouse and Lever public job-board APIs (read-only)"),
     ("Container", "Docker image on python:3.13-slim, running as a non-root user, with data only in /data"),
-    ("Planned host", "Railway (Hobby plan): one always-on service built from the Dockerfile, with one persistent "
-                     "volume at /data"),
+    ("Host", "Railway (Hobby plan): one always-on service built from the Dockerfile, with one persistent volume "
+             "at /data"),
 ]
 
-# (item, implemented, verified locally, planned for deployment, verified hosted)
+HOSTED_URL = "https://web-production-2f9d267c.up.railway.app"
+
+# (item, status on the host)
 DEPLOY_STATUS = [
-    ("Container image with tests inside", "Yes", "Yes (Nov 29–30)", "Same image", "No"),
-    ("Health check and start script", "Yes", "Yes", "Host checks the health address before switching traffic", "No"),
-    ("Paid calls off in a new installation", "Yes", "Yes", "Switch on only for a bounded test", "No"),
-    ("Two accounts kept apart", "Yes", "Yes", "Exactly two: yours and a shared grader account", "No (not created)"),
-    ("Persistent volume for databases and documents", "Yes", "Yes (local Docker volume, also root-owned)",
-     "One volume mounted at /data", "No"),
-    ("Backup and restore", "Yes", "Yes (into an empty volume)", "Backup on request, then download", "No"),
-    ("Background preparation", "Yes", "Yes, in the container (navigation, reload, restart recovery)", "Same", "No"),
-    ("HTTPS address", "—", "—", "Provided by the host", "No"),
-]
-
-DEPLOY_STEPS = [
-    "Create the host account and add a payment card (Sathya's decision; nothing has been bought).",
-    "Create the project from the repository's configuration, add a volume at /data, and set the model key as a "
-    "host variable.",
-    "Deploy the image. Confirm the health check passes and paid calls are off.",
-    "Create exactly two accounts (yours and the shared grader account) with the administrator command, and set their "
-    "allowances.",
-    "Smoke test with paid calls off: sign in, a wrong password refused, the PDF upload, every page opens, spending "
-    "unchanged.",
-    "A short paid window with a small overall allowance: one search, one preparation, both downloads. Then switch "
-    "paid calls off.",
-    "Take a backup and download it. After grading, switch paid calls off and delete the service and its volume.",
+    ("HTTPS address", "Live; plain HTTP redirects to HTTPS"),
+    ("Health check", "Passing; checked before each new deployment receives traffic"),
+    ("Persistent volume", "Mounted at /data; databases and documents survive restarts and redeploys"),
+    ("Accounts", "Exactly two: the owner (administrator) and a shared grader account; their data is kept apart"),
+    ("Simultaneous sessions", "Several people can be signed in to the same account at once"),
+    ("Paid calls and allowances", "On; $10 for the application, $5 per account"),
+    ("Hosting spending limit", "Railway hard usage limit of $10"),
+    ("Background preparation", "Runs in the background; a live search and preparation completed on the host"),
+    ("Backup and restore", "A backup was taken on the host, downloaded and restored into an empty volume"),
 ]
 
 

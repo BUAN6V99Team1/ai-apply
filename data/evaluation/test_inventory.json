@@ -4426,8 +4426,8 @@
        "described_by": "test name"
       },
       {
-       "id": "tests/test_project_pages.py::TestStatedConfiguration::test_no_claim_of_hosting",
-       "description": "No claim of hosting",
+       "id": "tests/test_project_pages.py::TestStatedConfiguration::test_deployment_facts_name_the_host_without_dates",
+       "description": "Deployment facts name the host without dates",
        "described_by": "test name"
       },
       {
