@@ -359,9 +359,6 @@ LIMITATIONS = [
      "in several documented cases. A comparison is a preference, not a fact check."),
     ("Rule-based reading", "Profile parsing and date reading are rules. Unusual layouts can still be misread, which "
      "is why View profile shows what was understood."),
-    ("Independent evaluation", "No independent human-labelled evaluation has been done yet. That means five "
-     "independently labelled Judge cases with an agreement score, held-out Scout cases with answers written in "
-     "advance, and testing across a broader set of candidates. The model comparisons used developer-written labels."),
     ("Deployment", "Verified only in a local Linux container. Background work runs in the server process, so a host "
      "restart or redeploy interrupts it (it's detected and reported). Sessions don't survive a browser refresh."),
 ]
