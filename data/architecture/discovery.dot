@@ -1,33 +1,141 @@
-// AI Apply: the discovery loop in detail (light discovery, discovery-2026-12-01).
-//   dot -Tsvg data/architecture/discovery.dot -o data/architecture/discovery.svg
+// AI Apply: the discovery loop in detail (light discovery). Editable Graphviz source with the layout pinned
+// (pos attributes), so boxes keep their places; render with:
+//   neato -n2 -Tsvg data/architecture/discovery.dot -o data/architecture/discovery.svg
 digraph Discovery {
-  graph [rankdir=TB, bgcolor="white", fontname="Helvetica", nodesep=0.4, ranksep=0.45, pad=0.2];
-  node  [fontname="Helvetica", fontsize=12, shape=box, style="rounded,filled", fillcolor="#eef1f5", color="#8a939e",
-         margin="0.14,0.07", penwidth=1.2];
-  edge  [fontname="Helvetica", fontsize=10, color="#4f5862", fontcolor="#2f3a45", arrowsize=0.7, penwidth=1.1];
-
-  click   [label="You click\n\"Find more jobs\"", fillcolor="#fff1d6", color="#c98a12"];
-  pool    [label="Candidate pool\nU.S. filter, occupation and title rules,\nBM25 on requirement and duty text"];
-  next    [label="next_prospects (software)\npicks up to 6 by rank, varied across occupations,\nreads them, finds travel and legal conditions"];
-  ledger  [label="Spending protection\nreserves this request's\nworst-case cost", fillcolor="#e9f6ec", color="#4c9a63"];
-  scout   [label="Scout  (gpt-5.6-luna)\nrecord_decisions: for each posting\nrecommend (strong / reasonable / stretch),\nskip, or ask; reason, record IDs, gaps", fillcolor="#dde9f8", color="#2f66a8", penwidth=1.7];
-  check   [label="Software checks\nrecord IDs exist, conditions become questions,\n\"strong\" with gaps recorded as \"reasonable\""];
-  jobs    [label="Jobs list\n(stops at 10 active, or when\nthe $0.25 search share runs out)", shape=cylinder, fillcolor="#e3f1e6", color="#4c9a63"];
-  answer  [label="You answer\nthe question", fillcolor="#fff1d6", color="#c98a12"];
-  memory  [label="Saved answers", shape=cylinder, fillcolor="#e3f1e6", color="#4c9a63"];
-  resolve [label="Plain \"yes\" to the only open condition:\napplied by software, no model call.\nOtherwise: a Scout recheck of that job"];
-
-  click -> pool -> next;
-  next -> scout [label="6 compact postings"];
-  ledger -> scout [style=dotted, arrowhead=none, color="#4c9a63"];
-  scout -> check [label="decisions"];
-  check -> scout [label="problem with a decision:\nchoose again", color="#2f66a8", fontcolor="#1d4e89", penwidth=1.7];
-  check -> jobs [label="accepted"];
-  jobs -> next [label="fewer than 10:\nnext batch", style=dashed];
-  jobs -> answer [label="question", color="#c98a12", fontcolor="#8a5a00", penwidth=1.7];
-  answer -> memory [color="#c98a12", penwidth=1.7];
-  memory -> resolve [color="#c98a12", penwidth=1.7];
-  resolve -> jobs [label="requirement confirmed\n(job moves into Matches)", color="#c98a12", fontcolor="#8a5a00", penwidth=1.7];
-  {rank=same; scout; ledger}
-  {rank=same; jobs; answer}
+	graph [splines=true,
+		bb="0,0,623.78,701.62",
+		bgcolor=white,
+		fontname=Helvetica,
+		nodesep=0.4,
+		pad=0.2,
+		rankdir=TB,
+		ranksep=0.45
+	];
+	node [color="#8a939e",
+		fillcolor="#eef1f5",
+		fontname=Helvetica,
+		fontsize=12,
+		label="\N",
+		margin="0.14,0.07",
+		penwidth=1.2,
+		shape=box,
+		style="rounded,filled"
+	];
+	edge [arrowsize=0.7,
+		color="#4f5862",
+		fontcolor="#2f3a45",
+		fontname=Helvetica,
+		fontsize=10,
+		penwidth=1.1
+	];
+	{
+		graph [rank=same];
+		ledger	[color="#4c9a63",
+			fillcolor="#e9f6ec",
+			height=0.73375,
+			label="Spending protection\nreserves this request's\nworst-case cost",
+			pos="369.45,413.84",
+			width=1.9258];
+		scout	[color="#2f66a8",
+			fillcolor="#dde9f8",
+			height=0.93167,
+			label="Scout  (gpt-5.6-luna)\nrecord_decisions: for each posting\nrecommend (strong / reasonable / stretch),\nskip, or ask; reason, record \
+IDs, gaps",
+			penwidth=1.7,
+			pos="121.45,413.84",
+			width=3.3737];
+	}
+	{
+		graph [rank=same];
+		jobs	[color="#4c9a63",
+			fillcolor="#e3f1e6",
+			height=1.0089,
+			label="Jobs list\n(stops at 10 active, or when\nthe $0.25 search share runs out)",
+			pos="372.45,191.15",
+			shape=cylinder,
+			width=2.655];
+		answer	[color="#c98a12",
+			fillcolor="#fff1d6",
+			height=0.53583,
+			label="You answer\nthe question",
+			pos="576.46,191.15",
+			width=1.1863];
+	}
+	click	[color="#c98a12",
+		fillcolor="#fff1d6",
+		height=0.53583,
+		label="You click\n\"Find more jobs\"",
+		pos="302.45,682.33",
+		width=1.5092];
+	pool	[height=0.73375,
+		label="Candidate pool\nU.S. filter, occupation and title rules,\nBM25 on requirement and duty text",
+		pos="302.45,603.63",
+		width=2.9154];
+	click -> pool	[pos="e,302.45,630.56 302.45,662.76 302.45,655.66 302.45,647.32 302.45,639.21"];
+	next	[height=0.73375,
+		label="next_prospects (software)\npicks up to 6 by rank, varied across occupations,\nreads them, finds travel and legal conditions",
+		pos="302.45,517.8",
+		width=3.8425];
+	pool -> next	[pos="e,302.45,544.54 302.45,577.02 302.45,569.45 302.45,561.04 302.45,553.03"];
+	next -> scout	[label="6 compact postings",
+		lp="270.92,469.38",
+		pos="e,180.53,448.12 256.31,490.8 235.52,479.09 210.58,465.04 187.83,452.23"];
+	ledger -> scout	[arrowhead=none,
+		color="#4c9a63",
+		pos="299.6,413.84 280.91,413.84 262.21,413.84 243.52,413.84",
+		style=dotted];
+	check	[height=0.73375,
+		label="Software checks\nrecord IDs exist, conditions become questions,\n\"strong\" with gaps recorded as \"reasonable\"",
+		pos="261.45,297.89",
+		width=3.7071];
+	scout -> check	[label=decisions,
+		lp="265.62,352.3",
+		pos="e,253.13,324.74 208.86,379.55 215.91,375.02 222.57,369.95 228.45,364.3 237.54,355.58 244.53,343.83 249.69,332.69"];
+	check -> scout	[color="#2f66a8",
+		fontcolor="#1d4e89",
+		label="problem with a decision:\nchoose again",
+		lp="168.58,352.3",
+		penwidth=1.7,
+		pos="e,109.8,379.79 140.74,324.84 129.11,329.42 120.03,334.58 115.7,340.3 109.23,348.88 107.69,359.76 108.52,370.48"];
+	check -> jobs	[label=accepted,
+		lp="336.83,249.47",
+		pos="e,334.45,228.01 288.89,271 300.81,259.75 315.06,246.3 328.4,233.72"];
+	jobs -> next	[label="fewer than 10:\nnext batch",
+		lp="498.8,352.3",
+		pos="e,401.16,490.85 401.57,227.65 440.22,279.37 498.61,376.93 453.45,447.38 442.63,464.28 426.53,477.12 408.83,486.86",
+		style=dashed];
+	jobs -> answer	[color="#c98a12",
+		fontcolor="#8a5a00",
+		label=question,
+		lp="500.89,200.15",
+		penwidth=1.7,
+		pos="e,533.34,191.15 468.48,191.15 487.66,191.15 507.13,191.15 524.15,191.15"];
+	memory	[color="#4c9a63",
+		fillcolor="#e3f1e6",
+		height=0.5,
+		label="Saved answers",
+		pos="572.46,103.83",
+		shape=cylinder,
+		width=1.4258];
+	answer -> memory	[color="#c98a12",
+		penwidth=1.7,
+		pos="e,573.27,122.14 575.59,171.64 575.04,159.92 574.32,144.58 573.71,131.56"];
+	resolve	[height=0.73375,
+		label="Plain \"yes\" to the only open condition:\napplied by software, no model call.\nOtherwise: a Scout recheck of that job",
+		pos="395.45,26.415",
+		width=3.0717];
+	memory -> resolve	[color="#c98a12",
+		penwidth=1.7,
+		pos="e,456.19,53.293 533.17,86.093 513.12,77.551 488.13,66.903 464.97,57.032"];
+	resolve -> jobs	[color="#c98a12",
+		fontcolor="#8a5a00",
+		label="requirement confirmed\n(job moves into Matches)",
+		lp="442.11,103.83",
+		penwidth=1.7,
+		pos="e,377.5,154.44 391.81,53.199 388.33,77.848 383,115.53 378.82,145.14"];
+	memory -> scout [color="#c98a12", fontcolor="#8a5a00", penwidth=1.7, style=dashed,
+		pos="e,40,380 540,122 540,122 540,132 540,132 540,132 40,132 40,132 40,132 40,370 40,370",
+		lp="150,200", label="saved answers: looked up in
+later searches and rechecks,
+cited in the Scout's decisions"];
 }
