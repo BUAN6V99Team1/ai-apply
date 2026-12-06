@@ -356,7 +356,7 @@ LIMITATIONS = [
      "10. The first ten aren't the ten best jobs in the catalog."),
     ("User effort", "The candidate reviews, dismisses and refills the list, and reads every document before using it."),
     ("Models make mistakes", "Fit estimates can be wrong, and the Judge has missed claims it should have flagged "
-     "in several documented cases. A comparison is a preference, not a fact check."),
+     "in some cases."),
     ("Rule-based reading", "Profile parsing and date reading are rules. Unusual layouts can still be misread, which "
      "is why View profile shows what was understood."),
     ("Deployment", "Verified only in a local Linux container. Background work runs in the server process, so a host "
